@@ -346,7 +346,7 @@ details.ev-how { margin: .4rem 0 1.6rem; font-size: var(--fs-sm); }
 details.ev-how summary { cursor: pointer; color: var(--acc); }
 button.linkish { font: inherit; font-size: var(--fs-sm); color: var(--acc); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .chart-card { background: var(--surface-chart); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.125rem .875rem; margin: 1.25rem 0; }
-.chart-card h3, .chart-card h4 { margin: 0 0 .15rem; font-size: var(--fs-md); font-weight: 600; }
+.chart-card h2, .chart-card h3, .chart-card h4 { margin: 0 0 .15rem; font-size: var(--fs-md); font-weight: 600; }
 .cases-h { margin-top: 3rem; }
 .case-h { margin: 2.25rem 0 .5rem; }
 .chart-card .sub { color: var(--mut); font-size: var(--fs-sm); margin: 0 0 .6rem; max-width: none; }
