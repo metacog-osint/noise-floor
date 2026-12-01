@@ -3,7 +3,7 @@
 <p class="lede">Three methods are built and tested. Each has a fuller write-up in the repository; this page is the short version.</p>
 
 <h2 id="adsb">GNSS degradation from aircraft (ADS-B)</h2>
-<p>Aircraft broadcast their own position quality: NACp (accuracy) and NIC (integrity). When GNSS is jammed, spoofed or degraded by space weather, those numbers drop. The processor reads a full day of worldwide ADS-B and works out, for each H3 cell (resolution 4, about 1,770 km²), the share of aircraft whose accuracy degraded.</p>
+<p>Aircraft broadcast their own position quality (<a href="https://theintelligence.company/glossary/#ads-b">ADS-B</a>): <abbr title="Navigation Accuracy Category for position">NACp</abbr> (accuracy) and <a href="https://theintelligence.company/glossary/#nic">NIC</a> (integrity: how far off the position could be at worst). When GNSS is jammed, spoofed or degraded by space weather, those numbers drop. The processor reads a full day of worldwide ADS-B and works out, for each H3 cell (resolution 4, about 1,770 km²), the share of aircraft whose accuracy degraded.</p>
 <div class="tw"><table data-tic-fold>
   <thead><tr><th>Measure</th><th>Threshold</th><th>What it's for</th></tr></thead>
   <tbody>
@@ -21,7 +21,7 @@
 </ul>
 <h3>Derived signals</h3>
 <ul>
-  <li><strong>SBAS flag:</strong> hours when 60% of 10 m-capable aircraft across an SBAS service area fall below 10 m. Kp labels them storm or probable service problem. Flagged hours drop out of the 10 m anomaly search for that area; the 93 m measure is unaffected. Over India (GAGAN) and Australia/New Zealand (SouthPAN) the flag fires on most days (162 and 229 of the first 344 days), because most aircraft there don't use those services. The map lists those two apart as routine.</li>
+  <li><strong><a href="https://theintelligence.company/glossary/#sbas">SBAS</a> flag</strong> (correction-service outage): hours when 60% of 10 m-capable aircraft across an SBAS service area fall below 10 m. The <a href="https://theintelligence.company/glossary/#kp-index" title="Planetary geomagnetic index, 0 (quiet) to 9 (extreme storm)">Kp index</a> labels them storm or probable service problem. Flagged hours drop out of the 10 m anomaly search for that area; the 93 m measure is unaffected. Over India (GAGAN) and Australia/New Zealand (SouthPAN) the flag fires on most days (162 and 229 of the first 344 days), because most aircraft there don't use those services. The map lists those two apart as routine.</li>
   <li><strong>Anomalies:</strong> each region-hour against the median of the same hour over up to 14 earlier days.</li>
   <li><strong>Minute bursts:</strong> aircraft counts per minute, to time short events.</li>
   <li><strong>Announced tests:</strong> US GPS interference tests from the FAA's public flight advisories (window, centre and radius by altitude), read every morning. An anomaly or burst inside a test's window and widest radius is tagged as consistent with that test instead of counted as an incident. It matched the White Sands test of October 2025 day by day, and the Point Mugu test behind the 22 Sep 2026 Bay Area GPS loss.</li>

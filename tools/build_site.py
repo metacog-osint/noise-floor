@@ -38,7 +38,7 @@ ORBIT_GEO = "https://orbit.theintelligence.company/geo"
 TABS = [("home", "Today", ""), ("map", "Map", "map"), ("charts", "Trends", "charts"), ("sea", "Sea", "sea"), ("space", "Space", "sun")]
 SECTIONS = {   # tab -> sub-pages shown in the section bar: (page key, label, href, one line for the About menu)
     # the GEO belt moved to Orbit on 18 Nov 2026 (Orbit owns objects in orbit; Noisefloor keeps sun outages)
-    "space": [("sun", "Sun outages", "sun", ""), ("orbit-geo", "GEO belt (Orbit)", ORBIT_GEO, "")],
+    "space": [("sun", "Sun outages", "sun", ""), ("orbit-geo", "Geostationary belt (Orbit)", ORBIT_GEO, "")],
     "about": [("guide", "Plain-language guide", "guide", "What the site shows, in everyday words"),
               ("methods", "Methods", "methods", "How each measure works and what it can't see"),
               ("validation", "Validation", "validation", "What was tested, including what failed"),
@@ -55,7 +55,7 @@ USE = {  # registry `use` values in plain words
     "cite-only": "Cited, not ingested", "later": "Later phase", "exclude": "Excluded", "private-watch": "Private watch only",
 }
 LANE = {"gnss-observed": "GNSS observed", "emitters": "Emitters", "maritime": "Maritime", "declared": "Declared",
-        "context": "Context", "satcom": "SATCOM", "lf-hf": "LF/HF", "community": "Community", "attribution": "Attribution"}
+        "context": "Context", "satcom": "Satellite communications", "lf-hf": "Long and short wave (LF/HF)", "community": "Community", "attribution": "Attribution"}
 
 PAGE = """<!doctype html>
 <html lang="en" data-tic-layer="ems">
@@ -107,7 +107,7 @@ PAGE = """<!doctype html>
 <p>A daily, open picture of interference with satellite navigation and communications, from licence-clean sources. It measures effects, not causes, and no grade names a perpetrator.</p>
 <p class="small">Aircraft data: <a href="https://www.adsb.lol/">adsb.lol</a> contributors (ODbL 1.0); derived data is published under ODbL. NISAR data: NASA/JPL-ISRO via ASF DAAC. Every source and its licence: <a href="/sources">Sources and licences</a>.</p>
 </div>
-<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a><a href="{repo}">Source code (AGPL-3.0)</a></nav>
+<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="https://theintelligence.company/glossary/">Plain-language glossary</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a><a href="{repo}">Source code (AGPL-3.0)</a></nav>
 </div></footer>
 </body>
 </html>
@@ -286,7 +286,7 @@ def sources_page(rows):
 
 
 def _table(head, rows):
-    th = "".join(f"<th>{e(h)}</th>" for h in head)
+    th = "".join(f'<th title="{e(h[1])}">{e(h[0])}</th>' if isinstance(h, tuple) else f"<th>{e(h)}</th>" for h in head)
     body = "".join("<tr>" + "".join(f'<td{" class=\"num\"" if i else ""}>{e("–" if v is None else str(v))}</td>'
                                     for i, v in enumerate(r)) + "</tr>" for r in rows)
     return f'<div class="tw"><table data-tic-fold><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
@@ -341,9 +341,12 @@ def events_fills():
         "{{EVENTS_RANGE}}": f'{_day(d["first_day"])} – {_day(d["last_day"])}',
         "{{EVENTS_WARNING}}": n(tot("signal_type", "WARNING")),
         "{{EVENTS_NATURAL}}": n(tot("signal_type", "NATURAL")),
-        "{{TABLE:events_support}}": _table(["Month (UTC)", "Days", "Effect events", "Single-source", "Partially corroborated",
-                                            "Multiple sources"], rows_s),
-        "{{TABLE:events_verdict}}": _table(["Month (UTC)", "Open", "Benign natural", "Planned", "Deliberate suspected"], rows_v),
+        "{{TABLE:events_support}}": _table(["Month (UTC)", "Days", "Effect events",
+                                            ("One kind of sensor only", "Single-source, unverified"),
+                                            ("One sensor and an official notice", "Partially corroborated"),
+                                            ("Seen by two kinds of sensor", "Multiple sources")], rows_s),
+        "{{TABLE:events_verdict}}": _table(["Month (UTC)", ("No explanation yet", "Open"), ("Natural cause", "Benign natural"),
+                                            ("Inside an announced test", "Planned"), ("Suspected deliberate", "Deliberate suspected")], rows_v),
     }
 
 

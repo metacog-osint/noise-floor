@@ -12,7 +12,7 @@
     chg: { label: "Change from usual (93 m)", unit: "percentage points above the cell's usual share",
            breaks: [5, 10, 25, 50], classes: ["Under 5 points above usual", "5–10 points", "10–25 points", "25–50 points", "50 points or more"] },
     miss: { label: "Fewer aircraft than usual", unit: "fewer aircraft than the cell's usual count",
-            breaks: [30, 50, 70, 90], classes: ["Under 30% fewer, or more", "30–50% fewer", "50–70% fewer", "70–90% fewer", "90% or more fewer"] },
+            breaks: [30, 50, 70, 90], classes: ["Under 30% fewer, or more than usual", "30–50% fewer", "50–70% fewer", "70–90% fewer", "90% or more fewer"] },
     spf: { label: "Spoofing (regions)", unit: "of aircraft-hours in active spoofing episodes", breaks: [], classes: [] }   // no cell colours: the share layer
   };
   var MISS_MIN = 10;                                  // the "fewer aircraft" view needs a usual count of 10 or more
@@ -865,7 +865,7 @@
     if (!wrap) return;
     wrap.hidden = !nt;
     if (!nt) return;
-    document.getElementById("nt-h").textContent = "GNSS notices to airmen (NOTAMs) in force on " + fmtDay(nt.day);
+    document.getElementById("nt-h").textContent = "GNSS notices to pilots (NOTAMs) in force on " + fmtDay(nt.day);
     var dayEnd = Date.parse(nt.day + "T00:00:00Z") + 86400000;
     document.getElementById("nt-summary").textContent = nt.n + " NOTAM" + (nt.n === 1 ? "" : "s") + " that name GNSS were in force on " +
       fmtDay(nt.day) + (nt.groups < nt.n ? " (" + nt.groups + " once copies sent to several US centres count once)" : "") +
@@ -887,6 +887,8 @@
       rows.forEach(function (r, i) {
         var it = document.createElement("div"); it.className = "nt-item";
         var hd = document.createElement("div"); hd.className = "nt-head";
+        var tg = document.createElement("span"); tg.className = "tagnote"; tg.textContent = "Official notice";
+        tg.title = "Issued by an aviation authority and copied as published; Noisefloor has not checked it"; hd.appendChild(tg);
         var b = document.createElement("b"); b.textContent = r.number || "–";
         b.title = ({ N: "New notice", R: "Replaces an earlier notice", C: "Cancels an earlier notice" }[r.type] || "Notice") +
           (r.q_code ? "; Q-code " + r.q_code : "");
@@ -934,7 +936,7 @@
     var sum = document.getElementById("ev-summary"), anomBody = document.querySelector("#ev-anom tbody"),
         burstBody = document.querySelector("#ev-burst tbody"), sbasEl = document.getElementById("ev-sbas");
     document.getElementById("ev-day").textContent = fmtDay(state.day);
-    document.getElementById("ev-anom-h").textContent = jam ? "Anomalies, severe GPS error (93 m)" : "Anomalies, accuracy (10 m)";
+    document.getElementById("ev-anom-h").textContent = jam ? "Unusual hours (anomalies), severe GPS error (93 m)" : "Unusual hours (anomalies), accuracy loss (10 m)";
     document.getElementById("ev-burst-wrap").hidden = !jam;
     document.getElementById("ev-sbas-wrap").hidden = jam;
     anomBody.textContent = ""; burstBody.textContent = ""; sbasEl.textContent = "";
@@ -947,7 +949,7 @@
     if (ev.anomaly_note) parts.push("Anomalies need at least 5 earlier days for a baseline; this day has " + ev.baseline_days + ".");
     else parts.push("Compared with the same hour on " + ev.baseline_days + " earlier days: " + n.major + " major, " + n.notable +
                     " notable and " + n.minor + " minor anomaly events on this measure.");
-    if (jam) parts.push(ev.bursts.length + " bursts" + (ev.burst_basis === "within day" ? " (judged against the day's own level: fewer than 5 earlier days)." : "."));
+    if (jam) parts.push(ev.bursts.length + (ev.bursts.length === 1 ? " burst" : " bursts") + (ev.burst_basis === "within day" ? " (judged against the day's own level: fewer than 5 earlier days)." : "."));
     else { var nS = sbasSplit(ev.sbas).main.length; parts.push(nS ? "SBAS flags: " + nS + "." : "No SBAS flags."); }
     sum.textContent = parts.join(" ");
     var testsEl = document.getElementById("ev-tests"); testsEl.textContent = "";
@@ -1029,7 +1031,7 @@
       s2.appendChild(sw2); s2.appendChild(document.createTextNode("Above its usual level")); el.appendChild(s2);
     }
   }
-  var MEASURE_WORDS = { jam: "Severe error", acc: "Accuracy (10 m)", chg: "Change from usual", miss: "Fewer aircraft", spf: "Spoofing" };
+  var MEASURE_WORDS = { jam: "Severe error", acc: "Accuracy loss (10 m)", chg: "Change from usual", miss: "Fewer aircraft", spf: "Spoofing" };
   function panelSummary() {                            // the closed panel says what the map shows; each group counts what is on
     var body = document.getElementById("mp-body"); if (!body) return;
     var on = 0;
@@ -1518,7 +1520,7 @@
       "western Russia (detector v0.6; see Validation). Separate from jamming: a spoofed receiver can report good accuracy."
       : state.sps ? "No regional spoofed share in this day's file: it is published from 7 Nov 2026." + nearest("spoof", state.day)
       : "No spoofing file for this day." + nearest("spoof", state.day));
-    if (state.cygShow) parts.push(state.cyg ? "CYGNSS " + state.cyg.day + ": " + state.cyg.raised_cells + " cells raised 1 dB or more (exposure within a beam a few hundred km wide, not a transmitter site; about 38°N to 38°S). Source: NASA CYGNSS L1 V3.2 (PO.DAAC), NASA open data."
+    if (state.cygShow) parts.push(state.cyg ? "CYGNSS " + state.cyg.day + ": " + state.cyg.raised_cells + " cells where the radio noise the satellites' GPS receivers hear rose 1 dB or more (exposure within a beam a few hundred km wide, not a transmitter site; about 38°N to 38°S). Source: NASA CYGNSS L1 V3.2 (PO.DAAC), NASA open data."
       : "No CYGNSS file within 3 days of this day (CYGNSS runs about six days behind)." + nearest("cygnss", state.day));
     if (state.s6Show) parts.push(state.s6 ? "Sentinel-6 " + fmtDay(state.s6.day) + ": " + state.s6.raised_cells + " cells raised (score " +
       state.s6.threshold.toFixed(2) + " or more). Each cell, about 300 km across, is scored by how often the Sentinel-6A satellite's own GPS receiver " +

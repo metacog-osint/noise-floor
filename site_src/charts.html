@@ -32,10 +32,10 @@
 <h2 class="cases-h">Validation cases</h2>
 <p class="small">Tests from the validation report, drawn from the processed aircraft data. <a href="/validation">Every test, including what failed</a></p>
 
-<h3 class="case-h" id="egnos">An SBAS outage, from aircraft alone</h3>
+<h3 class="case-h" id="egnos">A correction-service (<abbr title="Satellite-based augmentation system: EGNOS in Europe, WAAS in North America">SBAS</abbr>) outage, from aircraft alone</h3>
 <div class="chart-card">
-  <h4>EGNOS area: 10 m-capable aircraft below 10 m, hourly</h4>
-  <p class="sub">9–25 Oct 2025. The European SBAS service had an outage on 13–17 Oct; aircraft relying on it lost 10 m accuracy. An hour is flagged at 60% or more of capable aircraft across the service area. The baseline starts once five earlier days exist.</p>
+  <h4>EGNOS area: share of 10 m-capable aircraft that lost 10 m accuracy, hourly</h4>
+  <p class="sub">9–25 Oct 2025. EGNOS, the European correction service (<a href="https://theintelligence.company/glossary/#sbas">SBAS</a>), had an outage on 13–17 Oct; aircraft relying on it lost 10 m accuracy. An hour is flagged at 60% or more of capable aircraft across the service area. The baseline starts once five earlier days exist.</p>
   <div class="chart" data-chart="egnos"></div>
   <div class="chart-legend"><span><i style="background:var(--series-1)"></i>EGNOS area</span><span><i style="background:var(--series-base)"></i>Baseline (median of earlier days)</span><span><i class="box" style="background:var(--band)"></i>Flagged outage hours</span></div>
   <details class="table-view"><summary>Table</summary>{{TABLE:egnos}}</details>
@@ -44,7 +44,7 @@
 <h3 class="case-h" id="storm">A storm moves accuracy, not severe GPS error</h3>
 <div class="chart-card">
   <h4>Northern US and southern Canada (43–55°N): 10 m-capable aircraft below 10 m</h4>
-  <p class="sub">Hourly, 11–12 Nov 2025, against the same hours on two quiet days. The G4 storm peaked around 00–06Z on 12 Nov (Kp 8.7).</p>
+  <p class="sub">Hourly, 11–12 Nov 2025, against the same hours on two quiet days. The severe (G4) geomagnetic storm peaked around 00–06 UTC on 12 Nov (<a href="https://theintelligence.company/glossary/#kp-index">Kp</a> 8.7).</p>
   <div class="chart" data-chart="storm10"></div>
   <div class="chart-legend"><span><i style="background:var(--series-1)"></i>11–12 Nov 2025</span><span><i style="background:var(--series-base)"></i>Quiet days (16 and 22 Oct)</span><span><i class="box" style="background:var(--band)"></i>Storm peak</span></div>
 </div>
@@ -84,8 +84,8 @@
 <p>Detection maps from the NISAR work stay private until the method is validated. What can be shown is what the method costs, measured over a 30-day regional run.</p>
 <div class="tiles">
   <div class="tile"><div class="label">Radar image files</div><div class="value">~24 GB/day</div><div class="note">what an image-based watch would stream</div></div>
-  <div class="tile"><div class="label">Processor RFI tables</div><div class="value">~0.85 GB/day</div><div class="note">what the table method reads (measured)</div></div>
-  <div class="tile"><div class="label">First-pass screen</div><div class="value">~1.4 MB/day</div><div class="note">one small QA file per pass</div></div>
+  <div class="tile"><div class="label">Processor interference (<a href="https://theintelligence.company/glossary/#rfi" title="Radio-frequency interference">RFI</a>) tables</div><div class="value">~0.85 GB/day</div><div class="note">what the table method reads (measured)</div></div>
+  <div class="tile"><div class="label">First-pass screen</div><div class="value">~1.4 MB/day</div><div class="note">one small quality-check file per pass</div></div>
 </div>
 <p class="small">How the detectors work: <a href="/methods#nisar">Methods</a>. Validation, including what failed: <a href="/validation#nisar">Validation</a>.</p>
 
