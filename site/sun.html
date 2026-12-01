@@ -27,7 +27,7 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<script defer src="/sunoutage.js?v=e38fd7c286"></script><script defer src="/sun.js?v=87033c8e2d"></script>
+<script defer src="/sunoutage.js?v=e38fd7c286"></script><script defer src="/sun.js?v=a9b10974dc"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -38,13 +38,13 @@
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
 <div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/sun" aria-current="page">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
-<nav class="subnav" aria-label="Space"><div class="wrap"><a href="/sun" aria-current="page">Sun outages</a><a href="https://orbit.theintelligence.company/geo">GEO belt (Orbit)</a></div></nav>
+<nav class="subnav" aria-label="Space"><div class="wrap"><a href="/sun" aria-current="page">Sun outages</a><a href="https://orbit.theintelligence.company/geo">Geostationary belt (Orbit)</a></div></nav>
 </header>
 <main id="main">
 <div class="page-head">
   <div>
     <h1>Sun outages</h1>
-    <p class="page-sub">Twice a year the sun passes behind each geostationary satellite and blinds the dishes pointed at it for a few minutes a day. Find the windows for any place, satellite and dish.</p>
+    <p class="page-sub">Twice a year the sun passes behind each <a href="https://theintelligence.company/glossary/#geo-belt">geostationary</a> satellite (one that stays over a fixed point on the equator) and blinds the dishes pointed at it for a few minutes a day. Find the windows for any place, satellite and dish.</p>
   </div>
   <a class="howto-link" href="#howto">How to read this calculator ↓</a>
 </div>
@@ -61,13 +61,13 @@
   </fieldset>
   <fieldset>
     <legend>Satellite</legend>
-    <label>Orbital slot <select id="sun-slot"></select></label>
+    <label title="The satellite's fixed longitude over the equator">Satellite position (orbital slot) <select id="sun-slot"></select></label>
     <label>Longitude, °E <input id="sun-satlon" type="number" step="0.1" min="-180" max="180" required></label>
   </fieldset>
   <fieldset>
     <legend>Dish</legend>
     <label>Diameter, m <input id="sun-dish" type="number" step="0.1" min="0.3" max="20" value="0.9" required></label>
-    <label>Band <select id="sun-band">
+    <label>Frequency band <select id="sun-band">
       <option value="1.5">L, 1.5 GHz</option>
       <option value="4">C, 4 GHz</option>
       <option value="12" selected>Ku, 12 GHz</option>
@@ -84,7 +84,7 @@
 </form>
 <p id="sun-summary" aria-live="polite"></p>
 <div class="tw" id="sun-table-wrap" hidden><table id="sun-table" data-tic-fold>
-  <thead><tr><th>Date</th><th>Starts</th><th>Peak</th><th>Ends</th><th class="num">Minutes</th><th class="num">Closest, °</th><th>Peak, local</th><th>Peak, your time zone</th></tr></thead>
+  <thead><tr><th>Date</th><th>Starts</th><th>Peak</th><th>Ends</th><th class="num">Minutes</th><th class="num" title="Closest angle between the sun and the satellite, in degrees">Closest, °</th><th>Peak, local</th><th>Peak, your time zone</th></tr></thead>
   <tbody></tbody>
 </table></div>
 <p class="small" id="sun-dl-wrap" hidden><button type="button" class="linkish" id="sun-dl">Download CSV</button> · Times are UTC unless marked. A shared link keeps these settings.</p>
@@ -101,7 +101,7 @@
 <section aria-labelledby="tell-h">
 <h2 id="tell-h">Telling a sun outage from interference</h2>
 <div class="tw"><table data-tic-fold>
-  <thead><tr><th></th><th>Sun outage</th><th>Uplink (feeder-link) interference</th><th>Ground jamming near receivers</th></tr></thead>
+  <thead><tr><th></th><th>Sun outage</th><th title="Uplink or feeder-link interference">Interference on the signal sent up to the satellite</th><th>Ground jamming near receivers</th></tr></thead>
   <tbody>
     <tr><td><strong>When</strong></td><td>Same time each day, give or take two minutes, for about six days. Predictable months ahead.</td><td>Any time. Often hours or days at a stretch.</td><td>Any time.</td></tr>
     <tr><td><strong>Where</strong></td><td>Only receivers in one band of latitude on a given day. The band moves north in autumn and south in spring.</td><td>The whole satellite footprint at once.</td><td>The area around the jammer.</td></tr>
@@ -133,7 +133,7 @@
 <p>A daily, open picture of interference with satellite navigation and communications, from licence-clean sources. It measures effects, not causes, and no grade names a perpetrator.</p>
 <p class="small">Aircraft data: <a href="https://www.adsb.lol/">adsb.lol</a> contributors (ODbL 1.0); derived data is published under ODbL. NISAR data: NASA/JPL-ISRO via ASF DAAC. Every source and its licence: <a href="/sources">Sources and licences</a>.</p>
 </div>
-<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
+<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="https://theintelligence.company/glossary/">Plain-language glossary</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
 </div></footer>
 </body>
 </html>

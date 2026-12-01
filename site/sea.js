@@ -576,7 +576,7 @@
   function renderGnss() {
     if (!gnss) return;
     var hrs = gnss.by_hour.length;
-    document.getElementById("gnss-summary").textContent = gnss.affected_vessels + " ships showed GNSS interference between " +
+    document.getElementById("gnss-summary").textContent = gnss.affected_vessels + (gnss.affected_vessels === 1 ? " ship showed" : " ships showed") + " GNSS interference between " +
       utc(gnss.window.start) + " and " + utc(gnss.window.end) + (hrs ? ", in " + hrs + " of the hours collected." : ".");
     document.querySelector("#gnss-areas tbody").innerHTML = gnss.by_area.map(function (a) {
       return "<tr><td>" + esc(areaWords(a.area)) + '</td><td class="num">' + a.vessels + "</td></tr>";

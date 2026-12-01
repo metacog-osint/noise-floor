@@ -27,7 +27,7 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/sea.js?v=3cf428efe2"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/sea.js?v=822023b5f8"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -42,8 +42,8 @@
 <main id="main" class="wide">
 <div class="page-head">
   <div>
-    <h1>Vessels of interest in Finnish AIS</h1>
-    <p class="page-sub">Sanctioned, military, law-enforcement and selected state-flag ships heard by Finland's shore stations. A listing is a government designation, quoted as published; a position is what the ship reported.</p>
+    <h1>Ships of interest in Finnish <abbr title="Automatic Identification System: the identity and position reports ships broadcast by radio">AIS</abbr></h1>
+    <p class="page-sub">Sanctioned, military, law-enforcement and selected state-flag ships heard by Finland's shore stations through the reports ships broadcast (<a href="https://theintelligence.company/glossary/#ais">AIS</a>). A listing is a government designation, quoted as published; a position is what the ship reported.</p>
     <p class="page-sub"><strong id="sea-asof"></strong></p>
   </div>
   <a class="howto-link" href="#howto">How to read this page ↓</a>
@@ -60,14 +60,14 @@
     <p class="small">Choose several options in one box to widen it (any of them); boxes combine (all of them). The number beside each option is how many ships it would show with the other filters as they are. Filters apply to the map and the table, and the address bar keeps them, so a filtered view can be shared.</p>
     <div class="sf-text">
       <label><span>Name contains</span><input type="search" id="sf-name" autocomplete="off"></label>
-      <label><span>IMO (exact)</span><input type="search" id="sf-imo" inputmode="numeric" autocomplete="off"></label>
-      <label><span>MMSI (exact)</span><input type="search" id="sf-mmsi" inputmode="numeric" autocomplete="off"></label>
+      <label title="The ship's permanent seven-digit International Maritime Organization number"><span>IMO ship number (exact)</span><input type="search" id="sf-imo" inputmode="numeric" autocomplete="off"></label>
+      <label title="Maritime Mobile Service Identity: the nine-digit number the ship's radio broadcasts"><span>Radio ID, MMSI (exact)</span><input type="search" id="sf-mmsi" inputmode="numeric" autocomplete="off"></label>
       <label><span>Call sign contains</span><input type="search" id="sf-cs" autocomplete="off"></label>
       <label><span>Owner (from the sanctions lists)</span><input type="search" id="sf-owner" list="sf-owner-list" autocomplete="off" placeholder="Type, then pick"></label>
       <datalist id="sf-owner-list"></datalist>
     </div>
     <div class="sf-behaviour">
-      <label><input type="checkbox" id="sf-spoof"> Has failed spoofing tests <span class="sf-n" id="sf-spoof-n"></span></label>
+      <label title="Reports with an impossible speed or position, usually a jammed or spoofed GNSS receiver"><input type="checkbox" id="sf-spoof"> Has failed spoofing tests <span class="sf-n" id="sf-spoof-n"></span></label>
       <label><input type="checkbox" id="sf-gaps"> Has gaps over 1 h <span class="sf-n" id="sf-gaps-n"></span></label>
       <label title="The flag its MMSI implies differs from the flag a sanctions list gives. It can mean a change of flag since the listing, a false flag, or an MMSI not updated after a change."><input type="checkbox" id="sf-mism"> Flag by MMSI differs from listed flag <span class="sf-n" id="sf-mism-n"></span></label>
       <label><span>Last heard within</span> <select id="sf-seen">
@@ -91,7 +91,7 @@
           <label><input type="checkbox" id="lyr-flag" checked> <i class="sea-key k-flag" aria-hidden="true"></i> Other state flags of interest</label>
         </fieldset>
         <fieldset class="mp-group"><legend>Context</legend>
-          <label><input type="checkbox" id="lyr-gnss" checked> <i class="sea-key k-gnss" aria-hidden="true"></i> GNSS interference at sea</label>
+          <label title="Global navigation satellite systems: GPS and the others like it (Galileo, GLONASS, BeiDou)"><input type="checkbox" id="lyr-gnss" checked> <i class="sea-key k-gnss" aria-hidden="true"></i> GNSS interference at sea</label>
           <label><input type="checkbox" id="lyr-borders" checked> Country borders</label>
         </fieldset>
         <fieldset class="mp-group"><legend>Satellite imagery</legend>
@@ -127,13 +127,13 @@
 <section aria-labelledby="list-h">
 <h2 id="list-h">All vessels shown</h2>
 <p class="small" id="sea-shown" aria-live="polite"></p>
-<div class="tw"><table data-tic-fold id="sea-table"><thead><tr><th>Name</th><th>Flag (by MMSI)</th><th>AIS type</th><th>Groups</th><th>MMSI</th><th>IMO</th><th>Sea zone</th><th>Destination</th><th>Last trusted position (UTC)</th><th>Failed spoofing tests</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="tw"><table data-tic-fold id="sea-table"><thead><tr><th>Name</th><th title="The flag implied by the first three digits of the ship's radio ID (MMSI)">Flag (by MMSI)</th><th title="The ship type the ship declares in its AIS reports">Declared type (AIS)</th><th>Groups</th><th>MMSI</th><th>IMO</th><th title="Internal waters or exclusive economic zone (EEZ) holding the last trusted position">Sea zone</th><th>Destination</th><th>Last trusted position (UTC)</th><th>Failed spoofing tests</th><th></th></tr></thead><tbody></tbody></table></div>
 <p class="small">The table follows the filters above the map. Download the ships shown: <button type="button" class="linkish" id="dl-csv">CSV</button> · <button type="button" class="linkish" id="dl-geojson">GeoJSON</button> (last trusted positions, identifiers, listings, owners, zones and reporting; each file carries the sources' attribution, and the same licences apply).</p>
 </section>
 
 <section aria-labelledby="gnss-h">
-<h2 id="gnss-h">GNSS interference at sea</h2>
-<p class="small">Ships whose receivers reported impossible positions or speeds, with no ship identities. "Where they were" uses each ship's last trusted position before or after the interference; "where they were shown" is the centre of its flagged positions. Method and first results: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/ais-baltic.md">AIS validation notes</a>.</p>
+<h2 id="gnss-h"><abbr title="Global navigation satellite systems: GPS and the others like it (Galileo, GLONASS, BeiDou)">GNSS</abbr> interference at sea</h2>
+<p class="small">Ships whose receivers reported impossible positions or speeds, with no ship identities. "Where they were" uses each ship's last trusted position before or after the interference; "where they were shown" is the centre of its flagged positions. Method and first results: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/ais-baltic.md">validation notes for ship data (AIS)</a>.</p>
 <p id="gnss-summary"></p>
 <div class="sea-two">
   <div><h3>Where they were</h3><div class="tw"><table data-tic-fold id="gnss-areas"><thead><tr><th>Sea area</th><th>Ships</th></tr></thead><tbody></tbody></table></div></div>
@@ -172,7 +172,7 @@
 <p>A daily, open picture of interference with satellite navigation and communications, from licence-clean sources. It measures effects, not causes, and no grade names a perpetrator.</p>
 <p class="small">Aircraft data: <a href="https://www.adsb.lol/">adsb.lol</a> contributors (ODbL 1.0); derived data is published under ODbL. NISAR data: NASA/JPL-ISRO via ASF DAAC. Every source and its licence: <a href="/sources">Sources and licences</a>.</p>
 </div>
-<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
+<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="https://theintelligence.company/glossary/">Plain-language glossary</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
 </div></footer>
 </body>
 </html>

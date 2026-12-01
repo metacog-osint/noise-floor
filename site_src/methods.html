@@ -3,7 +3,7 @@
 <p class="lede">Three methods are built and tested. Each has a fuller write-up in the repository; this page is the short version.</p>
 
 <h2 id="adsb">GNSS degradation from aircraft (ADS-B)</h2>
-<p>Aircraft broadcast their own position quality: NACp (accuracy) and NIC (integrity). When GNSS is jammed, spoofed or degraded by space weather, those numbers drop. The processor reads a full day of worldwide ADS-B and works out, for each H3 cell (resolution 4, about 1,770 km²), the share of aircraft whose accuracy degraded.</p>
+<p>Aircraft broadcast their own position quality (<a href="https://theintelligence.company/glossary/#ads-b">ADS-B</a>): <abbr title="Navigation Accuracy Category for position">NACp</abbr> (accuracy) and <a href="https://theintelligence.company/glossary/#nic">NIC</a> (integrity: how far off the position could be at worst). When GNSS is jammed, spoofed or degraded by space weather, those numbers drop. The processor reads a full day of worldwide ADS-B and works out, for each H3 cell (resolution 4, about 1,770 km²), the share of aircraft whose accuracy degraded.</p>
 <div class="tw"><table data-tic-fold>
   <thead><tr><th>Measure</th><th>Threshold</th><th>What it's for</th></tr></thead>
   <tbody>

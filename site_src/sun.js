@@ -72,7 +72,7 @@
     var low = r.elev < 5 ? " That is too low for most dishes." : "";
     if (!r.windows.length) {
       $("sun-summary").textContent = "From " + where + ", the satellite at " + lonText(L.sat) + " is " + r.elev.toFixed(1) + "° above the horizon." + low +
-        " No sun outages between " + L.from + " and the following " + L.days + " days. Seasons fall around the equinoxes: try a longer period.";
+        " No sun outages in the " + L.days + " days from " + L.from + ". Seasons fall around the equinoxes: try a longer period.";
       $("sun-table-wrap").hidden = $("sun-dl-wrap").hidden = true;
       return;
     }

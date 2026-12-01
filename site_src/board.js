@@ -61,7 +61,7 @@
     var s = b.spoofing;
     if (s && s.active != null) st.push([n(s.active), "active spoofing episodes", n(s.aircraft) + " aircraft" + (s.victims && s.victims[0] && s.victims[0].near ? "; most near " + s.victims[0].near : "")]);
     var lo = ((b.loss && b.loss.areas) || []).filter(function (a) { return !a.hexes || a.hexes_with_mlat / a.hexes >= 0.5; });
-    if (lo.length) st.push([pct(lo[0].share), "of aircraft over " + short(lo[0].name) + " sent no GPS position", "Heard only by multilateration"]);
+    if (lo.length) st.push([pct(lo[0].share), "of aircraft over " + short(lo[0].name) + " sent no GPS position", "Placed only by ground receivers (multilateration)"]);
     var ft = b.declared && b.declared.faa_tests;
     if (ft) {
       var places = []; (ft.list || []).filter(function (t) { return t.today; }).forEach(function (t) { var p = t.place.replace(/, [A-Z]{2}$| [A-Z]{2}$/, ""); if (places.indexOf(p) < 0) places.push(p); });
@@ -113,7 +113,7 @@
       set("wk", "<dt>Started (" + n(c.new_count) + ")</dt><dd>" + (esc(names(c.new || [])) || "None") + "</dd>" +
         "<dt>Fell below jamming scale (" + n(c.below_count || 0) + ")</dt><dd>" + (esc(names(c.below || [])) || "None") + "</dd>" +
         "<dt>Ended (" + n(c.ended_count) + ")</dt><dd>" + (esc(names(c.ended || [])) || "None") + "</dd>" +
-        "<dt>Running " + n(c.long_running_days) + " days or more</dt><dd>" + n(c.long_running) + " areas</dd>");
+        "<dt>Running " + n(c.long_running_days) + " days or more</dt><dd>" + n(c.long_running) + (c.long_running === 1 ? " area" : " areas") + "</dd>");
     }
 
     // across the spectrum (the rows are in the page; dash.js fills sun outages, solar radio and at sea)
@@ -141,36 +141,37 @@
     // 3 hours old as the page is read (assumption NF-AS-4), and otherwise say how old the last one is.
     var sc = b.scintillation, scAge = sc && sc.valid_utc ? (Date.now() - utc(sc.valid_utc).getTime()) / 36e5 : null;
     set("scint-text", !sc ? "" : scAge != null && scAge >= -1 && scAge <= 3
-      ? "Scintillation " + esc(sc.level) + " (ESA nowcast, " + esc(both(sc.valid_utc)) + ")."
-      : "No current scintillation reading" + (scAge != null ? ": ESA's last nowcast here is " + Math.round(scAge) +
-        " hours old (" + esc(both(sc.valid_utc)) + ")." : "."));
+      ? "Signal flicker (scintillation) " + esc(sc.level) + " (ESA nowcast, " + esc(both(sc.valid_utc)) + ")."
+      : "No current reading of signal flicker (scintillation)" + (scAge != null ? ": ESA's last nowcast here is " + Math.round(scAge) +
+        (Math.round(scAge) === 1 ? " hour" : " hours") + " old (" + esc(both(sc.valid_utc)) + ")." : "."));
     // Limb S4 and ground ROTI (tools/swx_site.py): measurements with no usual level. Limb S4 gets no number here, so
     // nobody reads it against ground S4 alert levels; ROTI is a TEC fluctuation index, never an S4 value.
     var sw = b.swx || {}, lm = sw.limb, rt = sw.roti, sx = [];
     if (lm && lm.top && lm.top.length) {
       var lt = lm.top[0];
-      sx.push("Limb S4 measured along radio-occultation paths, which reads higher than a ground receiver's S4, was highest " +
+      sx.push("Limb S4, signal flicker measured on paths through the upper atmosphere (it reads higher than a ground receiver's S4), was highest " +
         (lt.near ? "near " + lt.near : "at " + Math.abs(lt.lat).toFixed(0) + "°" + (lt.lat >= 0 ? "N" : "S") + " " + Math.abs(lt.lon).toFixed(0) + "°" + (lt.lon >= 0 ? "E" : "W")) +
         " (hour from " + both(lm.day + "T" + pad(lt.hour) + ":00Z") + ").");
     }
     if (rt && rt.stations && rt.stations.length && rt.stations[0].max_p95 != null) {
       var rs = rt.stations[0];
-      sx.push("ROTI, a measured TEC fluctuation index at fixed stations, was highest at " + (rs.place || rs.id) + ": " +
+      sx.push("ROTI, how fast the electron content along GPS and Galileo paths changes at fixed stations, was highest at " + (rs.place || rs.id) + ": " +
         rs.max_p95.toFixed(2) + " TECU/min (hour from " + both(rt.day + "T" + pad(rs.hour) + ":00Z") + ").");
     }
     set("swx-text", esc(sx.join(" ")));
     var d = b.declared || {}, bits = [];
     if (d.faa_tests) bits.push(n(d.faa_tests.today) + " US GPS tests today, " + n(d.faa_tests.next7) + " in the next 7 days");
-    if (d.notams) bits.push(n(d.notams.groups) + " GNSS NOTAMs in force on " + dayShort(d.notams.day) + " (copies counted once)" +
+    if (d.notams) bits.push(n(d.notams.groups) + " GNSS notices to pilots (NOTAMs) in force on " + dayShort(d.notams.day) + " (copies counted once)" +
       (d.notams.counts && d.notams.counts.interference ? ", " + n(d.notams.counts.interference) + " about interference reported or expected" : ""));
     if (d.notices && d.notices.length) bits.push(n(d.notices.length) + " official GNSS warning" + (d.notices.length === 1 ? "" : "s") + " in force");
     var ea = b.easa && b.easa.tables && b.easa.tables[0];
-    if (ea) bits.push("EASA lists spoofing in " + ea.firs.filter(function (r) { return r.spoofing; }).length + " regions (" + dayShort(ea.date) + ")");
+    var nEa = ea ? ea.firs.filter(function (r) { return r.spoofing; }).length : 0;
+    if (ea) bits.push("EASA lists spoofing in " + nEa + (nEa === 1 ? " region (" : " regions (") + dayShort(ea.date) + ")");
     set("r-notices", bits.length ? esc(bits.join(". ")) + "." : "Not available in the last build.");
     var ev = b.events;
     if (ev) {
-      set("r-events-h", "Graded events, " + MON[+ev.month.slice(5, 7) - 1] + " " + ev.month.slice(0, 4));
-      set("r-events", n(ev.effect_support["Multiple sources"]) + " seen by two sensor families; " + n(ev.effect_verdict.deliberate_suspected) + " deliberate suspected (EASA weeks)");
+      set("r-events-h", "Events graded by evidence, " + MON[+ev.month.slice(5, 7) - 1] + " " + ev.month.slice(0, 4));
+      set("r-events", n(ev.effect_support["Multiple sources"]) + " seen by two independent kinds of sensor; " + n(ev.effect_verdict.deliberate_suspected) + " suspected deliberate (only weeks with an EASA table)");
     } else set("r-events", "Not available in the last build.");
 
     // latest data
@@ -187,11 +188,11 @@
   function renderKp(rows) {
     var el = $("kp-text");
     if (!el) return;
-    if (!rows || !rows.length) { el.textContent = "Geomagnetic Kp not available."; return; }
+    if (!rows || !rows.length) { el.textContent = "Geomagnetic activity (Kp) not available."; return; }
     var last = rows[rows.length - 1], since = Date.now() - 24 * 3600000, max = 0;
     rows.forEach(function (r) { var t = Date.parse(r.time_tag + "Z"); if (t >= since && r.Kp > max) max = r.Kp; });
     var lvl = function (k) { return k >= 9 ? "G5 storm" : k >= 8 ? "G4 storm" : k >= 7 ? "G3 storm" : k >= 6 ? "G2 storm" : k >= 5 ? "G1 storm" : k >= 4 ? "active" : "quiet"; };
-    el.textContent = "Geomagnetic Kp " + Number(last.Kp).toFixed(1) + ", " + lvl(Number(last.Kp)) + (max >= 5 ? " (24-hour max " + max.toFixed(1) + ")" : "") + ".";
+    el.textContent = "Geomagnetic activity (Kp) " + Number(last.Kp).toFixed(1) + ", " + lvl(Number(last.Kp)) + (max >= 5 ? " (24-hour max " + max.toFixed(1) + ")" : "") + ".";
   }
 
   var img = document.querySelector("#map-thumb img");          // the thumbnail is built at deploy; hide the frame if it isn't there
