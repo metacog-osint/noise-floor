@@ -297,7 +297,7 @@
     var h = '<div class="sd-head"><span class="sd-shape">' + shapeSvg(GROUP[g].shape, colors[g], colors.card, 18, false) + "</span>" +
             '<h2 id="sd-h">' + esc(v.name || "Name not broadcast") + '</h2><button type="button" class="linkish" id="sd-close">Close</button></div>' +
             '<p class="sd-chips">' + chips + "</p>";
-    h += '<h3>Identifiers</h3><dl class="sd-dl">' +
+    h += '<h3><span class="tagnote" title="What the ship broadcasts about itself; it can be wrong or falsified">Self-reported</span>Identifiers</h3><dl class="sd-dl">' +
          row("MMSI", esc(v.mmsi)) +
          row("IMO", v.imo ? esc(v.imo) + (s.imo_check_digit_ok === false ? ' <span class="sd-warn">check digit invalid</span>' : "") : "not broadcast") +
          row("Call sign", esc(v.callsign || "not broadcast")) +
@@ -309,13 +309,13 @@
          row("Home port", esc(HOME_PORT)) +
          row("Position fix lost (ship's own report)", fixLost(s.fix_lost)) + "</dl>";
     if (v.listings.length) {
-      h += "<h3>Official listings</h3><ul class=\"sd-list\">" + v.listings.map(listingHtml).join("") + "</ul>";
+      h += '<h3><span class="tagnote" title="A government designation, quoted as each list publishes it; not a finding by this project">Official record</span>Official listings</h3><ul class="sd-list">' + v.listings.map(listingHtml).join("") + "</ul>";
     }
     if (owners(v).length) {
       h += '<h3>Owners named by the lists</h3><ul class="sd-list">' + owners(v).map(ownerHtml).join("") + "</ul>" +
            '<p class="small">As each list publishes them; a company\'s country is its address on the SDN or UK list.</p>';
     }
-    h += "<h3>Last trusted position</h3>";
+    h += '<h3><span class="tagnote" title="As the ship reported it, after reports that failed the spoofing tests are left out">Self-reported</span>Last trusted position</h3>';
     if (last.lat === null || last.lat === undefined) {
       h += '<p class="small">None in this data: every report from this ship failed the spoofing tests, so where it was is unknown.</p>';
     } else {
@@ -351,7 +351,7 @@
          row("RAIM flag", esc(pct(r.raim_share))) + "</dl>";
     var dim = s.dimensions ? [s.dimensions.length_m ? s.dimensions.length_m + " m long" : null, s.dimensions.beam_m ? s.dimensions.beam_m + " m wide" : null]
       .filter(Boolean).join(", ") : null;
-    h += '<h3>Signals</h3><dl class="sd-dl">' +
+    h += '<h3><span class="tagnote" title="What the ship broadcasts about itself; it can be wrong or falsified">Self-reported</span>Signals</h3><dl class="sd-dl">' +
          row("Class", esc(s.ais_class ? "Class " + s.ais_class + " (inferred)" : "not known")) +
          row("ETA", esc(s.eta || "not given")) +
          row("Draught", esc(num(s.draught, " m"))) + row("Size", esc(dim || "not given")) +

@@ -887,6 +887,8 @@
       rows.forEach(function (r, i) {
         var it = document.createElement("div"); it.className = "nt-item";
         var hd = document.createElement("div"); hd.className = "nt-head";
+        var tg = document.createElement("span"); tg.className = "tagnote"; tg.textContent = "Official notice";
+        tg.title = "Issued by an aviation authority and copied as published; Noisefloor has not checked it"; hd.appendChild(tg);
         var b = document.createElement("b"); b.textContent = r.number || "–";
         b.title = ({ N: "New notice", R: "Replaces an earlier notice", C: "Cancels an earlier notice" }[r.type] || "Notice") +
           (r.q_code ? "; Q-code " + r.q_code : "");

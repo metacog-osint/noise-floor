@@ -61,13 +61,14 @@
     var s = b.spoofing;
     if (s && s.active != null) st.push([n(s.active), "active spoofing episodes", n(s.aircraft) + " aircraft" + (s.victims && s.victims[0] && s.victims[0].near ? "; most near " + s.victims[0].near : "")]);
     var lo = ((b.loss && b.loss.areas) || []).filter(function (a) { return !a.hexes || a.hexes_with_mlat / a.hexes >= 0.5; });
-    if (lo.length) st.push([pct(lo[0].share), "of aircraft over " + short(lo[0].name) + " sent no GPS position", "Placed only by ground receivers (multilateration)"]);
+    if (lo.length) st.push([pct(lo[0].share), "of aircraft over " + short(lo[0].name) + " sent no GPS position", "Placed only by ground receivers (multilateration)",
+      "Multilateration: ground receivers locate an aircraft from the time its signal reaches each of them"]);
     var ft = b.declared && b.declared.faa_tests;
     if (ft) {
       var places = []; (ft.list || []).filter(function (t) { return t.today; }).forEach(function (t) { var p = t.place.replace(/, [A-Z]{2}$| [A-Z]{2}$/, ""); if (places.indexOf(p) < 0) places.push(p); });
       st.push([n(ft.today), "announced US GPS tests today", places.length ? places.join(", ") : "None scheduled today"]);
     }
-    set("stats", st.map(function (x) { return '<div class="stat"><b>' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span><small>" + esc(x[2]) + "</small></div>"; }).join(""));
+    set("stats", st.map(function (x) { return '<div class="stat"><b>' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span><small" + (x[3] ? ' title="' + esc(x[3]) + '"' : "") + ">" + esc(x[2]) + "</small></div>"; }).join(""));
 
     // map, table and events
     if (day) {

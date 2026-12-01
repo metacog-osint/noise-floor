@@ -286,7 +286,7 @@ def sources_page(rows):
 
 
 def _table(head, rows):
-    th = "".join(f"<th>{e(h)}</th>" for h in head)
+    th = "".join(f'<th title="{e(h[1])}">{e(h[0])}</th>' if isinstance(h, tuple) else f"<th>{e(h)}</th>" for h in head)
     body = "".join("<tr>" + "".join(f'<td{" class=\"num\"" if i else ""}>{e("–" if v is None else str(v))}</td>'
                                     for i, v in enumerate(r)) + "</tr>" for r in rows)
     return f'<div class="tw"><table data-tic-fold><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
@@ -341,9 +341,12 @@ def events_fills():
         "{{EVENTS_RANGE}}": f'{_day(d["first_day"])} – {_day(d["last_day"])}',
         "{{EVENTS_WARNING}}": n(tot("signal_type", "WARNING")),
         "{{EVENTS_NATURAL}}": n(tot("signal_type", "NATURAL")),
-        "{{TABLE:events_support}}": _table(["Month (UTC)", "Days", "Effect events", "Single-source", "Partially corroborated",
-                                            "Multiple sources"], rows_s),
-        "{{TABLE:events_verdict}}": _table(["Month (UTC)", "Open", "Benign natural", "Planned", "Deliberate suspected"], rows_v),
+        "{{TABLE:events_support}}": _table(["Month (UTC)", "Days", "Effect events",
+                                            ("One kind of sensor only", "Single-source, unverified"),
+                                            ("One sensor and an official notice", "Partially corroborated"),
+                                            ("Seen by two kinds of sensor", "Multiple sources")], rows_s),
+        "{{TABLE:events_verdict}}": _table(["Month (UTC)", ("No explanation yet", "Open"), ("Natural cause", "Benign natural"),
+                                            ("Inside an announced test", "Planned"), ("Suspected deliberate", "Deliberate suspected")], rows_v),
     }
 
 
