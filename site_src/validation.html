@@ -199,6 +199,16 @@
 {{TABLE:events_verdict}}
 <p class="small">Most effect events are 10 m-only departures from a region's own recent baseline, a weak signal; the method report splits them by measure. Data: <a href="/data/events-monthly.json">events-monthly.json</a>, derived from the <a href="https://www.adsb.lol/">adsb.lol</a> archive and published under ODbL 1.0 with attribution; also NASA CYGNSS, FAA flight advisories, the GFZ Potsdam Kp index (CC BY 4.0), ESA's scintillation nowcast: data provided by the European Space Agency (ESA) as part of its Space Safety Programme (S2P), © ESA 2026; and EASA's <a href="https://www.easa.europa.eu/en/domains/air-operations/global-navigation-satellite-system-outages-and-alterations">GNSS outages and alterations</a> FIR tables (source: EASA), placed with Natural Earth country outlines. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">Method and full results</a></p>
 
+<h2 id="sea">GNSS interference at sea from AIS: false-alarm rate</h2>
+<p>The <a href="/sea">Sea page</a> flags ships whose AIS positions show a spoofed GNSS receiver. To find how often it flags a ship that was most likely fine, the same tests ran on one whole day of US coastal AIS, where no GNSS interference is expected, cut into the same 10-minute windows the hourly capture uses. A ship heard in one window is one ship-window.</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr><td>Quiet water: US waters, 30 Jun 2026 (NOAA/BOEM MarineCadastre, CC0), 144 windows of 10 minutes</td><td>549 of 2,391,992 ship-windows flagged: 0.23 per 1,000 (95% range 0.21 to 0.25), from 101 of 25,181 ships. All were short jumps (at most 6.5 km) at about 30 knots, 98% by fishing boats, tugs, towing, dredging and similar vessels whose ship type sets a low speed limit: most likely fast boats under a slow ship type, not interference</td><td><span class="chip st-validated">Measured</span></td></tr>
+  </tbody>
+</table></div>
+<p>One day and one country; it measures false alarms, not missed ships. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/sea-baseline.md">Method and full results</a></p>
+
 <h2 id="next">Validation still to come</h2>
 <ul>
   <li><strong>A localizer that resolves sites,</strong> not just areas. It failed its first scored test against the 2025 TDOA fixes, and its positions stay off the map until it passes one: two-emitter fits and fix-window timing were tried and dropped, and a heading-balanced third version improved on the second but didn't beat a constant guess. Next: days with a single known active site, scored at about 10 km.</li>

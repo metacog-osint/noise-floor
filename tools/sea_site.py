@@ -13,6 +13,8 @@ Reads RELEASE_DIR/<day>.sea.json (tools/sea_job.py) for the newest DAYS days and
              top reported speed, which feeds heard it. No vessel identities: those are in Wake.
   cells      H3 res-3 cells: ships heard and ships affected, summed over the windows (the map's coverage layer)
   sources    each feed: name, credit line, licence, windows with data
+  baseline   the detector's false-alarm rate on a quiet US day (docs/validation/sea-baseline.json, written by
+             tools/sea_baseline.py): ship-windows counted, hits, hits per 1,000 ship-windows and its 95% interval
 No file is written when there are no day files (the page then says so).
 """
 import glob
@@ -48,6 +50,26 @@ FEEDS = {
                   "credit": "aisstream.io", "url": "https://aisstream.io/",
                   "coverage": "Worldwide shore receivers; the service closes on 31 Dec 2026"},
 }
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASELINE = os.path.join(ROOT, "docs", "validation", "sea-baseline.json")
+NOTE_URL = "https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/sea-baseline.md"
+
+
+def baseline(path=BASELINE):
+    """The page's summary of the quiet-water baseline, or None when the file is missing or unreadable."""
+    try:
+        b = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not b.get("ship_windows"):
+        return None
+    src = b.get("source") or {}
+    return {"day": b["day"], "window_minutes": b.get("window_minutes"), "ship_windows": b["ship_windows"],
+            "ships": b.get("ships"), "hits": b["hits"], "rate_per_1000": b.get("rate_per_1000"),
+            "ci95_per_1000": b.get("ci95_per_1000"), "rules_version": b.get("rules_version"),
+            "source": src.get("name"), "licence": src.get("licence"), "credit": src.get("credit"), "note": NOTE_URL}
 
 
 def iso(t):
@@ -177,6 +199,7 @@ def build(docs, site):
         "instances": instances,
         "cells": cell_rows(cells),
         "sources": [{"id": f, **meta, "windows_with_data": feed_windows.get(f, 0)} for f, meta in FEEDS.items()],
+        "baseline": baseline(),
         "licence": "Derived from the feeds listed in sources, each under its own licence; derived from Open Waters AIS, "
                    "so offered under the Open Database License (ODbL 1.0). No vessel identities.",
     }
