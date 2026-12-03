@@ -4,7 +4,7 @@
   python3 tools/board.py RELEASE_DIR [SITE]
 
 Reads what the deploy already has (SITE/data/gnss/*.json day maps and days.json, trend.json, events/<day>.json,
-events-monthly.json, vessels/gnss_at_sea.json, places.json; RELEASE_DIR/faa_gps_tests.json, <day>.loss_daily.parquet,
+events-monthly.json, sea/sea.json, places.json; RELEASE_DIR/faa_gps_tests.json, <day>.loss_daily.parquet,
 <day>.spoof.json, cygnss/<day>.cygnss.json, <day>.s6.json, <day>.smap.json), the public list of official notices (site_src/official_notices.json), and
 two live snapshots taken at build time: EASA's table of FIRs with GNSS interference reports, and ESA's ionospheric
 scintillation nowcast. Every section is built on its own: a source that fails leaves its section out and is named in
@@ -677,11 +677,11 @@ def build(release, site, now=None):
                 "effect_verdict": m["effect_verdict"], "version": em.get("version"), "last_day": em.get("last_day")}
     if em and em.get("months"):
         section("events", events_card)
-    sea = load(os.path.join(site, "data", "vessels", "gnss_at_sea.json"))
+    sea = load(os.path.join(site, "data", "sea", "sea.json"))
     board["freshness"] = {
         "aircraft_day": days[-1]["day"] if days else None,
         "events_last_day": em.get("last_day") if em else None,
-        "ships_built": (sea or {}).get("generated"),
+        "ships_built": ((sea or {}).get("latest") or {}).get("start"),
         "scintillation_valid": (board.get("scintillation") or {}).get("valid_utc"),
         "easa_table": ((board.get("easa") or {}).get("tables") or [{}])[0].get("date"),
         "spoofing_day": (board.get("spoofing") or {}).get("day"),

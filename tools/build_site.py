@@ -396,7 +396,7 @@ def main():
     rules += [(f"/{f}", f"Cache-Control: {day}") for f in ("favicon.ico", "og-card.png")]
     rules += [(f"/data/{f}", f"Cache-Control: {day}") for f in ("land.json", "borders.json", "places.json")]
     rules += [(p, f"Cache-Control: {hour}") for p in ("/data/gnss/2*", "/data/events/*", "/data/history/*")]   # day files
-    rules += [("/data/vessels/*", f"Cache-Control: {hour}")]                  # Sea map data, refreshed by hand
+    rules += [("/data/sea/*", f"Cache-Control: {short}")]                     # Sea page data, every hour
     rules += [(f"/data/{f}", f"Cache-Control: {short}") for f in ("gnss/days.json", "trend.json", "charts.json",
                                                                   "events-monthly.json", "board.json",
                                                                   "today-map.svg", "today-map-dark.svg")]

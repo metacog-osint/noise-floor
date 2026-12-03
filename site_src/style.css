@@ -40,6 +40,7 @@
   --map-event: #2a6fcb; --map-spoof: #7e3fbf; --map-cyg: #0f766e; --map-nisar: #c2185b; --map-s6: #b45309; --map-smap: #4d7c0f; --map-c2: #4338ca; --map-s1: #0284c7; --map-ls4: #059669; --map-roti: #1e3a8a; --map-notam: #155e75;
   --map-border: rgba(70, 80, 95, 0.5); --map-label: #2f3742; --map-halo: rgba(255, 255, 255, 0.9); --map-area: #6b5a8e; --map-thin: #4b5563;
   --sea-sanctioned: #b42318; --sea-state: #1f5fad; --sea-flag: #a16207; --sea-gnss: #6b5a8e;
+  --sea-shown: #b42318; --sea-were: #1f2937;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -55,6 +56,7 @@
     --map-event: #5b9bea; --map-spoof: #b98ae6; --map-cyg: #4fd1c5; --map-nisar: #f06292; --map-s6: #f6ad55; --map-smap: #a3e635; --map-c2: #a5b4fc; --map-s1: #38bdf8; --map-ls4: #6ee7b7; --map-roti: #93c5fd; --map-notam: #67e8f9;
     --map-border: rgba(190, 196, 204, 0.42); --map-label: #d6dae0; --map-halo: rgba(14, 17, 22, 0.9); --map-area: #b39ddb; --map-thin: #aab2bd;
     --sea-sanctioned: #f08080; --sea-state: #8ab4f0; --sea-flag: #e0b54a; --sea-gnss: #b39ddb;
+    --sea-shown: #f08080; --sea-were: #e5e7eb;
   }
 }
 
@@ -572,3 +574,15 @@ details.more-detail th, details.more-detail td { padding: .3rem .4rem; }
   .evl .note { padding-left: 0; }
   .evl .when { text-align: left; min-width: 0; }
 }
+
+/* Sea page: GNSS interference at sea (site_src/sea.js) */
+.sea-controls { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; margin: .4rem 0 .6rem; }
+.sea-key.k-shown { background: none; position: relative; }
+.sea-key.k-shown::before, .sea-key.k-shown::after { content: ""; position: absolute; left: 45%; top: -10%; width: 2px; height: 120%;
+  background: var(--sea-shown); transform: rotate(45deg); }
+.sea-key.k-shown::after { transform: rotate(-45deg); }
+.sea-key.k-were { background: var(--sea-were); border-radius: 50%; }
+.sea-key.k-cov { background: var(--mut); opacity: .45; border-radius: 50%; }
+.sea-chart { margin: .3rem 0 .6rem; }
+.sea-bars { display: block; height: 9rem; }
+.sea-bars rect:focus { outline: 2px solid var(--fg); }

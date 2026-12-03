@@ -38,6 +38,7 @@ from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "ais", "barentswatch")
+DOWNSAMPLE = True          # the API's downsampled stream; --full turns it off (the Sea capture, tools/sea_job.py)
 TOKEN_URL = "https://id.barentswatch.no/connect/token"
 API = "https://live.ais.barentswatch.no/live"
 UA = "noise-floor-ais"
@@ -111,7 +112,7 @@ def stream(client, hours, log=print, clock=lambda: datetime.now(timezone.utc), s
     while time.time() < end and not os.path.exists(stop_file):
         try:
             counts["connections"] += 1
-            payload = {"modelType": "Simple", "modelFormat": "Json", "downsample": True}
+            payload = {"modelType": "Simple", "modelFormat": "Json", "downsample": DOWNSAMPLE}
             h = {**client.bearer(), "Content-Type": "application/json", "Accept": "text/event-stream"}
             with client.opener(API + "/v1/sse/combined", json.dumps(payload).encode(), h, 90) as r:
                 backoff, fh, hour = 5, None, None
@@ -155,7 +156,14 @@ def main():
     sub.add_parser("snapshot")
     s = sub.add_parser("stream")
     s.add_argument("--hours", type=float, default=1.0)
+    s.add_argument("--out", help="output folder (default data/ais/barentswatch)")
+    s.add_argument("--full", action="store_true", help="every message, not the API's downsampled stream")
     a = ap.parse_args()
+    global OUT, DOWNSAMPLE
+    if getattr(a, "out", None):
+        OUT = a.out
+    if getattr(a, "full", False):
+        DOWNSAMPLE = False
     cid, sec = credential(ENV_ID), credential(ENV_SECRET)
     if a.dry_run or not a.cmd:
         print(f"{ENV_ID}: {'found' if cid else 'NOT FOUND'}; {ENV_SECRET}: {'found' if sec else 'NOT FOUND'}")

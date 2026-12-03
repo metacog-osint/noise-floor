@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""vessels_build.py: the public Sea map's vessel data, from Finland's open AIS (Digitraffic) and official sanctions lists.
+"""vessels_build.py: vessel records for the private watch view (nisar/nisar_rfi/vessels.py); no longer published (the
+public Sea page shows GNSS interference without identities: tools/sea_ais.py, tools/sea_site.py). Formerly the Sea map's vessel data, from Finland's open AIS (Digitraffic) and official sanctions lists.
 
 Inputs
   data/ais/digitraffic/<UTC day>/locations*.parquet, metadata*.parquet   collectors/digitraffic_ais.py (CC BY 4.0)
@@ -61,7 +62,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import ais_detect as A  # noqa: E402
 import sanctions as S  # noqa: E402
 
-OUT_DIR = os.path.join(ROOT, "site", "data", "vessels")
+OUT_DIR = os.path.join(ROOT, "data", "vessels", "build")   # private (data/ is gitignored); the public Sea page is tools/sea_site.py
 SANCTIONED = os.path.join(ROOT, "data", "vessels", "sanctioned.json")
 REST = "https://meri.digitraffic.fi/api/ais/v1/"
 DIGITRAFFIC = "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"
