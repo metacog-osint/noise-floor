@@ -112,6 +112,7 @@ def test_closed(tmp, rec):
     out = sea_site.build([{"windows": [before]}], os.path.join(ROOT, "site"))
     row = {s["id"]: s for s in out["sources"]}
     assert not row["aisstream"]["is_closed"] and out["latest"]["sources"]["aisstream"]["status"] == "ok"
+    assert "BarentsWatch" in row["kystverket"]["down_note"]            # says why the row can be empty
     assert row["openwaters"]["relayed"][0]["closes"] == "2026-12-31T00:00:00Z"
     # a window where aisstream is missing altogether after the date still reads closed
     gone = {**after, "sources": {k: v for k, v in after_src.items() if k != "aisstream"}}

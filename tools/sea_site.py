@@ -42,7 +42,9 @@ FEEDS = {
     "kystverket": {"short": "Kystverket", "name": "Kystverket open AIS (Norway)", "licence": "NLOD 2.0",
                    "credit": "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Kystverket",
                    "url": "https://www.kystverket.no/en/sea-transport-and-ports/ais/access-to-ais-data/",
-                   "coverage": "The Norwegian coast, from shore stations"},
+                   "coverage": "The Norwegian coast, from shore stations",
+                   "down_note": "This open port did not answer when tried in Oct and Dec 2026; the same Kystverket data "
+                                "reach this page through BarentsWatch."},
     "openwaters": {"short": "Open Waters receivers", "name": "Open Waters AIS (volunteer receivers worldwide)", "licence": "ODbL 1.0 (aggregate); CC0 receptions",
                    "credit": "Open Waters AIS (https://openwaters.io/ais/), ODbL",
                    "url": "https://openwaters.io/ais/",

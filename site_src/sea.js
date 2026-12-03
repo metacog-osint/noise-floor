@@ -174,6 +174,7 @@
       var st = latest[s.id] || {}, ok = st.status === "ok";
       var status = ok ? "data" : (st.status || (s.is_closed ? s.closed_label : "not run"));
       var cov = s.coverage || "";
+      if (!ok && s.down_note) cov += ". " + s.down_note;
       (s.relayed || []).forEach(function (r) {           // sources Open Waters relays, e.g. aisstream.io rows
         if (r.status) cov += " Relayed " + r.source.split(" (")[0] + " rows: " + r.status + "; earlier ones stay credited.";
       });
