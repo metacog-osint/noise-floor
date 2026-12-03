@@ -12,7 +12,8 @@ Feeds run side by side as separate processes, each skipped when its credentials 
   barentswatch  collectors/barentswatch_ais.py stream --full (BARENTSWATCH_CLIENT_ID / _SECRET)
   kystverket    collectors/kystverket_ais.py (TCP, no account)
   openwaters    collectors/openwaters_ais.py (WebSocket, no token)
-  aisstream     collectors/aisstream_ais.py --global (AISSTREAM_API_KEY; the service shuts down 31 Dec 2026 UTC)
+  aisstream     collectors/aisstream_ais.py --global (AISSTREAM_API_KEY; the service shuts down 31 Dec 2026 UTC,
+                and from sea_ais.CLOSED's time the job no longer runs it: its status reads "closed 31 Dec 2026")
 Each window keeps every feed's status, so a feed that did not answer shows as such, not as a quiet hour.
 
 Day file: {"day", "version", "windows": [window, ...]} where a window is sea_ais.run()'s record plus start, end and
@@ -76,11 +77,18 @@ def commands(cap, minutes, feeds):
     return out
 
 
-def capture(cap, minutes, feeds):
+def open_feeds(feeds, at):
+    """(feeds still running at epoch `at`, {closed feed: {status}})."""
+    shut = {f: {"status": sea_ais.CLOSED_LABEL.get(f, "closed")} for f in feeds if sea_ais.is_closed(f, at)}
+    return [f for f in feeds if f not in shut], shut
+
+
+def capture(cap, minutes, feeds, at=None):
     """Run the collectors side by side. Returns {feed: {status}} for the window record."""
     os.makedirs(cap, exist_ok=True)
+    feeds, shut = open_feeds(feeds, time.time() if at is None else at)
     cmds = commands(cap, minutes, feeds)
-    status = {f: {"status": "not configured (no credentials)"} for f in feeds if f not in cmds}
+    status = {f: {"status": "not configured (no credentials)"} for f in feeds if f not in cmds} | shut
     procs = {}
     for f, cmd in cmds.items():
         log = open(os.path.join(cap, f"{f}.log"), "w", encoding="utf-8")
@@ -173,7 +181,7 @@ def main():
     else:
         t0 = int(time.time())
         cap = os.path.join(a.out, "cap", datetime.fromtimestamp(t0, timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
-        status = capture(cap, a.minutes, feeds)
+        status = capture(cap, a.minutes, feeds, at=t0)
         minutes = round((time.time() - t0) / 60, 1)
     land = sea_ais.Inland()
     rec = sea_ais.run(cap, feeds=feeds, land=land, status=status)

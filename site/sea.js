@@ -172,8 +172,13 @@
     var latest = (data.latest || {}).sources || {};
     fill("sea-feeds", (data.sources || []).map(function (s) {
       var st = latest[s.id] || {}, ok = st.status === "ok";
-      return "<tr><td><a href=\"" + esc(s.url) + "\">" + esc(s.name) + "</a></td><td>" + esc(s.coverage) + "</td><td>" +
-        esc(ok ? "data" : (st.status || "not run")) + "</td><td>" + (ok ? n(st.ships) : "–") + "</td><td>" + (ok ? n(st.affected) : "–") +
+      var status = ok ? "data" : (st.status || (s.is_closed ? s.closed_label : "not run"));
+      var cov = s.coverage || "";
+      (s.relayed || []).forEach(function (r) {           // sources Open Waters relays, e.g. aisstream.io rows
+        if (r.status) cov += " Relayed " + r.source.split(" (")[0] + " rows: " + r.status + "; earlier ones stay credited.";
+      });
+      return "<tr><td><a href=\"" + esc(s.url) + "\">" + esc(s.name) + "</a></td><td>" + esc(cov) + "</td><td>" +
+        esc(status) + "</td><td>" + (ok ? n(st.ships) : "–") + "</td><td>" + (ok ? n(st.affected) : "–") +
         "</td><td>" + n(s.windows_with_data) + "</td><td>" + esc(s.licence) + "</td></tr>";
     }).join(""), "", 7);
   }
@@ -193,7 +198,8 @@
         "), where no GNSS interference is expected, the same tests flagged " + n(b.hits) + " of " + n(b.ship_windows) +
         " ship-windows (one ship heard in one " + Math.round(b.window_minutes || 10) + "-minute window)" +
         (ci.length === 2 && ci[0] !== null ? "; 95% range " + ci[0].toFixed(2) + " to " + ci[1].toFixed(2) : "") +
-        ". That is how often a ship is flagged when its receiver was most likely fine, so a few ships flagged per 1,000 heard is noise; many more, or many shown at one place, is not. " +
+        ". That is how often a ship is flagged when its receiver was most likely fine: about 1 in every " +
+        n(r ? Math.round(1000 / r / 100) * 100 : null) + " ship-windows is noise. Many more, or many ships shown at one place, is not. " +
         '<a href="' + esc(b.note) + '">How this was measured</a>.';
       bl.hidden = false;
     }

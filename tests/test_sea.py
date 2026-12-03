@@ -78,6 +78,47 @@ def test_site(tmp, rec):
     assert sea_site.build([], ROOT) is None
 
 
+def test_closed(tmp, rec):
+    """aisstream.io shuts down 31 Dec 2026: the job stops running it, the page calls it closed (not failing), its
+    earlier windows stay credited, and Open Waters' relayed aisstream rows get the same label."""
+    import sea_job
+    assert S.closed_feed("aisstream") == "aisstream" and S.closed_feed("aisstream (aisstream-io-terms)") == "aisstream"
+    assert S.closed_feed("digitraffic") is None and S.closed_feed("kystverket (NLOD)") is None
+    assert not S.is_closed("aisstream", "2026-12-30T23:59:59Z") and S.is_closed("aisstream", "2026-12-31T00:00:00Z")
+    t_close = 1798675200                                               # 2026-12-31T00:00:00Z
+    assert not S.is_closed("aisstream", t_close - 1) and S.is_closed("aisstream", t_close)
+    run, shut = sea_job.open_feeds(list(S.FEEDS), t_close - 60)
+    assert "aisstream" in run and not shut
+    run, shut = sea_job.open_feeds(list(S.FEEDS), t_close + 60)
+    assert "aisstream" not in run and shut == {"aisstream": {"status": "closed 31 Dec 2026"}} and "openwaters" in run
+    rel = os.path.join(tmp, "rel-closed")
+    os.makedirs(rel)
+    src = {**rec["sources"], "aisstream": {"status": "ok", "ships": 5, "affected": 0},
+           "openwaters": {"status": "ok", "ships": 3, "by_source": {"aisstream (aisstream-io-terms)": 40, "kystverket (NLOD)": 9}}}
+    before = {**rec, "start": "2026-12-30T23:00:00Z", "end": "2026-12-30T23:10:00Z", "minutes": 10, "sources": src}
+    after_src = {k: v for k, v in rec["sources"].items() if k != "aisstream"} | {"aisstream": {"status": "closed 31 Dec 2026"}}
+    after = {**rec, "start": "2026-12-31T01:00:00Z", "end": "2026-12-31T01:10:00Z", "minutes": 10, "sources": after_src}
+    json.dump({"day": "2026-12-30", "windows": [before]}, open(os.path.join(rel, "2026-12-30.sea.json"), "w"))
+    json.dump({"day": "2026-12-31", "windows": [after]}, open(os.path.join(rel, "2026-12-31.sea.json"), "w"))
+    out = sea_site.build(sea_site.load_days(rel), os.path.join(ROOT, "site"))
+    assert out["latest"]["sources"]["aisstream"]["status"] == "closed 31 Dec 2026"
+    row = {s["id"]: s for s in out["sources"]}
+    assert row["aisstream"]["is_closed"] and row["aisstream"]["closed_label"] == "closed 31 Dec 2026"
+    assert row["aisstream"]["windows_with_data"] == 1                  # the earlier window stays credited
+    ow = {r["source"]: r for r in row["openwaters"]["relayed"]}
+    assert ow["aisstream (aisstream-io-terms)"]["status"] == "closed 31 Dec 2026" and ow["aisstream (aisstream-io-terms)"]["messages"] == 40
+    assert "status" not in ow["kystverket (NLOD)"]
+    # a window from before the date: aisstream not closed, relayed rows carry the closing time
+    out = sea_site.build([{"windows": [before]}], os.path.join(ROOT, "site"))
+    row = {s["id"]: s for s in out["sources"]}
+    assert not row["aisstream"]["is_closed"] and out["latest"]["sources"]["aisstream"]["status"] == "ok"
+    assert row["openwaters"]["relayed"][0]["closes"] == "2026-12-31T00:00:00Z"
+    # a window where aisstream is missing altogether after the date still reads closed
+    gone = {**after, "sources": {k: v for k, v in after_src.items() if k != "aisstream"}}
+    out = sea_site.build([{"windows": [gone]}], os.path.join(ROOT, "site"))
+    assert out["latest"]["sources"]["aisstream"]["status"] == "closed 31 Dec 2026"
+
+
 def test_pack():
     boxes = [("a", [54.0, 19.0, 55.6, 23.0]), ("fi", [58.5, 24.0, 60.5, 32.0]), ("b", [32.0, 32.0, 36.0, 36.5]),
              ("c", [40.0, 41.0, 43.5, 49.0]), ("d", [24.0, 56.0, 27.0, 60.0])]
@@ -93,6 +134,7 @@ def main():
         test_nmea()
         rec = test_detect(tmp)
         test_site(tmp, rec)
+        test_closed(tmp, rec)
         test_pack()
         print("test_sea: ok")
     finally:

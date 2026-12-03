@@ -33,6 +33,7 @@ import json
 import math
 import os
 import sys
+from datetime import datetime, timezone
 
 import numpy as np
 
@@ -44,7 +45,31 @@ RULES_VERSION = "sea-1.0 (2026-12-02), on ais_detect " + A.RULES_VERSION
 INLAND_KM = 20.0
 LAND_CACHE = os.path.join(ROOT, "data", "cache", "sea_inland_v1.wkb")
 FEEDS = ("digitraffic", "barentswatch", "kystverket", "openwaters", "aisstream")
+# Feeds that have shut down: from this time on the hourly job no longer runs them and the page shows them as closed
+# (not failing). Their earlier windows stay in the day files and stay credited. A feed relayed by another feed (Open
+# Waters relays aisstream.io rows, named "aisstream (...)" in its by_source counts) closes at the same time.
+CLOSED = {"aisstream": "2026-12-31T00:00:00Z"}
+CLOSED_LABEL = {"aisstream": "closed 31 Dec 2026"}
 KEYS = ("mmsi", "time", "lat", "lon", "sog", "cog", "heading", "navStat", "posAcc", "raim", "rx_ms")
+
+
+def closed_feed(name):
+    """The CLOSED key a feed id or a relayed-source name ("aisstream (aisstream-io-terms)") belongs to, or None."""
+    n = (name or "").strip().lower()
+    for f in CLOSED:
+        if n == f or n.startswith(f + " ") or n.startswith(f + "("):
+            return f
+    return None
+
+
+def is_closed(name, at):
+    """True when the feed (or relayed source) `name` had shut down by `at` (UTC ISO string or epoch seconds)."""
+    f = closed_feed(name)
+    if f is None:
+        return False
+    if not isinstance(at, str):
+        at = datetime.fromtimestamp(int(at), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return at >= CLOSED[f]
 
 
 # ----------------------------------------------------------------------------------------------- loaders

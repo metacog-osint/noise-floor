@@ -25,6 +25,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sea_ais  # noqa: E402  (closed feeds only; the detector is not run here)
 
 DAYS = 14
 VERSION = "sea-site/1"
@@ -48,7 +49,7 @@ FEEDS = {
                    "coverage": "Volunteer receivers, read over the areas where this site's aircraft map shows GPS interference"},
     "aisstream": {"short": "aisstream.io", "name": "aisstream.io (worldwide volunteer network)", "licence": "No published terms",
                   "credit": "aisstream.io", "url": "https://aisstream.io/",
-                  "coverage": "Worldwide shore receivers; the service closes on 31 Dec 2026"},
+                  "coverage": "Worldwide shore receivers; the service closes on 31 Dec 2026 (also relayed by Open Waters until then)"},
 }
 
 
@@ -132,6 +133,23 @@ def load_days(folder, days=DAYS):
     return out
 
 
+def source_row(f, meta, windows_with_data, at, relayed):
+    """One feed's row: its metadata, windows with data, when it closed (if it has), and for Open Waters the sources
+    it relayed, each with "closed 31 Dec 2026" once that source has shut down."""
+    row = {"id": f, **meta, "windows_with_data": windows_with_data}
+    if f in sea_ais.CLOSED:
+        row["closed"] = sea_ais.CLOSED[f]
+        row["closed_label"] = sea_ais.CLOSED_LABEL.get(f, "closed")
+        row["is_closed"] = sea_ais.is_closed(f, at)
+    if f == "openwaters" and relayed:
+        row["relayed"] = [{"source": src, "messages": k,
+                           **({"status": sea_ais.CLOSED_LABEL.get(sea_ais.closed_feed(src), "closed")}
+                              if sea_ais.is_closed(src, at) else
+                              {"closes": sea_ais.CLOSED[sea_ais.closed_feed(src)]} if sea_ais.closed_feed(src) else {})}
+                          for src, k in relayed.most_common()]
+    return row
+
+
 def build(docs, site):
     windows = sorted((w for d in docs for w in d.get("windows", [])), key=lambda w: w["start"])
     if not windows:
@@ -179,6 +197,15 @@ def build(docs, site):
             if to:
                 shown[(round(to[0], 1), round(to[1], 1))] += 1
     latest = windows[-1]
+    at = latest["start"]
+    latest_sources = {f: dict(v) for f, v in (latest.get("sources") or {}).items()}
+    for f in FEEDS:                                    # a closed feed reads "closed 31 Dec 2026", not failing
+        if sea_ais.is_closed(f, at) and (latest_sources.get(f) or {}).get("status") != "ok":
+            latest_sources[f] = {"status": sea_ais.CLOSED_LABEL.get(f, "closed")}
+    relayed = Counter()                                # Open Waters' relayed sources over the period
+    for w in windows:
+        for src, k in (((w.get("sources") or {}).get("openwaters") or {}).get("by_source") or {}).items():
+            relayed[src] += k
     area_rows = []
     for k, a in sorted(areas.items(), key=lambda kv: -kv[1]["instances"]):
         n = a["instances"]
@@ -191,14 +218,14 @@ def build(docs, site):
         "period": {"start": windows[0]["start"], "end": latest.get("end") or latest["start"], "days": len(days),
                    "windows": len(windows)},
         "latest": {k: latest.get(k) for k in ("start", "end", "minutes", "ships", "affected")} |
-                  {"position_lost": len(latest.get("position_lost") or []), "sources": latest.get("sources")},
+                  {"position_lost": len(latest.get("position_lost") or []), "sources": latest_sources},
         "by_hour": [{"t": t, **{k: round(v, 1) if k == "minutes" else v for k, v in b.items()}} for t, b in sorted(hours.items())],
         "by_day": [{"day": t, **{k: round(v, 1) if k == "minutes" else v for k, v in b.items()}} for t, b in sorted(days.items())],
         "areas": area_rows,
         "shown_to": [{"lat": la, "lon": lo, "instances": n, "name": name(la, lo)} for (la, lo), n in shown.most_common(40)],
         "instances": instances,
         "cells": cell_rows(cells),
-        "sources": [{"id": f, **meta, "windows_with_data": feed_windows.get(f, 0)} for f, meta in FEEDS.items()],
+        "sources": [source_row(f, meta, feed_windows.get(f, 0), at, relayed) for f, meta in FEEDS.items()],
         "baseline": baseline(),
         "licence": "Derived from the feeds listed in sources, each under its own licence; derived from Open Waters AIS, "
                    "so offered under the Open Database License (ODbL 1.0). No vessel identities.",
