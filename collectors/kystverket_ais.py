@@ -7,7 +7,10 @@ The feed sends sentences as its base stations hear them; this reads them for --m
 (collectors/ais_nmea.py) and writes compact rows for tools/sea_ais.py. The raw sentences are not kept.
 
 Output: <out>/positions.jsonl.gz (one row per position: [mmsi, epoch s, lat, lon, sog, cog, heading, type or null])
-and <out>/status.json (connection result, counts). A feed that does not answer leaves status "no connection".
+and <out>/status.json (connection result, counts). A feed that does not answer leaves status "no connection"
+after three failed attempts (about 90 s). Since at least 2026-10-28 the port has not answered (connection attempts
+time out with no reply, from the project PC and from GitHub's runners); the same Kystverket data come through
+collectors/barentswatch_ais.py, so the registry row records the port as closed to these clients.
 
     python collectors/kystverket_ais.py --minutes 10 --out data/sea/cap/kystverket
 """
