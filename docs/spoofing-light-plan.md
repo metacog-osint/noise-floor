@@ -457,3 +457,25 @@ v0.6.1 → under R3, against the published usual level:
     figure exactly, which confirms that the code and the description apply the same rule.
 - **Next:** the shadow listing (`carry-r3`, 19 Nov-17 Dec 2026) starts once this reaches `main`. Adoption waits for at
   least 14 shadow days and the owner's call.
+
+**Shadow score (14 daily days, 19 Nov-2 Dec 2026).**
+- **How it was run:** the 14 `<day>.spoof-shadow.json` files that list `carry-r3` were taken from releases
+  `pnt-data-2026-11` and `pnt-data-2026-12` and scored with `tools/spoof_shadow.py score <dir> --name carry-r3`.
+  Every file carries the pre-registered settings (`CARRY_MAX_S` 10,800, `CARRY_TRUSTED_S` 1,800).
+- **Gating, all pass:**
+
+  | Check | Result |
+  |---|---|
+  | H1 | 0.0008% (v0.6.1: 0.0015%) |
+  | H2 | Middle East 0.602%, Baltic and W Russia 0.958% |
+  | H3 | 960 of 1,257 |
+  | H6 | 97 control-box episodes (v0.6.1: 97) |
+  | H8 | 960 (v0.6.1: 960) |
+  | C1 | control-box active aircraft-hours 145 (v0.6.1: 257; −44%) |
+  | C2 | spoofing groups 9,204 of 9,513, 96.8% kept (Middle East 99.0%, Black Sea 96.5%, Baltic and W Russia 93.8%) |
+
+- **Reported:**
+  - No episode appeared or disappeared (9,376 in both), as the rule requires; 174 episodes moved from active to post.
+  - On 2 of the 14 days the default had no control-box active aircraft-hours; they count as "no change" in C1.
+- **Where this leaves R3:** both the held-out score and the shadow score pass. Adopting it as the default (v0.6.2) is
+  the owner's decision; the published output stays at v0.6.1 until then. The shadow listing runs to 17 Dec 2026.
