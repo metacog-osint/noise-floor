@@ -176,16 +176,16 @@
   function renderAll() { renderSun(); renderSolar(); renderAlerts(); var u = $("dash-updated"); if (u) u.textContent = "Updated " + both(new Date()) + "."; }
 
   // ---------- Sea card
-  get("/data/vessels/gnss_at_sea.json").then(function (g) {
-    if (!g) return;
-    var top = (g.by_area || []).slice().sort(function (a, b) { return b.vessels - a.vessels; })[0];
+  get("/data/sea/sea.json").then(function (g) {
     var box = $("sea-text");
-    var w = g.window || {}, a = w.start ? new Date(w.start) : null, b = w.end ? new Date(w.end) : null;
-    var span = !a || !b ? "In the last collection" : dayText(a) === dayText(b) ? "On " + dayText(b)
-      : "On " + a.getUTCDate() + (a.getUTCMonth() === b.getUTCMonth() ? "" : " " + MON[a.getUTCMonth()]) + "–" + dayText(b);
-    var place = top ? String(top.area).replace(/(\d)-(\d)/g, "$1–$2").replace(/(\d+(?:\.\d+)?)E\b/g, "$1°E") : "";
-    if (box) box.textContent = span + " (the latest collection, refreshed by hand), " + g.affected_vessels +
-      " ships in Finnish waters showed GNSS interference" + (top ? ", most in " + place + " (" + top.vessels + ")" : "") + ".";
+    if (!g || !box) return;
+    var end = Date.parse(g.period.end), day = 0, ships = 0, wins = 0;
+    (g.by_hour || []).forEach(function (h) {
+      if (Date.parse(h.t) > end - 24 * 3600e3) { day += h.affected; ships += h.ships; wins += h.windows; }
+    });
+    var top = (g.areas || []).filter(function (a) { return a.at; })[0];
+    box.textContent = "In the last 24 hours of hourly captures (" + wins + " windows), " + day + " ship" + (day === 1 ? "" : "s") +
+      " of " + ships.toLocaleString("en-US") + " heard showed spoofed GNSS positions" + (top ? ", most " + top.name : "") + ".";
   });
 
   // ---------- load

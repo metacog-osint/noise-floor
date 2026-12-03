@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=e102732b8f">
+<link rel="stylesheet" href="/style.css?v=c3098ea4ae">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=2e2e5f0829"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -58,7 +58,7 @@
     <tr><td>GPS interference regions from Sentinel-6A's own receiver (cells scored at or above the validated threshold, by day)</td><td><a href="https://github.com/metacog-osint/noise-floor/releases/tag/s6-data">s6-data release</a>, <code>&lt;day&gt;.s6.json</code>, and <code>/data/s6/</code> below</td><td>Derived from Copernicus Sentinel-6A data (PO.DAAC; openly shared without restriction; Copernicus: free, full and open)</td><td>"Contains modified Copernicus Sentinel data [year]; Sentinel-6A GNSS-RO-POD tracking data, PO.DAAC, doi:10.5067/S6AGN-1ROPD; processed by Noisefloor."</td></tr>
     <tr><td>Interference in the protected 1400–1427 MHz band from NASA SMAP (stand-out emitter cells and busy regions, 7 days to each day)</td><td><a href="https://github.com/metacog-osint/noise-floor/releases/tag/smap-data">smap-data release</a>, <code>&lt;day&gt;.smap.json</code>, and <code>/data/smap/</code> below</td><td>Derived from NASA SMAP L1C (NSIDC DAAC), NASA open data</td><td>"SMAP L1C Radiometer Half-Orbit 36 km EASE-Grid Brightness Temperatures, Version 6, NSIDC DAAC, doi:10.5067/DV7IX2DQ681Y; processed by Noisefloor."</td></tr>
     <tr><td>C-band (5.4 GHz) radar activity from Sentinel-1's own interference reports (share of passes with interference per H3 res-3 cell, 28 days to each day)</td><td><a href="https://github.com/metacog-osint/noise-floor/releases/tag/s1-data">s1-data release</a>, <code>&lt;day&gt;.s1.json</code>, and <code>/data/s1/</code> below</td><td>Derived from Copernicus Sentinel-1 Level-1 annotations (free, full and open, including commercial use, with attribution)</td><td>"Contains modified Copernicus Sentinel data [year]; processed by Noisefloor."</td></tr>
-    <tr><td>Sea page vessels (sanctioned, military, law-enforcement and state-flag ships in Finland's open AIS)</td><td><a href="/data/vessels/baltic.json">baltic.json</a>, <a href="/data/vessels/gnss_at_sea.json">gnss_at_sea.json</a>, or the CSV and GeoJSON buttons on the <a href="/sea">Sea page</a></td><td>Mixed: Digitraffic AIS CC BY 4.0; OFAC SDN List (US government work); UK Sanctions List (OGL v3.0); Marine Regions zones CC BY 4.0; NGA World Port Index</td><td>Each file carries its sources' attribution lines; keep them.</td></tr>
+    <tr><td>Sea page: GNSS interference at sea (spoofing instances, by hour and day, by area; no vessel identities)</td><td><a href="/data/sea/sea.json">sea.json</a> (14 days), the CSV button on the <a href="/sea">Sea page</a>, or one file per UTC day on the <code>sea-data-YYYY-MM</code> releases</td><td>ODbL 1.0 (derived from Open Waters AIS); inputs: Digitraffic AIS CC BY 4.0, BarentsWatch and Kystverket NLOD 2.0, aisstream.io</td><td>Keep each feed's credit line (in the file).</td></tr>
   </tbody>
 </table></div>
 <p class="small">Aggregates only: the GNSS files hold counts per H3 cell and region, never aircraft identifiers. The daily files are made automatically and not reviewed by a person, apart from the 20 validated days (on the <a href="/validation">Validation</a> page).</p>

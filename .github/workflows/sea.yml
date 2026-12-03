@@ -1,0 +1,82 @@
+name: sea
+# The Sea page's hourly capture (tools/sea_job.py): about 10 minutes of every open AIS feed side by side
+# (Digitraffic, BarentsWatch, Kystverket, Open Waters, aisstream.io), the GNSS interference detector
+# (tools/sea_ais.py), and the window added to <day>.sea.json on the release sea-data-YYYY-MM. No vessel identities
+# are written anywhere. A feed whose secrets are missing is skipped and shows as "not configured" on the page.
+# When the site's last deploy is three hours old or more, the run then redeploys the site (deploy-site.yml), which
+# rebuilds site/data/sea/sea.json from the releases (tools/sea_site.py).
+# Starts: GitHub's cron fires late at busy times on this account, so some hours get no window; the page counts
+# minutes captured per hour.
+# Secrets (optional; the feed is skipped without them): BARENTSWATCH_CLIENT_ID, BARENTSWATCH_CLIENT_SECRET,
+# AISSTREAM_API_KEY (aisstream.io closes on 31 Dec 2026 UTC).
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Minutes to capture"
+        required: false
+        default: "10"
+      deploy:
+        description: "Redeploy the site afterwards whatever the last deploy's age"
+        type: boolean
+        default: false
+permissions:
+  contents: write    # create the monthly sea-data release and upload the day file
+  actions: read      # the last deploy-site run's age
+concurrency:
+  group: sea
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      deploy: ${{ steps.age.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt shapely
+      # the inland mask (Natural Earth 10 m land minus lakes, shrunk 20 km) takes a few minutes to build: keep it
+      - name: Restore the land mask
+        id: land
+        uses: actions/cache/restore@v6
+        with:
+          path: data/cache/sea_inland_v1.wkb
+          key: sea-inland-v1
+      - name: Capture, detect, publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BARENTSWATCH_CLIENT_ID: ${{ secrets.BARENTSWATCH_CLIENT_ID }}
+          BARENTSWATCH_CLIENT_SECRET: ${{ secrets.BARENTSWATCH_CLIENT_SECRET }}
+          AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
+          MINUTES: ${{ inputs.minutes || '10' }}
+        run: python tools/sea_job.py --minutes "$MINUTES" --publish
+      - name: Save the land mask
+        if: steps.land.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: data/cache/sea_inland_v1.wkb
+          key: sea-inland-v1
+      - name: Redeploy the site when its last deploy is 3 hours old
+        id: age
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.deploy && 'true' || 'false' }}
+        run: |
+          LAST="$(gh run list -R "$GITHUB_REPOSITORY" -w deploy-site -L 1 --json createdAt -q '.[0].createdAt')"
+          AGE=$(( $(date +%s) - $(date -d "${LAST:-1970-01-01T00:00:00Z}" +%s) ))
+          echo "last deploy ${LAST:-never}, ${AGE} s ago"
+          if [ "$FORCE" = "true" ] || [ "$AGE" -ge 10800 ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; fi
+  deploy:
+    needs: capture
+    if: needs.capture.outputs.deploy == 'true'
+    uses: ./.github/workflows/deploy-site.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      actions: read

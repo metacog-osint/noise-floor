@@ -1,6 +1,15 @@
 # Maritime lane plan: vessels and their signals (South China Sea and Indian Ocean)
 
-**Status: planned, 23 Oct 2026. Nothing is built yet.** This document is the working plan for any session that picks the lane
+**The public Sea page (from 2 Dec 2026)** shows GNSS interference at sea only, with no vessel identities: ships whose
+AIS reports fail the spoofing tests (D7), where each was and where its receiver put it, by hour, day and area. An hourly
+job (`.github/workflows/sea.yml`, `tools/sea_job.py`) captures about 10 minutes of each open feed (Digitraffic,
+BarentsWatch, Kystverket, Open Waters, aisstream.io until it closes on 31 Dec 2026), runs `tools/sea_ais.py` and adds
+the window to `<day>.sea.json` on the release `sea-data-YYYY-MM`; each deploy builds `site/data/sea/sea.json`
+(`tools/sea_site.py`). Vessel details (names, identifiers, listings, owners, tracks, port calls) are covered by Wake
+(wake.theintelligence.company), not here. Section 11's vessel categories describe the earlier Sea map, which is no
+longer published.
+
+**Status of the rest: planned, 23 Oct 2026.** This document is the working plan for any session that picks the lane
 up. It records what was decided, what was assessed and parked (with the reason), the detectors, the data model, the
 validation plan and the open decisions. Watch configuration (exact areas of interest, vessel watch lists) stays private,
 as for every other lane: see `CLAUDE.local.md` for where it lives.
