@@ -184,6 +184,11 @@ the changed fields and the content hashes before and after (`docs/history-log.md
 one. `valid_until` and `data_as_of` join `published_at` as fields that change on every run, so `updates` counts
 content edits, not runs. Without the option a program's log is unchanged.
 
+**0.6.22 (3 Dec 2026): an item's own health check time is no edit.** An item that carries its own `health`
+member (Noisefloor's lanes do) restamps `health.checked_at` on every run, and 0.6.21 logged that as an edit each
+time. `checked_at` inside an item's `health` is now left out of the comparison; any other change to it is still an
+edit, and the line carries the whole `health` as published.
+
 **0.6.21 (3 Dec 2026): a filled `last_change` is no edit.** With `fill`, the stored item carries `last_change` and
 `last_change_at` that the next build does not, and 0.6.20 logged that as an edit on every run. Both are now left out
 of the comparison when the new item does not state them.
