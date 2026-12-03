@@ -185,6 +185,18 @@
     if (s) s.textContent = "In the newest window (" + Math.round(l.minutes || 0) + " minutes), the feeds heard " + n(l.ships) + " ships; " +
       n(l.affected) + (l.affected === 1 ? " showed" : " showed") + " spoofed positions" +
       (l.position_lost ? " and " + n(l.position_lost) + " lost their position" : "") + ".";
+    var b = data.baseline, bl = $("sea-baseline");
+    if (bl && b && b.ship_windows) {
+      var r = b.rate_per_1000, ci = b.ci95_per_1000 || [];
+      var rs = r === null || r === undefined ? "–" : (r < 1 ? r.toFixed(2) : r.toFixed(1));
+      bl.innerHTML = "<strong>False-alarm rate: " + esc(rs) + " per 1,000.</strong> On an ordinary day in US waters (" + esc(utcDay(b.day)) +
+        "), where no GNSS interference is expected, the same tests flagged " + n(b.hits) + " of " + n(b.ship_windows) +
+        " ship-windows (one ship heard in one " + Math.round(b.window_minutes || 10) + "-minute window)" +
+        (ci.length === 2 && ci[0] !== null ? "; 95% range " + ci[0].toFixed(2) + " to " + ci[1].toFixed(2) : "") +
+        ". That is how often a ship is flagged when its receiver was most likely fine, so a few ships flagged per 1,000 heard is noise; many more, or many shown at one place, is not. " +
+        '<a href="' + esc(b.note) + '">How this was measured</a>.';
+      bl.hidden = false;
+    }
     var c = $("sea-credits");
     if (c) c.innerHTML = (data.sources || []).map(function (x) { return '<a href="' + esc(x.url) + '">' + esc(x.name) + "</a>: " + esc(x.credit) + "."; }).join(" ");
     if (map) map.attributionControl.addAttribution((data.sources || []).filter(function (x) { return x.windows_with_data; })
