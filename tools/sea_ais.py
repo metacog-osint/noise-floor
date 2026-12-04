@@ -48,7 +48,10 @@ sea-1.1 (docs/sea-method-plan.md, S2 and S1):
     ship in the feed is a receiver-level gap: it is listed in the feed's `feed_gaps`, and a cue half or more inside
     such gaps never joins a group. The window lists the groups (`outages`, ids o1, o2, ...) with ship counts and no
     identities; per-feed `outage_ships` keeps the per-ship count. A gap is measured only between two reports
-    inside the window, so a ship already silent when the window opens is not seen.
+    inside the window, so a ship already silent when the window opens is not seen. A group is `silence_only` when no
+    ship in it sent a 91/181 report: on both test days (docs/validation/sea-baseline.md) every group was, and such
+    groups came from radio coverage (island shadowing near 59.4N 18.7E) and a receiver-network dropout, not from GNSS
+    loss, so a silence-only group is not evidence of jamming on its own.
   - identity duplication (S4, Park et al. Alg. 1): each ship's reports in a feed are split into sub-tracks, a report
     joining the sub-track whose last report is nearest within SUB_M and SUB_S; sub-tracks of SUB_MIN_N reports and
     SUB_MIN_S seconds or more are kept. A ship with two kept sub-tracks overlapping in time is a duplication
@@ -590,6 +593,7 @@ def outage_groups(L, cues, feed_gaps):
                             "at": [round(cl, 1), round(co, 1)], "t0": t0, "t1": t1,
                             "longest_gap_s": max(gaps) if gaps else None,
                             "lost_ships": len({pts[k][0] for k in ks if pts[k][1]["kind"] == "lost"}),
+                            "silence_only": not any(pts[k][1]["kind"] == "lost" for k in ks),
                             "alive_ships": min(alive) if alive else None}))
     return out
 
@@ -605,6 +609,7 @@ def merge_outages(found):
                 g["ships"] = len(g["_m"])
                 g["heard"] = max(g["heard"], r["heard"])
                 g["t0"], g["t1"] = min(g["t0"], r["t0"]), max(g["t1"], r["t1"])
+                g["silence_only"] = g["silence_only"] and r["silence_only"]
                 if r["longest_gap_s"] is not None:
                     g["longest_gap_s"] = max(g["longest_gap_s"] or 0, r["longest_gap_s"])
                 break

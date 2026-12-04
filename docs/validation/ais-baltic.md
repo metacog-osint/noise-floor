@@ -393,3 +393,26 @@ each rules version (Digitraffic only, inland test on). A ship's area is that of 
   retransmissions dropped and 6,979 ship-windows with frozen slow repeats (S2).
 
 This is one half-day from one feed. Data: Fintraffic / digitraffic.fi, CC BY 4.0.
+
+### The outage groups near 59°N 19°E (checked 4 Dec 2026)
+
+A rerun of the same 72 windows (sea-1.1, Digitraffic only, inland test on) gave 29 outage
+groups, not 33: 24 at 59.3–59.5°N 18.4–18.9°E, 4 in the eastern Gulf and 1 in the Bothnian Bay near 63.7°N 20.3°E.
+The difference from the first count wasn't traced. Five checks on the 24:
+
+- **No GNSS sign.** All 29 groups were silence-only: no ship in any of them sent a "position not available"
+  (91/181) report. A receiver that loses its GNSS fix doesn't silence the AIS radio, so a silence alone doesn't show
+  interference.
+- **Where.** 59.3–59.5°N 18.4–18.9°E is the outer Stockholm archipelago, far from the Finnish shore receivers and
+  full of islands that block VHF.
+- **Who.** The 24 groups held 30 different ships, 87 ship-groups in all, 67 of them passenger ships (the archipelago
+  ferries). The same ships came back: one in 13 groups, one in 11.
+- **When.** All through the 12 hours, about two windows an hour, with no peak.
+- **Feed-alive radius.** Tightening ALIVE_KM from 150 to 30 km left all 24 (other ships within 30 km kept being
+  heard); 20 km kept 9 (with 5 ships needed) or 20 (with 3). The radius doesn't separate them.
+
+**Reading:** ferries passing behind islands at the edge of the feed's reception, not interference (strongly
+suggested by the checks, not proven). The quiet US day gave the same picture: 79 groups, all silence-only, 77 of them
+from one receiver-network dropout (`sea-baseline.md`). From 4 Dec each group carries `silence_only`, true when no
+ship in it sent a 91/181 report. The S3 thresholds are unchanged and still provisional; a group needs a 91/181 report,
+or another sign, before it can be read as jamming-consistent.

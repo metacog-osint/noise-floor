@@ -1,7 +1,7 @@
 {
- "version": "sea-baseline/1",
- "generated": "2026-12-03T17:03:08Z",
- "rules_version": "sea-1.0 (2026-12-02), on ais_detect ais-0.1 (2026-10-24)",
+ "version": "sea-baseline/2",
+ "generated": "2026-12-04T19:35:05Z",
+ "rules_version": "sea-1.1 (2026-12-04, S1-S5 target screen, lone speed reports), on ais_detect ais-0.1 (2026-10-24)",
  "source": {
   "id": "noaa-marinecadastre",
   "name": "NOAA/BOEM MarineCadastre AIS, daily broadcast points",
@@ -21,109 +21,1224 @@
  "positions": 10611110,
  "ships": 25181,
  "ship_windows": 2391992,
- "hits": 549,
- "ships_with_hits": 101,
+ "hits": 430,
+ "ships_with_hits": 83,
  "by_class": {
   "fishing": {
-   "hits": 295,
-   "no_trusted_position": 128,
-   "median_km": 1.6,
-   "median_top_sog_kn": 28.7
+   "hits": 235,
+   "no_trusted_position": 125,
+   "median_km": 2.3,
+   "median_top_sog_kn": 30.5
   },
   "towing": {
-   "hits": 113,
-   "no_trusted_position": 37,
-   "median_km": 1.6,
-   "median_top_sog_kn": 29.8
+   "hits": 91,
+   "no_trusted_position": 36,
+   "median_km": 2.0,
+   "median_top_sog_kn": 30.4
   },
   "dredging": {
-   "hits": 79,
-   "no_trusted_position": 36,
-   "median_km": 1.5,
-   "median_top_sog_kn": 32.7
+   "hits": 63,
+   "no_trusted_position": 34,
+   "median_km": 2.3,
+   "median_top_sog_kn": 33.0
   },
   "port tender": {
-   "hits": 19,
+   "hits": 17,
    "no_trusted_position": 8,
-   "median_km": 2.8,
+   "median_km": 3.4,
    "median_top_sog_kn": 38.8
   },
   "tug": {
-   "hits": 17,
-   "no_trusted_position": 9,
-   "median_km": 0.9,
-   "median_top_sog_kn": 30.5
+   "hits": 13,
+   "no_trusted_position": 7,
+   "median_km": 1.2,
+   "median_top_sog_kn": 31.2
   },
   "diving": {
-   "hits": 14,
-   "no_trusted_position": 5,
-   "median_km": 2.3,
-   "median_top_sog_kn": 31.6
-  },
-  "pleasure": {
-   "hits": 5,
-   "no_trusted_position": 4,
-   "median_km": 1.5,
-   "median_top_sog_kn": 79.8
+   "hits": 8,
+   "no_trusted_position": 2,
+   "median_km": 2.7,
+   "median_top_sog_kn": 31.5
   },
   "passenger": {
-   "hits": 4,
-   "no_trusted_position": 2,
-   "median_km": 2.3,
-   "median_top_sog_kn": 92.3
-  },
-  "sailing": {
    "hits": 2,
-   "no_trusted_position": 0,
-   "median_km": 0.5,
-   "median_top_sog_kn": 40.9
+   "no_trusted_position": 1,
+   "median_km": 3.4,
+   "median_top_sog_kn": 97.6
   },
-  "tanker": {
+  "pleasure": {
    "hits": 1,
-   "no_trusted_position": 0,
-   "median_km": 0.5,
-   "median_top_sog_kn": 93.8
+   "no_trusted_position": 1,
+   "median_km": null,
+   "median_top_sog_kn": 79.8
   }
  },
- "rate_per_1000": 0.23,
+ "rate_per_1000": 0.18,
  "ci95_per_1000": [
-  0.211,
-  0.25
+  0.164,
+  0.198
  ],
+ "stale": {
+  "stale_dropped": 1243,
+  "frozen": 458030
+ },
+ "report_interval_s": {
+  "ships": 24457,
+  "p25": 74.0,
+  "median": 180.0,
+  "p75": 181.0
+ },
+ "outages": {
+  "groups": 79,
+  "per_1000": 0.033,
+  "ci95_per_1000": [
+   0.027,
+   0.041
+  ],
+  "outage_ships": 8035,
+  "lost_ships": 0,
+  "outage_ships_per_1000": 3.359,
+  "silence_only_groups": 79,
+  "groups_list": [
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.0,
+     -71.1
+    ],
+    "ships": 20,
+    "heard": 24,
+    "share": 0.83,
+    "longest_gap_s": 353,
+    "lost_ships": 0,
+    "alive_ships": 456,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     30.1,
+     -90.5
+    ],
+    "ships": 365,
+    "heard": 389,
+    "share": 0.94,
+    "longest_gap_s": 359,
+    "lost_ships": 0,
+    "alive_ships": 116,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     27.0,
+     -79.5
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 269,
+    "lost_ships": 0,
+    "alive_ships": 527,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     35.1,
+     -90.1
+    ],
+    "ships": 23,
+    "heard": 33,
+    "share": 0.7,
+    "longest_gap_s": 268,
+    "lost_ships": 0,
+    "alive_ships": 16,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.9,
+     -93.9
+    ],
+    "ships": 84,
+    "heard": 131,
+    "share": 0.64,
+    "longest_gap_s": 370,
+    "lost_ships": 0,
+    "alive_ships": 462,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.3,
+     -89.4
+    ],
+    "ships": 35,
+    "heard": 51,
+    "share": 0.69,
+    "longest_gap_s": 259,
+    "lost_ships": 0,
+    "alive_ships": 405,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.3,
+     -71.1
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 261,
+    "lost_ships": 0,
+    "alive_ships": 496,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.7,
+     -94.7
+    ],
+    "ships": 4,
+    "heard": 4,
+    "share": 1.0,
+    "longest_gap_s": 259,
+    "lost_ships": 0,
+    "alive_ships": 610,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     40.0,
+     -73.9
+    ],
+    "ships": 7,
+    "heard": 8,
+    "share": 0.88,
+    "longest_gap_s": 239,
+    "lost_ships": 0,
+    "alive_ships": 397,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     38.6,
+     -90.2
+    ],
+    "ships": 66,
+    "heard": 70,
+    "share": 0.94,
+    "longest_gap_s": 319,
+    "lost_ships": 0,
+    "alive_ships": 29,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     30.1,
+     -93.3
+    ],
+    "ships": 54,
+    "heard": 89,
+    "share": 0.61,
+    "longest_gap_s": 260,
+    "lost_ships": 0,
+    "alive_ships": 142,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     28.9,
+     -90.1
+    ],
+    "ships": 8,
+    "heard": 12,
+    "share": 0.67,
+    "longest_gap_s": 299,
+    "lost_ships": 0,
+    "alive_ships": 645,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     21.1,
+     -157.4
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 241,
+    "lost_ships": 0,
+    "alive_ships": 23,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.5,
+     -89.3
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 259,
+    "lost_ships": 0,
+    "alive_ships": 639,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     39.1,
+     -84.6
+    ],
+    "ships": 11,
+    "heard": 15,
+    "share": 0.73,
+    "longest_gap_s": 269,
+    "lost_ships": 0,
+    "alive_ships": 21,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.9,
+     -92.9
+    ],
+    "ships": 18,
+    "heard": 20,
+    "share": 0.9,
+    "longest_gap_s": 260,
+    "lost_ships": 0,
+    "alive_ships": 295,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.7,
+     -91.5
+    ],
+    "ships": 100,
+    "heard": 102,
+    "share": 0.98,
+    "longest_gap_s": 300,
+    "lost_ships": 0,
+    "alive_ships": 201,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     33.5,
+     -118.1
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 248,
+    "lost_ships": 0,
+    "alive_ships": 441,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     30.2,
+     -91.3
+    ],
+    "ships": 7,
+    "heard": 9,
+    "share": 0.78,
+    "longest_gap_s": 252,
+    "lost_ships": 0,
+    "alive_ships": 184,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     33.4,
+     -91.1
+    ],
+    "ships": 11,
+    "heard": 13,
+    "share": 0.85,
+    "longest_gap_s": 258,
+    "lost_ships": 0,
+    "alive_ships": 48,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     32.3,
+     -90.9
+    ],
+    "ships": 15,
+    "heard": 20,
+    "share": 0.75,
+    "longest_gap_s": 260,
+    "lost_ships": 0,
+    "alive_ships": 14,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     37.4,
+     -89.5
+    ],
+    "ships": 9,
+    "heard": 10,
+    "share": 0.9,
+    "longest_gap_s": 241,
+    "lost_ships": 0,
+    "alive_ships": 133,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     39.2,
+     -90.6
+    ],
+    "ships": 5,
+    "heard": 5,
+    "share": 1.0,
+    "longest_gap_s": 250,
+    "lost_ships": 0,
+    "alive_ships": 73,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     40.1,
+     -91.5
+    ],
+    "ships": 5,
+    "heard": 5,
+    "share": 1.0,
+    "longest_gap_s": 261,
+    "lost_ships": 0,
+    "alive_ships": 9,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     37.7,
+     -89.6
+    ],
+    "ships": 3,
+    "heard": 4,
+    "share": 0.75,
+    "longest_gap_s": 251,
+    "lost_ships": 0,
+    "alive_ships": 194,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.4,
+     -91.0
+    ],
+    "ships": 4,
+    "heard": 4,
+    "share": 1.0,
+    "longest_gap_s": 240,
+    "lost_ships": 0,
+    "alive_ships": 24,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     33.0,
+     -91.2
+    ],
+    "ships": 4,
+    "heard": 5,
+    "share": 0.8,
+    "longest_gap_s": 299,
+    "lost_ships": 0,
+    "alive_ships": 46,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     36.4,
+     -89.5
+    ],
+    "ships": 8,
+    "heard": 9,
+    "share": 0.89,
+    "longest_gap_s": 255,
+    "lost_ships": 0,
+    "alive_ships": 123,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     39.0,
+     -90.7
+    ],
+    "ships": 5,
+    "heard": 7,
+    "share": 0.71,
+    "longest_gap_s": 260,
+    "lost_ships": 0,
+    "alive_ships": 49,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     40.6,
+     -89.6
+    ],
+    "ships": 5,
+    "heard": 7,
+    "share": 0.71,
+    "longest_gap_s": 239,
+    "lost_ships": 0,
+    "alive_ships": 35,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.3,
+     -89.0
+    ],
+    "ships": 16,
+    "heard": 17,
+    "share": 0.94,
+    "longest_gap_s": 252,
+    "lost_ships": 0,
+    "alive_ships": 62,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     42.9,
+     -91.1
+    ],
+    "ships": 3,
+    "heard": 5,
+    "share": 0.6,
+    "longest_gap_s": 242,
+    "lost_ships": 0,
+    "alive_ships": 16,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     37.0,
+     -89.1
+    ],
+    "ships": 49,
+    "heard": 66,
+    "share": 0.74,
+    "longest_gap_s": 281,
+    "lost_ships": 0,
+    "alive_ships": 73,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     34.4,
+     -90.6
+    ],
+    "ships": 5,
+    "heard": 7,
+    "share": 0.71,
+    "longest_gap_s": 261,
+    "lost_ships": 0,
+    "alive_ships": 56,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     43.2,
+     -91.1
+    ],
+    "ships": 5,
+    "heard": 5,
+    "share": 1.0,
+    "longest_gap_s": 240,
+    "lost_ships": 0,
+    "alive_ships": 9,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.5,
+     -90.7
+    ],
+    "ships": 3,
+    "heard": 4,
+    "share": 0.75,
+    "longest_gap_s": 270,
+    "lost_ships": 0,
+    "alive_ships": 51,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     37.9,
+     -87.5
+    ],
+    "ships": 15,
+    "heard": 17,
+    "share": 0.88,
+    "longest_gap_s": 269,
+    "lost_ships": 0,
+    "alive_ships": 36,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     34.2,
+     -90.9
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 241,
+    "lost_ships": 0,
+    "alive_ships": 63,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     39.4,
+     -91.0
+    ],
+    "ships": 4,
+    "heard": 6,
+    "share": 0.67,
+    "longest_gap_s": 258,
+    "lost_ships": 0,
+    "alive_ships": 91,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.6,
+     -90.4
+    ],
+    "ships": 3,
+    "heard": 4,
+    "share": 0.75,
+    "longest_gap_s": 246,
+    "lost_ships": 0,
+    "alive_ships": 42,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.8,
+     -90.2
+    ],
+    "ships": 3,
+    "heard": 4,
+    "share": 0.75,
+    "longest_gap_s": 260,
+    "lost_ships": 0,
+    "alive_ships": 50,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     31.0,
+     -91.6
+    ],
+    "ships": 8,
+    "heard": 9,
+    "share": 0.89,
+    "longest_gap_s": 258,
+    "lost_ships": 0,
+    "alive_ships": 242,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     34.4,
+     -119.5
+    ],
+    "ships": 3,
+    "heard": 5,
+    "share": 0.6,
+    "longest_gap_s": 236,
+    "lost_ships": 0,
+    "alive_ships": 234,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     35.5,
+     -90.0
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 249,
+    "lost_ships": 0,
+    "alive_ships": 68,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     31.2,
+     -91.6
+    ],
+    "ships": 3,
+    "heard": 4,
+    "share": 0.75,
+    "longest_gap_s": 228,
+    "lost_ships": 0,
+    "alive_ships": 161,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.0,
+     -95.3
+    ],
+    "ships": 30,
+    "heard": 48,
+    "share": 0.62,
+    "longest_gap_s": 259,
+    "lost_ships": 0,
+    "alive_ships": 210,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     31.3,
+     -92.5
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 239,
+    "lost_ships": 0,
+    "alive_ships": 43,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     27.1,
+     -82.7
+    ],
+    "ships": 3,
+    "heard": 4,
+    "share": 0.75,
+    "longest_gap_s": 258,
+    "lost_ships": 0,
+    "alive_ships": 138,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     34.8,
+     -92.3
+    ],
+    "ships": 4,
+    "heard": 6,
+    "share": 0.67,
+    "longest_gap_s": 250,
+    "lost_ships": 0,
+    "alive_ships": 15,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     34.0,
+     -91.0
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 230,
+    "lost_ships": 0,
+    "alive_ships": 41,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     40.0,
+     -90.4
+    ],
+    "ships": 4,
+    "heard": 4,
+    "share": 1.0,
+    "longest_gap_s": 241,
+    "lost_ships": 0,
+    "alive_ships": 51,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.5,
+     -88.1
+    ],
+    "ships": 17,
+    "heard": 21,
+    "share": 0.81,
+    "longest_gap_s": 381,
+    "lost_ships": 0,
+    "alive_ships": 50,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     33.0,
+     -87.8
+    ],
+    "ships": 5,
+    "heard": 5,
+    "share": 1.0,
+    "longest_gap_s": 282,
+    "lost_ships": 0,
+    "alive_ships": 21,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     31.2,
+     -92.0
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 259,
+    "lost_ships": 0,
+    "alive_ships": 73,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     33.2,
+     -87.6
+    ],
+    "ships": 6,
+    "heard": 7,
+    "share": 0.86,
+    "longest_gap_s": 259,
+    "lost_ships": 0,
+    "alive_ships": 22,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.3,
+     -88.9
+    ],
+    "ships": 4,
+    "heard": 6,
+    "share": 0.67,
+    "longest_gap_s": 270,
+    "lost_ships": 0,
+    "alive_ships": 389,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     38.7,
+     -82.9
+    ],
+    "ships": 7,
+    "heard": 7,
+    "share": 1.0,
+    "longest_gap_s": 270,
+    "lost_ships": 0,
+    "alive_ships": 37,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     38.3,
+     -85.8
+    ],
+    "ships": 8,
+    "heard": 9,
+    "share": 0.89,
+    "longest_gap_s": 269,
+    "lost_ships": 0,
+    "alive_ships": 20,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     30.2,
+     -88.1
+    ],
+    "ships": 7,
+    "heard": 11,
+    "share": 0.64,
+    "longest_gap_s": 260,
+    "lost_ships": 0,
+    "alive_ships": 171,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     38.8,
+     -82.2
+    ],
+    "ships": 3,
+    "heard": 5,
+    "share": 0.6,
+    "longest_gap_s": 259,
+    "lost_ships": 0,
+    "alive_ships": 53,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     37.8,
+     -87.9
+    ],
+    "ships": 7,
+    "heard": 9,
+    "share": 0.78,
+    "longest_gap_s": 270,
+    "lost_ships": 0,
+    "alive_ships": 88,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     40.6,
+     -80.4
+    ],
+    "ships": 9,
+    "heard": 11,
+    "share": 0.82,
+    "longest_gap_s": 259,
+    "lost_ships": 0,
+    "alive_ships": 34,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.2,
+     -91.1
+    ],
+    "ships": 4,
+    "heard": 5,
+    "share": 0.8,
+    "longest_gap_s": 260,
+    "lost_ships": 0,
+    "alive_ships": 35,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     36.6,
+     -89.2
+    ],
+    "ships": 3,
+    "heard": 4,
+    "share": 0.75,
+    "longest_gap_s": 240,
+    "lost_ships": 0,
+    "alive_ships": 126,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     37.9,
+     -87.7
+    ],
+    "ships": 3,
+    "heard": 5,
+    "share": 0.6,
+    "longest_gap_s": 268,
+    "lost_ships": 0,
+    "alive_ships": 98,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     41.0,
+     -70.5
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 277,
+    "lost_ships": 0,
+    "alive_ships": 472,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.6,
+     -94.5
+    ],
+    "ships": 11,
+    "heard": 15,
+    "share": 0.73,
+    "longest_gap_s": 280,
+    "lost_ships": 0,
+    "alive_ships": 583,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     38.1,
+     -90.2
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 251,
+    "lost_ships": 0,
+    "alive_ships": 72,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     30.5,
+     -91.7
+    ],
+    "ships": 3,
+    "heard": 5,
+    "share": 0.6,
+    "longest_gap_s": 249,
+    "lost_ships": 0,
+    "alive_ships": 474,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     38.0,
+     -90.1
+    ],
+    "ships": 6,
+    "heard": 6,
+    "share": 1.0,
+    "longest_gap_s": 260,
+    "lost_ships": 0,
+    "alive_ships": 52,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     39.9,
+     -91.4
+    ],
+    "ships": 6,
+    "heard": 8,
+    "share": 0.75,
+    "longest_gap_s": 258,
+    "lost_ships": 0,
+    "alive_ships": 46,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     29.2,
+     -95.1
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 260,
+    "lost_ships": 0,
+    "alive_ships": 624,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     33.8,
+     -91.0
+    ],
+    "ships": 5,
+    "heard": 8,
+    "share": 0.62,
+    "longest_gap_s": 251,
+    "lost_ships": 0,
+    "alive_ships": 22,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     28.7,
+     -96.0
+    ],
+    "ships": 5,
+    "heard": 8,
+    "share": 0.62,
+    "longest_gap_s": 246,
+    "lost_ships": 0,
+    "alive_ships": 282,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     36.1,
+     -89.7
+    ],
+    "ships": 4,
+    "heard": 4,
+    "share": 1.0,
+    "longest_gap_s": 269,
+    "lost_ships": 0,
+    "alive_ships": 130,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     39.8,
+     -79.9
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 239,
+    "lost_ships": 0,
+    "alive_ships": 51,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T08:10:00Z",
+    "at": [
+     35.3,
+     -93.2
+    ],
+    "ships": 3,
+    "heard": 3,
+    "share": 1.0,
+    "longest_gap_s": 240,
+    "lost_ships": 0,
+    "alive_ships": 7,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T11:40:00Z",
+    "at": [
+     33.1,
+     -91.1
+    ],
+    "ships": 5,
+    "heard": 5,
+    "share": 1.0,
+    "longest_gap_s": 292,
+    "lost_ships": 0,
+    "alive_ships": 66,
+    "silence_only": true
+   },
+   {
+    "window_start": "2026-06-30T15:40:00Z",
+    "at": [
+     32.5,
+     -87.9
+    ],
+    "ships": 4,
+    "heard": 5,
+    "share": 0.8,
+    "longest_gap_s": 330,
+    "lost_ships": 0,
+    "alive_ships": 23,
+    "silence_only": true
+   }
+  ]
+ },
+ "duplication": {
+  "duplicated": 0,
+  "shared_pairs": 0,
+  "duplicated_per_1000": 0.0,
+  "ci95_per_1000": [
+   0.0,
+   0.002
+  ]
+ },
  "land_test": true,
  "hits_list": [
   {"window_start":"2026-06-30T00:00:00Z","were":null,"shown":[40.0,-73.7],"km":null,"max_sog":38.6,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T00:00:00Z","were":null,"shown":[40.1,-74.0],"km":null,"max_sog":28.1,"flagged":7,"reports":7,"class":"fishing"},
-  {"window_start":"2026-06-30T00:10:00Z","were":[40.1,-74.0],"shown":[40.1,-74.0],"km":1.3,"max_sog":27.6,"flagged":1,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T00:10:00Z","were":null,"shown":[40.0,-73.8],"km":null,"max_sog":37.0,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T00:20:00Z","were":null,"shown":[40.1,-74.0],"km":null,"max_sog":37.4,"flagged":10,"reports":10,"class":"fishing"},
-  {"window_start":"2026-06-30T00:30:00Z","were":[40.1,-74.0],"shown":[40.1,-74.0],"km":0.9,"max_sog":43.6,"flagged":1,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T00:30:00Z","were":[39.0,-74.9],"shown":[39.0,-74.9],"km":0.9,"max_sog":33.2,"flagged":2,"reports":5,"class":"fishing"},
-  {"window_start":"2026-06-30T00:40:00Z","were":[29.1,-80.9],"shown":[29.1,-81.0],"km":1.9,"max_sog":27.2,"flagged":1,"reports":4,"class":"towing"},
   {"window_start":"2026-06-30T00:40:00Z","were":[40.1,-74.1],"shown":[40.1,-74.1],"km":1.3,"max_sog":42.0,"flagged":2,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T00:50:00Z","were":[29.1,-80.9],"shown":[29.1,-81.0],"km":1.9,"max_sog":34.6,"flagged":5,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T01:00:00Z","were":[47.6,-122.3],"shown":[47.6,-122.3],"km":1.5,"max_sog":34.1,"flagged":4,"reports":5,"class":"towing"},
-  {"window_start":"2026-06-30T01:00:00Z","were":[40.1,-74.1],"shown":[40.1,-74.1],"km":0.5,"max_sog":35.5,"flagged":1,"reports":8,"class":"fishing"},
-  {"window_start":"2026-06-30T01:00:00Z","were":[48.9,-123.7],"shown":[48.9,-123.7],"km":0.1,"max_sog":28.5,"flagged":1,"reports":2,"class":"tug"},
   {"window_start":"2026-06-30T01:10:00Z","were":[40.9,-73.4],"shown":[40.9,-73.4],"km":2.1,"max_sog":27.7,"flagged":3,"reports":7,"class":"fishing"},
-  {"window_start":"2026-06-30T01:10:00Z","were":[13.7,144.9],"shown":[13.7,144.9],"km":1.2,"max_sog":25.3,"flagged":1,"reports":5,"class":"dredging"},
   {"window_start":"2026-06-30T01:10:00Z","were":null,"shown":[49.0,-123.7],"km":null,"max_sog":32.0,"flagged":7,"reports":7,"class":"tug"},
   {"window_start":"2026-06-30T01:20:00Z","were":null,"shown":[49.1,-123.8],"km":null,"max_sog":32.4,"flagged":6,"reports":6,"class":"tug"},
   {"window_start":"2026-06-30T01:20:00Z","were":null,"shown":[40.9,-73.4],"km":null,"max_sog":29.1,"flagged":4,"reports":4,"class":"fishing"},
   {"window_start":"2026-06-30T01:30:00Z","were":[41.0,-73.5],"shown":[41.0,-73.5],"km":3.8,"max_sog":28.6,"flagged":6,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T01:30:00Z","were":[38.6,-75.2],"shown":[38.6,-75.2],"km":1.5,"max_sog":33.0,"flagged":2,"reports":4,"class":"towing"},
-  {"window_start":"2026-06-30T01:30:00Z","were":[33.4,-118.4],"shown":[33.4,-118.4],"km":0.3,"max_sog":27.2,"flagged":1,"reports":5,"class":"fishing"},
   {"window_start":"2026-06-30T01:30:00Z","were":null,"shown":[49.1,-123.8],"km":null,"max_sog":32.8,"flagged":6,"reports":6,"class":"tug"},
   {"window_start":"2026-06-30T01:40:00Z","were":[49.1,-123.8],"shown":[49.1,-123.8],"km":0.7,"max_sog":33.4,"flagged":3,"reports":5,"class":"tug"},
-  {"window_start":"2026-06-30T01:40:00Z","were":[33.4,-118.4],"shown":[33.4,-118.3],"km":0.3,"max_sog":27.1,"flagged":1,"reports":4,"class":"fishing"},
-  {"window_start":"2026-06-30T01:50:00Z","were":[47.7,-122.4],"shown":[47.7,-122.4],"km":1.5,"max_sog":77.5,"flagged":1,"reports":5,"class":"pleasure"},
   {"window_start":"2026-06-30T01:50:00Z","were":[38.6,-75.2],"shown":[38.6,-75.2],"km":1.4,"max_sog":26.8,"flagged":1,"reports":5,"class":"towing"},
   {"window_start":"2026-06-30T01:50:00Z","were":null,"shown":[49.1,-123.8],"km":null,"max_sog":30.5,"flagged":5,"reports":5,"class":"tug"},
-  {"window_start":"2026-06-30T02:00:00Z","were":[48.5,-122.7],"shown":[48.5,-122.7],"km":0.9,"max_sog":30.2,"flagged":1,"reports":8,"class":"diving"},
-  {"window_start":"2026-06-30T02:00:00Z","were":[13.7,144.9],"shown":[13.7,144.9],"km":0.8,"max_sog":26.2,"flagged":1,"reports":6,"class":"dredging"},
   {"window_start":"2026-06-30T02:00:00Z","were":null,"shown":[49.0,-123.7],"km":null,"max_sog":31.2,"flagged":9,"reports":9,"class":"tug"},
   {"window_start":"2026-06-30T02:10:00Z","were":[48.9,-123.7],"shown":[48.9,-123.7],"km":1.2,"max_sog":30.5,"flagged":3,"reports":4,"class":"tug"},
-  {"window_start":"2026-06-30T02:20:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":0.8,"max_sog":26.3,"flagged":1,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T02:50:00Z","were":[30.0,-90.0],"shown":[29.9,-90.0],"km":1.9,"max_sog":28.3,"flagged":4,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T02:50:00Z","were":[13.7,144.8],"shown":[13.7,144.8],"km":1.2,"max_sog":25.9,"flagged":1,"reports":5,"class":"dredging"},
   {"window_start":"2026-06-30T03:00:00Z","were":null,"shown":[13.7,144.8],"km":null,"max_sog":29.8,"flagged":8,"reports":8,"class":"dredging"},
@@ -131,23 +1246,11 @@
   {"window_start":"2026-06-30T03:20:00Z","were":null,"shown":[13.6,144.8],"km":null,"max_sog":27.1,"flagged":8,"reports":8,"class":"dredging"},
   {"window_start":"2026-06-30T03:30:00Z","were":null,"shown":[13.5,144.7],"km":null,"max_sog":28.2,"flagged":9,"reports":9,"class":"dredging"},
   {"window_start":"2026-06-30T03:40:00Z","were":[13.5,144.7],"shown":[13.5,144.7],"km":1.6,"max_sog":27.3,"flagged":3,"reports":8,"class":"dredging"},
-  {"window_start":"2026-06-30T03:40:00Z","were":[30.0,-90.0],"shown":[29.9,-90.0],"km":0.9,"max_sog":26.2,"flagged":1,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T03:50:00Z","were":[13.5,144.7],"shown":[13.5,144.7],"km":1.6,"max_sog":27.3,"flagged":3,"reports":9,"class":"dredging"},
-  {"window_start":"2026-06-30T04:00:00Z","were":[13.5,144.7],"shown":[13.6,144.7],"km":0.7,"max_sog":25.8,"flagged":1,"reports":9,"class":"dredging"},
-  {"window_start":"2026-06-30T04:20:00Z","were":[40.4,-73.3],"shown":[40.4,-73.3],"km":1.6,"max_sog":26.1,"flagged":1,"reports":5,"class":"fishing"},
-  {"window_start":"2026-06-30T04:20:00Z","were":[38.8,-75.1],"shown":[38.8,-75.1],"km":0.9,"max_sog":42.1,"flagged":1,"reports":4,"class":"sailing"},
-  {"window_start":"2026-06-30T04:40:00Z","were":[48.6,-123.2],"shown":[48.6,-123.1],"km":1.2,"max_sog":54.6,"flagged":1,"reports":3,"class":"passenger"},
-  {"window_start":"2026-06-30T04:50:00Z","were":[40.3,-73.1],"shown":[40.3,-73.1],"km":1.2,"max_sog":26.2,"flagged":1,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T04:50:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":0.9,"max_sog":28.2,"flagged":2,"reports":10,"class":"fishing"},
-  {"window_start":"2026-06-30T04:50:00Z","were":[29.4,-94.9],"shown":[29.4,-94.9],"km":0.0,"max_sog":28.6,"flagged":1,"reports":9,"class":"tug"},
   {"window_start":"2026-06-30T05:10:00Z","were":[48.6,-123.1],"shown":[48.6,-123.0],"km":3.4,"max_sog":99.2,"flagged":2,"reports":5,"class":"passenger"},
-  {"window_start":"2026-06-30T05:30:00Z","were":null,"shown":[48.6,-122.9],"km":null,"max_sog":88.7,"flagged":1,"reports":1,"class":"passenger"},
-  {"window_start":"2026-06-30T05:40:00Z","were":[40.2,-72.7],"shown":[40.2,-72.7],"km":1.1,"max_sog":26.3,"flagged":1,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T05:40:00Z","were":null,"shown":[49.5,-113.5],"km":null,"max_sog":95.9,"flagged":2,"reports":2,"class":"passenger"},
-  {"window_start":"2026-06-30T05:50:00Z","were":[40.2,-72.6],"shown":[40.2,-72.6],"km":1.1,"max_sog":26.2,"flagged":1,"reports":8,"class":"fishing"},
-  {"window_start":"2026-06-30T06:10:00Z","were":[40.1,-72.4],"shown":[40.1,-72.4],"km":1.2,"max_sog":26.1,"flagged":1,"reports":5,"class":"fishing"},
   {"window_start":"2026-06-30T07:00:00Z","were":[13.7,144.9],"shown":[13.7,144.8],"km":2.9,"max_sog":28.1,"flagged":4,"reports":6,"class":"dredging"},
-  {"window_start":"2026-06-30T07:10:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":0.9,"max_sog":26.2,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T07:10:00Z","were":null,"shown":[13.6,144.8],"km":null,"max_sog":29.0,"flagged":9,"reports":9,"class":"dredging"},
   {"window_start":"2026-06-30T07:20:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":1.1,"max_sog":26.2,"flagged":2,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T07:20:00Z","were":null,"shown":[13.6,144.8],"km":null,"max_sog":28.1,"flagged":6,"reports":6,"class":"dredging"},
@@ -155,20 +1258,15 @@
   {"window_start":"2026-06-30T07:30:00Z","were":null,"shown":[13.5,144.7],"km":null,"max_sog":27.9,"flagged":9,"reports":9,"class":"dredging"},
   {"window_start":"2026-06-30T07:40:00Z","were":null,"shown":[13.5,144.6],"km":null,"max_sog":28.3,"flagged":8,"reports":8,"class":"dredging"},
   {"window_start":"2026-06-30T07:50:00Z","were":[13.4,144.7],"shown":[13.4,144.7],"km":1.2,"max_sog":27.9,"flagged":2,"reports":8,"class":"dredging"},
-  {"window_start":"2026-06-30T07:50:00Z","were":[30.0,-90.0],"shown":[29.9,-90.0],"km":0.6,"max_sog":26.1,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T08:30:00Z","were":[41.5,-70.6],"shown":[41.5,-70.6],"km":2.4,"max_sog":31.3,"flagged":4,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T08:40:00Z","were":[41.7,-69.9],"shown":[41.7,-69.9],"km":3.3,"max_sog":40.5,"flagged":6,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T08:40:00Z","were":null,"shown":[41.5,-70.5],"km":null,"max_sog":31.7,"flagged":9,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T08:50:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":0.3,"max_sog":27.8,"flagged":1,"reports":10,"class":"fishing"},
-  {"window_start":"2026-06-30T08:50:00Z","were":null,"shown":[18.4,-64.9],"km":null,"max_sog":70.3,"flagged":5,"reports":5,"class":"pleasure"},
   {"window_start":"2026-06-30T08:50:00Z","were":null,"shown":[41.7,-69.8],"km":null,"max_sog":38.4,"flagged":10,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T08:50:00Z","were":null,"shown":[41.4,-70.4],"km":null,"max_sog":33.3,"flagged":10,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T09:00:00Z","were":[41.6,-69.7],"shown":[41.6,-69.7],"km":2.2,"max_sog":37.3,"flagged":4,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T09:00:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":2.2,"max_sog":28.3,"flagged":4,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T09:00:00Z","were":null,"shown":[41.3,-70.4],"km":null,"max_sog":34.2,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T09:10:00Z","were":null,"shown":[41.2,-70.4],"km":null,"max_sog":33.2,"flagged":9,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T09:20:00Z","were":[32.1,-81.1],"shown":[32.1,-81.1],"km":1.0,"max_sog":33.5,"flagged":1,"reports":4,"class":"dredging"},
-  {"window_start":"2026-06-30T09:20:00Z","were":[40.1,-74.1],"shown":[40.1,-74.1],"km":0.4,"max_sog":31.7,"flagged":1,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T09:20:00Z","were":null,"shown":[41.2,-70.3],"km":null,"max_sog":32.7,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T09:30:00Z","were":[40.1,-74.0],"shown":[40.1,-74.0],"km":1.5,"max_sog":39.0,"flagged":2,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T09:30:00Z","were":[32.1,-81.1],"shown":[32.1,-81.1],"km":1.0,"max_sog":30.4,"flagged":2,"reports":6,"class":"dredging"},
@@ -176,31 +1274,24 @@
   {"window_start":"2026-06-30T09:40:00Z","were":null,"shown":[40.1,-73.9],"km":null,"max_sog":37.5,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T09:40:00Z","were":null,"shown":[41.0,-70.3],"km":null,"max_sog":31.8,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T09:50:00Z","were":[32.1,-81.1],"shown":[32.1,-81.1],"km":1.7,"max_sog":30.7,"flagged":3,"reports":7,"class":"dredging"},
-  {"window_start":"2026-06-30T09:50:00Z","were":[41.0,-71.7],"shown":[41.0,-71.7],"km":1.3,"max_sog":26.8,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T09:50:00Z","were":null,"shown":[40.9,-70.2],"km":null,"max_sog":31.7,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T10:00:00Z","were":[41.0,-71.7],"shown":[41.0,-71.7],"km":2.6,"max_sog":26.9,"flagged":4,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T10:00:00Z","were":null,"shown":[40.8,-70.2],"km":null,"max_sog":34.5,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T10:10:00Z","were":[32.1,-81.1],"shown":[32.1,-81.1],"km":2.6,"max_sog":31.5,"flagged":4,"reports":6,"class":"dredging"},
-  {"window_start":"2026-06-30T10:10:00Z","were":[40.9,-71.8],"shown":[40.9,-71.8],"km":0.3,"max_sog":27.2,"flagged":1,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T10:10:00Z","were":null,"shown":[40.8,-70.1],"km":null,"max_sog":34.5,"flagged":8,"reports":8,"class":"fishing"},
-  {"window_start":"2026-06-30T10:10:00Z","were":null,"shown":[38.1,-73.8],"km":null,"max_sog":80.6,"flagged":1,"reports":1,"class":"pleasure"},
   {"window_start":"2026-06-30T10:20:00Z","were":[39.9,-74.1],"shown":[39.9,-74.1],"km":3.4,"max_sog":33.9,"flagged":6,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T10:20:00Z","were":[41.7,-69.9],"shown":[41.7,-69.9],"km":1.6,"max_sog":30.5,"flagged":2,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T10:20:00Z","were":null,"shown":[40.7,-70.1],"km":null,"max_sog":35.1,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T10:20:00Z","were":null,"shown":[38.1,-73.8],"km":null,"max_sog":79.8,"flagged":2,"reports":2,"class":"pleasure"},
   {"window_start":"2026-06-30T10:30:00Z","were":[33.9,-117.9],"shown":[33.8,-117.9],"km":6.5,"max_sog":48.5,"flagged":6,"reports":7,"class":"fishing"},
-  {"window_start":"2026-06-30T10:30:00Z","were":[41.7,-69.9],"shown":[41.7,-69.9],"km":0.9,"max_sog":30.7,"flagged":1,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T10:30:00Z","were":null,"shown":[39.8,-74.1],"km":null,"max_sog":33.8,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T10:30:00Z","were":null,"shown":[40.6,-70.0],"km":null,"max_sog":35.4,"flagged":9,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T10:30:00Z","were":null,"shown":[38.1,-73.8],"km":null,"max_sog":85.5,"flagged":1,"reports":1,"class":"pleasure"},
   {"window_start":"2026-06-30T10:40:00Z","were":[26.3,-80.1],"shown":[26.3,-80.0],"km":3.8,"max_sog":27.0,"flagged":7,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T10:40:00Z","were":[39.8,-74.2],"shown":[39.8,-74.1],"km":3.7,"max_sog":31.6,"flagged":7,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T10:40:00Z","were":null,"shown":[33.8,-118.0],"km":null,"max_sog":48.9,"flagged":7,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T10:40:00Z","were":null,"shown":[40.5,-70.0],"km":null,"max_sog":35.6,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T10:50:00Z","were":[33.7,-118.1],"shown":[33.7,-118.0],"km":3.2,"max_sog":38.9,"flagged":3,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T10:50:00Z","were":[41.7,-69.9],"shown":[41.7,-69.9],"km":2.3,"max_sog":26.4,"flagged":2,"reports":4,"class":"fishing"},
-  {"window_start":"2026-06-30T10:50:00Z","were":[42.0,-70.2],"shown":[42.0,-70.2],"km":0.9,"max_sog":26.6,"flagged":1,"reports":4,"class":"towing"},
-  {"window_start":"2026-06-30T10:50:00Z","were":[41.6,-69.9],"shown":[41.6,-69.9],"km":0.8,"max_sog":27.3,"flagged":1,"reports":3,"class":"fishing"},
   {"window_start":"2026-06-30T10:50:00Z","were":null,"shown":[39.8,-74.0],"km":null,"max_sog":27.4,"flagged":8,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T10:50:00Z","were":null,"shown":[40.4,-69.9],"km":null,"max_sog":35.5,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T10:50:00Z","were":null,"shown":[26.3,-80.0],"km":null,"max_sog":27.6,"flagged":9,"reports":9,"class":"fishing"},
@@ -222,27 +1313,20 @@
   {"window_start":"2026-06-30T11:20:00Z","were":null,"shown":[26.4,-79.7],"km":null,"max_sog":28.4,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T11:20:00Z","were":null,"shown":[30.1,-94.0],"km":null,"max_sog":38.4,"flagged":9,"reports":9,"class":"port tender"},
   {"window_start":"2026-06-30T11:30:00Z","were":[40.6,-74.2],"shown":[40.6,-74.2],"km":1.2,"max_sog":34.5,"flagged":1,"reports":3,"class":"tug"},
-  {"window_start":"2026-06-30T11:30:00Z","were":[30.0,-90.0],"shown":[29.9,-90.0],"km":0.8,"max_sog":26.1,"flagged":1,"reports":10,"class":"fishing"},
-  {"window_start":"2026-06-30T11:30:00Z","were":[25.3,-80.0],"shown":[25.3,-80.0],"km":0.5,"max_sog":93.8,"flagged":1,"reports":9,"class":"tanker"},
   {"window_start":"2026-06-30T11:30:00Z","were":null,"shown":[40.1,-69.7],"km":null,"max_sog":35.6,"flagged":6,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T11:30:00Z","were":null,"shown":[26.4,-79.7],"km":null,"max_sog":28.4,"flagged":10,"reports":10,"class":"fishing"},
-  {"window_start":"2026-06-30T11:40:00Z","were":[39.7,-73.6],"shown":[39.8,-73.6],"km":0.8,"max_sog":26.1,"flagged":1,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T11:40:00Z","were":[29.6,-94.4],"shown":[29.6,-94.4],"km":0.8,"max_sog":31.9,"flagged":1,"reports":5,"class":"towing"},
   {"window_start":"2026-06-30T11:40:00Z","were":null,"shown":[26.5,-79.6],"km":null,"max_sog":28.6,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T11:40:00Z","were":null,"shown":[30.1,-94.1],"km":null,"max_sog":38.7,"flagged":5,"reports":5,"class":"port tender"},
   {"window_start":"2026-06-30T11:50:00Z","were":[30.0,-94.0],"shown":[30.1,-94.0],"km":3.9,"max_sog":38.4,"flagged":6,"reports":10,"class":"port tender"},
   {"window_start":"2026-06-30T11:50:00Z","were":null,"shown":[26.5,-79.5],"km":null,"max_sog":28.7,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T11:50:00Z","were":null,"shown":[29.6,-94.4],"km":null,"max_sog":31.8,"flagged":5,"reports":7,"class":"towing"},
   {"window_start":"2026-06-30T12:00:00Z","were":[30.0,-94.0],"shown":[30.0,-94.0],"km":4.8,"max_sog":38.6,"flagged":6,"reports":8,"class":"port tender"},
-  {"window_start":"2026-06-30T12:00:00Z","were":[39.8,-73.4],"shown":[39.8,-73.4],"km":0.8,"max_sog":26.2,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T12:00:00Z","were":[29.6,-94.4],"shown":[29.6,-94.4],"km":0.8,"max_sog":30.2,"flagged":2,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T12:00:00Z","were":null,"shown":[26.5,-79.4],"km":null,"max_sog":28.5,"flagged":7,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T12:10:00Z","were":[41.5,-71.3],"shown":[41.5,-71.2],"km":2.9,"max_sog":27.3,"flagged":5,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T12:10:00Z","were":[39.8,-73.4],"shown":[39.8,-73.4],"km":1.9,"max_sog":26.6,"flagged":2,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T12:10:00Z","were":null,"shown":[26.6,-79.3],"km":null,"max_sog":28.4,"flagged":7,"reports":7,"class":"fishing"},
-  {"window_start":"2026-06-30T12:10:00Z","were":null,"shown":[30.1,-94.0],"km":null,"max_sog":25.7,"flagged":1,"reports":1,"class":"dredging"},
   {"window_start":"2026-06-30T12:10:00Z","were":null,"shown":[30.0,-93.9],"km":null,"max_sog":38.1,"flagged":9,"reports":9,"class":"port tender"},
-  {"window_start":"2026-06-30T12:20:00Z","were":null,"shown":[26.6,-79.3],"km":null,"max_sog":28.3,"flagged":1,"reports":1,"class":"fishing"},
   {"window_start":"2026-06-30T12:30:00Z","were":[44.2,-68.7],"shown":[44.2,-68.8],"km":3.0,"max_sog":27.1,"flagged":4,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T12:40:00Z","were":[46.3,-124.0],"shown":[46.3,-124.0],"km":2.3,"max_sog":32.0,"flagged":5,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T12:40:00Z","were":null,"shown":[37.6,-76.3],"km":null,"max_sog":27.4,"flagged":2,"reports":2,"class":"towing"},
@@ -257,7 +1341,6 @@
   {"window_start":"2026-06-30T13:10:00Z","were":null,"shown":[49.0,-123.8],"km":null,"max_sog":29.5,"flagged":9,"reports":9,"class":"tug"},
   {"window_start":"2026-06-30T13:10:00Z","were":null,"shown":[37.7,-76.0],"km":null,"max_sog":27.2,"flagged":9,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T13:20:00Z","were":[33.4,-118.4],"shown":[33.4,-118.3],"km":1.3,"max_sog":29.0,"flagged":2,"reports":5,"class":"fishing"},
-  {"window_start":"2026-06-30T13:20:00Z","were":[32.7,-117.3],"shown":[32.7,-117.3],"km":1.2,"max_sog":26.2,"flagged":1,"reports":5,"class":"fishing"},
   {"window_start":"2026-06-30T13:20:00Z","were":null,"shown":[37.7,-75.9],"km":null,"max_sog":27.4,"flagged":9,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T13:30:00Z","were":[37.7,-75.8],"shown":[37.7,-75.9],"km":3.6,"max_sog":27.5,"flagged":7,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T13:30:00Z","were":[41.7,-70.0],"shown":[41.6,-70.0],"km":3.0,"max_sog":32.4,"flagged":6,"reports":9,"class":"towing"},
@@ -270,23 +1353,18 @@
   {"window_start":"2026-06-30T13:40:00Z","were":[42.3,-70.9],"shown":[42.3,-71.0],"km":2.8,"max_sog":31.9,"flagged":7,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T13:40:00Z","were":[27.4,-82.6],"shown":[27.4,-82.6],"km":2.8,"max_sog":33.1,"flagged":4,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T13:40:00Z","were":[41.6,-70.1],"shown":[41.6,-70.0],"km":2.2,"max_sog":29.3,"flagged":3,"reports":9,"class":"towing"},
-  {"window_start":"2026-06-30T13:40:00Z","were":[41.4,-70.3],"shown":[41.4,-70.3],"km":0.9,"max_sog":27.2,"flagged":1,"reports":10,"class":"towing"},
-  {"window_start":"2026-06-30T13:40:00Z","were":[41.6,-69.9],"shown":[41.6,-70.0],"km":0.8,"max_sog":28.2,"flagged":1,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T13:40:00Z","were":[48.9,-123.7],"shown":[48.9,-123.7],"km":0.7,"max_sog":29.6,"flagged":2,"reports":3,"class":"tug"},
   {"window_start":"2026-06-30T13:40:00Z","were":null,"shown":[44.2,-68.5],"km":null,"max_sog":27.1,"flagged":7,"reports":7,"class":"towing"},
-  {"window_start":"2026-06-30T13:40:00Z","were":null,"shown":[43.1,-69.5],"km":null,"max_sog":28.4,"flagged":1,"reports":1,"class":"fishing"},
   {"window_start":"2026-06-30T13:40:00Z","were":null,"shown":[29.3,-89.6],"km":null,"max_sog":31.1,"flagged":7,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T13:40:00Z","were":null,"shown":[40.4,-67.9],"km":null,"max_sog":27.3,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T13:50:00Z","were":[42.4,-71.0],"shown":[42.3,-71.0],"km":3.3,"max_sog":31.7,"flagged":8,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T13:50:00Z","were":[29.3,-89.6],"shown":[29.3,-89.6],"km":3.0,"max_sog":30.4,"flagged":5,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T13:50:00Z","were":[32.7,-117.2],"shown":[32.7,-117.2],"km":2.1,"max_sog":39.8,"flagged":4,"reports":6,"class":"dredging"},
   {"window_start":"2026-06-30T13:50:00Z","were":[27.4,-82.6],"shown":[27.4,-82.6],"km":0.8,"max_sog":31.2,"flagged":2,"reports":6,"class":"fishing"},
-  {"window_start":"2026-06-30T13:50:00Z","were":[41.4,-70.2],"shown":[41.4,-70.2],"km":0.8,"max_sog":26.4,"flagged":1,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T13:50:00Z","were":null,"shown":[44.2,-68.4],"km":null,"max_sog":27.1,"flagged":7,"reports":7,"class":"towing"},
   {"window_start":"2026-06-30T13:50:00Z","were":null,"shown":[40.4,-68.0],"km":null,"max_sog":27.4,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T14:00:00Z","were":[29.3,-89.6],"shown":[29.3,-89.7],"km":4.2,"max_sog":29.0,"flagged":6,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T14:00:00Z","were":[41.6,-70.0],"shown":[41.6,-70.0],"km":2.5,"max_sog":27.5,"flagged":3,"reports":5,"class":"fishing"},
-  {"window_start":"2026-06-30T14:00:00Z","were":[44.2,-68.4],"shown":[44.2,-68.4],"km":0.8,"max_sog":26.3,"flagged":1,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T14:00:00Z","were":null,"shown":[40.5,-68.0],"km":null,"max_sog":27.6,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T14:10:00Z","were":[27.4,-82.6],"shown":[27.4,-82.6],"km":3.6,"max_sog":36.3,"flagged":8,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T14:10:00Z","were":[32.7,-117.2],"shown":[32.7,-117.2],"km":2.2,"max_sog":36.7,"flagged":4,"reports":7,"class":"dredging"},
@@ -296,13 +1374,10 @@
   {"window_start":"2026-06-30T14:20:00Z","were":[46.8,-90.8],"shown":[46.9,-90.8],"km":2.6,"max_sog":31.7,"flagged":3,"reports":7,"class":"diving"},
   {"window_start":"2026-06-30T14:20:00Z","were":[41.7,-70.0],"shown":[41.7,-70.0],"km":2.2,"max_sog":29.0,"flagged":5,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T14:20:00Z","were":[27.3,-82.6],"shown":[27.4,-82.6],"km":1.5,"max_sog":33.4,"flagged":1,"reports":6,"class":"fishing"},
-  {"window_start":"2026-06-30T14:20:00Z","were":[41.6,-70.3],"shown":[41.6,-70.3],"km":0.9,"max_sog":33.0,"flagged":1,"reports":7,"class":"fishing"},
-  {"window_start":"2026-06-30T14:20:00Z","were":[41.9,-81.3],"shown":[41.9,-81.3],"km":0.3,"max_sog":26.3,"flagged":1,"reports":2,"class":"fishing"},
   {"window_start":"2026-06-30T14:20:00Z","were":null,"shown":[40.5,-68.2],"km":null,"max_sog":27.8,"flagged":7,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T14:30:00Z","were":[30.3,-81.6],"shown":[30.3,-81.7],"km":4.1,"max_sog":38.8,"flagged":6,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T14:30:00Z","were":[27.4,-82.6],"shown":[27.4,-82.6],"km":1.6,"max_sog":34.6,"flagged":4,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T14:30:00Z","were":[41.6,-70.0],"shown":[41.5,-70.0],"km":1.4,"max_sog":31.8,"flagged":3,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T14:30:00Z","were":[32.7,-117.2],"shown":[32.7,-117.2],"km":0.8,"max_sog":33.5,"flagged":1,"reports":5,"class":"dredging"},
   {"window_start":"2026-06-30T14:30:00Z","were":null,"shown":[41.9,-81.2],"km":null,"max_sog":27.5,"flagged":6,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T14:30:00Z","were":null,"shown":[46.9,-90.8],"km":null,"max_sog":31.1,"flagged":8,"reports":8,"class":"diving"},
   {"window_start":"2026-06-30T14:30:00Z","were":null,"shown":[41.4,-70.1],"km":null,"max_sog":30.2,"flagged":9,"reports":9,"class":"towing"},
@@ -319,19 +1394,13 @@
   {"window_start":"2026-06-30T14:50:00Z","were":[38.9,-74.9],"shown":[38.9,-74.8],"km":4.4,"max_sog":28.9,"flagged":7,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T14:50:00Z","were":[37.8,-122.3],"shown":[37.8,-122.3],"km":1.7,"max_sog":27.0,"flagged":3,"reports":10,"class":"towing"},
   {"window_start":"2026-06-30T14:50:00Z","were":[41.5,-70.0],"shown":[41.5,-70.0],"km":1.2,"max_sog":29.1,"flagged":2,"reports":9,"class":"towing"},
-  {"window_start":"2026-06-30T14:50:00Z","were":[41.5,-70.0],"shown":[41.5,-70.0],"km":0.8,"max_sog":27.6,"flagged":1,"reports":9,"class":"towing"},
-  {"window_start":"2026-06-30T14:50:00Z","were":null,"shown":[34.4,-119.5],"km":null,"max_sog":45.8,"flagged":1,"reports":1,"class":"diving"},
   {"window_start":"2026-06-30T14:50:00Z","were":null,"shown":[40.6,-68.5],"km":null,"max_sog":27.8,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T15:00:00Z","were":[38.9,-74.8],"shown":[38.9,-74.7],"km":4.1,"max_sog":27.0,"flagged":8,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T15:00:00Z","were":[41.4,-71.2],"shown":[41.5,-71.2],"km":2.0,"max_sog":28.3,"flagged":4,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T15:00:00Z","were":[46.3,-124.0],"shown":[46.3,-124.0],"km":1.9,"max_sog":31.2,"flagged":5,"reports":10,"class":"fishing"},
-  {"window_start":"2026-06-30T15:00:00Z","were":[41.5,-70.6],"shown":[41.5,-70.6],"km":0.9,"max_sog":35.0,"flagged":1,"reports":5,"class":"fishing"},
-  {"window_start":"2026-06-30T15:00:00Z","were":[37.8,-122.4],"shown":[37.8,-122.4],"km":0.8,"max_sog":26.2,"flagged":1,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T15:00:00Z","were":null,"shown":[45.6,-122.8],"km":null,"max_sog":48.2,"flagged":10,"reports":10,"class":"towing"},
   {"window_start":"2026-06-30T15:00:00Z","were":null,"shown":[40.6,-68.6],"km":null,"max_sog":28.0,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T15:10:00Z","were":[32.0,-81.0],"shown":[32.0,-81.0],"km":2.5,"max_sog":31.6,"flagged":5,"reports":9,"class":"towing"},
-  {"window_start":"2026-06-30T15:10:00Z","were":[48.3,-123.5],"shown":[48.3,-123.5],"km":1.1,"max_sog":26.8,"flagged":1,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T15:10:00Z","were":[29.6,-94.4],"shown":[29.6,-94.4],"km":0.6,"max_sog":27.4,"flagged":1,"reports":5,"class":"towing"},
   {"window_start":"2026-06-30T15:10:00Z","were":null,"shown":[34.3,-119.3],"km":null,"max_sog":49.8,"flagged":4,"reports":4,"class":"diving"},
   {"window_start":"2026-06-30T15:10:00Z","were":null,"shown":[45.8,-122.9],"km":null,"max_sog":46.4,"flagged":8,"reports":8,"class":"towing"},
   {"window_start":"2026-06-30T15:10:00Z","were":null,"shown":[40.7,-68.7],"km":null,"max_sog":28.3,"flagged":9,"reports":9,"class":"fishing"},
@@ -339,7 +1408,6 @@
   {"window_start":"2026-06-30T15:20:00Z","were":[41.3,-70.1],"shown":[41.3,-70.1],"km":3.8,"max_sog":32.1,"flagged":6,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T15:20:00Z","were":[32.0,-81.1],"shown":[31.9,-81.1],"km":2.4,"max_sog":34.8,"flagged":4,"reports":7,"class":"towing"},
   {"window_start":"2026-06-30T15:20:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":1.6,"max_sog":26.5,"flagged":3,"reports":10,"class":"fishing"},
-  {"window_start":"2026-06-30T15:20:00Z","were":[29.3,-89.6],"shown":[29.3,-89.6],"km":0.8,"max_sog":26.5,"flagged":1,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T15:20:00Z","were":null,"shown":[32.5,-117.2],"km":null,"max_sog":27.0,"flagged":3,"reports":3,"class":"fishing"},
   {"window_start":"2026-06-30T15:20:00Z","were":null,"shown":[41.6,-70.0],"km":null,"max_sog":30.3,"flagged":9,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T15:20:00Z","were":null,"shown":[25.3,-80.2],"km":null,"max_sog":29.3,"flagged":9,"reports":9,"class":"fishing"},
@@ -355,17 +1423,13 @@
   {"window_start":"2026-06-30T15:30:00Z","were":null,"shown":[40.8,-68.9],"km":null,"max_sog":27.9,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T15:30:00Z","were":null,"shown":[45.6,-122.6],"km":null,"max_sog":39.0,"flagged":8,"reports":8,"class":"dredging"},
   {"window_start":"2026-06-30T15:40:00Z","were":[29.4,-89.6],"shown":[29.4,-89.6],"km":1.8,"max_sog":30.9,"flagged":5,"reports":8,"class":"fishing"},
-  {"window_start":"2026-06-30T15:40:00Z","were":[48.5,-122.7],"shown":[48.5,-122.7],"km":1.3,"max_sog":30.9,"flagged":1,"reports":7,"class":"diving"},
   {"window_start":"2026-06-30T15:40:00Z","were":[32.0,-81.1],"shown":[32.0,-81.0],"km":0.9,"max_sog":33.0,"flagged":2,"reports":6,"class":"towing"},
-  {"window_start":"2026-06-30T15:40:00Z","were":[27.9,-82.5],"shown":[27.9,-82.5],"km":0.9,"max_sog":32.7,"flagged":1,"reports":5,"class":"fishing"},
-  {"window_start":"2026-06-30T15:40:00Z","were":[41.3,-71.5],"shown":[41.3,-71.5],"km":0.8,"max_sog":26.2,"flagged":1,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T15:40:00Z","were":null,"shown":[32.4,-117.2],"km":null,"max_sog":27.7,"flagged":2,"reports":2,"class":"fishing"},
   {"window_start":"2026-06-30T15:40:00Z","were":null,"shown":[41.5,-70.0],"km":null,"max_sog":31.7,"flagged":7,"reports":7,"class":"towing"},
   {"window_start":"2026-06-30T15:40:00Z","were":null,"shown":[41.5,-70.2],"km":null,"max_sog":33.4,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T15:40:00Z","were":null,"shown":[40.8,-69.0],"km":null,"max_sog":27.9,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T15:50:00Z","were":[32.0,-81.0],"shown":[32.0,-81.0],"km":3.3,"max_sog":34.8,"flagged":6,"reports":8,"class":"towing"},
   {"window_start":"2026-06-30T15:50:00Z","were":[41.4,-71.5],"shown":[41.4,-71.5],"km":1.3,"max_sog":26.2,"flagged":2,"reports":6,"class":"fishing"},
-  {"window_start":"2026-06-30T15:50:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":0.8,"max_sog":26.1,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T15:50:00Z","were":null,"shown":[40.2,-71.4],"km":null,"max_sog":26.9,"flagged":7,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T15:50:00Z","were":null,"shown":[41.6,-70.3],"km":null,"max_sog":33.5,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T15:50:00Z","were":null,"shown":[40.8,-69.0],"km":null,"max_sog":27.5,"flagged":9,"reports":9,"class":"fishing"},
@@ -375,20 +1439,15 @@
   {"window_start":"2026-06-30T16:00:00Z","were":[40.2,-71.4],"shown":[40.3,-71.4],"km":4.0,"max_sog":26.4,"flagged":2,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T16:00:00Z","were":[41.6,-70.3],"shown":[41.6,-70.3],"km":1.2,"max_sog":33.7,"flagged":2,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T16:00:00Z","were":[32.0,-81.0],"shown":[32.0,-81.0],"km":0.9,"max_sog":33.3,"flagged":2,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T16:00:00Z","were":[30.0,-90.3],"shown":[30.0,-90.3],"km":0.3,"max_sog":26.3,"flagged":1,"reports":4,"class":"fishing"},
   {"window_start":"2026-06-30T16:00:00Z","were":null,"shown":[40.9,-69.1],"km":null,"max_sog":27.3,"flagged":10,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T16:10:00Z","were":[40.3,-71.4],"shown":[40.3,-71.4],"km":4.0,"max_sog":27.1,"flagged":3,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T16:10:00Z","were":[32.0,-81.0],"shown":[32.0,-81.0],"km":2.2,"max_sog":31.4,"flagged":4,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T16:10:00Z","were":[41.5,-70.1],"shown":[41.5,-70.0],"km":1.2,"max_sog":28.1,"flagged":2,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T16:10:00Z","were":[27.9,-82.5],"shown":[27.9,-82.5],"km":1.2,"max_sog":28.4,"flagged":1,"reports":2,"class":"fishing"},
-  {"window_start":"2026-06-30T16:10:00Z","were":[37.3,-75.7],"shown":[37.3,-75.7],"km":0.6,"max_sog":56.3,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T16:10:00Z","were":null,"shown":[41.7,-69.7],"km":null,"max_sog":39.6,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T16:10:00Z","were":null,"shown":[46.2,-123.2],"km":null,"max_sog":34.5,"flagged":10,"reports":10,"class":"dredging"},
   {"window_start":"2026-06-30T16:10:00Z","were":null,"shown":[40.9,-69.2],"km":null,"max_sog":26.8,"flagged":7,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T16:20:00Z","were":[40.4,-71.5],"shown":[40.4,-71.5],"km":1.8,"max_sog":26.9,"flagged":2,"reports":6,"class":"fishing"},
-  {"window_start":"2026-06-30T16:20:00Z","were":[27.9,-82.6],"shown":[27.9,-82.6],"km":1.3,"max_sog":34.1,"flagged":1,"reports":3,"class":"fishing"},
   {"window_start":"2026-06-30T16:20:00Z","were":[32.1,-81.0],"shown":[32.1,-81.0],"km":1.0,"max_sog":34.1,"flagged":4,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T16:20:00Z","were":[47.6,-122.5],"shown":[47.6,-122.5],"km":0.6,"max_sog":26.2,"flagged":1,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T16:20:00Z","were":null,"shown":[41.3,-72.8],"km":null,"max_sog":40.9,"flagged":2,"reports":2,"class":"fishing"},
   {"window_start":"2026-06-30T16:20:00Z","were":null,"shown":[41.5,-70.0],"km":null,"max_sog":30.2,"flagged":9,"reports":10,"class":"towing"},
   {"window_start":"2026-06-30T16:20:00Z","were":null,"shown":[41.7,-69.8],"km":null,"max_sog":36.5,"flagged":9,"reports":9,"class":"fishing"},
@@ -399,34 +1458,26 @@
   {"window_start":"2026-06-30T16:30:00Z","were":[40.9,-69.4],"shown":[40.9,-69.4],"km":3.9,"max_sog":26.6,"flagged":4,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T16:30:00Z","were":[40.5,-71.5],"shown":[40.5,-71.5],"km":1.6,"max_sog":26.8,"flagged":2,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T16:30:00Z","were":[27.9,-82.5],"shown":[27.9,-82.5],"km":1.6,"max_sog":36.7,"flagged":3,"reports":4,"class":"fishing"},
-  {"window_start":"2026-06-30T16:30:00Z","were":[49.3,-122.9],"shown":[49.3,-122.9],"km":0.8,"max_sog":31.4,"flagged":1,"reports":3,"class":"dredging"},
   {"window_start":"2026-06-30T16:30:00Z","were":null,"shown":[41.6,-70.0],"km":null,"max_sog":30.9,"flagged":9,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T16:30:00Z","were":null,"shown":[41.7,-69.9],"km":null,"max_sog":36.5,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T16:30:00Z","were":null,"shown":[46.2,-123.4],"km":null,"max_sog":34.3,"flagged":9,"reports":9,"class":"dredging"},
   {"window_start":"2026-06-30T16:30:00Z","were":null,"shown":[47.6,-122.5],"km":null,"max_sog":31.4,"flagged":7,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T16:40:00Z","were":[38.9,-74.7],"shown":[38.9,-74.7],"km":3.2,"max_sog":32.2,"flagged":6,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T16:40:00Z","were":[49.3,-123.0],"shown":[49.3,-122.9],"km":3.1,"max_sog":31.9,"flagged":6,"reports":7,"class":"dredging"},
-  {"window_start":"2026-06-30T16:40:00Z","were":[40.5,-71.5],"shown":[40.5,-71.5],"km":1.2,"max_sog":26.4,"flagged":1,"reports":6,"class":"fishing"},
-  {"window_start":"2026-06-30T16:40:00Z","were":[41.0,-69.5],"shown":[41.0,-69.5],"km":0.9,"max_sog":26.2,"flagged":1,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T16:40:00Z","were":[47.7,-122.4],"shown":[47.7,-122.4],"km":0.7,"max_sog":31.2,"flagged":1,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T16:40:00Z","were":[49.1,-123.7],"shown":[49.1,-123.7],"km":0.1,"max_sog":39.7,"flagged":1,"reports":4,"class":"sailing"},
   {"window_start":"2026-06-30T16:40:00Z","were":null,"shown":[41.2,-72.7],"km":null,"max_sog":41.1,"flagged":2,"reports":2,"class":"fishing"},
   {"window_start":"2026-06-30T16:40:00Z","were":null,"shown":[41.5,-70.0],"km":null,"max_sog":32.3,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T16:40:00Z","were":null,"shown":[46.3,-123.5],"km":null,"max_sog":34.7,"flagged":10,"reports":10,"class":"dredging"},
   {"window_start":"2026-06-30T16:40:00Z","were":null,"shown":[41.5,-70.5],"km":null,"max_sog":33.0,"flagged":5,"reports":5,"class":"fishing"},
   {"window_start":"2026-06-30T16:50:00Z","were":[46.3,-123.6],"shown":[46.3,-123.6],"km":4.4,"max_sog":33.2,"flagged":8,"reports":11,"class":"dredging"},
-  {"window_start":"2026-06-30T16:50:00Z","were":[44.1,-82.9],"shown":[44.1,-82.9],"km":0.6,"max_sog":26.2,"flagged":1,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T16:50:00Z","were":null,"shown":[38.9,-74.8],"km":null,"max_sog":32.1,"flagged":7,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T16:50:00Z","were":null,"shown":[37.8,-75.8],"km":null,"max_sog":27.1,"flagged":6,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T16:50:00Z","were":null,"shown":[41.6,-69.9],"km":null,"max_sog":33.7,"flagged":9,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T16:50:00Z","were":null,"shown":[41.5,-82.8],"km":null,"max_sog":30.8,"flagged":1,"reports":1,"class":"dredging"},
   {"window_start":"2026-06-30T16:50:00Z","were":null,"shown":[41.0,-69.6],"km":null,"max_sog":27.0,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T17:00:00Z","were":[41.6,-69.8],"shown":[41.6,-69.8],"km":2.8,"max_sog":33.8,"flagged":8,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T17:00:00Z","were":[37.8,-75.8],"shown":[37.8,-75.8],"km":1.8,"max_sog":27.2,"flagged":3,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T17:00:00Z","were":[41.4,-70.8],"shown":[41.4,-70.8],"km":1.6,"max_sog":27.2,"flagged":2,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T17:00:00Z","were":[41.7,-70.0],"shown":[41.6,-70.0],"km":1.3,"max_sog":29.1,"flagged":3,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T17:00:00Z","were":[46.3,-123.6],"shown":[46.2,-123.7],"km":1.2,"max_sog":33.0,"flagged":2,"reports":9,"class":"dredging"},
-  {"window_start":"2026-06-30T17:00:00Z","were":[32.0,-81.0],"shown":[32.0,-81.0],"km":0.3,"max_sog":26.7,"flagged":1,"reports":4,"class":"towing"},
   {"window_start":"2026-06-30T17:00:00Z","were":null,"shown":[39.0,-74.9],"km":null,"max_sog":39.8,"flagged":10,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T17:00:00Z","were":null,"shown":[41.0,-69.7],"km":null,"max_sog":27.1,"flagged":8,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T17:10:00Z","were":[41.6,-69.8],"shown":[41.6,-69.8],"km":3.0,"max_sog":34.0,"flagged":2,"reports":3,"class":"fishing"},
@@ -434,21 +1485,15 @@
   {"window_start":"2026-06-30T17:10:00Z","were":[38.6,-75.1],"shown":[38.6,-75.1],"km":1.6,"max_sog":31.1,"flagged":3,"reports":4,"class":"towing"},
   {"window_start":"2026-06-30T17:10:00Z","were":[41.4,-70.8],"shown":[41.4,-70.8],"km":1.6,"max_sog":28.3,"flagged":4,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T17:10:00Z","were":[32.0,-81.0],"shown":[32.0,-81.0],"km":1.0,"max_sog":34.6,"flagged":2,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T17:10:00Z","were":[30.0,-94.0],"shown":[30.0,-94.0],"km":0.9,"max_sog":38.9,"flagged":1,"reports":9,"class":"port tender"},
-  {"window_start":"2026-06-30T17:10:00Z","were":[29.8,-94.0],"shown":[29.8,-94.0],"km":0.4,"max_sog":25.2,"flagged":1,"reports":9,"class":"dredging"},
   {"window_start":"2026-06-30T17:10:00Z","were":null,"shown":[32.1,-81.1],"km":null,"max_sog":31.3,"flagged":5,"reports":8,"class":"dredging"},
   {"window_start":"2026-06-30T17:10:00Z","were":null,"shown":[41.1,-69.8],"km":null,"max_sog":27.4,"flagged":6,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T17:10:00Z","were":null,"shown":[47.6,-122.5],"km":null,"max_sog":27.6,"flagged":7,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T17:20:00Z","were":[41.6,-69.7],"shown":[41.6,-69.7],"km":4.0,"max_sog":33.3,"flagged":6,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T17:20:00Z","were":[47.6,-122.5],"shown":[47.6,-122.5],"km":1.5,"max_sog":27.7,"flagged":4,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T17:20:00Z","were":[41.6,-70.3],"shown":[41.6,-70.3],"km":1.3,"max_sog":26.8,"flagged":1,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T17:20:00Z","were":[38.6,-75.1],"shown":[38.6,-75.1],"km":1.2,"max_sog":27.0,"flagged":3,"reports":6,"class":"towing"},
-  {"window_start":"2026-06-30T17:20:00Z","were":[32.0,-81.0],"shown":[32.0,-81.0],"km":0.3,"max_sog":29.5,"flagged":1,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T17:20:00Z","were":null,"shown":[41.1,-69.8],"km":null,"max_sog":27.5,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T17:20:00Z","were":null,"shown":[30.1,-94.1],"km":null,"max_sog":38.9,"flagged":8,"reports":8,"class":"port tender"},
   {"window_start":"2026-06-30T17:30:00Z","were":[30.3,-81.6],"shown":[30.3,-81.7],"km":3.9,"max_sog":34.7,"flagged":6,"reports":7,"class":"fishing"},
-  {"window_start":"2026-06-30T17:30:00Z","were":[46.3,-123.7],"shown":[46.2,-123.7],"km":0.8,"max_sog":33.0,"flagged":1,"reports":10,"class":"dredging"},
-  {"window_start":"2026-06-30T17:30:00Z","were":[41.6,-69.6],"shown":[41.6,-69.6],"km":0.4,"max_sog":28.9,"flagged":1,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T17:30:00Z","were":null,"shown":[41.6,-70.0],"km":null,"max_sog":40.0,"flagged":9,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T17:30:00Z","were":null,"shown":[41.6,-70.3],"km":null,"max_sog":28.6,"flagged":7,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T17:30:00Z","were":null,"shown":[41.1,-69.9],"km":null,"max_sog":27.4,"flagged":9,"reports":9,"class":"fishing"},
@@ -460,7 +1505,6 @@
   {"window_start":"2026-06-30T17:50:00Z","were":[30.0,-94.0],"shown":[30.1,-94.0],"km":4.5,"max_sog":38.5,"flagged":5,"reports":6,"class":"port tender"},
   {"window_start":"2026-06-30T17:50:00Z","were":[29.8,-94.0],"shown":[29.9,-93.9],"km":2.7,"max_sog":26.1,"flagged":4,"reports":7,"class":"dredging"},
   {"window_start":"2026-06-30T17:50:00Z","were":[32.1,-81.1],"shown":[32.1,-81.1],"km":2.2,"max_sog":35.1,"flagged":3,"reports":5,"class":"dredging"},
-  {"window_start":"2026-06-30T17:50:00Z","were":[30.4,-86.4],"shown":[30.4,-86.4],"km":1.1,"max_sog":39.9,"flagged":1,"reports":7,"class":"port tender"},
   {"window_start":"2026-06-30T17:50:00Z","were":null,"shown":[41.4,-70.2],"km":null,"max_sog":28.5,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T17:50:00Z","were":null,"shown":[46.3,-123.5],"km":null,"max_sog":33.4,"flagged":10,"reports":10,"class":"dredging"},
   {"window_start":"2026-06-30T17:50:00Z","were":null,"shown":[41.2,-70.1],"km":null,"max_sog":27.7,"flagged":7,"reports":7,"class":"fishing"},
@@ -472,12 +1516,8 @@
   {"window_start":"2026-06-30T18:00:00Z","were":null,"shown":[41.2,-70.2],"km":null,"max_sog":27.7,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T18:10:00Z","were":[37.6,-76.3],"shown":[37.6,-76.3],"km":2.1,"max_sog":35.0,"flagged":1,"reports":4,"class":"towing"},
   {"window_start":"2026-06-30T18:10:00Z","were":[41.3,-70.1],"shown":[41.3,-70.1],"km":1.6,"max_sog":28.4,"flagged":3,"reports":7,"class":"fishing"},
-  {"window_start":"2026-06-30T18:10:00Z","were":[41.5,-82.8],"shown":[41.5,-82.8],"km":1.0,"max_sog":29.3,"flagged":1,"reports":2,"class":"dredging"},
-  {"window_start":"2026-06-30T18:10:00Z","were":[39.0,-74.9],"shown":[39.0,-74.9],"km":0.8,"max_sog":27.8,"flagged":1,"reports":7,"class":"towing"},
-  {"window_start":"2026-06-30T18:10:00Z","were":[29.8,-93.3],"shown":[29.8,-93.3],"km":0.4,"max_sog":26.5,"flagged":1,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T18:10:00Z","were":null,"shown":[46.1,-123.3],"km":null,"max_sog":33.0,"flagged":10,"reports":10,"class":"dredging"},
   {"window_start":"2026-06-30T18:10:00Z","were":null,"shown":[41.2,-70.3],"km":null,"max_sog":27.8,"flagged":9,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T18:20:00Z","were":[42.3,-70.9],"shown":[42.3,-70.9],"km":4.0,"max_sog":26.2,"flagged":1,"reports":2,"class":"fishing"},
   {"window_start":"2026-06-30T18:20:00Z","were":[30.0,-90.3],"shown":[30.0,-90.3],"km":2.9,"max_sog":26.8,"flagged":6,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T18:20:00Z","were":[29.6,-94.4],"shown":[29.6,-94.4],"km":2.3,"max_sog":32.3,"flagged":2,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T18:20:00Z","were":null,"shown":[32.1,-81.1],"km":null,"max_sog":33.8,"flagged":2,"reports":5,"class":"dredging"},
@@ -492,30 +1532,21 @@
   {"window_start":"2026-06-30T18:30:00Z","were":[29.6,-94.4],"shown":[29.6,-94.4],"km":1.6,"max_sog":28.6,"flagged":4,"reports":5,"class":"towing"},
   {"window_start":"2026-06-30T18:30:00Z","were":[41.3,-70.4],"shown":[41.3,-70.4],"km":1.4,"max_sog":26.9,"flagged":2,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T18:30:00Z","were":[32.7,-117.3],"shown":[32.7,-117.3],"km":0.8,"max_sog":31.7,"flagged":2,"reports":6,"class":"dredging"},
-  {"window_start":"2026-06-30T18:30:00Z","were":[25.2,-80.0],"shown":[25.2,-80.0],"km":0.3,"max_sog":27.6,"flagged":1,"reports":3,"class":"fishing"},
   {"window_start":"2026-06-30T18:30:00Z","were":null,"shown":[42.3,-70.9],"km":null,"max_sog":26.6,"flagged":2,"reports":2,"class":"fishing"},
   {"window_start":"2026-06-30T18:30:00Z","were":null,"shown":[40.2,-69.9],"km":null,"max_sog":36.8,"flagged":6,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T18:40:00Z","were":[41.4,-70.4],"shown":[41.4,-70.4],"km":3.7,"max_sog":27.5,"flagged":6,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T18:40:00Z","were":[32.7,-117.2],"shown":[32.7,-117.2],"km":3.6,"max_sog":35.5,"flagged":6,"reports":8,"class":"dredging"},
   {"window_start":"2026-06-30T18:40:00Z","were":[37.8,-122.3],"shown":[37.8,-122.3],"km":1.7,"max_sog":26.5,"flagged":2,"reports":9,"class":"towing"},
-  {"window_start":"2026-06-30T18:40:00Z","were":[41.5,-82.8],"shown":[41.5,-82.8],"km":0.7,"max_sog":29.0,"flagged":1,"reports":2,"class":"towing"},
-  {"window_start":"2026-06-30T18:40:00Z","were":[37.8,-122.4],"shown":[37.8,-122.4],"km":0.5,"max_sog":33.7,"flagged":1,"reports":5,"class":"dredging"},
   {"window_start":"2026-06-30T18:40:00Z","were":null,"shown":[40.3,-70.0],"km":null,"max_sog":36.8,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T18:50:00Z","were":[39.0,-74.8],"shown":[39.0,-74.9],"km":1.7,"max_sog":27.8,"flagged":3,"reports":5,"class":"towing"},
-  {"window_start":"2026-06-30T18:50:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":0.9,"max_sog":26.8,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T18:50:00Z","were":null,"shown":[40.4,-70.0],"km":null,"max_sog":36.8,"flagged":6,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T18:50:00Z","were":null,"shown":[41.6,-82.8],"km":null,"max_sog":29.0,"flagged":7,"reports":7,"class":"towing"},
   {"window_start":"2026-06-30T18:50:00Z","were":null,"shown":[41.5,-70.5],"km":null,"max_sog":28.0,"flagged":7,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T19:00:00Z","were":[41.7,-69.9],"shown":[41.7,-70.0],"km":3.1,"max_sog":28.4,"flagged":6,"reports":8,"class":"fishing"},
-  {"window_start":"2026-06-30T19:00:00Z","were":[40.7,-74.0],"shown":[40.7,-74.1],"km":1.5,"max_sog":28.8,"flagged":1,"reports":6,"class":"dredging"},
-  {"window_start":"2026-06-30T19:00:00Z","were":[29.6,-94.4],"shown":[29.6,-94.4],"km":0.5,"max_sog":29.0,"flagged":1,"reports":4,"class":"towing"},
-  {"window_start":"2026-06-30T19:00:00Z","were":null,"shown":[38.6,-75.1],"km":null,"max_sog":26.8,"flagged":1,"reports":1,"class":"towing"},
   {"window_start":"2026-06-30T19:00:00Z","were":null,"shown":[40.5,-70.0],"km":null,"max_sog":36.4,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T19:00:00Z","were":null,"shown":[41.6,-82.8],"km":null,"max_sog":28.2,"flagged":8,"reports":10,"class":"towing"},
   {"window_start":"2026-06-30T19:00:00Z","were":null,"shown":[41.5,-70.6],"km":null,"max_sog":28.5,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T19:10:00Z","were":[29.6,-94.4],"shown":[29.6,-94.4],"km":2.2,"max_sog":30.2,"flagged":3,"reports":6,"class":"towing"},
-  {"window_start":"2026-06-30T19:10:00Z","were":[41.7,-82.8],"shown":[41.7,-82.8],"km":0.9,"max_sog":29.0,"flagged":1,"reports":9,"class":"towing"},
-  {"window_start":"2026-06-30T19:10:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":0.8,"max_sog":26.2,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T19:10:00Z","were":null,"shown":[38.6,-75.1],"km":null,"max_sog":29.0,"flagged":2,"reports":2,"class":"towing"},
   {"window_start":"2026-06-30T19:10:00Z","were":null,"shown":[40.5,-70.1],"km":null,"max_sog":36.5,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T19:20:00Z","were":null,"shown":[40.6,-70.1],"km":null,"max_sog":36.7,"flagged":9,"reports":9,"class":"fishing"},
@@ -531,15 +1562,10 @@
   {"window_start":"2026-06-30T19:40:00Z","were":null,"shown":[25.2,-80.1],"km":null,"max_sog":32.3,"flagged":7,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T19:50:00Z","were":[39.8,-74.2],"shown":[39.8,-74.2],"km":1.4,"max_sog":28.6,"flagged":1,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T19:50:00Z","were":[25.3,-80.2],"shown":[25.3,-80.2],"km":1.4,"max_sog":31.4,"flagged":4,"reports":6,"class":"fishing"},
-  {"window_start":"2026-06-30T19:50:00Z","were":[40.5,-74.1],"shown":[40.5,-74.1],"km":0.7,"max_sog":26.9,"flagged":1,"reports":4,"class":"fishing"},
-  {"window_start":"2026-06-30T19:50:00Z","were":null,"shown":[32.8,-80.0],"km":null,"max_sog":28.9,"flagged":1,"reports":1,"class":"tug"},
   {"window_start":"2026-06-30T19:50:00Z","were":null,"shown":[32.1,-81.1],"km":null,"max_sog":34.4,"flagged":7,"reports":7,"class":"dredging"},
   {"window_start":"2026-06-30T19:50:00Z","were":null,"shown":[41.7,-69.8],"km":null,"max_sog":36.1,"flagged":6,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T19:50:00Z","were":null,"shown":[40.9,-70.2],"km":null,"max_sog":36.8,"flagged":6,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T20:00:00Z","were":[41.8,-69.9],"shown":[41.8,-69.9],"km":2.0,"max_sog":36.6,"flagged":5,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T20:00:00Z","were":[32.5,-117.2],"shown":[32.5,-117.2],"km":1.5,"max_sog":26.3,"flagged":1,"reports":6,"class":"fishing"},
-  {"window_start":"2026-06-30T20:00:00Z","were":[33.7,-118.2],"shown":[33.7,-118.2],"km":0.8,"max_sog":27.8,"flagged":1,"reports":10,"class":"towing"},
-  {"window_start":"2026-06-30T20:00:00Z","were":[46.1,-123.0],"shown":[46.1,-123.0],"km":0.5,"max_sog":31.4,"flagged":1,"reports":10,"class":"dredging"},
   {"window_start":"2026-06-30T20:00:00Z","were":null,"shown":[39.9,-74.1],"km":null,"max_sog":30.1,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T20:00:00Z","were":null,"shown":[32.1,-81.1],"km":null,"max_sog":36.1,"flagged":3,"reports":7,"class":"dredging"},
   {"window_start":"2026-06-30T20:00:00Z","were":null,"shown":[41.0,-70.3],"km":null,"max_sog":37.0,"flagged":8,"reports":8,"class":"fishing"},
@@ -549,7 +1575,6 @@
   {"window_start":"2026-06-30T20:10:00Z","were":[48.4,-123.0],"shown":[48.5,-123.0],"km":2.8,"max_sog":31.0,"flagged":3,"reports":6,"class":"diving"},
   {"window_start":"2026-06-30T20:10:00Z","were":[30.0,-94.0],"shown":[30.0,-94.0],"km":1.5,"max_sog":39.2,"flagged":2,"reports":9,"class":"port tender"},
   {"window_start":"2026-06-30T20:10:00Z","were":[46.2,-123.0],"shown":[46.2,-123.0],"km":1.2,"max_sog":35.4,"flagged":3,"reports":8,"class":"dredging"},
-  {"window_start":"2026-06-30T20:10:00Z","were":null,"shown":[32.8,-80.0],"km":null,"max_sog":27.2,"flagged":1,"reports":1,"class":"tug"},
   {"window_start":"2026-06-30T20:10:00Z","were":null,"shown":[32.1,-81.1],"km":null,"max_sog":36.3,"flagged":9,"reports":9,"class":"dredging"},
   {"window_start":"2026-06-30T20:10:00Z","were":null,"shown":[41.1,-70.3],"km":null,"max_sog":36.8,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T20:20:00Z","were":[32.9,-79.9],"shown":[32.8,-79.9],"km":3.4,"max_sog":29.3,"flagged":8,"reports":9,"class":"tug"},
@@ -558,7 +1583,6 @@
   {"window_start":"2026-06-30T20:20:00Z","were":[48.5,-123.1],"shown":[48.5,-123.1],"km":2.1,"max_sog":31.3,"flagged":3,"reports":5,"class":"diving"},
   {"window_start":"2026-06-30T20:20:00Z","were":[41.7,-82.8],"shown":[41.6,-82.8],"km":1.9,"max_sog":28.9,"flagged":7,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T20:20:00Z","were":[32.1,-81.1],"shown":[32.1,-81.1],"km":1.2,"max_sog":35.9,"flagged":1,"reports":5,"class":"dredging"},
-  {"window_start":"2026-06-30T20:20:00Z","were":[29.9,-90.3],"shown":[29.9,-90.3],"km":0.9,"max_sog":27.2,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T20:20:00Z","were":null,"shown":[41.2,-70.4],"km":null,"max_sog":37.3,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T20:20:00Z","were":null,"shown":[30.0,-94.0],"km":null,"max_sog":39.3,"flagged":4,"reports":9,"class":"port tender"},
   {"window_start":"2026-06-30T20:20:00Z","were":null,"shown":[45.6,-122.7],"km":null,"max_sog":37.1,"flagged":7,"reports":7,"class":"dredging"},
@@ -569,40 +1593,30 @@
   {"window_start":"2026-06-30T20:30:00Z","were":[38.6,-75.1],"shown":[38.6,-75.1],"km":1.4,"max_sog":36.8,"flagged":3,"reports":8,"class":"towing"},
   {"window_start":"2026-06-30T20:30:00Z","were":[30.0,-90.3],"shown":[30.0,-90.3],"km":1.4,"max_sog":27.4,"flagged":3,"reports":4,"class":"fishing"},
   {"window_start":"2026-06-30T20:30:00Z","were":null,"shown":[41.3,-70.4],"km":null,"max_sog":36.2,"flagged":9,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T20:40:00Z","were":[34.2,-119.3],"shown":[34.2,-119.3],"km":0.4,"max_sog":31.5,"flagged":1,"reports":5,"class":"diving"},
   {"window_start":"2026-06-30T20:40:00Z","were":null,"shown":[41.5,-70.6],"km":null,"max_sog":32.5,"flagged":3,"reports":3,"class":"towing"},
   {"window_start":"2026-06-30T20:40:00Z","were":null,"shown":[41.4,-70.4],"km":null,"max_sog":37.1,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T20:50:00Z","were":[34.3,-119.3],"shown":[34.3,-119.3],"km":3.8,"max_sog":52.2,"flagged":2,"reports":3,"class":"diving"},
   {"window_start":"2026-06-30T20:50:00Z","were":[41.8,-69.9],"shown":[41.7,-69.9],"km":3.6,"max_sog":31.6,"flagged":5,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T20:50:00Z","were":[41.7,-82.8],"shown":[41.7,-82.8],"km":2.5,"max_sog":28.3,"flagged":5,"reports":10,"class":"towing"},
-  {"window_start":"2026-06-30T20:50:00Z","were":[35.8,-75.6],"shown":[35.8,-75.6],"km":0.9,"max_sog":26.3,"flagged":1,"reports":7,"class":"fishing"},
-  {"window_start":"2026-06-30T20:50:00Z","were":[29.9,-90.0],"shown":[29.9,-90.0],"km":0.8,"max_sog":26.1,"flagged":1,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T20:50:00Z","were":null,"shown":[37.8,-122.3],"km":null,"max_sog":39.0,"flagged":8,"reports":8,"class":"dredging"},
   {"window_start":"2026-06-30T20:50:00Z","were":null,"shown":[41.5,-70.5],"km":null,"max_sog":34.7,"flagged":6,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T20:50:00Z","were":null,"shown":[41.5,-70.5],"km":null,"max_sog":37.5,"flagged":6,"reports":6,"class":"fishing"},
   {"window_start":"2026-06-30T21:00:00Z","were":[41.7,-69.9],"shown":[41.7,-69.9],"km":4.8,"max_sog":34.1,"flagged":7,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T21:00:00Z","were":[41.7,-82.8],"shown":[41.6,-82.8],"km":4.5,"max_sog":29.8,"flagged":8,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T21:00:00Z","were":[37.8,-122.3],"shown":[37.8,-122.3],"km":0.9,"max_sog":40.1,"flagged":4,"reports":7,"class":"dredging"},
-  {"window_start":"2026-06-30T21:00:00Z","were":[30.0,-90.0],"shown":[30.0,-90.0],"km":0.7,"max_sog":26.5,"flagged":1,"reports":10,"class":"fishing"},
   {"window_start":"2026-06-30T21:00:00Z","were":null,"shown":[41.6,-70.4],"km":null,"max_sog":32.1,"flagged":4,"reports":4,"class":"towing"},
   {"window_start":"2026-06-30T21:00:00Z","were":null,"shown":[41.5,-70.6],"km":null,"max_sog":37.3,"flagged":3,"reports":3,"class":"fishing"},
   {"window_start":"2026-06-30T21:10:00Z","were":[49.3,-123.0],"shown":[49.3,-122.9],"km":3.9,"max_sog":30.3,"flagged":4,"reports":5,"class":"dredging"},
   {"window_start":"2026-06-30T21:10:00Z","were":[41.5,-82.8],"shown":[41.6,-82.8],"km":2.4,"max_sog":29.5,"flagged":5,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T21:10:00Z","were":[30.0,-90.0],"shown":[29.9,-90.0],"km":1.3,"max_sog":27.0,"flagged":2,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T21:10:00Z","were":null,"shown":[34.4,-119.7],"km":null,"max_sog":37.6,"flagged":1,"reports":1,"class":"diving"},
   {"window_start":"2026-06-30T21:10:00Z","were":null,"shown":[41.6,-70.3],"km":null,"max_sog":32.9,"flagged":8,"reports":8,"class":"towing"},
   {"window_start":"2026-06-30T21:10:00Z","were":null,"shown":[41.6,-70.0],"km":null,"max_sog":34.7,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T21:20:00Z","were":[30.0,-94.0],"shown":[30.1,-94.0],"km":2.8,"max_sog":39.1,"flagged":4,"reports":8,"class":"port tender"},
-  {"window_start":"2026-06-30T21:20:00Z","were":[48.3,-123.6],"shown":[48.3,-123.5],"km":1.3,"max_sog":26.6,"flagged":1,"reports":5,"class":"towing"},
-  {"window_start":"2026-06-30T21:20:00Z","were":[49.3,-122.9],"shown":[49.3,-122.9],"km":0.6,"max_sog":28.8,"flagged":1,"reports":5,"class":"dredging"},
-  {"window_start":"2026-06-30T21:20:00Z","were":null,"shown":[34.4,-119.7],"km":null,"max_sog":45.6,"flagged":1,"reports":1,"class":"diving"},
   {"window_start":"2026-06-30T21:20:00Z","were":null,"shown":[41.6,-70.2],"km":null,"max_sog":32.9,"flagged":6,"reports":6,"class":"towing"},
   {"window_start":"2026-06-30T21:20:00Z","were":null,"shown":[41.5,-70.0],"km":null,"max_sog":35.5,"flagged":8,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T21:30:00Z","were":[32.1,-81.1],"shown":[32.1,-81.1],"km":2.4,"max_sog":34.2,"flagged":4,"reports":7,"class":"dredging"},
   {"window_start":"2026-06-30T21:30:00Z","were":[37.0,-122.0],"shown":[37.0,-122.0],"km":1.8,"max_sog":44.6,"flagged":1,"reports":2,"class":"fishing"},
   {"window_start":"2026-06-30T21:30:00Z","were":[38.6,-75.2],"shown":[38.6,-75.2],"km":1.7,"max_sog":35.3,"flagged":3,"reports":7,"class":"towing"},
-  {"window_start":"2026-06-30T21:30:00Z","were":[48.3,-123.6],"shown":[48.3,-123.6],"km":0.9,"max_sog":26.2,"flagged":1,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T21:30:00Z","were":[30.0,-90.3],"shown":[30.0,-90.3],"km":0.9,"max_sog":26.8,"flagged":1,"reports":4,"class":"fishing"},
   {"window_start":"2026-06-30T21:30:00Z","were":null,"shown":[41.6,-70.0],"km":null,"max_sog":30.5,"flagged":7,"reports":7,"class":"towing"},
   {"window_start":"2026-06-30T21:30:00Z","were":null,"shown":[41.6,-70.0],"km":null,"max_sog":35.9,"flagged":9,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T21:30:00Z","were":null,"shown":[30.1,-94.1],"km":null,"max_sog":38.8,"flagged":8,"reports":8,"class":"port tender"},
@@ -616,7 +1630,6 @@
   {"window_start":"2026-06-30T22:00:00Z","were":[34.2,-119.1],"shown":[34.2,-119.1],"km":4.6,"max_sog":43.8,"flagged":7,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T22:00:00Z","were":null,"shown":[41.6,-70.1],"km":null,"max_sog":30.7,"flagged":7,"reports":7,"class":"towing"},
   {"window_start":"2026-06-30T22:10:00Z","were":[41.5,-70.6],"shown":[41.5,-70.5],"km":3.5,"max_sog":26.3,"flagged":3,"reports":9,"class":"fishing"},
-  {"window_start":"2026-06-30T22:10:00Z","were":[49.3,-122.9],"shown":[49.3,-122.9],"km":1.2,"max_sog":38.7,"flagged":1,"reports":5,"class":"dredging"},
   {"window_start":"2026-06-30T22:10:00Z","were":null,"shown":[41.6,-70.2],"km":null,"max_sog":31.0,"flagged":7,"reports":7,"class":"towing"},
   {"window_start":"2026-06-30T22:20:00Z","were":[34.2,-119.2],"shown":[34.2,-119.2],"km":1.0,"max_sog":41.6,"flagged":3,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T22:20:00Z","were":[29.8,-93.3],"shown":[29.8,-93.3],"km":0.6,"max_sog":30.8,"flagged":2,"reports":9,"class":"fishing"},
@@ -626,20 +1639,15 @@
   {"window_start":"2026-06-30T22:30:00Z","were":[34.2,-119.2],"shown":[34.2,-119.2],"km":2.3,"max_sog":37.8,"flagged":5,"reports":9,"class":"fishing"},
   {"window_start":"2026-06-30T22:30:00Z","were":null,"shown":[41.6,-70.4],"km":null,"max_sog":37.9,"flagged":5,"reports":5,"class":"towing"},
   {"window_start":"2026-06-30T22:40:00Z","were":[40.8,-73.7],"shown":[40.8,-73.7],"km":1.2,"max_sog":31.1,"flagged":2,"reports":5,"class":"fishing"},
-  {"window_start":"2026-06-30T22:40:00Z","were":[34.2,-119.3],"shown":[34.2,-119.2],"km":0.7,"max_sog":40.8,"flagged":1,"reports":7,"class":"fishing"},
   {"window_start":"2026-06-30T22:40:00Z","were":null,"shown":[41.5,-70.5],"km":null,"max_sog":41.0,"flagged":2,"reports":2,"class":"towing"},
-  {"window_start":"2026-06-30T22:50:00Z","were":[40.9,-73.7],"shown":[40.9,-73.7],"km":1.5,"max_sog":29.5,"flagged":1,"reports":3,"class":"fishing"},
   {"window_start":"2026-06-30T23:10:00Z","were":[37.8,-122.3],"shown":[37.8,-122.3],"km":2.0,"max_sog":28.1,"flagged":4,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T23:20:00Z","were":[43.7,-70.2],"shown":[43.7,-70.2],"km":4.7,"max_sog":31.1,"flagged":8,"reports":9,"class":"towing"},
   {"window_start":"2026-06-30T23:20:00Z","were":[47.0,-122.9],"shown":[47.0,-122.9],"km":4.5,"max_sog":54.8,"flagged":5,"reports":6,"class":"diving"},
   {"window_start":"2026-06-30T23:20:00Z","were":null,"shown":[37.8,-122.3],"km":null,"max_sog":37.2,"flagged":9,"reports":9,"class":"dredging"},
   {"window_start":"2026-06-30T23:30:00Z","were":[43.8,-70.2],"shown":[43.7,-70.2],"km":2.0,"max_sog":29.9,"flagged":5,"reports":8,"class":"towing"},
-  {"window_start":"2026-06-30T23:30:00Z","were":[33.6,-118.2],"shown":[33.6,-118.2],"km":1.8,"max_sog":26.1,"flagged":1,"reports":5,"class":"fishing"},
   {"window_start":"2026-06-30T23:30:00Z","were":[32.7,-117.2],"shown":[32.7,-117.2],"km":1.5,"max_sog":35.8,"flagged":2,"reports":8,"class":"fishing"},
   {"window_start":"2026-06-30T23:30:00Z","were":null,"shown":[37.8,-122.4],"km":null,"max_sog":32.4,"flagged":5,"reports":9,"class":"dredging"},
   {"window_start":"2026-06-30T23:40:00Z","were":[37.9,-122.5],"shown":[37.9,-122.5],"km":2.8,"max_sog":41.2,"flagged":4,"reports":8,"class":"dredging"},
-  {"window_start":"2026-06-30T23:50:00Z","were":[49.2,-123.0],"shown":[49.1,-123.0],"km":1.9,"max_sog":29.4,"flagged":3,"reports":5,"class":"fishing"},
-  {"window_start":"2026-06-30T23:50:00Z","were":[33.7,-118.1],"shown":[33.7,-118.1],"km":1.5,"max_sog":27.3,"flagged":1,"reports":6,"class":"fishing"},
-  {"window_start":"2026-06-30T23:50:00Z","were":null,"shown":[29.3,-92.4],"km":null,"max_sog":48.7,"flagged":1,"reports":1,"class":"fishing"}
+  {"window_start":"2026-06-30T23:50:00Z","were":[49.2,-123.0],"shown":[49.1,-123.0],"km":1.9,"max_sog":29.4,"flagged":3,"reports":5,"class":"fishing"}
  ]
 }
