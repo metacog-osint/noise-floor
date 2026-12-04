@@ -2,7 +2,8 @@
 collectors/openwaters_ais.py) on synthetic data: no network, no land mask download. Plain script, as CI runs it.
 Covers the NMEA decoder, a spoofed ship found and a clean ship not, a shared identity left out, identities never in
 the output, the window record and the site file built from day files, and sea-1.1's stale filter (S2), coherence
-grade (S1), jamming-consistent outages (S3) and identity duplication (S4)."""
+grade (S1), jamming-consistent outages (S3), identity duplication (S4), and the 3 Dec ground-truth fixes (lone speed
+reports, a looping convoy)."""
 import gzip, json, math, os, shutil, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -308,6 +309,27 @@ def test_duplication(tmp):
     assert len(st) == 1 and st[0][0] == T0 and st[0][1] == T0 + 290
 
 
+def test_lone_speed(tmp):
+    """3 Dec ground-truth fixes: one report at the 102.2 kn code with no jump is not an instance (it was under sea-1.0);
+    a tug at the code all window (60 reports) stays one; ships looping at 12 kn for two hours, heading following
+    course, give none."""
+    m, tug = 230000900, 230000901
+    rs = [[m, T0 + 10 * i, 50.9, -1.4 + i * 0.00065, 102.2 if i == 30 else 12.0, 90.0, 90, 70] for i in range(60)]
+    rs += [[tug, T0 + 10 * i, 60.44, 27.98 + i * 0.0001, 102.2, 90.0, 90, 52] for i in range(60)]
+    rec = run_rows(tmp, "cap-lone", rs)
+    assert rec["affected"] == 1, rec["instances"]
+    old = S.run(os.path.join(tmp, "cap-lone"), feeds=("openwaters",), rules="sea-1.0")
+    assert old["affected"] == 2, old["instances"]
+    rs = []
+    for k in range(3):                                    # a convoy looping a 2 km circle at 12 kn for two hours
+        for i in range(720):
+            a = i * 10 * 12 * 0.5144 / 2000 + k * 0.3
+            rs.append([230000950 + k, T0 + 10 * i, 60.0 + 0.018 * math.cos(a),
+                       24.0 + 0.036 * math.sin(a), 12.0, (math.degrees(a) + 90) % 360, int((math.degrees(a) + 90) % 360), 70])
+    rec = run_rows(tmp, "cap-convoy", rs)
+    assert rec["affected"] == 0 and rec["coherent"] == [] and rec["outages"] == [], rec
+
+
 def main():
     tmp = tempfile.mkdtemp()
     try:
@@ -322,6 +344,7 @@ def main():
         test_circle_unit()
         test_outages(tmp)
         test_duplication(tmp)
+        test_lone_speed(tmp)
         print("test_sea: ok")
     finally:
         shutil.rmtree(tmp)
