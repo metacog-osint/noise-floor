@@ -122,6 +122,56 @@ def test_closed(tmp, rec):
     assert out["latest"]["sources"]["aisstream"]["status"] == "closed 31 Dec 2026"
 
 
+def test_licence(tmp, rec):
+    """Open Waters' relayed messages count only when their licence is on the allow-list; the rest (AISHub's) are
+    counted by source as dropped, never written, and the Sea page lists them as left out."""
+    import asyncio, types
+    assert OW.allowed({"license": "CC0-1.0"}) and OW.allowed({"license": "ODbL-1.0"})
+    assert OW.allowed({"license": "aisstream-io-terms"}) and OW.allowed({"license": " cc0 "})
+    assert not OW.allowed({"license": "aishub-terms"}) and not OW.allowed({}) and not OW.allowed({"license": "CC-BY-NC"})
+
+    def ev(mmsi, src, lic):
+        return json.dumps({"type": "event", "msg_type": "PositionReport", "mmsi": mmsi, "lat": 60.0, "lon": 25.0,
+                           "time": "2026-12-03T04:14:00", "source": src, "license": lic,
+                           "message": {"Sog": 10.0, "Cog": 90.0, "TrueHeading": 90}})
+    frames = [json.dumps({"type": "welcome", "limits": {}}), ev(1, "udp:x", "CC0-1.0"), ev(2, "aishub", "aishub-terms"),
+              ev(3, "aisstream", "aisstream-io-terms"), ev(4, "aishub", "aishub-terms")]
+
+    class WS:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *a):
+            return False
+        async def send(self, m):
+            pass
+        async def recv(self):
+            if not frames:
+                await asyncio.sleep(0.05)
+                raise asyncio.TimeoutError
+            return frames.pop(0)
+    sys.modules["websockets"] = types.SimpleNamespace(connect=lambda *a, **k: WS())
+    st = {"connections": 0, "events": 0, "positions": 0, "by_source": {}, "dropped": 0, "dropped_by_source": {},
+          "errors": []}
+    out = []
+
+    class F:
+        def write(self, line):
+            out.append(json.loads(line))
+    asyncio.run(OW._one([[59.0, 24.0, 61.0, 26.0]], __import__("time").time() + 0.5, F(), st, {}))
+    del sys.modules["websockets"]
+    assert st["events"] == 4 and st["dropped"] == 2 and st["positions"] == 2, st
+    assert st["dropped_by_source"] == {"aishub (aishub-terms)": 2}
+    assert set(st["by_source"]) == {"udp:x (CC0-1.0)", "aisstream (aisstream-io-terms)"}
+    assert sorted(r[0] for r in out) == [1, 3] and all(r[8] != "aishub" for r in out)
+    src = {**rec["sources"], "openwaters": {"status": "ok", "ships": 2, "by_source": st["by_source"],
+                                            "dropped_by_source": st["dropped_by_source"]}}
+    w = {**rec, "start": "2026-12-03T04:14:00Z", "end": "2026-12-03T04:24:00Z", "minutes": 10, "sources": src}
+    page = sea_site.build([{"windows": [w]}], os.path.join(ROOT, "site"))
+    row = {s["id"]: s for s in page["sources"]}["openwaters"]
+    assert row["left_out"] == [{"source": "aishub (aishub-terms)", "messages": 2}]
+    assert "aishub (aishub-terms)" not in {r["source"] for r in row["relayed"]}
+
+
 def test_pack():
     boxes = [("a", [54.0, 19.0, 55.6, 23.0]), ("fi", [58.5, 24.0, 60.5, 32.0]), ("b", [32.0, 32.0, 36.0, 36.5]),
              ("c", [40.0, 41.0, 43.5, 49.0]), ("d", [24.0, 56.0, 27.0, 60.0])]
@@ -359,6 +409,7 @@ def main():
         test_site(tmp, rec)
         test_closed(tmp, rec)
         test_pack()
+        test_licence(tmp, rec)
         test_stale(tmp)
         test_coherent(tmp)
         test_cluster_unit()

@@ -5,7 +5,9 @@ aircraft map shows GPS interference.
 Source: wss://ais.openwaters.io/v1/stream, read without a token (anonymous limits, announced in the welcome frame on
 2 Dec 2026: 2 connections, 20 messages a second each, 100 square degrees of boxes). Volunteer receptions are CC0 and
 the aggregate is ODbL (openwaters.io/license); each event names the source it came from and that source's licence,
-which are counted in status.json. Credit "Open Waters AIS (https://openwaters.io/ais/)". Requests carry a User-Agent
+which are counted in status.json. Only events whose licence is on ALLOWED (CC0, ODbL, and the aisstream.io rows the
+register already takes directly) are kept; the rest, such as AISHub's relayed rows (registry/sources.csv `aishub`:
+exclude), are counted by source in status.json `dropped_by_source` and not written. Credit "Open Waters AIS (https://openwaters.io/ais/)". Requests carry a User-Agent
 naming this app, as Open Waters asks.
 
 Areas: the trend areas on Noisefloor's own status board (site data/board.json `hotspots`, already public), highest
@@ -33,6 +35,9 @@ UA = "noisefloor-sea/1.0 (+https://noisefloor.theintelligence.company/sea)"
 AREA_CAP, CONNS, MAX_BOX = 100.0, 2, 60.0
 # [minLat, minLon, maxLat, maxLon] of the feeds taken directly (their published coverage)
 DIRECT = ([58.5, 19.0, 66.0, 32.5], [57.5, 4.0, 81.0, 35.0])
+# Licences of relayed sources Noisefloor may count (registry/sources.csv rows openwaters-ais and aisstream), lower
+# case. Anything else is dropped and counted, so a new relay never reaches the page before the register allows it.
+ALLOWED = {"cc0", "cc0-1.0", "odbl", "odbl-1.0", "aisstream-io-terms"}
 POSITION_TYPES = {"PositionReport", "StandardClassBPositionReport", "ExtendedClassBPositionReport"}
 
 
@@ -72,6 +77,11 @@ def pack(boxes, conns=CONNS, cap=AREA_CAP):
                 room[i] -= a
                 break
     return [g for g in groups if g]
+
+
+def allowed(ev):
+    """True when the event's licence is one the register allows."""
+    return str(ev.get("license") or "").strip().lower() in ALLOWED
 
 
 def ship_type(ev):
@@ -127,6 +137,10 @@ async def _one(boxes, end, f, st, types):
                         continue
                     st["events"] += 1
                     src = f"{ev.get('source')} ({ev.get('license')})"
+                    if not allowed(ev):
+                        st["dropped"] += 1
+                        st["dropped_by_source"][src] = st["dropped_by_source"].get(src, 0) + 1
+                        continue
                     st["by_source"][src] = st["by_source"].get(src, 0) + 1
                     r = row_of(ev, types)
                     if r:
@@ -142,6 +156,7 @@ async def _one(boxes, end, f, st, types):
 def capture(minutes, out, boxes=None):
     os.makedirs(out, exist_ok=True)
     st = {"feed": "openwaters", "status": "no data", "connections": 0, "events": 0, "positions": 0, "by_source": {},
+          "dropped": 0, "dropped_by_source": {},
           "errors": [], "areas": []}
     try:
         named = boxes if boxes is not None else board_boxes()
@@ -161,7 +176,7 @@ def capture(minutes, out, boxes=None):
     st["status"] = "ok" if st["positions"] else ("no areas" if not groups else "no data")
     st["errors"] = st["errors"][-10:]
     json.dump(st, open(os.path.join(out, "status.json"), "w", encoding="utf-8"), indent=1)
-    print(f"openwaters: {st['status']}, {st['events']} events, {st['positions']} positions", file=sys.stderr)
+    print(f"openwaters: {st['status']}, {st['events']} events ({st['dropped']} dropped by licence), {st['positions']} positions", file=sys.stderr)
     return st
 
 
