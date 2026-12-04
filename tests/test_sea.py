@@ -2,7 +2,7 @@
 collectors/openwaters_ais.py) on synthetic data: no network, no land mask download. Plain script, as CI runs it.
 Covers the NMEA decoder, a spoofed ship found and a clean ship not, a shared identity left out, identities never in
 the output, the window record and the site file built from day files, and sea-1.1's stale filter (S2), coherence
-grade (S1) and jamming-consistent outages (S3)."""
+grade (S1), jamming-consistent outages (S3) and identity duplication (S4)."""
 import gzip, json, math, os, shutil, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -279,6 +279,35 @@ def test_outages(tmp):
     assert "outages" not in old and "outage_ships" not in old["sources"]["openwaters"]
 
 
+def two_tracks(m, true, off, off_sog=12.0, k=0):
+    """One identity sending a true track and, 5 s after each report, a second smooth track starting at `off`."""
+    rs = []
+    for i in range(60):
+        rs.append([m, T0 + 10 * i, true[0] + 0.2 * k, true[1] + i * 0.00065, 12.0, 90.0, 90, 70])
+        rs.append([m, T0 + 10 * i + 5, off[0] + 0.0001 * i, off[1] + 0.0001 * i, off_sog, 10.0 if off_sog > 50 else 90.0, 90, 70])
+    return rs
+
+
+def test_duplication(tmp):
+    """S4: one identity with two smooth tracks 50 km apart in the same minutes is duplication, not an instance; one
+    identity whose second track is displaced and fast, alone, is duplication too (it counted under sea-1.0); two
+    identities each with an overlapping off-track sub-track at one displaced point are kept and grouped."""
+    rec = run_rows(tmp, "cap-dup", two_tracks(230000800, (60.0, 25.0), (60.45, 25.0)))
+    src = rec["sources"]["openwaters"]
+    assert src["duplicated"] == 1 and rec["affected"] == 0, (src, rec["instances"])
+    rec = run_rows(tmp, "cap-dup-fast", two_tracks(230000801, (60.0, 25.0), (57.7, 32.5), 80.0))
+    assert rec["sources"]["openwaters"]["duplicated"] == 1 and rec["affected"] == 0, rec
+    old = S.run(os.path.join(tmp, "cap-dup-fast"), feeds=("openwaters",), rules="sea-1.0")
+    assert old["affected"] == 1 and "duplicated" not in old["sources"]["openwaters"], old
+    rs = two_tracks(230000810, (60.0, 25.0), (57.7, 32.5), 80.0) + two_tracks(230000811, (60.0, 25.0), (57.7, 32.5), 80.0, k=1)
+    rec = run_rows(tmp, "cap-dup-pair", rs)
+    assert rec["affected"] == 2 and rec["sources"]["openwaters"]["duplicated"] == 0, rec
+    assert len(rec["coherent"]) == 1 and "shared duplication" in rec["coherent"][0]["tests"], rec["coherent"]
+    assert all(x["coherent"] for x in rec["instances"])
+    st = S.subtracks([T0 + 10 * i for i in range(30)], [60.0] * 30, [25.0 + 0.00065 * i for i in range(30)])
+    assert len(st) == 1 and st[0][0] == T0 and st[0][1] == T0 + 290
+
+
 def main():
     tmp = tempfile.mkdtemp()
     try:
@@ -292,6 +321,7 @@ def main():
         test_cluster_unit()
         test_circle_unit()
         test_outages(tmp)
+        test_duplication(tmp)
         print("test_sea: ok")
     finally:
         shutil.rmtree(tmp)

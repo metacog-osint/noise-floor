@@ -49,7 +49,14 @@ sea-1.1 (docs/sea-method-plan.md, S2 and S1):
     such gaps never joins a group. The window lists the groups (`outages`, ids o1, o2, ...) with ship counts and no
     identities; per-feed `outage_ships` keeps the per-ship count. A gap is measured only between two reports
     inside the window, so a ship already silent when the window opens is not seen.
-  VSTALE_KN, COHERENT_KM, COHERENT_MIN and the S3 values are the plan's starting values, provisional until the
+  - identity duplication (S4, Park et al. Alg. 1): each ship's reports in a feed are split into sub-tracks, a report
+    joining the sub-track whose last report is nearest within SUB_M and SUB_S; sub-tracks of SUB_MIN_N reports and
+    SUB_MIN_S seconds or more are kept. A ship with two kept sub-tracks overlapping in time is a duplication
+    candidate. Candidates from two or more ships whose sub-tracks lie within DUP_KM and DUP_S of each other are kept
+    as possible interference and passed to the coherence grade (test "shared duplication"); an isolated candidate is
+    two transmitters on one identity, not an instance, and is counted per feed as `duplicated`. The plan's 20 reports
+    and 300 s minimums are cut to fit a 10-minute window.
+  VSTALE_KN, COHERENT_KM, COHERENT_MIN and the S3 and S4 values are the plan's starting values, provisional until the
   quiet-water baseline sets them (S6).
 """
 import glob
@@ -66,7 +73,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ais_detect as A  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RULES_VERSION = "sea-1.1 (2026-12-04, S1-S3), on ais_detect " + A.RULES_VERSION
+RULES_VERSION = "sea-1.1 (2026-12-04, S1-S4), on ais_detect " + A.RULES_VERSION
 RULES_VERSION_1_0 = "sea-1.0 (2026-12-02), on ais_detect " + A.RULES_VERSION
 INLAND_KM = 20.0
 VSTALE_KN = 1.0                 # S2, Park et al. Table 2 (provisional)
@@ -74,6 +81,8 @@ COHERENT_KM, COHERENT_MIN = 10.0, 3                      # S1 shown-position gro
 CLUSTER_M, CLUSTER_MIN, CLUSTER_BIN_S = 50.0, 4, 600     # S1 clusters, ais_detect.d7_clusters' values
 GAP_MIN_S, GAP_X, UNDERWAY_KN = 60, 3.0, 1.0             # S3 outage cue, Park et al. Eqs. 3-4 (provisional)
 OUTAGE_KM, OUTAGE_MIN, OUTAGE_SHARE = 10.0, 3, 0.6       # S3 grouping, Park et al. Table 2 (provisional)
+SUB_M, SUB_S, SUB_MIN_N, SUB_MIN_S = 3600.0, 900, 10, 120  # S4 sub-tracks, Park et al. Table 2 (minimums cut)
+DUP_KM, DUP_S = 10.0, 1800                                 # S4 neighbourhood, Park et al. Table 2 (provisional)
 ALIVE_MIN, ALIVE_KM, FEED_GAP_S = 5, 150.0, 60          # S3 feed-alive check, Park et al. 5.3.2 (provisional)
 LAND_CACHE = os.path.join(ROOT, "data", "cache", "sea_inland_v1.wkb")
 FEEDS = ("digitraffic", "barentswatch", "kystverket", "openwaters", "aisstream")
@@ -592,6 +601,55 @@ def merge_outages(found):
     return merged
 
 
+def subtracks(t, lat, lon):
+    """S4: kept sub-tracks [(t0, t1, mean lat, mean lon)] of one ship's time-sorted reports (Park et al. Alg. 1)."""
+    tracks = []                                     # [last t, last lat, last lon, n, t0, sum lat, sum lon]
+    for i in range(len(t)):
+        best, bd = None, None
+        for k, tr in enumerate(tracks):
+            if t[i] - tr[0] > SUB_S:
+                continue
+            d = float(A.haversine_km(tr[1], tr[2], lat[i], lon[i])) * 1000
+            if d <= SUB_M and (bd is None or d < bd):
+                best, bd = k, d
+        if best is None:
+            tracks.append([int(t[i]), lat[i], lon[i], 1, int(t[i]), lat[i], lon[i]])
+        else:
+            tr = tracks[best]
+            tr[0], tr[1], tr[2], tr[3] = int(t[i]), lat[i], lon[i], tr[3] + 1
+            tr[5] += lat[i]
+            tr[6] += lon[i]
+    return [(tr[4], tr[0], tr[5] / tr[3], tr[6] / tr[3]) for tr in tracks
+            if tr[3] >= SUB_MIN_N and tr[0] - tr[4] >= SUB_MIN_S]
+
+
+def duplicated(L):
+    """S4: {mmsi: kept sub-tracks} for ships with two kept sub-tracks overlapping in time in one feed's positions."""
+    out = {}
+    if L is None or not len(L["mmsi"]):
+        return out
+    for m, s, e in A.vessel_slices(L["mmsi"]):
+        if e - s < 2 * SUB_MIN_N:
+            continue
+        st = subtracks(L["time"][s:e], [float(x) for x in L["lat"][s:e]], [float(x) for x in L["lon"][s:e]])
+        if any(a[0] < b[1] and b[0] < a[1] for i, a in enumerate(st) for b in st[i + 1:]):
+            out[int(m)] = st
+    return out
+
+
+def shared_duplication(dup):
+    """S4: (pairs of candidate ships within DUP_KM and DUP_S of each other, isolated candidates)."""
+    ms = sorted(dup)
+    pairs, linked = [], set()
+    for i, a in enumerate(ms):
+        for b in ms[i + 1:]:
+            if any(abs(x[0] - y[0]) <= DUP_S and float(A.haversine_km(x[2], x[3], y[2], y[3])) <= DUP_KM
+                   for x in dup[a] for y in dup[b]):
+                pairs.append({a, b})
+                linked |= {a, b}
+    return pairs, set(ms) - linked
+
+
 def cell_of(lat, lon, res=3):
     import h3
     return h3.latlng_to_cell(float(lat), float(lon), res)
@@ -606,7 +664,7 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
     rules="sea-1.0" reproduces sea-1.0's counts from the same capture: no stale filter, no coherence grade, no outages."""
     old = rules == "sea-1.0"
     status = status or {}
-    per_feed, heard, inst, lost, cand, groups, outs = {}, {}, {}, {}, {}, [], []
+    per_feed, heard, inst, lost, cand, groups, outs, dup, found_in = {}, {}, {}, {}, {}, [], [], {}, {}
     for feed in feeds:
         st = status.get(feed, {})
         try:
@@ -627,6 +685,10 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
             oc, fg = outage_cues(L, un)
             og = outage_groups(L, oc, fg)
             outs.extend((feed, sh, r) for sh, r in og)
+            dp = duplicated(L)
+            for m, st in dp.items():
+                dup.setdefault(m, []).extend(st)
+            found_in[feed] = (set(found), set(dp))
         for m, s, e in A.vessel_slices(L["mmsi"]):
             i = s + (e - s) // 2
             heard.setdefault(m, (float(L["lat"][i]), float(L["lon"][i])))
@@ -645,6 +707,17 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
         if not old:
             per_feed[feed]["outage_ships"] = len(oc)
             per_feed[feed]["feed_gaps"] = {"n": len(fg), "longest_s": max((b - a for a, b in fg), default=0)}
+    if not old and dup:
+        pairs, alone = shared_duplication(dup)
+        groups.extend(("shared duplication", g) for g in pairs)
+        for m in alone:
+            inst.pop(m, None)
+        for feed, (fm, dm) in found_in.items():
+            per_feed[feed]["affected"] = len(fm - alone)
+            per_feed[feed]["duplicated"] = len(dm & alone)
+    elif not old:
+        for feed in found_in:
+            per_feed[feed]["duplicated"] = 0
     cells = {}
     for m, (la, lo) in heard.items():
         c = cell_of(*((inst[m]["were"] or (la, lo)) if m in inst else (la, lo)))
@@ -664,6 +737,7 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
             v.pop("frozen", None)
             v.pop("outage_ships", None)
             v.pop("feed_gaps", None)
+            v.pop("duplicated", None)
     rec = {"rules_version": RULES_VERSION_1_0 if old else RULES_VERSION, "sources": per_feed, "ships": len(heard), "affected": len(inst),
             "instances": rows, "coherent": coherent, "position_lost": sorted(lost.values(), key=lambda r: r["t"]), "cells": cells}
     if old:
