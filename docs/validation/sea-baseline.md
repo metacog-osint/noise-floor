@@ -137,7 +137,46 @@ another independent sign. The S3 quiet-water rate above (1.27 per 1,000 ship-win
 of silence alone. The Sea page shows no outage groups.
 
 **Limits:** one day, two countries' feeds, and an area chosen by hand. The Digitraffic fix-failure field (UTC second 62
-or 63) was not used.
+or 63) is tested in the next section.
+
+## Digitraffic fix-failure flags as an S3 sign (4 Dec 2026)
+
+Each AIS position report carries the UTC second of its fix. Values 62 (dead reckoning) and 63 (positioning system
+inoperative) mean the ship had no GNSS fix. Digitraffic's live stream leaves this field out. Its REST locations call
+keeps it, so the collector polls that call every 10 minutes into `fixflags.parquet`. The hourly Sea job collects with
+`--rest-min 0` and keeps no fixflags, so this test used a local collection from the same day as the section above:
+71 polls, 06:27 to 18:17 UTC, 69,892 rows. The S3 groups were found as above (one 10-minute window at a time, sea-1.1
+reading), for each area on its own. A group's span runs from 10 minutes before its first gap to 10 minutes after its
+last.
+
+| | Quiet water (outside lat < 61°N, lon > 22°E) | Gulf of Finland (lat < 61°N, lon > 22°E) | Eastern Gulf (59 to 61°N, lon 26°E or more) |
+|---|---|---|---|
+| Outage groups (S3), all silence-only | 27 | 6 | 6 (the same 6) |
+| Poll rows | 32,922 | 36,970 | 18,289 |
+| Rows flagged 62 or 63 | 0 (95% upper bound 0.012%) | 311, 0.84% (95% 0.75 to 0.94%) | 237, 1.30% (95% 1.14 to 1.47%) |
+| Ships ever flagged | 0 of 568 | 12 of 578 | 10 of 310 |
+| Group members' rows in the group's span, flagged | 0 of 247 | 1 of 95 | 1 of 95 |
+| Rows within 10 km of the group centre in its span, flagged | 0 of 697 | 4 of 272 (1.5%) | 4 of 272 (1.5%) |
+| Groups with any flagged row (members or within 10 km) | 0 | 2 of 6 | 2 of 6 |
+| Group members ever flagged during the day | 0 of 103 | 1 of 33 | 1 of 33 |
+
+- **Where.** All 311 flagged rows were in Russian waters or inland Russia: 237 at 59.5 to 60.5°N, 27.5 to 30.5°E (the
+  eastern Gulf of Finland toward St Petersburg), and 74 with reported positions near 58°N, 31 to 33°E, inland.
+  294 were second 63 and 17 were second 62.
+- **When.** Every one of the 71 polls had 2 to 7 flagged ships, at 13 to 37 flagged rows an hour, all day. There was
+  no burst.
+- **Which ships.** A few ships, most of them flagged again and again: three ships had 71, 66 and 62 flagged rows in
+  the 71 polls. The median flagged ship was flagged in 21% of its rows.
+
+**Sign: rejected for S3.** Inside the outage groups the flag rate (4 of 272 rows nearby, 1 of 95 member rows) is no
+higher than the eastern Gulf's own background (1.30%), and 32 of the 33 group members were never flagged that day. The
+flags come from a few ships that report no fix for hours, not from ships losing their fix together, so a flag does not
+mark when a group's silence began and can't confirm a silence-only group. The S3 rules and the rules version are
+unchanged, and silence-only groups still don't count as jamming-consistent.
+
+**What the flag does show.** Quiet water had no flags in 32,922 rows, and every flag fell in the eastern Gulf of
+Finland or inland Russia. An area-level count (ships reporting no fix, by area and hour) might serve as a separate
+cue there. That is not tested here: one day, one feed, 12 ships.
 
 ## What this does not show
 

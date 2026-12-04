@@ -228,4 +228,6 @@ provisional. Outage groups now carry `silence_only`. Setting S3 and S4 values ne
 (`docs/validation/sea-baseline.md`, `docs/validation/ais-baltic.md`).
 
 **S6, S3 and S4 (4 Dec 2026):** scored on quiet full-rate water (`sea-baseline.md`). Values kept; a silence-only group
-does not count as jamming-consistent.
+does not count as jamming-consistent. Digitraffic's fix-failure flag (UTC second 62/63) was tested as the missing sign
+and rejected: flags inside groups ran at the area's background rate, from a few ships flagged all day
+(`sea-baseline.md`).
