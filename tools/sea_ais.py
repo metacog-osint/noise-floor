@@ -26,6 +26,19 @@ Rules (RULES_VERSION), all from ais_detect (validated on Finnish AIS, docs/valid
     sharing one MMSI give two plausible tracks and are not counted.
 Positions reported as "not available" (latitude 91, longitude 181) after a valid one are counted per ship as
 "position lost", a sign of jamming or a receiver fault; they are kept apart from the spoofing instances.
+
+sea-1.1 (docs/sea-method-plan.md, S2 and S1):
+  - stale retransmissions (S2, Park et al. Alg. 2): a report repeating an earlier report of the same ship in the window
+    (same latitude, longitude, SOG and COG) is dropped while its SOG is VSTALE_KN or more; slow repeats are kept and
+    the ship counted as "frozen". Exact time-and-position duplicates are still removed by tidy;
+  - coherence (S1): ships with flagged positions (instances and ships that failed the reading rule) are grouped when
+    their receivers put them together: shown positions within COHERENT_KM in the window, at least COHERENT_MIN ships;
+    or CLUSTER_MIN ships within CLUSTER_M in one CLUSTER_BIN_S bin with at least two of them flagged (ais_detect's
+    d7_clusters values, done here in numpy because the Sea job does not install scipy or pyproj). Each instance gets
+    `coherent` and a window-local `group` id; the window lists the groups with ship counts. Instances are counted as
+    before. Shared-centre circling (ais_detect.d7_circles) is not used yet: it projects to the Finnish grid.
+  VSTALE_KN, COHERENT_KM and COHERENT_MIN are the plan's starting values, provisional until the quiet-water baseline
+  sets them (S6).
 """
 import glob
 import gzip
@@ -41,8 +54,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ais_detect as A  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RULES_VERSION = "sea-1.0 (2026-12-02), on ais_detect " + A.RULES_VERSION
+RULES_VERSION = "sea-1.1 (2026-12-04), on ais_detect " + A.RULES_VERSION
+RULES_VERSION_1_0 = "sea-1.0 (2026-12-02), on ais_detect " + A.RULES_VERSION
 INLAND_KM = 20.0
+VSTALE_KN = 1.0                 # S2, Park et al. Table 2 (provisional)
+COHERENT_KM, COHERENT_MIN = 10.0, 3                      # S1 shown-position groups (provisional)
+CLUSTER_M, CLUSTER_MIN, CLUSTER_BIN_S = 50.0, 4, 600     # S1 clusters, ais_detect.d7_clusters' values
 LAND_CACHE = os.path.join(ROOT, "data", "cache", "sea_inland_v1.wkb")
 FEEDS = ("digitraffic", "barentswatch", "kystverket", "openwaters", "aisstream")
 # Feeds that have shut down: from this time on the hourly job no longer runs them and the page shows them as closed
@@ -113,6 +130,28 @@ def tidy(L):
            ((L["lat"] == 0) & (L["lon"] == 0)))
     ships = (L["mmsi"] >= 200_000_000) & (L["mmsi"] < 800_000_000)        # ITU-R M.585: ship stations only
     return {k: v[~bad & ships] for k, v in L.items()}, {k: v[bad & ships] for k, v in L.items()}
+
+
+def stale(L):
+    """S2: (positions without stale retransmissions, reports dropped, ships with frozen slow repeats). A repeat is a
+    report whose latitude, longitude, SOG and COG equal an earlier report of the same ship; it is dropped while the
+    SOG is VSTALE_KN or more (and not 'not available'). Keeps L's order."""
+    n = len(L["mmsi"])
+    if n < 2:
+        return L, 0, 0
+    o = np.lexsort((L["time"], L["cog"], L["sog"], L["lon"], L["lat"], L["mmsi"]))
+    same = np.ones(n - 1, bool)
+    for k in ("mmsi", "lat", "lon", "sog", "cog"):
+        v = L[k][o]
+        same &= v[1:] == v[:-1]
+    rep = np.zeros(n, bool)
+    rep[o[1:]] = same
+    moving = (L["sog"] >= VSTALE_KN) & (L["sog"] < A.SOG_NA)
+    drop = rep & moving
+    frozen = int(len(np.unique(L["mmsi"][rep & (L["sog"] < VSTALE_KN)])))
+    if not drop.any():
+        return L, 0, frozen
+    return {k: v[~drop] for k, v in L.items()}, int(drop.sum()), frozen
 
 
 def load_parquet_feed(folder):
@@ -262,13 +301,55 @@ def flags(L, meta, land=None):
     return flagged, dirty
 
 
+def clusters(L, flagged):
+    """S1: sets of ships, CLUSTER_MIN or more within CLUSTER_M of a flagged ship in one CLUSTER_BIN_S bin (each ship's
+    last position in the bin), at least two of them flagged."""
+    out = []
+    if not flagged.any():
+        return out
+    b = L["time"] // CLUSTER_BIN_S
+    for bin_ in np.unique(b[flagged]):
+        idx = np.flatnonzero(b == bin_)
+        last = {}
+        for i in idx:
+            last[int(L["mmsi"][i])] = i
+        idx = np.array(list(last.values()))
+        if len(idx) < CLUSTER_MIN:
+            continue
+        lat, lon, f = L["lat"][idx], L["lon"][idx], flagged[idx]
+        parent = list(range(len(idx)))
+
+        def find(a):
+            while parent[a] != a:
+                parent[a] = parent[parent[a]]
+                a = parent[a]
+            return a
+        for j in np.flatnonzero(f):
+            near = np.flatnonzero(A.haversine_km(lat[j], lon[j], lat, lon) * 1000 <= CLUSTER_M)
+            for k in near:
+                parent[find(int(k))] = find(int(j))
+        comps = {}
+        for k in range(len(idx)):
+            comps.setdefault(find(k), []).append(k)
+        for ks in comps.values():
+            if len(ks) >= CLUSTER_MIN and int(f[ks].sum()) >= 2:
+                out.append({int(L["mmsi"][idx[k]]) for k in ks})
+    return out
+
+
 def instances(L, meta, land=None):
     """{mmsi: instance} for ships read as 'GNSS interference likely'. MMSIs are keys for merging only."""
+    return evidence(L, meta, land)[0]
+
+
+def evidence(L, meta, land=None):
+    """(instances, flagged ships {mmsi: {shown, t0, t1}}, clusters [set of mmsi]) for one feed's positions."""
     if L is None or not len(L["mmsi"]):
-        return {}
+        return {}, {}, []
     flagged, dirty = flags(L, meta, land)
-    out = {}
+    out, cand = {}, {}
     for v in A.spoof_victims(L, meta, flagged, dirty):
+        cand[int(v["mmsi"])] = {"shown": tuple(v["flagged_center"]), "t0": v["first_flagged"], "t1": v["last_flagged"]}
         if v["reading"] != "GNSS interference likely":
             continue
         ref = v.get("before") or v.get("after")
@@ -280,7 +361,74 @@ def instances(L, meta, land=None):
                   "km": v["displacement_km"], "flagged": v["flagged_reports"], "reports": v["reports"],
                   "max_sog": round(float(np.max(np.where(L["sog"][sel] < A.SOG_NA, L["sog"][sel], 0))), 1) if sel.any() else None,
                   "_t": int(L["time"][sel][0]) if sel.any() else None}
-    return out
+    return out, cand, clusters(L, flagged)
+
+
+def coherence(inst, cand, groups):
+    """S1: ({mmsi: group id} for instances in a coherent group, [group records]). A group joins ships whose shown
+    positions lie within COHERENT_KM (at least COHERENT_MIN ships) or that share a cluster; it is kept when it holds
+    an instance. Group ids are local to the window; no identity is returned in the records."""
+    parent = {}
+
+    def find(a):
+        parent.setdefault(a, a)
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def union(a, b):
+        parent[find(a)] = find(b)
+    tests = {}
+    ms = list(cand)
+    if len(ms) >= COHERENT_MIN:
+        lat = np.array([cand[m]["shown"][0] for m in ms])
+        lon = np.array([cand[m]["shown"][1] for m in ms])
+        sub = {m: m for m in ms}
+
+        def sfind(a):
+            while sub[a] != a:
+                sub[a] = sub[sub[a]]
+                a = sub[a]
+            return a
+        for i, m in enumerate(ms):
+            near = np.flatnonzero(A.haversine_km(lat[i], lon[i], lat, lon) <= COHERENT_KM)
+            for j in near:
+                sub[sfind(ms[int(j)])] = sfind(m)
+        comps = {}
+        for m in ms:
+            comps.setdefault(sfind(m), []).append(m)
+        for members in comps.values():
+            if len(members) >= COHERENT_MIN:
+                for m in members:
+                    union(m, members[0])
+                tests.setdefault(members[0], set()).add("shown position")
+    for g in groups:
+        g = sorted(g)
+        for m in g:
+            union(m, g[0])
+        tests.setdefault(g[0], set()).add("cluster")
+    comps = {}
+    for m in list(parent):
+        comps.setdefault(find(m), set()).add(m)
+    by_root = {}
+    for r, t in tests.items():
+        by_root.setdefault(find(r), set()).update(t)
+    out, recs = {}, []
+    keep = [(r, mem) for r, mem in comps.items() if r in by_root and mem & set(inst)]
+    keep.sort(key=lambda x: min(cand[m]["t0"] for m in x[1] if m in cand))
+    for k, (r, mem) in enumerate(keep, 1):
+        gid = f"g{k}"
+        shown = [cand[m]["shown"] for m in mem if m in cand]
+        n_inst = 0
+        for m in mem:
+            if m in inst:
+                out[m] = gid
+                n_inst += 1
+        recs.append({"id": gid, "ships": len(mem), "instances": n_inst, "tests": sorted(by_root[r]),
+                     "shown": [round(float(np.mean([x[0] for x in shown])), 2), round(float(np.mean([x[1] for x in shown])), 2)],
+                     "t0": min(cand[m]["t0"] for m in mem if m in cand), "t1": max(cand[m]["t1"] for m in mem if m in cand)})
+    return out, recs
 
 
 def position_lost(L, un):
@@ -308,12 +456,15 @@ def cell_of(lat, lon, res=3):
     return h3.latlng_to_cell(float(lat), float(lon), res)
 
 
-def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None):
+def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1.1"):
     """Detect over one capture folder. Returns the window record (no identities):
-      {sources: {feed: {status, ships, positions, affected, position_lost}}, ships, affected, instances: [...],
-       position_lost: [...], cells: {h3 res-3: [ships heard, ships affected]}}"""
+      {sources: {feed: {status, ships, positions, affected, position_lost, stale_dropped, frozen}}, ships, affected,
+       instances: [... each with coherent and group], coherent: [groups], position_lost: [...],
+       cells: {h3 res-3: [ships heard, ships affected]}}
+    rules="sea-1.0" reproduces sea-1.0's counts from the same capture: no stale filter, no coherence grade."""
+    old = rules == "sea-1.0"
     status = status or {}
-    per_feed, heard, inst, lost = {}, {}, {}, {}
+    per_feed, heard, inst, lost, cand, groups = {}, {}, {}, {}, {}, []
     for feed in feeds:
         st = status.get(feed, {})
         try:
@@ -324,7 +475,11 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None):
         if L is None or not len(L["mmsi"]):
             per_feed[feed] = {"status": st.get("status") or "no data", "ships": 0, "positions": 0}
             continue
-        found = instances(L, meta, land)
+        L, dropped, frozen = (L, 0, 0) if old else stale(L)
+        found, flagged_ships, cl = evidence(L, meta, land)
+        for m, x in flagged_ships.items():
+            cand.setdefault(m, x)
+        groups.extend(cl)
         pl = position_lost(L, un)
         for m, s, e in A.vessel_slices(L["mmsi"]):
             i = s + (e - s) // 2
@@ -339,7 +494,7 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None):
             if m not in inst:
                 lost.setdefault(m, {**x, "sources": []})["sources"].append(feed)
         per_feed[feed] = {"status": "ok", "ships": int(len(np.unique(L["mmsi"]))), "positions": int(len(L["mmsi"])),
-                          "affected": len(found), "position_lost": len(pl),
+                          "affected": len(found), "position_lost": len(pl), "stale_dropped": dropped, "frozen": frozen,
                           "first": A.iso(int(L["time"].min())), "last": A.iso(int(L["time"].max()))}
     cells = {}
     for m, (la, lo) in heard.items():
@@ -347,11 +502,22 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None):
         cells.setdefault(c, [0, 0])[0] += 1
         if m in inst:
             cells[c][1] += 1
+    gid, coherent = ({}, []) if old else coherence(inst, cand, groups)
+    for m, r in inst.items():
+        if not old:
+            r["coherent"], r["group"] = m in gid, gid.get(m)
     rows = sorted(inst.values(), key=lambda r: (r["_t"] or 0))
     for r in rows:
         r.pop("_t", None)
-    return {"rules_version": RULES_VERSION, "sources": per_feed, "ships": len(heard), "affected": len(inst),
-            "instances": rows, "position_lost": sorted(lost.values(), key=lambda r: r["t"]), "cells": cells}
+    if old:
+        for v in per_feed.values():
+            v.pop("stale_dropped", None)
+            v.pop("frozen", None)
+    rec = {"rules_version": RULES_VERSION_1_0 if old else RULES_VERSION, "sources": per_feed, "ships": len(heard), "affected": len(inst),
+            "instances": rows, "coherent": coherent, "position_lost": sorted(lost.values(), key=lambda r: r["t"]), "cells": cells}
+    if old:
+        rec.pop("coherent")
+    return rec
 
 
 if __name__ == "__main__":
@@ -359,6 +525,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Run the Sea detector on one capture folder and print the window record")
     ap.add_argument("cap")
     ap.add_argument("--no-land", action="store_true")
+    ap.add_argument("--rules", choices=("sea-1.1", "sea-1.0"), default="sea-1.1")
     a = ap.parse_args()
-    rec = run(a.cap, land=None if a.no_land else Inland())
+    rec = run(a.cap, land=None if a.no_land else Inland(), rules=a.rules)
     print(json.dumps({k: v for k, v in rec.items() if k != "cells"}, indent=1)[:6000])
