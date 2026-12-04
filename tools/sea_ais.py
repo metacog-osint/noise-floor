@@ -60,7 +60,11 @@ sea-1.1 (docs/sea-method-plan.md, S2 and S1):
     as "GNSS interference likely" is an instance only with LONE_MIN or more flagged reports, a position jump or a
     deep-inland position. One report at an impossible reported speed (4 of 11 instances on 3 Dec were one report at
     the 102.2 kn code in quiet waters) stays a flagged ship for the coherence grade but is not counted.
-  VSTALE_KN, COHERENT_KM, COHERENT_MIN and the S3 and S4 values are the plan's starting values, provisional until the
+  - injected-target screen (S5): a ship has no earlier track in a feed when it is first heard NEW_S or more after the
+    feed's first report and that first report already fails a test. An instance with no earlier track that only one
+    feed heard is marked `uncorroborated`; it is still counted. `bursts` lists the res-3 cells where BURST_MIN or more
+    ships appeared this way in the window.
+  VSTALE_KN, COHERENT_KM, COHERENT_MIN, NEW_S, BURST_MIN and the S3 and S4 values are the plan's starting values, provisional until the
   quiet-water baseline sets them (S6).
 """
 import glob
@@ -77,7 +81,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ais_detect as A  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RULES_VERSION = "sea-1.1 (2026-12-04, S1-S4, lone speed reports), on ais_detect " + A.RULES_VERSION
+RULES_VERSION = "sea-1.1 (2026-12-04, S1-S5 target screen, lone speed reports), on ais_detect " + A.RULES_VERSION
 RULES_VERSION_1_0 = "sea-1.0 (2026-12-02), on ais_detect " + A.RULES_VERSION
 INLAND_KM = 20.0
 VSTALE_KN = 1.0                 # S2, Park et al. Table 2 (provisional)
@@ -87,6 +91,7 @@ GAP_MIN_S, GAP_X, UNDERWAY_KN = 60, 3.0, 1.0             # S3 outage cue, Park e
 OUTAGE_KM, OUTAGE_MIN, OUTAGE_SHARE = 10.0, 3, 0.6       # S3 grouping, Park et al. Table 2 (provisional)
 SUB_M, SUB_S, SUB_MIN_N, SUB_MIN_S = 3600.0, 900, 10, 120  # S4 sub-tracks, Park et al. Table 2 (minimums cut)
 LONE_MIN = 2                                               # flagged reports needed without a jump or inland
+NEW_S, BURST_MIN = 60, 5                                 # S5 target screen (provisional)
 DUP_KM, DUP_S = 10.0, 1800                                 # S4 neighbourhood, Park et al. Table 2 (provisional)
 ALIVE_MIN, ALIVE_KM, FEED_GAP_S = 5, 150.0, 60          # S3 feed-alive check, Park et al. 5.3.2 (provisional)
 LAND_CACHE = os.path.join(ROOT, "data", "cache", "sea_inland_v1.wkb")
@@ -662,6 +667,19 @@ def shared_duplication(dup):
     return pairs, set(ms) - linked
 
 
+def new_targets(L, flagged):
+    """S5: {mmsi: (lat, lon)} for ships with no earlier track in one feed's positions: first heard NEW_S or more after
+    the feed's first report, by a report that already fails a test."""
+    out = {}
+    if L is None or not len(L["mmsi"]):
+        return out
+    start = int(L["time"].min())
+    for m, s, e in A.vessel_slices(L["mmsi"]):
+        if L["time"][s] - start >= NEW_S and flagged[s]:
+            out[int(m)] = (float(L["lat"][s]), float(L["lon"][s]))
+    return out
+
+
 def cell_of(lat, lon, res=3):
     import h3
     return h3.latlng_to_cell(float(lat), float(lon), res)
@@ -677,6 +695,7 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
     old = rules == "sea-1.0"
     status = status or {}
     per_feed, heard, inst, lost, cand, groups, outs, dup, found_in = {}, {}, {}, {}, {}, [], [], {}, {}
+    new, tracked = {}, set()
     for feed in feeds:
         st = status.get(feed, {})
         try:
@@ -694,6 +713,9 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
         groups.extend(cl)
         pl = position_lost(L, un)
         if not old:
+            nt = new_targets(L, flags(L, meta, land)[0])
+            new.update(nt)
+            tracked |= {int(m) for m in np.unique(L["mmsi"])} - set(nt)
             oc, fg = outage_cues(L, un)
             og = outage_groups(L, oc, fg)
             outs.extend((feed, sh, r) for sh, r in og)
@@ -740,6 +762,7 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
     for m, r in inst.items():
         if not old:
             r["coherent"], r["group"] = m in gid, gid.get(m)
+            r["uncorroborated"] = m in new and m not in tracked and len(set(r["sources"])) < 2
     rows = sorted(inst.values(), key=lambda r: (r["_t"] or 0))
     for r in rows:
         r.pop("_t", None)
@@ -756,6 +779,11 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
         rec.pop("coherent")
     else:
         rec["outages"] = merge_outages(outs)
+        born = {}
+        for m, (la, lo) in new.items():
+            if m not in tracked:
+                born[cell_of(la, lo)] = born.get(cell_of(la, lo), 0) + 1
+        rec["bursts"] = {c: n for c, n in born.items() if n >= BURST_MIN}
     return rec
 
 

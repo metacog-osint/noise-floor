@@ -218,3 +218,5 @@ numpy (the Sea job installs neither scipy nor pyproj, which `d7_clusters` and `d
 window source now carries `stale_dropped` and `frozen`, each instance `coherent` and `group`, and the window `coherent`.
 `python tools/sea_ais.py CAP --rules sea-1.0` (or `run(..., rules="sea-1.0")`) gives sea-1.0's counts from the same
 capture.
+
+**Added 4 Dec 2026 (S5, target screen only):** instances with no earlier track heard by one feed are marked `uncorroborated`, and `bursts` counts such ships per res-3 cell. The class and flag diversity part is not built.

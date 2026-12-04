@@ -330,6 +330,27 @@ def test_lone_speed(tmp):
     assert rec["affected"] == 0 and rec["coherent"] == [] and rec["outages"] == [], rec
 
 
+def test_targets(tmp):
+    """S5: 20 targets appearing at once at random positions with the 102.2 kn code are all marked uncorroborated; ships
+    heard from the window's start are not; targets appearing together in one area are counted as a burst."""
+    rng = __import__("random").Random(1)
+    tug = 230001100
+    rs = [[tug, T0 + 10 * i, 60.44, 27.98 + i * 0.0001, 102.2, 90.0, 90, 52] for i in range(60)]
+    for k in range(20):
+        la, lo = rng.uniform(-50, 60), rng.uniform(-170, 170)
+        rs += [[230001200 + k, T0 + 300 + 10 * i, la, lo + i * 0.0001, 102.2, 90.0, 90, 70] for i in range(5)]
+    rec = run_rows(tmp, "cap-inject", rs)
+    assert rec["affected"] == 21, rec["affected"]
+    assert sum(x["uncorroborated"] for x in rec["instances"]) == 20, rec["instances"]
+    assert rec["bursts"] == {}, rec["bursts"]
+    rs = rs[:60] + [[230001300 + k, T0 + 300 + 10 * i, 50.9, -1.4 + k * 0.001 + i * 0.0001, 102.2, 90.0, 90, 70]
+                    for k in range(6) for i in range(5)]
+    rec = run_rows(tmp, "cap-burst", rs)
+    assert list(rec["bursts"].values()) == [6], rec["bursts"]
+    old = S.run(os.path.join(tmp, "cap-burst"), feeds=("openwaters",), rules="sea-1.0")
+    assert "bursts" not in old and "uncorroborated" not in old["instances"][0]
+
+
 def main():
     tmp = tempfile.mkdtemp()
     try:
@@ -345,6 +366,7 @@ def main():
         test_outages(tmp)
         test_duplication(tmp)
         test_lone_speed(tmp)
+        test_targets(tmp)
         print("test_sea: ok")
     finally:
         shutil.rmtree(tmp)
