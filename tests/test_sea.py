@@ -1,8 +1,9 @@
 """Offline tests for the Sea page (tools/sea_ais.py, tools/sea_site.py, collectors/ais_nmea.py,
 collectors/openwaters_ais.py) on synthetic data: no network, no land mask download. Plain script, as CI runs it.
 Covers the NMEA decoder, a spoofed ship found and a clean ship not, a shared identity left out, identities never in
-the output, the window record and the site file built from day files."""
-import gzip, json, os, shutil, sys, tempfile
+the output, the window record and the site file built from day files, and sea-1.1's stale filter (S2) and
+coherence grade (S1)."""
+import gzip, json, math, os, shutil, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -129,6 +130,82 @@ def test_pack():
     assert len(g) == 2 and all(sum((b[2] - b[0]) * (b[3] - b[1]) for b in grp) <= OW.AREA_CAP for grp in g)
 
 
+def write_cap(folder, rs):
+    os.makedirs(os.path.join(folder, "openwaters"))
+    with gzip.open(os.path.join(folder, "openwaters", "positions.jsonl.gz"), "wt", encoding="utf-8") as f:
+        for r in rs:
+            f.write(json.dumps(r + ["udp:test"]) + "\n")
+
+
+def run_rows(tmp, name, rs):
+    cap = os.path.join(tmp, name)
+    write_cap(cap, rs)
+    rec = S.run(cap, feeds=("openwaters",))
+    text = json.dumps(rec)
+    for m in {r[0] for r in rs}:
+        assert str(m) not in text, "an identity leaked into the window record"
+    return rec
+
+
+def test_stale(tmp):
+    """S2: a moving ship's rebroadcast tuples are dropped and it is not an instance; a ship at 0.3 kn repeating its
+    fix is kept and counted as frozen; exact duplicates are still removed by tidy."""
+    m, slow = 230000010, 230000011
+    rs = [[m, T0 + 10 * i, 60.0, 25.0 + i * 0.00065, 12.0, 90.0, 90, 70] for i in range(60)]
+    rs += [[m, T0 + 10 * i + 5, 60.0, 25.0 + (i - 30) * 0.00065, 12.0, 90.0, 90, 70] for i in range(30, 40)]
+    rs += [[slow, T0 + 10 * i, 60.1, 25.5, 0.3, 45.0, 45, 70] for i in range(30)]
+    rs += [[slow, T0, 60.1, 25.5, 0.3, 45.0, 45, 70]]                  # an exact duplicate (time and position)
+    rec = run_rows(tmp, "cap-stale", rs)
+    src = rec["sources"]["openwaters"]
+    assert src["stale_dropped"] == 10 and src["frozen"] == 1, src
+    assert src["positions"] == 60 + 30, src
+    assert rec["affected"] == 0 and rec["coherent"] == [], rec["instances"]
+    assert S.RULES_VERSION.startswith("sea-1.1")
+
+
+def jumpers(base, n, to, spread=0.02):
+    """n ships at sea whose receivers jump to points near `to` and report 80 kn."""
+    rs = []
+    for k in range(n):
+        m = base + k
+        for i in range(20):
+            rs.append([m, T0 + 10 * i, 59.0 + 0.2 * k, 20.0 + i * 0.0006, 12.0, 90.0, 90, 70])
+        for i in range(20, 60):
+            rs.append([m, T0 + 10 * i, to[0] + spread * k + 0.0001 * i, to[1] + 0.0001 * i, 80.0, 10.0, 90, 70])
+    return rs
+
+
+def test_coherent(tmp):
+    """S1: five ships put at one point form one coherent group; five unrelated spikes do not; four ships moored
+    within 50 m with none flagged do not; one ship circling with heading following course does not."""
+    rec = run_rows(tmp, "cap-together", jumpers(230000100, 5, (57.7, 32.5)))
+    assert rec["affected"] == 5, rec["instances"]
+    assert len(rec["coherent"]) == 1 and rec["coherent"][0]["ships"] == 5 and rec["coherent"][0]["instances"] == 5, rec["coherent"]
+    assert "shown position" in rec["coherent"][0]["tests"] and rec["coherent"][0]["id"] == "g1"
+    assert all(x["coherent"] and x["group"] == "g1" for x in rec["instances"])
+    rs = []
+    for k, to in enumerate([(57.7, 32.5), (55.0, 15.0), (63.0, 21.0), (54.5, 10.5), (65.5, 35.0)]):
+        rs += jumpers(230000200 + 10 * k, 1, to)
+    rec = run_rows(tmp, "cap-apart", rs)
+    assert rec["affected"] == 5 and rec["coherent"] == [], rec["coherent"]
+    assert not any(x["coherent"] for x in rec["instances"]) and all(x["group"] is None for x in rec["instances"])
+    rs = [[230000300 + k, T0 + 10 * i, 60.1 + 0.0001 * k, 24.9, 0.0, 360.0, 511, 70] for k in range(4) for i in range(30)]
+    rs += [[230000400, T0 + 10 * i, 60.3 + 0.004 * math.sin(i / 6), 24.5 + 0.008 * math.cos(i / 6), 6.0,
+            (90 - math.degrees(i / 6)) % 360, int((90 - math.degrees(i / 6)) % 360), 30] for i in range(60)]
+    rec = run_rows(tmp, "cap-harbour", rs)
+    assert rec["affected"] == 0 and rec["coherent"] == [], rec
+
+
+def test_cluster_unit():
+    """S1 cluster test: four ships within 50 m in one bin, two flagged, form one cluster; one flagged is not enough."""
+    import numpy as np
+    n = 4
+    L = {"mmsi": np.array([230000500 + k for k in range(n)], dtype=np.int64), "time": np.full(n, T0, dtype=np.int64),
+         "lat": np.array([60.0, 60.0001, 60.0002, 60.0001]), "lon": np.array([25.0, 25.0001, 25.0, 25.0002])}
+    assert S.clusters(L, np.array([True, True, False, False])) == [set(int(x) for x in L["mmsi"])]
+    assert S.clusters(L, np.array([True, False, False, False])) == []
+
+
 def main():
     tmp = tempfile.mkdtemp()
     try:
@@ -137,6 +214,9 @@ def main():
         test_site(tmp, rec)
         test_closed(tmp, rec)
         test_pack()
+        test_stale(tmp)
+        test_coherent(tmp)
+        test_cluster_unit()
         print("test_sea: ok")
     finally:
         shutil.rmtree(tmp)
