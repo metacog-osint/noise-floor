@@ -367,3 +367,29 @@ fall inside the capture.
   the control boxes (299 of 10,048, 323 hexes): 29×, also above 5×. The same code run on the 25 Oct table reproduces
   the scored figures (85.7%, 3.9%, 22×). The eastern Gulf share rests on few aircraft-hexes on both days (21 and
   27), so a handful of aircraft moves it.
+
+## Sea detector sea-1.1 on a new day (4 Dec 2026)
+
+The 24 Oct capture was not kept, so sea-1.1 (`tools/sea_ais.py`) was checked on a new Digitraffic collection:
+06:28–18:28 UTC on 4 Dec 2026, 1.74 million position rows. The detector ran over 72 ten-minute windows, once with
+each rules version (Digitraffic only, inland test on). A ship's area is that of its last trusted position.
+
+| Measure | sea-1.1 | sea-1.0 |
+|---|---|---|
+| Ships flagged in any window | 36 | 41 |
+| Flagged, trusted position in the Gulf of Finland east of 27°E (243 ships heard there) | 20 | 24 |
+| Flagged with no trusted position | 16 | 17 |
+| Control areas: flagged / ships heard | 0 / 688 (0.00%) | 0 / 688 (0.00%) |
+| Windows with at least one coherent group | 69 of 72 | not graded |
+
+- **Inland circle.** 20 ships were shown near 57.7°N 32.5°E, the same circle as on 24 Oct. They formed coherent
+  groups of up to 17 ships in one window (shown position, circle and cluster tests).
+- **Control rate** is within the 1.5% limit. The control areas are the named sea regions other than the eastern
+  Gulf of Finland and Kaliningrad.
+- **Outage groups (S3): 33, not yet validated.** 6 were in the eastern Gulf, 1 in the Bothnian Bay and 26 in the
+  Northern Baltic Proper, mostly near 59°N 19°E. No interference is established there; patchy reception at the edge
+  of the feed's coverage is a possible cause (not tested). The S3 thresholds stay provisional.
+- **Other counts**, summed over windows: 40 isolated identity duplications set aside (S4), 1,581 stale
+  retransmissions dropped and 6,979 ship-windows with frozen slow repeats (S2).
+
+This is one half-day from one feed. Data: Fintraffic / digitraffic.fi, CC BY 4.0.
