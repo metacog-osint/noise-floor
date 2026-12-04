@@ -100,12 +100,31 @@ def test_site_summary():
         assert s["note"].endswith("docs/validation/sea-baseline.md") and "hits_list" not in s
 
 
+def test_run_s2_s3_s4():
+    """The stale filter runs before the detector, and the S3 and S4 counts come out without identities."""
+    L, meta = day_rows()
+    rows = []
+    for i in range(60):                                                # a moving ship repeating one report (S2)
+        rows.append([230000003, D0 + 10 * i, 36.0, -76.0, 12.0, 45.0, 45, 70])
+    a = np.array(rows, dtype=float)
+    keys = ("mmsi", "time", "lat", "lon", "sog", "cog", "heading", "type")
+    L2, m2 = B.to_positions({k: a[:, i] for i, k in enumerate(keys)})
+    L = {k: np.concatenate([L[k], L2[k]]) for k in L}
+    rec = B.run(L, {**meta, **m2}, DAY, land=None)
+    assert rec["stale"]["stale_dropped"] == 59 + 39, rec["stale"]            # and the spoofed ship's 40 fixed reports
+    assert rec["hits"] == 1 and rec["ship_windows"] == 6
+    assert set(rec["outages"]) >= {"groups", "per_1000", "outage_ships", "silence_only_groups", "groups_list"}
+    assert rec["duplication"]["duplicated"] == 0 and rec["duplication"]["duplicated_per_1000"] == 0.0
+    assert len(rec["per_window"][0]) == 4 and rec["report_interval_s"]["median"] == 10.0
+
+
 def main():
     test_window_index()
     test_ship_windows()
     test_rate()
     test_to_positions()
     test_run()
+    test_run_s2_s3_s4()
     test_site_summary()
     print("test_sea_baseline: ok")
 

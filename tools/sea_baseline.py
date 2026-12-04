@@ -11,8 +11,12 @@ through the same detector, cut into the same 10-minute windows the hourly captur
 
   ship-windows   a ship (MMSI 200000000-799999999 with at least one valid position) heard in one 10-minute window;
                  a ship heard all day counts up to 144 times
-  hits           ship-windows the detector reads as "GNSS interference likely" (sea_ais.instances)
+  hits           ship-windows the detector counts as an instance, read as in the hourly job (sea_ais.run): stale
+                 retransmissions dropped first (S2), the lone-report rule, and isolated identity duplications set aside
+                 (S4)
   rate           hits per 1,000 ship-windows, with a 95% Wilson interval
+  outages        S3 jamming-consistent outage groups (sea_ais.outage_groups), with per-window outage_ships; and S4
+                 isolated duplications (`duplicated`) and shared-duplication pairs, each per 1,000 ship-windows
 
 Data: MarineCadastre daily broadcast points (CSV, zstd), CC0 1.0. The raw file goes to data/cache/marinecadastre/
 (git-ignored; never committed). Results go to docs/validation/sea-baseline.json, which tools/sea_site.py adds to the
@@ -39,7 +43,7 @@ URL = "https://noaaocm.blob.core.windows.net/ais/csv2/csv{year}/ais-{day}.csv.zs
 INDEX = "https://noaaocm.blob.core.windows.net/ais/csv2/csv{year}/index.html"
 DEFAULT_DAY = "2026-06-30"           # newest day in the 2026 daily points when this was run (index read 3 Dec 2026)
 WINDOW_S = 600                       # the hourly capture's window: about 10 minutes (tools/sea_job.py)
-VERSION = "sea-baseline/1"
+VERSION = "sea-baseline/2"           # 2: per-feed reading as sea_ais.run (S2 stale filter, S3, S4)
 SOURCE = {"id": "noaa-marinecadastre", "name": "NOAA/BOEM MarineCadastre AIS, daily broadcast points",
           "licence": "CC0 1.0",
           "licence_quote": "All content is licensed under the CC0 1.0 Universal public domain dedication.",
@@ -176,13 +180,20 @@ def run(L, meta, day, land=None, size=WINDOW_S, progress=False):
     import ais_detect as A
     import sea_ais as S
     day0 = int(datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp())
-    L, _ = S.tidy(L)                                   # ship stations only, valid positions, no exact duplicates
+    L, un = S.tidy(L)                                  # ship stations only, valid positions, no exact duplicates
     win = window_index(L["time"], day0, size)
     order = np.argsort(win, kind="stable")
     L = {k: v[order] for k, v in L.items()}
     win = win[order]
     bounds = np.searchsorted(win, np.arange(-1, 86400 // size + 1))
+    uw = window_index(un["time"], day0, size)
+    uo = np.argsort(uw, kind="stable")
+    un = {k: v[uo] for k, v in un.items()}
+    ub = np.searchsorted(uw[uo], np.arange(-1, 86400 // size + 1))
     n_sw, hits, per_window, positions, hit_ships = 0, [], [], 0, set()
+    outages, s3 = [], {"outage_ships": 0, "lost_ships": 0}
+    s4 = {"duplicated": 0, "shared_pairs": 0}
+    s2 = {"stale_dropped": 0, "frozen": 0}
     t_start = time.time()
     for w in range(86400 // size):
         s, e = bounds[w + 1], bounds[w + 2]
@@ -192,11 +203,12 @@ def run(L, meta, day, land=None, size=WINDOW_S, progress=False):
         Lw = {k: v[s:e] for k, v in L.items()}
         o = np.lexsort((Lw["time"], Lw["mmsi"]))
         Lw = {k: v[o] for k, v in Lw.items()}
+        Uw = {k: v[ub[w + 1]:ub[w + 2]] for k, v in un.items()}
         ships = int(len(np.unique(Lw["mmsi"])))
-        found = S.instances(Lw, meta, land)
+        found, n_out, n_dup = window(Lw, Uw, meta, land, s2, s3, s4, outages, A.iso(day0 + w * size))
         n_sw += ships
         positions += e - s
-        per_window.append([ships, len(found)])
+        per_window.append([ships, len(found), n_out, n_dup])
         for m, x in found.items():
             hit_ships.add(m)                           # counted only; identities never leave this function
             hits.append({"window_start": A.iso(day0 + w * size), "were": x["were"],
@@ -211,12 +223,71 @@ def run(L, meta, day, land=None, size=WINDOW_S, progress=False):
     lo, hi = wilson_per_1000(len(hits), n_sw)
     ships_day = int(len(np.unique(L["mmsi"][win >= 0])))
     return {"day": day, "window_minutes": size / 60, "windows": 86400 // size,
-            "windows_with_data": sum(1 for a, _ in per_window if a), "positions": int(positions), "ships": ships_day,
+            "windows_with_data": sum(1 for x in per_window if x[0]), "positions": int(positions), "ships": ships_day,
             "ship_windows": n_sw, "hits": len(hits), "ships_with_hits": len(hit_ships),
             "by_class": summarise(hits),
             "rate_per_1000": None if r is None else round(r, 3),
             "ci95_per_1000": [None if lo is None else round(lo, 3), None if hi is None else round(hi, 3)],
+            "stale": s2, "report_interval_s": intervals(L),
+            "outages": {"groups": len(outages), "per_1000": rate3(len(outages), n_sw),
+                        "ci95_per_1000": ci3(len(outages), n_sw), **s3,
+                        "outage_ships_per_1000": rate3(s3["outage_ships"], n_sw),
+                        "silence_only_groups": sum(1 for g in outages if not g["lost_ships"]),
+                        "groups_list": outages},
+            "duplication": {**s4, "duplicated_per_1000": rate3(s4["duplicated"], n_sw),
+                            "ci95_per_1000": ci3(s4["duplicated"], n_sw)},
             "land_test": land is not None, "hits_list": hits, "per_window": per_window}
+
+
+def rate3(k, n):
+    r = rate_per_1000(k, n)
+    return None if r is None else round(r, 3)
+
+
+def ci3(k, n):
+    return [None if x is None else round(x, 3) for x in wilson_per_1000(k, n)]
+
+
+def window(Lw, Uw, meta, land, s2, s3, s4, outages, start):
+    """One window read as one feed in sea_ais.run: (instances, outage groups, isolated duplications). Adds the S2, S3
+    and S4 counts to s2, s3 and s4 and the outage group records (no identities) to `outages`."""
+    import sea_ais as S
+    Lw, dropped, frozen = S.stale(Lw)
+    s2["stale_dropped"] += dropped
+    s2["frozen"] += frozen
+    found = S.evidence(Lw, meta, land)[0]
+    oc, fg = S.outage_cues(Lw, Uw)
+    og = S.outage_groups(Lw, oc, fg)
+    s3["outage_ships"] += len(oc)
+    s3["lost_ships"] += sum(1 for cs in oc.values() if any(c["kind"] == "lost" for c in cs))
+    for _, r in og:
+        outages.append({"window_start": start, **{k: r[k] for k in ("at", "ships", "heard", "share", "longest_gap_s",
+                                                                     "lost_ships", "alive_ships", "silence_only")}})
+    dp = S.duplicated(Lw)
+    pairs, alone = S.shared_duplication(dp) if dp else ([], set())
+    s4["duplicated"] += len(alone)
+    s4["shared_pairs"] += len(pairs)
+    for m in alone:
+        found.pop(m, None)
+    return found, len(og), len(alone)
+
+
+def intervals(L):
+    """Median and quartiles of each ship's median report interval over the day (seconds): S3's gap test and S4's
+    sub-track minimums depend on how often a ship is heard."""
+    med = []
+    o = np.lexsort((L["time"], L["mmsi"]))
+    L = {"mmsi": L["mmsi"][o], "time": L["time"][o]}
+    for _, s, e in __import__("ais_detect").vessel_slices(L["mmsi"]):
+        if e - s >= 3:
+            d = np.diff(np.sort(L["time"][s:e]))
+            d = d[d > 0]
+            if len(d):
+                med.append(float(np.median(d)))
+    if not med:
+        return None
+    q = np.percentile(med, [25, 50, 75])
+    return {"ships": len(med), "p25": round(float(q[0]), 1), "median": round(float(q[1]), 1), "p75": round(float(q[2]), 1)}
 
 
 def summarise(hits):
@@ -248,9 +319,10 @@ def main():
     ap.add_argument("--day", default=DEFAULT_DAY, help="UTC day of MarineCadastre daily points (YYYY-MM-DD)")
     ap.add_argument("--no-land", action="store_true", help="skip the 20 km inland test (no Natural Earth download)")
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--cache", default=CACHE, help="folder holding (or to receive) the day's .csv.zst")
     a = ap.parse_args()
     import sea_ais as S
-    path = download(a.day)
+    path = download(a.day, a.cache)
     print(f"sea_baseline: reading {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.0f} MB)", file=sys.stderr)
     L, meta = read_day(path)
     print(f"sea_baseline: {len(L['mmsi']):,} positions, {len(meta):,} ships with a type", file=sys.stderr)
@@ -262,7 +334,8 @@ def main():
            **{k: v for k, v in rec.items() if k != "per_window"}}
     write(out, a.out)
     print(f"sea_baseline: {rec['ship_windows']:,} ship-windows, {rec['hits']} hits, "
-          f"{rec['rate_per_1000']} per 1,000 (95% {rec['ci95_per_1000']}) -> {a.out}")
+          f"{rec['rate_per_1000']} per 1,000 (95% {rec['ci95_per_1000']}); {rec['outages']['groups']} outage groups, "
+          f"{rec['duplication']['duplicated']} isolated duplications -> {a.out}")
 
 
 if __name__ == "__main__":

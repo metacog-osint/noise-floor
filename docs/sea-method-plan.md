@@ -220,3 +220,9 @@ window source now carries `stale_dropped` and `frozen`, each instance `coherent`
 capture.
 
 **Added 4 Dec 2026 (S5, target screen only):** instances with no earlier track heard by one feed are marked `uncorroborated`, and `bursts` counts such ships per res-3 cell. The class and flag diversity part is not built.
+
+**S6, first pass (4 Dec 2026):** the quiet-water baseline was rerun with the sea-1.1 reading (S2 first, S3 and S4
+counted): 0.18 hits per 1,000 ship-windows; 79 S3 groups, all silence-only and 77 from one network dropout; no S4
+duplications. The US points are thinned (median 180 s between reports), so they can't set S3 or S4 values, which stay
+provisional. Outage groups now carry `silence_only`. Setting S3 and S4 values needs a quiet full-rate feed
+(`docs/validation/sea-baseline.md`, `docs/validation/ais-baltic.md`).

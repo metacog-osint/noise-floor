@@ -312,7 +312,7 @@ def test_outages(tmp):
     o = rec["outages"][0]
     assert o["id"] == "o1" and o["ships"] == 5 and o["share"] == 1.0 and o["alive_ships"] >= S.ALIVE_MIN, o
     assert o["longest_gap_s"] == 300 and o["sources"] == ["openwaters"] and src["outage_ships"] == 5, (o, src)
-    assert src["feed_gaps"]["n"] == 0 and rec["affected"] == 0, src
+    assert src["feed_gaps"]["n"] == 0 and rec["affected"] == 0 and o["silence_only"] is True, src
     rs = [r for r in sailing(230000700, 5, 60.0, 25.0) + others if not quiet[0] < r[1] - T0 < quiet[1]]
     rec = run_rows(tmp, "cap-feed-down", rs)
     src = rec["sources"]["openwaters"]
@@ -321,6 +321,7 @@ def test_outages(tmp):
     assert rec["outages"] == [] and rec["sources"]["openwaters"]["outage_ships"] == 1, rec["sources"]
     rec = run_rows(tmp, "cap-mixed", sailing(230000700, 5, 60.0, 25.0, range(5), quiet, lost={0, 1}) + others)
     assert len(rec["outages"]) == 1 and rec["outages"][0]["ships"] == 5 and rec["outages"][0]["lost_ships"] == 2, rec["outages"]
+    assert rec["outages"][0]["silence_only"] is False
     assert len(rec["position_lost"]) == 2
     far = sailing(230001000, 50, 58.0, 21.0)                          # others over ALIVE_KM away: not proof
     rec = run_rows(tmp, "cap-remote", sailing(230000700, 5, 60.0, 25.0, range(5), quiet) + far)
