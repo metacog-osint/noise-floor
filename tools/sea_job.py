@@ -112,6 +112,7 @@ def capture(cap, minutes, feeds, at=None):
                      "exit": rc}
         if f == "openwaters":
             status[f]["by_source"] = st.get("by_source")
+            status[f]["dropped_by_source"] = st.get("dropped_by_source")
             status[f]["areas"] = st.get("areas")
     return status
 
@@ -191,7 +192,7 @@ def main():
     for f, st in status.items():                               # keep the collectors' own words for feeds with no data
         if f in rec["sources"] and rec["sources"][f].get("status") != "ok":
             rec["sources"][f]["status"] = st.get("status") or rec["sources"][f]["status"]
-        for k in ("by_source", "areas"):
+        for k in ("by_source", "dropped_by_source", "areas"):
             if st.get(k) and f in rec["sources"]:
                 rec["sources"][f][k] = st[k]
     window = {"start": start, "end": max(lasts) if lasts else start, "minutes": minutes, **rec}

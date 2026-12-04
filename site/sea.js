@@ -178,6 +178,9 @@
       (s.relayed || []).forEach(function (r) {           // sources Open Waters relays, e.g. aisstream.io rows
         if (r.status) cov += " Relayed " + r.source.split(" (")[0] + " rows: " + r.status + "; earlier ones stay credited.";
       });
+      (s.left_out || []).forEach(function (r) {          // relayed rows whose licence the register doesn't allow
+        cov += " Left out: " + n(r.messages) + " relayed " + r.source.split(" (")[0] + " messages (licence not cleared for this page).";
+      });
       return "<tr><td><a href=\"" + esc(s.url) + "\">" + esc(s.name) + "</a></td><td>" + esc(cov) + "</td><td>" +
         esc(status) + "</td><td>" + (ok ? n(st.ships) : "–") + "</td><td>" + (ok ? n(st.affected) : "–") +
         "</td><td>" + n(s.windows_with_data) + "</td><td>" + esc(s.licence) + "</td></tr>";
