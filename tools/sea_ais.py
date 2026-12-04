@@ -37,8 +37,20 @@ sea-1.1 (docs/sea-method-plan.md, S2 and S1):
     d7_clusters values, done here in numpy because the Sea job does not install scipy or pyproj). Each instance gets
     `coherent` and a window-local `group` id; the window lists the groups with ship counts. Instances are counted as
     before. Shared-centre circling (ais_detect.d7_circles) is not used yet: it projects to the Finnish grid.
-  VSTALE_KN, COHERENT_KM and COHERENT_MIN are the plan's starting values, provisional until the quiet-water baseline
-  sets them (S6).
+  - jamming-consistent outages (S3, Park et al. 3.3.2 and 3.4): an outage cue is a gap inside the window between two
+    reports of one ship longer than max(GAP_MIN_S, GAP_X x the ship's median interval while underway), placed at the
+    last valid position before it, or a 'not available' (91/181) report, placed at the nearest valid position. Cues
+    from different ships in one feed join when they lie within OUTAGE_KM and overlap in time. A group is kept when it
+    holds OUTAGE_MIN or more ships and OUTAGE_SHARE or more of the ships that feed heard within OUTAGE_KM of its
+    centre, and when the feed kept delivering nearby: during every gap in the group at least ALIVE_MIN other ships
+    within ALIVE_KM of its centre were heard (a 91/181 report is itself proof the feed was alive). The local check
+    keeps out areas where a feed hears ships only now and then, such as satellite passes over remote water. A silence of over FEED_GAP_S with no report from any
+    ship in the feed is a receiver-level gap: it is listed in the feed's `feed_gaps`, and a cue half or more inside
+    such gaps never joins a group. The window lists the groups (`outages`, ids o1, o2, ...) with ship counts and no
+    identities; per-feed `outage_ships` keeps the per-ship count. A gap is measured only between two reports
+    inside the window, so a ship already silent when the window opens is not seen.
+  VSTALE_KN, COHERENT_KM, COHERENT_MIN and the S3 values are the plan's starting values, provisional until the
+  quiet-water baseline sets them (S6).
 """
 import glob
 import gzip
@@ -54,12 +66,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ais_detect as A  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RULES_VERSION = "sea-1.1 (2026-12-04), on ais_detect " + A.RULES_VERSION
+RULES_VERSION = "sea-1.1 (2026-12-04, S1-S3), on ais_detect " + A.RULES_VERSION
 RULES_VERSION_1_0 = "sea-1.0 (2026-12-02), on ais_detect " + A.RULES_VERSION
 INLAND_KM = 20.0
 VSTALE_KN = 1.0                 # S2, Park et al. Table 2 (provisional)
 COHERENT_KM, COHERENT_MIN = 10.0, 3                      # S1 shown-position groups (provisional)
 CLUSTER_M, CLUSTER_MIN, CLUSTER_BIN_S = 50.0, 4, 600     # S1 clusters, ais_detect.d7_clusters' values
+GAP_MIN_S, GAP_X, UNDERWAY_KN = 60, 3.0, 1.0             # S3 outage cue, Park et al. Eqs. 3-4 (provisional)
+OUTAGE_KM, OUTAGE_MIN, OUTAGE_SHARE = 10.0, 3, 0.6       # S3 grouping, Park et al. Table 2 (provisional)
+ALIVE_MIN, ALIVE_KM, FEED_GAP_S = 5, 150.0, 60          # S3 feed-alive check, Park et al. 5.3.2 (provisional)
 LAND_CACHE = os.path.join(ROOT, "data", "cache", "sea_inland_v1.wkb")
 FEEDS = ("digitraffic", "barentswatch", "kystverket", "openwaters", "aisstream")
 # Feeds that have shut down: from this time on the hourly job no longer runs them and the page shows them as closed
@@ -458,6 +473,125 @@ def position_lost(L, un):
     return out
 
 
+def outage_cues(L, un):
+    """S3: ({mmsi: [cue]}, receiver-level gaps [(t0, t1)]) for one feed. A cue is {t0, t1, lat, lon, kind}: kind
+    "gap" for a silence inside the window longer than max(GAP_MIN_S, GAP_X x the ship's median interval while
+    underway, or its median interval when it never was), "lost" for 91/181 reports (t0..t1 their first and last)."""
+    cues = {}
+    if L is None or not len(L["mmsi"]):
+        return cues, []
+    t = np.sort(L["time"])
+    feed_gaps = []
+    if len(t) > 1:
+        d = np.diff(t)
+        for i in np.flatnonzero(d > FEED_GAP_S):
+            feed_gaps.append((int(t[i]), int(t[i + 1])))
+    for m, s, e in A.vessel_slices(L["mmsi"]):
+        if e - s < 4:
+            continue
+        tt = L["time"][s:e]
+        d = np.diff(tt)
+        sog = L["sog"][s + 1:e]
+        under = d[(sog >= UNDERWAY_KN) & (sog < A.SOG_NA) & (d > 0)]
+        base = under if len(under) >= 3 else d[d > 0]
+        if not len(base):
+            continue
+        lim = max(GAP_MIN_S, GAP_X * float(np.median(base)))
+        for i in np.flatnonzero(d > lim):
+            cues.setdefault(int(m), []).append({"t0": int(tt[i]), "t1": int(tt[i + 1]), "lat": float(L["lat"][s + i]),
+                                                "lon": float(L["lon"][s + i]), "kind": "gap"})
+    if un is not None and len(un["mmsi"]):
+        for m, x in position_lost(L, un).items():
+            ts = un["time"][un["mmsi"] == m]
+            sel = L["mmsi"] == m
+            i = int(np.argmin(np.abs(L["time"][sel] - ts[0])))
+            cues.setdefault(m, []).append({"t0": int(ts.min()), "t1": int(ts.max()), "lat": float(L["lat"][sel][i]),
+                                           "lon": float(L["lon"][sel][i]), "kind": "lost"})
+    return cues, feed_gaps
+
+
+def outage_groups(L, cues, feed_gaps):
+    """S3: [(set of mmsi, record)] jamming-consistent outage groups for one feed (see the module notes)."""
+    def receiver(c):              # half or more of the silence falls in gaps when the whole feed was silent
+        inside = sum(max(0, min(b, c["t1"]) - max(a, c["t0"])) for a, b in feed_gaps)
+        return c["kind"] == "gap" and 2 * inside >= c["t1"] - c["t0"]
+    pts = [(m, c) for m, cs in cues.items() for c in cs if not receiver(c)]
+    if len({m for m, _ in pts}) < OUTAGE_MIN:
+        return []
+    parent = list(range(len(pts)))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    lat = np.array([c["lat"] for _, c in pts])
+    lon = np.array([c["lon"] for _, c in pts])
+    for i, (m, c) in enumerate(pts):
+        near = np.flatnonzero(A.haversine_km(lat[i], lon[i], lat, lon) <= OUTAGE_KM)
+        for j in near:
+            o = pts[int(j)][1]
+            if pts[int(j)][0] != m and o["t0"] <= c["t1"] and c["t0"] <= o["t1"]:
+                parent[find(int(j))] = find(i)
+    comps = {}
+    for i in range(len(pts)):
+        comps.setdefault(find(i), []).append(i)
+    out = []
+    for ks in comps.values():
+        ships = {pts[k][0] for k in ks}
+        if len(ships) < OUTAGE_MIN:
+            continue
+        cl, co = float(np.mean(lat[ks])), float(np.mean(lon[ks]))
+        t0, t1 = min(pts[k][1]["t0"] for k in ks), max(pts[k][1]["t1"] for k in ks)
+        win = L["time"] >= t0 - CLUSTER_BIN_S
+        win &= L["time"] <= t1 + CLUSTER_BIN_S
+        near = A.haversine_km(cl, co, L["lat"], L["lon"]) <= OUTAGE_KM
+        heard = set(int(x) for x in np.unique(L["mmsi"][near & win])) | ships
+        if len(ships) < OUTAGE_SHARE * len(heard):
+            continue
+        others = ~np.isin(L["mmsi"], list(ships)) & (A.haversine_km(cl, co, L["lat"], L["lon"]) <= ALIVE_KM)
+        alive = []
+        for k in ks:
+            c = pts[k][1]
+            if c["kind"] == "lost":
+                continue
+            inside = others & (L["time"] > c["t0"]) & (L["time"] < c["t1"])
+            alive.append(len(np.unique(L["mmsi"][inside])))
+        if alive and min(alive) < ALIVE_MIN:
+            continue
+        gaps = [pts[k][1]["t1"] - pts[k][1]["t0"] for k in ks if pts[k][1]["kind"] == "gap"]
+        out.append((ships, {"ships": len(ships), "heard": len(heard), "share": round(len(ships) / len(heard), 2),
+                            "at": [round(cl, 1), round(co, 1)], "t0": t0, "t1": t1,
+                            "longest_gap_s": max(gaps) if gaps else None,
+                            "lost_ships": len({pts[k][0] for k in ks if pts[k][1]["kind"] == "lost"}),
+                            "alive_ships": min(alive) if alive else None}))
+    return out
+
+
+def merge_outages(found):
+    """S3: [(feed, set of mmsi, record)] from all feeds -> window records; groups sharing a ship are one (feeds listed)."""
+    merged = []
+    for feed, ships, r in found:
+        for g in merged:
+            if g["_m"] & ships:
+                g["_m"] |= ships
+                g["sources"].append(feed)
+                g["ships"] = len(g["_m"])
+                g["heard"] = max(g["heard"], r["heard"])
+                g["t0"], g["t1"] = min(g["t0"], r["t0"]), max(g["t1"], r["t1"])
+                if r["longest_gap_s"] is not None:
+                    g["longest_gap_s"] = max(g["longest_gap_s"] or 0, r["longest_gap_s"])
+                break
+        else:
+            merged.append({**r, "sources": [feed], "_m": set(ships)})
+    merged.sort(key=lambda g: g["t0"])
+    for k, g in enumerate(merged, 1):
+        g.pop("_m")
+        g["id"] = f"o{k}"
+        g["t0"], g["t1"] = A.iso(g["t0"]), A.iso(g["t1"])
+    return merged
+
+
 def cell_of(lat, lon, res=3):
     import h3
     return h3.latlng_to_cell(float(lat), float(lon), res)
@@ -468,10 +602,11 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
       {sources: {feed: {status, ships, positions, affected, position_lost, stale_dropped, frozen}}, ships, affected,
        instances: [... each with coherent and group], coherent: [groups], position_lost: [...],
        cells: {h3 res-3: [ships heard, ships affected]}}
-    rules="sea-1.0" reproduces sea-1.0's counts from the same capture: no stale filter, no coherence grade."""
+    and, from S3, outages: [jamming-consistent outage groups] and per-feed outage_ships and feed_gaps.
+    rules="sea-1.0" reproduces sea-1.0's counts from the same capture: no stale filter, no coherence grade, no outages."""
     old = rules == "sea-1.0"
     status = status or {}
-    per_feed, heard, inst, lost, cand, groups = {}, {}, {}, {}, {}, []
+    per_feed, heard, inst, lost, cand, groups, outs = {}, {}, {}, {}, {}, [], []
     for feed in feeds:
         st = status.get(feed, {})
         try:
@@ -488,6 +623,10 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
             cand.setdefault(m, x)
         groups.extend(cl)
         pl = position_lost(L, un)
+        if not old:
+            oc, fg = outage_cues(L, un)
+            og = outage_groups(L, oc, fg)
+            outs.extend((feed, sh, r) for sh, r in og)
         for m, s, e in A.vessel_slices(L["mmsi"]):
             i = s + (e - s) // 2
             heard.setdefault(m, (float(L["lat"][i]), float(L["lon"][i])))
@@ -503,6 +642,9 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
         per_feed[feed] = {"status": "ok", "ships": int(len(np.unique(L["mmsi"]))), "positions": int(len(L["mmsi"])),
                           "affected": len(found), "position_lost": len(pl), "stale_dropped": dropped, "frozen": frozen,
                           "first": A.iso(int(L["time"].min())), "last": A.iso(int(L["time"].max()))}
+        if not old:
+            per_feed[feed]["outage_ships"] = len(oc)
+            per_feed[feed]["feed_gaps"] = {"n": len(fg), "longest_s": max((b - a for a, b in fg), default=0)}
     cells = {}
     for m, (la, lo) in heard.items():
         c = cell_of(*((inst[m]["were"] or (la, lo)) if m in inst else (la, lo)))
@@ -520,10 +662,14 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
         for v in per_feed.values():
             v.pop("stale_dropped", None)
             v.pop("frozen", None)
+            v.pop("outage_ships", None)
+            v.pop("feed_gaps", None)
     rec = {"rules_version": RULES_VERSION_1_0 if old else RULES_VERSION, "sources": per_feed, "ships": len(heard), "affected": len(inst),
             "instances": rows, "coherent": coherent, "position_lost": sorted(lost.values(), key=lambda r: r["t"]), "cells": cells}
     if old:
         rec.pop("coherent")
+    else:
+        rec["outages"] = merge_outages(outs)
     return rec
 
 
