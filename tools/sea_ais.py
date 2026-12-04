@@ -337,13 +337,20 @@ def clusters(L, flagged):
     return out
 
 
+def circles(L, meta):
+    """S1: sets of two or more ships circling one centre at the same time (ais_detect.d7_circles, on any sea). All
+    positions are read, including those the speed tests flag: a displaced ship's circle is one of those."""
+    ev = A.d7_circles(L, meta, np.zeros(len(L["mmsi"]), bool), local=True)
+    return [{int(m) for m in e["mmsi"]} for e in ev if len(e["mmsi"]) > 1]
+
+
 def instances(L, meta, land=None):
     """{mmsi: instance} for ships read as 'GNSS interference likely'. MMSIs are keys for merging only."""
     return evidence(L, meta, land)[0]
 
 
 def evidence(L, meta, land=None):
-    """(instances, flagged ships {mmsi: {shown, t0, t1}}, clusters [set of mmsi]) for one feed's positions."""
+    """(instances, flagged ships {mmsi: {shown, t0, t1}}, groups [(test, set of mmsi)]) for one feed's positions."""
     if L is None or not len(L["mmsi"]):
         return {}, {}, []
     flagged, dirty = flags(L, meta, land)
@@ -361,12 +368,12 @@ def evidence(L, meta, land=None):
                   "km": v["displacement_km"], "flagged": v["flagged_reports"], "reports": v["reports"],
                   "max_sog": round(float(np.max(np.where(L["sog"][sel] < A.SOG_NA, L["sog"][sel], 0))), 1) if sel.any() else None,
                   "_t": int(L["time"][sel][0]) if sel.any() else None}
-    return out, cand, clusters(L, flagged)
+    return out, cand, ([("cluster", g) for g in clusters(L, flagged)] + [("circle", g) for g in circles(L, meta)])
 
 
 def coherence(inst, cand, groups):
     """S1: ({mmsi: group id} for instances in a coherent group, [group records]). A group joins ships whose shown
-    positions lie within COHERENT_KM (at least COHERENT_MIN ships) or that share a cluster; it is kept when it holds
+    positions lie within COHERENT_KM (at least COHERENT_MIN ships) or that share a cluster or a circling centre; it is kept when it holds
     an instance. Group ids are local to the window; no identity is returned in the records."""
     parent = {}
 
@@ -403,11 +410,11 @@ def coherence(inst, cand, groups):
                 for m in members:
                     union(m, members[0])
                 tests.setdefault(members[0], set()).add("shown position")
-    for g in groups:
+    for test, g in groups:
         g = sorted(g)
         for m in g:
             union(m, g[0])
-        tests.setdefault(g[0], set()).add("cluster")
+        tests.setdefault(g[0], set()).add(test)
     comps = {}
     for m in list(parent):
         comps.setdefault(find(m), set()).add(m)

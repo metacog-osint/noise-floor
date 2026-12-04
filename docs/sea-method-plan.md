@@ -210,9 +210,11 @@ S6 as soon as the quiet-water baseline is published. S5 after S1 has run for a f
 decision on keeping hashed identifiers between windows. Bump `RULES_VERSION` to `sea-1.1` with the first change that
 alters published counts, and keep sea-1.0 counts reproducible from the same captures.
 
+**Added 4 Dec 2026:** shared-centre circling is now a third S1 test (`d7_circles(local=True)`, a flat plane per ship and
+great-circle distance between centres), over all of a ship's positions, flagged ones included.
+
 **Built in sea-1.1 (4 Dec 2026):** S2 as proposed, and S1 with shown-position groups and a 50 m cluster test done in
-numpy (the Sea job installs neither scipy nor pyproj, which `d7_clusters` and `d7_circles` need). Shared-centre circling
-is not used yet: `d7_circles` projects to the Finnish grid (EPSG:3067), so it needs a worldwide projection first. Each
+numpy (the Sea job installs neither scipy nor pyproj, which `d7_clusters` and `d7_circles` need). Each
 window source now carries `stale_dropped` and `frozen`, each instance `coherent` and `group`, and the window `coherent`.
 `python tools/sea_ais.py CAP --rules sea-1.0` (or `run(..., rules="sea-1.0")`) gives sea-1.0's counts from the same
 capture.
