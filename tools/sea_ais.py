@@ -55,6 +55,7 @@ import ais_detect as A  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES_VERSION = "sea-1.1 (2026-12-04), on ais_detect " + A.RULES_VERSION
+RULES_VERSION_1_0 = "sea-1.0 (2026-12-02), on ais_detect " + A.RULES_VERSION
 INLAND_KM = 20.0
 VSTALE_KN = 1.0                 # S2, Park et al. Table 2 (provisional)
 COHERENT_KM, COHERENT_MIN = 10.0, 3                      # S1 shown-position groups (provisional)
@@ -455,11 +456,13 @@ def cell_of(lat, lon, res=3):
     return h3.latlng_to_cell(float(lat), float(lon), res)
 
 
-def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None):
+def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1.1"):
     """Detect over one capture folder. Returns the window record (no identities):
       {sources: {feed: {status, ships, positions, affected, position_lost, stale_dropped, frozen}}, ships, affected,
        instances: [... each with coherent and group], coherent: [groups], position_lost: [...],
-       cells: {h3 res-3: [ships heard, ships affected]}}"""
+       cells: {h3 res-3: [ships heard, ships affected]}}
+    rules="sea-1.0" reproduces sea-1.0's counts from the same capture: no stale filter, no coherence grade."""
+    old = rules == "sea-1.0"
     status = status or {}
     per_feed, heard, inst, lost, cand, groups = {}, {}, {}, {}, {}, []
     for feed in feeds:
@@ -472,7 +475,7 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None):
         if L is None or not len(L["mmsi"]):
             per_feed[feed] = {"status": st.get("status") or "no data", "ships": 0, "positions": 0}
             continue
-        L, dropped, frozen = stale(L)
+        L, dropped, frozen = (L, 0, 0) if old else stale(L)
         found, flagged_ships, cl = evidence(L, meta, land)
         for m, x in flagged_ships.items():
             cand.setdefault(m, x)
@@ -499,14 +502,22 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None):
         cells.setdefault(c, [0, 0])[0] += 1
         if m in inst:
             cells[c][1] += 1
-    gid, coherent = coherence(inst, cand, groups)
+    gid, coherent = ({}, []) if old else coherence(inst, cand, groups)
     for m, r in inst.items():
-        r["coherent"], r["group"] = m in gid, gid.get(m)
+        if not old:
+            r["coherent"], r["group"] = m in gid, gid.get(m)
     rows = sorted(inst.values(), key=lambda r: (r["_t"] or 0))
     for r in rows:
         r.pop("_t", None)
-    return {"rules_version": RULES_VERSION, "sources": per_feed, "ships": len(heard), "affected": len(inst),
+    if old:
+        for v in per_feed.values():
+            v.pop("stale_dropped", None)
+            v.pop("frozen", None)
+    rec = {"rules_version": RULES_VERSION_1_0 if old else RULES_VERSION, "sources": per_feed, "ships": len(heard), "affected": len(inst),
             "instances": rows, "coherent": coherent, "position_lost": sorted(lost.values(), key=lambda r: r["t"]), "cells": cells}
+    if old:
+        rec.pop("coherent")
+    return rec
 
 
 if __name__ == "__main__":
@@ -514,6 +525,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Run the Sea detector on one capture folder and print the window record")
     ap.add_argument("cap")
     ap.add_argument("--no-land", action="store_true")
+    ap.add_argument("--rules", choices=("sea-1.1", "sea-1.0"), default="sea-1.1")
     a = ap.parse_args()
-    rec = run(a.cap, land=None if a.no_land else Inland())
+    rec = run(a.cap, land=None if a.no_land else Inland(), rules=a.rules)
     print(json.dumps({k: v for k, v in rec.items() if k != "cells"}, indent=1)[:6000])

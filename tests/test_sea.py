@@ -161,6 +161,10 @@ def test_stale(tmp):
     assert src["positions"] == 60 + 30, src
     assert rec["affected"] == 0 and rec["coherent"] == [], rec["instances"]
     assert S.RULES_VERSION.startswith("sea-1.1")
+    cap = os.path.join(tmp, "cap-stale")
+    old = S.run(cap, feeds=("openwaters",), rules="sea-1.0")             # sea-1.0 stays reproducible
+    assert old["rules_version"].startswith("sea-1.0") and old["sources"]["openwaters"]["positions"] == 100
+    assert "stale_dropped" not in old["sources"]["openwaters"] and "coherent" not in old
 
 
 def jumpers(base, n, to, spread=0.02):

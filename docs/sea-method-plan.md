@@ -209,3 +209,10 @@ S2 and S1 first (low cost, and S1's grade changes what the page can say). Then S
 S6 as soon as the quiet-water baseline is published. S5 after S1 has run for a few weeks. S7 and S8 only after a privacy
 decision on keeping hashed identifiers between windows. Bump `RULES_VERSION` to `sea-1.1` with the first change that
 alters published counts, and keep sea-1.0 counts reproducible from the same captures.
+
+**Built in sea-1.1 (4 Dec 2026):** S2 as proposed, and S1 with shown-position groups and a 50 m cluster test done in
+numpy (the Sea job installs neither scipy nor pyproj, which `d7_clusters` and `d7_circles` need). Shared-centre circling
+is not used yet: `d7_circles` projects to the Finnish grid (EPSG:3067), so it needs a worldwide projection first. Each
+window source now carries `stale_dropped` and `frozen`, each instance `coherent` and `group`, and the window `coherent`.
+`python tools/sea_ais.py CAP --rules sea-1.0` (or `run(..., rules="sea-1.0")`) gives sea-1.0's counts from the same
+capture.
