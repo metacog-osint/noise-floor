@@ -200,6 +200,30 @@ def test_coherent(tmp):
     assert rec["affected"] == 0 and rec["coherent"] == [], rec
 
 
+def circlers(base, n, centre, moved):
+    """n ships circling one centre (about 600 m radius, 3 turns in 6 minutes), course following the circle."""
+    rs = []
+    for k in range(n):
+        for i in range(120):
+            a = i * math.pi / 20 + k
+            rs.append([base + k, T0 + moved + 3 * i, centre[0] + 0.0054 * math.cos(a),
+                       centre[1] + 0.0054 * math.sin(a) / math.cos(math.radians(centre[0])), 60.0,
+                       (math.degrees(a) + 90) % 360, 90, 70])
+    return rs
+
+
+def test_circle_unit():
+    """S1 circle test: two ships round one centre form a group far from Finland (across the date line too); one ship,
+    or two ships round centres 20 km apart, do not."""
+    for centre in ((-33.0, 18.0), (10.0, 179.999)):
+        L, meta = S.arrays(circlers(230000600, 2, centre, 0))
+        L["lon"] = (L["lon"] + 180) % 360 - 180
+        assert S.circles(L, meta) == [{230000600, 230000601}], centre
+    assert S.circles(*S.arrays(circlers(230000600, 1, (-33.0, 18.0), 0))) == []
+    rs = circlers(230000600, 1, (-33.0, 18.0), 0) + circlers(230000601, 1, (-33.2, 18.0), 0)
+    assert S.circles(*S.arrays(rs)) == []
+
+
 def test_cluster_unit():
     """S1 cluster test: four ships within 50 m in one bin, two flagged, form one cluster; one flagged is not enough."""
     import numpy as np
@@ -221,6 +245,7 @@ def main():
         test_stale(tmp)
         test_coherent(tmp)
         test_cluster_unit()
+        test_circle_unit()
         print("test_sea: ok")
     finally:
         shutil.rmtree(tmp)
