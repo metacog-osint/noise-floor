@@ -56,6 +56,10 @@ sea-1.1 (docs/sea-method-plan.md, S2 and S1):
     as possible interference and passed to the coherence grade (test "shared duplication"); an isolated candidate is
     two transmitters on one identity, not an instance, and is counted per feed as `duplicated`. The plan's 20 reports
     and 300 s minimums are cut to fit a 10-minute window.
+  - a lone speed report (3 Dec 2026 ground-truth check, docs/validation/sea-ground-truth-2026-12-03.md): a ship read
+    as "GNSS interference likely" is an instance only with LONE_MIN or more flagged reports, a position jump or a
+    deep-inland position. One report at an impossible reported speed (4 of 11 instances on 3 Dec were one report at
+    the 102.2 kn code in quiet waters) stays a flagged ship for the coherence grade but is not counted.
   VSTALE_KN, COHERENT_KM, COHERENT_MIN and the S3 and S4 values are the plan's starting values, provisional until the
   quiet-water baseline sets them (S6).
 """
@@ -73,7 +77,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ais_detect as A  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RULES_VERSION = "sea-1.1 (2026-12-04, S1-S4), on ais_detect " + A.RULES_VERSION
+RULES_VERSION = "sea-1.1 (2026-12-04, S1-S4, lone speed reports), on ais_detect " + A.RULES_VERSION
 RULES_VERSION_1_0 = "sea-1.0 (2026-12-02), on ais_detect " + A.RULES_VERSION
 INLAND_KM = 20.0
 VSTALE_KN = 1.0                 # S2, Park et al. Table 2 (provisional)
@@ -82,6 +86,7 @@ CLUSTER_M, CLUSTER_MIN, CLUSTER_BIN_S = 50.0, 4, 600     # S1 clusters, ais_dete
 GAP_MIN_S, GAP_X, UNDERWAY_KN = 60, 3.0, 1.0             # S3 outage cue, Park et al. Eqs. 3-4 (provisional)
 OUTAGE_KM, OUTAGE_MIN, OUTAGE_SHARE = 10.0, 3, 0.6       # S3 grouping, Park et al. Table 2 (provisional)
 SUB_M, SUB_S, SUB_MIN_N, SUB_MIN_S = 3600.0, 900, 10, 120  # S4 sub-tracks, Park et al. Table 2 (minimums cut)
+LONE_MIN = 2                                               # flagged reports needed without a jump or inland
 DUP_KM, DUP_S = 10.0, 1800                                 # S4 neighbourhood, Park et al. Table 2 (provisional)
 ALIVE_MIN, ALIVE_KM, FEED_GAP_S = 5, 150.0, 60          # S3 feed-alive check, Park et al. 5.3.2 (provisional)
 LAND_CACHE = os.path.join(ROOT, "data", "cache", "sea_inland_v1.wkb")
@@ -307,12 +312,13 @@ class Inland:
 
 # ----------------------------------------------------------------------------------------------- detection
 def flags(L, meta, land=None):
-    """(flagged mask, dirty ships): impossible implied speed, impossible reported speed, deep inland (for ships that
-    were also at sea)."""
+    """(flagged mask, dirty ships, ships with a position jump or a deep-inland position): impossible implied speed,
+    impossible reported speed, deep inland (for ships that were also at sea)."""
     stats = {}
     _, suspect, per = A.d7_speed(L, meta, stats)
     _, rs = A.d7_reported_speed(L, meta)
     flagged = suspect | rs
+    strong = set()
     if land is not None and len(L["mmsi"]):
         inl = land.inland(L["lat"], L["lon"])
         if inl.any():
@@ -321,8 +327,10 @@ def flags(L, meta, land=None):
                 # capture sits inland from start to end); river and canal traffic fails neither
                 if inl[s:e].any() and (not inl[s:e].all() or flagged[s:e].any()):
                     flagged[s:e] |= inl[s:e]
-    dirty = {m for m, v in per.items() if v["excursions"]} | {int(m) for m in np.unique(L["mmsi"][rs])}
-    return flagged, dirty
+                    strong.add(int(m))
+    jumps = {m for m, v in per.items() if v["excursions"]}
+    dirty = jumps | {int(m) for m in np.unique(L["mmsi"][rs])}
+    return flagged, dirty, jumps | strong
 
 
 def clusters(L, flagged):
@@ -373,15 +381,19 @@ def instances(L, meta, land=None):
     return evidence(L, meta, land)[0]
 
 
-def evidence(L, meta, land=None):
-    """(instances, flagged ships {mmsi: {shown, t0, t1}}, groups [(test, set of mmsi)]) for one feed's positions."""
+def evidence(L, meta, land=None, lone=False):
+    """(instances, flagged ships {mmsi: {shown, t0, t1}}, groups [(test, set of mmsi)]) for one feed's positions.
+    With lone=False (sea-1.1) a ship needs LONE_MIN or more flagged reports, a position jump or a deep-inland
+    position to be an instance: one report at an impossible reported speed (often the 102.2 kn code) alone is not."""
     if L is None or not len(L["mmsi"]):
         return {}, {}, []
-    flagged, dirty = flags(L, meta, land)
+    flagged, dirty, strong = flags(L, meta, land)
     out, cand = {}, {}
     for v in A.spoof_victims(L, meta, flagged, dirty):
         cand[int(v["mmsi"])] = {"shown": tuple(v["flagged_center"]), "t0": v["first_flagged"], "t1": v["last_flagged"]}
         if v["reading"] != "GNSS interference likely":
+            continue
+        if not lone and v["flagged_reports"] < LONE_MIN and int(v["mmsi"]) not in strong:
             continue
         ref = v.get("before") or v.get("after")
         m = int(v["mmsi"])
@@ -676,7 +688,7 @@ def run(cap, t0=None, t1=None, feeds=FEEDS, land=None, status=None, rules="sea-1
             per_feed[feed] = {"status": st.get("status") or "no data", "ships": 0, "positions": 0}
             continue
         L, dropped, frozen = (L, 0, 0) if old else stale(L)
-        found, flagged_ships, cl = evidence(L, meta, land)
+        found, flagged_ships, cl = evidence(L, meta, land, lone=old)
         for m, x in flagged_ships.items():
             cand.setdefault(m, x)
         groups.extend(cl)
