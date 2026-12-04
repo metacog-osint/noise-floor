@@ -96,6 +96,49 @@ Diego Bay and San Francisco Bay. Each hit's window, where
 the ship was and where it was shown (0.1 degree), the jump, top reported speed and class of ship are in
 `sea-baseline.json` (`hits_list`). No vessel identities are kept.
 
+## S3 and S4 on quiet full-rate water (4 Dec 2026)
+
+The same counting (`sea_baseline.run`: 10-minute windows, one feed at a time, sea-1.1 reading) on captures from
+4 Dec 2026, leaving out water with known interference.
+
+| | Digitraffic, outside the Gulf of Finland | BarentsWatch, outside Finnmark and eastern Troms |
+|---|---|---|
+| Left out | south of 61°N and east of 22°E | north of 68°N and east of 15°E |
+| Collected (UTC, approximate) | 06:30 to 18:25 | 05:15 to 20:00 |
+| Ships / ship-windows | 432 / 21,320 | 3,111 / 245,658 |
+| Median report interval | 10 s | 71 s |
+| Outage groups (S3) | 27, 1.27 per 1,000 (95% 0.87 to 1.84), all silence-only | 0 (95% upper bound 0.016 per 1,000) |
+| Isolated identity duplications (S4) | 0 (95% upper bound 0.18 per 1,000) | 0 (95% upper bound 0.016 per 1,000) |
+| Shared-duplication pairs (S4) | 0 | 0 |
+
+Digitraffic outage groups with one value changed at a time:
+
+| Change | Groups |
+|---|---|
+| none (OUTAGE_MIN 3, share 0.6, 10 km, gap 3 times the median and 60 s or more) | 27 |
+| OUTAGE_MIN 4 / 5 | 11 / 6 |
+| OUTAGE_SHARE 0.8 / 1.0 | 7 / 3 |
+| OUTAGE_KM 5 | 13 |
+| GAP_X 6 | 13 |
+| GAP_MIN_S 180 | 1 |
+
+- **Where.** 25 of the 27 group centres rounded to places in the Stockholm archipelago (59.3 to 59.5°N, 18.4 to
+  18.9°E), the same coverage effect as in `ais-baltic.md`.
+- **No GNSS sign exists in these two feeds.** None of the 1.74 million Digitraffic rows or 1.94 million BarentsWatch
+  rows carried a "position not available" (91/181) or empty position. On these feeds every group is silence-only.
+- **S4.** No duplications with SUB_MIN_N at 5, 10 or 20. BarentsWatch's 71 s median interval gives too few reports per
+  window for sub-tracks to form often, so only the Digitraffic zero says something about S4.
+
+**Values: kept.** No S3 or S4 threshold changes and the rules version is unchanged. Tighter S3 values cut the quiet
+groups, but there is no outage case with known interference here to show what they would lose.
+
+**Reading of `silence_only`:** a silence-only group is not counted as jamming-consistent. It needs a 91/181 report or
+another independent sign. The S3 quiet-water rate above (1.27 per 1,000 ship-windows on Digitraffic) is the noise level
+of silence alone. The Sea page shows no outage groups.
+
+**Limits:** one day, two countries' feeds, and an area chosen by hand. The Digitraffic fix-failure field (UTC second 62
+or 63) was not used.
+
 ## What this does not show
 
 - **S3 gaps and S4 on thinned data.** MarineCadastre's points are thinned: each ship's median report interval was
