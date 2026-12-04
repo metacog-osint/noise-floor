@@ -1,8 +1,8 @@
 """Offline tests for the Sea page (tools/sea_ais.py, tools/sea_site.py, collectors/ais_nmea.py,
 collectors/openwaters_ais.py) on synthetic data: no network, no land mask download. Plain script, as CI runs it.
 Covers the NMEA decoder, a spoofed ship found and a clean ship not, a shared identity left out, identities never in
-the output, the window record and the site file built from day files, and sea-1.1's stale filter (S2) and
-coherence grade (S1)."""
+the output, the window record and the site file built from day files, and sea-1.1's stale filter (S2), coherence
+grade (S1) and jamming-consistent outages (S3)."""
 import gzip, json, math, os, shutil, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -234,6 +234,51 @@ def test_cluster_unit():
     assert S.clusters(L, np.array([True, False, False, False])) == []
 
 
+def sailing(base, n, lat0, lon0, silent=(), quiet=None, lost=None):
+    """n ships at 12 kn heading east, reporting every 10 s for 10 minutes, 0.01 degree of latitude apart. Ships whose
+    index is in `silent` send nothing between seconds quiet[0] and quiet[1]; those in `lost` send 91/181 then."""
+    rs = []
+    for k in range(n):
+        for i in range(60):
+            t = 10 * i
+            if quiet and quiet[0] < t < quiet[1] and k in silent:
+                if lost and k in lost:
+                    rs.append([base + k, T0 + t, 91.0, 181.0, 12.0, 90.0, 90, 70])
+                continue
+            rs.append([base + k, T0 + t, lat0 + 0.01 * k, lon0 + i * 0.00065, 12.0, 90.0, 90, 70])
+    return rs
+
+
+def test_outages(tmp):
+    """S3: five ships within 10 km silent for 5 minutes while 50 others keep reporting form one jamming-consistent
+    group; the same five silent while the whole feed stops form none and the feed gap is listed; with the other ships
+    all over ALIVE_KM away they form none; one ship silent alone is a per-ship count only; 91/181 reports and silences from different ships in one area combine into one group."""
+    quiet = (200, 500)
+    others = sailing(230001000, 50, 59.5, 24.0)                       # 60-90 km away, outside the group's 10 km
+    rec = run_rows(tmp, "cap-jam", sailing(230000700, 5, 60.0, 25.0, range(5), quiet) + others)
+    src = rec["sources"]["openwaters"]
+    assert len(rec["outages"]) == 1, rec["outages"]
+    o = rec["outages"][0]
+    assert o["id"] == "o1" and o["ships"] == 5 and o["share"] == 1.0 and o["alive_ships"] >= S.ALIVE_MIN, o
+    assert o["longest_gap_s"] == 300 and o["sources"] == ["openwaters"] and src["outage_ships"] == 5, (o, src)
+    assert src["feed_gaps"]["n"] == 0 and rec["affected"] == 0, src
+    rs = [r for r in sailing(230000700, 5, 60.0, 25.0) + others if not quiet[0] < r[1] - T0 < quiet[1]]
+    rec = run_rows(tmp, "cap-feed-down", rs)
+    src = rec["sources"]["openwaters"]
+    assert rec["outages"] == [] and src["feed_gaps"]["n"] == 1 and src["feed_gaps"]["longest_s"] == 300, src
+    rec = run_rows(tmp, "cap-one", sailing(230000700, 5, 60.0, 25.0, {2}, quiet) + others)
+    assert rec["outages"] == [] and rec["sources"]["openwaters"]["outage_ships"] == 1, rec["sources"]
+    rec = run_rows(tmp, "cap-mixed", sailing(230000700, 5, 60.0, 25.0, range(5), quiet, lost={0, 1}) + others)
+    assert len(rec["outages"]) == 1 and rec["outages"][0]["ships"] == 5 and rec["outages"][0]["lost_ships"] == 2, rec["outages"]
+    assert len(rec["position_lost"]) == 2
+    far = sailing(230001000, 50, 58.0, 21.0)                          # others over ALIVE_KM away: not proof
+    rec = run_rows(tmp, "cap-remote", sailing(230000700, 5, 60.0, 25.0, range(5), quiet) + far)
+    assert rec["outages"] == [], rec["outages"]
+    cap = os.path.join(tmp, "cap-jam")
+    old = S.run(cap, feeds=("openwaters",), rules="sea-1.0")
+    assert "outages" not in old and "outage_ships" not in old["sources"]["openwaters"]
+
+
 def main():
     tmp = tempfile.mkdtemp()
     try:
@@ -246,6 +291,7 @@ def main():
         test_coherent(tmp)
         test_cluster_unit()
         test_circle_unit()
+        test_outages(tmp)
         print("test_sea: ok")
     finally:
         shutil.rmtree(tmp)
