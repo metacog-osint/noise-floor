@@ -105,14 +105,19 @@
 
     // this week
     if (c) {
-      var names = function (xs) {         // a country carries its reference: "Saudi Arabia (330 km W of Abu Dhabi)"
-        return xs.filter(function (r) { return r.near; }).map(function (r) {
+      // A country carries its reference: "Saudi Arabia (330 km W of Abu Dhabi)". The list holds at most eight areas
+      // and an area may have no named place, so the rest of the count is said: "…, and 1 more".
+      var names = function (xs, count) {
+        var named = xs.filter(function (r) { return r.near; }).map(function (r) {
           return r.near + ((r.near_kind === "country" || r.near_kind === "sea") && r.near_ref ? " (" + r.near_ref + ")" : "");
-        }).join(", ");
+        });
+        var rest = (count || 0) - named.length;
+        if (rest > 0) named.push(named.length ? "and " + n(rest) + " more" : n(rest) + " with no named place nearby");
+        return named.join(", ") || "None";
       };
-      set("wk", "<dt>Started (" + n(c.new_count) + ")</dt><dd>" + (esc(names(c.new || [])) || "None") + "</dd>" +
-        "<dt>Fell below jamming scale (" + n(c.below_count || 0) + ")</dt><dd>" + (esc(names(c.below || [])) || "None") + "</dd>" +
-        "<dt>Ended (" + n(c.ended_count) + ")</dt><dd>" + (esc(names(c.ended || [])) || "None") + "</dd>" +
+      set("wk", "<dt>Started (" + n(c.new_count) + ")</dt><dd>" + esc(names(c.new || [], c.new_count)) + "</dd>" +
+        "<dt>Fell below jamming scale (" + n(c.below_count || 0) + ")</dt><dd>" + esc(names(c.below || [], c.below_count)) + "</dd>" +
+        "<dt>Ended (" + n(c.ended_count) + ")</dt><dd>" + esc(names(c.ended || [], c.ended_count)) + "</dd>" +
         "<dt>Running " + n(c.long_running_days) + " days or more</dt><dd>" + n(c.long_running) + " areas</dd>");
     }
 
