@@ -287,6 +287,23 @@ days, so the October days rest on fewer. Scored with the same code as above (`sp
     - H6: 2 of the 122 held-out control-box episodes fall inside an announced test, both isolated. That is the same
       at v0.6.1 and under R3.
   - A match means "consistent with an announced test", not proof. Readings in c_europe still have no notice source.
+- **Out-of-sample recheck (7 Dec 2026).** The 21 published days after the verdict, 16 Nov-6 Dec 2026, scored with the
+  same code (`spoof_site.region_levels()`, `min_over=3` against `min_over=5`) on the files as published. Every one of
+  them has the full 30 earlier days of `share2` (46 or more exist). Below and near readings were the same under both
+  rules on all 21 days.
+  - Above readings: 314 under the old rule, 201 under the new one (113 dropped, each a rise of 3 to 4.5 spoofed
+    aircraft-hours: 71 elsewhere, 11 South Asia, 9 Baltic and W Russia, 9 Middle East, 7 control, 6 Black Sea).
+  - **P1 (noise): holds.** Control-box readings 10 → 3. Inside an announced US GPS test: 5 and 2, all in us_west and all
+    within White Sands test WSMRNM GPS 26-18 REV 1 (18-20 Nov). Set aside, they leave 5 and 1. Of the old rule's 5, 4 are in
+    c_europe (near 50.1° N, 9.9° E on 17 Nov and 6 Dec; near 47.5° N, 11.0° E on 30 Nov and 6 Dec), all 3 to 4
+    aircraft-hours and all dropped by the new rule. The fifth, the new rule's 1, is in us_east, the region centred near 33.1° N,
+    86.4° W in Alabama on 19 Nov (5 aircraft-hours against a usual of 0), with no matching FAA advisory.
+  - **P2 (signal kept): holds.** Readings in the spoofing groups 114 → 90 (79% kept; the test needs 50%).
+  - **P3 (persistence): holds in direction.** Dropped readings were above again the next day (old rule) 30 times in 109,
+    28%; kept readings 65 in 189, 34%. The gap is smaller than in the verdict run (27% against 40%), and on its own
+    it is not significant (for scale only: Fisher's exact test, odds ratio 0.72, p = 0.25). 6 Dec has no next day yet.
+  - The new rule (`REGION_MIN_OVER = 5`) stays. Files: releases `pnt-data-2026-10` to `-12` and `declared-data`
+    (`faa_gps_tests.json`).
 
 This needs no new processing: it reads the files the daily run already publishes. It answers the analyst's question
 (is spoofing happening, where, and more than usual?) in one line. The detector stays as the engine underneath. Like the
