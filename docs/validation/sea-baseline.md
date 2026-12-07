@@ -178,6 +178,8 @@ unchanged, and silence-only groups still don't count as jamming-consistent.
 Finland or inland Russia. An area-level count (ships reporting no fix, by area and hour) might serve as a separate
 cue there. That is not tested here: one day, one feed, 12 ships.
 
+**Collected from 7 Dec 2026.** The hourly Sea job now polls Digitraffic's REST locations during its window (`--rest-min 10`) and adds `nofix` to each window record: the poll count and, for the Gulf of Finland, its eastern part and elsewhere (the areas above), rows, rows flagged 62 or 63 (by second), ships and flagged ships. Counts only, no identities. On the 4 Dec collection it gives the table's figures exactly. The cue is to be compared with Noisefloor's ADS-B severe share for the same region once three or more days are on the release.
+
 ## What this does not show
 
 - **S3 gaps and S4 on thinned data.** MarineCadastre's points are thinned: each ship's median report interval was

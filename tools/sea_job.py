@@ -16,10 +16,13 @@ Feeds run side by side as separate processes, each skipped when its credentials 
                 and from sea_ais.CLOSED's time the job no longer runs it: its status reads "closed 31 Dec 2026")
 Each window keeps every feed's status, so a feed that did not answer shows as such, not as a quiet hour.
 
-Day file: {"day", "version", "windows": [window, ...]} where a window is sea_ais.run()'s record plus start, end and
-minutes. No vessel identities anywhere. A window whose start is already in the day file replaces it.
+Day file: {"day", "version", "windows": [window, ...]} where a window is sea_ais.run()'s record plus start, end,
+minutes and nofix. nofix counts the ships whose position reports in Digitraffic's REST polls carry UTC second 62 (dead
+reckoning) or 63 (positioning system inoperative), i.e. no GNSS fix, by area (counts only). No vessel identities
+anywhere. A window whose start is already in the day file replaces it.
 """
 import argparse
+import glob
 import json
 import os
 import subprocess
@@ -60,7 +63,7 @@ def commands(cap, minutes, feeds):
     out = {}
     if "digitraffic" in feeds:
         out["digitraffic"] = [PY, os.path.join(c, "digitraffic_ais.py"), "--hours", h, "--flush-min", "2",
-                              "--no-snapshot", "--rest-min", "0", "--out", os.path.join(cap, "digitraffic"), "--log", ""]
+                              "--no-snapshot", "--rest-min", "10", "--out", os.path.join(cap, "digitraffic"), "--log", ""]
     if "barentswatch" in feeds:
         if env("BARENTSWATCH_CLIENT_ID") and env("BARENTSWATCH_CLIENT_SECRET"):
             out["barentswatch"] = [PY, os.path.join(c, "barentswatch_ais.py"), "stream", "--hours", h, "--full",
@@ -74,6 +77,34 @@ def commands(cap, minutes, feeds):
     if "aisstream" in feeds and env("AISSTREAM_API_KEY"):
         out["aisstream"] = [PY, os.path.join(c, "aisstream_ais.py"), "--hours", h, "--global", "--flush-min", "2",
                             "--out", os.path.join(cap, "aisstream"), "--log", ""]
+    return out
+
+
+NOFIX_AREAS = (                       # docs/validation/sea-baseline.md, "Digitraffic fix-failure flags as an S3 sign"
+    ("gulf_of_finland", lambda la, lo: la < 61 and lo > 22),     # the Gulf of Finland, with the Russian shore inland
+    ("eastern_gulf", lambda la, lo: 59 <= la < 61 and lo >= 26),  # its eastern part, toward St Petersburg
+    ("elsewhere", lambda la, lo: not (la < 61 and lo > 22)),
+)
+
+
+def nofix(cap):
+    """Ships reporting no GNSS fix (UTC second 62 or 63) in the window's Digitraffic REST polls, by area. Counts
+    only: rows, flagged rows (by second), ships and flagged ships. None when the window has no polls."""
+    files = sorted(glob.glob(os.path.join(cap, "digitraffic", "????-??-??", "fixflags*.parquet")))
+    if not files:
+        return None
+    import pyarrow.parquet as pq
+    rows = []
+    for f in files:
+        t = pq.read_table(f, columns=["mmsi", "utc_second", "lat", "lon", "rx_ms"]).to_pydict()
+        rows += zip(t["mmsi"], t["utc_second"], t["lat"], t["lon"], t["rx_ms"])
+    out = {"polls": len({r[4] for r in rows}), "areas": {}}
+    for name, inside in NOFIX_AREAS:
+        sel = [r for r in rows if r[2] is not None and r[3] is not None and inside(r[2], r[3])]
+        bad = [r for r in sel if r[1] in (62, 63)]
+        out["areas"][name] = {"rows": len(sel), "flagged": len(bad), "s62": sum(r[1] == 62 for r in bad),
+                              "s63": sum(r[1] == 63 for r in bad), "ships": len({r[0] for r in sel}),
+                              "ships_flagged": len({r[0] for r in bad})}
     return out
 
 
@@ -196,6 +227,8 @@ def main():
             if st.get(k) and f in rec["sources"]:
                 rec["sources"][f][k] = st[k]
     window = {"start": start, "end": max(lasts) if lasts else start, "minutes": minutes, **rec}
+    if "digitraffic" in feeds:
+        window["nofix"] = nofix(cap)
     os.makedirs(os.path.join(a.out, "days"), exist_ok=True)
     print(json.dumps({"start": window["start"], "end": window["end"], "ships": window["ships"],
                       "affected": window["affected"], "position_lost": len(window["position_lost"]),
