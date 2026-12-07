@@ -402,6 +402,30 @@ def test_targets(tmp):
     assert "bursts" not in old and "uncorroborated" not in old["instances"][0]
 
 
+def test_nofix(tmp):
+    """The window's no-fix counts: UTC second 62/63 rows and ships by area, counts only, no identities."""
+    import sea_job
+    import pyarrow as pa, pyarrow.parquet as pq
+    cap = os.path.join(tmp, "cap-nofix")
+    assert sea_job.nofix(cap) is None
+    day = os.path.join(cap, "digitraffic", "2026-12-04")
+    os.makedirs(day)
+    rows = [(230000001, 63, 60.0, 29.0, 1), (230000001, 63, 60.0, 29.0, 2), (230000002, 62, 58.0, 32.0, 1),
+            (230000003, 15, 60.2, 24.0, 1), (230000004, 30, 55.0, 15.0, 1), (230000005, 60, 57.0, 12.0, 2)]
+    cols = list(zip(*rows))
+    pq.write_table(pa.table({"mmsi": pa.array(cols[0], pa.int32()), "utc_second": pa.array(cols[1], pa.int8()),
+                             "t_ext_ms": pa.array([0] * 6, pa.int64()), "lat": cols[2], "lon": cols[3],
+                             "posAcc": [False] * 6, "raim": [False] * 6, "rx_ms": pa.array(cols[4], pa.int64())}),
+                   os.path.join(day, "fixflags.parquet"))
+    n = sea_job.nofix(cap)
+    assert n["polls"] == 2
+    g, e, q = (n["areas"][k] for k in ("gulf_of_finland", "eastern_gulf", "elsewhere"))
+    assert (g["rows"], g["flagged"], g["s62"], g["s63"], g["ships"], g["ships_flagged"]) == (4, 3, 1, 2, 3, 2)
+    assert (e["rows"], e["flagged"], e["ships_flagged"]) == (2, 2, 1)
+    assert (q["rows"], q["flagged"], q["ships"]) == (2, 0, 2)
+    assert "230000001" not in json.dumps(n)
+
+
 def main():
     tmp = tempfile.mkdtemp()
     try:
@@ -419,6 +443,7 @@ def main():
         test_duplication(tmp)
         test_lone_speed(tmp)
         test_targets(tmp)
+        test_nofix(tmp)
         print("test_sea: ok")
     finally:
         shutil.rmtree(tmp)
