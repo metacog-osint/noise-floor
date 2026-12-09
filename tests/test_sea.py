@@ -426,6 +426,61 @@ def test_nofix(tmp):
     assert "230000001" not in json.dumps(n)
 
 
+def test_get_day():
+    """NF-E1: only a real 404 starts a new day; a timeout, a 5xx or a 404 for a listed asset never does."""
+    import io as _io, urllib.error
+    import sea_job
+
+    def http(code):
+        def f():
+            raise urllib.error.HTTPError("u", code, "x", {}, None)
+        return f
+
+    def ok(doc):
+        return lambda: _io.BytesIO(json.dumps(doc).encode())
+
+    def boom():
+        raise TimeoutError("timed out")
+
+    kw = dict(tries=2, wait=0)
+    assert sea_job.get_day("t", "d", opener=ok({"windows": [1]}), **kw) == {"windows": [1]}
+    assert sea_job.get_day("t", "d", opener=http(404), lister=lambda t, n: False, **kw) is None
+    for opener, lister in ((http(404), lambda t, n: True), (http(404), lambda t, n: None), (http(502), None),
+                           (boom, None), (lambda: _io.BytesIO(b'{"windows": ['), None)):
+        try:
+            sea_job.get_day("t", "d", opener=opener, lister=lister or (lambda t, n: False), **kw)
+        except sea_job.DayUnreadable:
+            continue
+        raise AssertionError("get_day returned instead of refusing")
+    calls = []
+
+    def flaky():                                               # one timeout, then the file
+        calls.append(1)
+        if len(calls) == 1:
+            raise TimeoutError("timed out")
+        return _io.BytesIO(b'{"windows": [2]}')
+    assert sea_job.get_day("t", "d", opener=flaky, **kw) == {"windows": [2]}
+
+
+def test_publish_refuses(tmp):
+    """NF-E1: publish() uploads nothing when the day file can't be read."""
+    import sea_job
+    seen, real_get, real_gh = [], sea_job.get_day, sea_job.gh
+
+    def unreadable(tag, name):
+        raise sea_job.DayUnreadable("HTTP 502")
+    sea_job.get_day, sea_job.gh = unreadable, lambda *a, **k: seen.append(a)
+    try:
+        sea_job.publish({"start": "2026-12-09T10:00:00Z"}, tmp, upload=True)
+    except sea_job.DayUnreadable:
+        pass
+    else:
+        raise AssertionError("publish went ahead")
+    finally:
+        sea_job.get_day, sea_job.gh = real_get, real_gh
+    assert seen == [], seen
+
+
 def main():
     tmp = tempfile.mkdtemp()
     try:
@@ -444,6 +499,8 @@ def main():
         test_lone_speed(tmp)
         test_targets(tmp)
         test_nofix(tmp)
+        test_get_day()
+        test_publish_refuses(tmp)
         print("test_sea: ok")
     finally:
         shutil.rmtree(tmp)
