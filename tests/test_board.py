@@ -398,6 +398,21 @@ def test_hotspots_small_sample():
     assert b["median30"] == 2.0 and b["change"] == 0.0, b                   # small-sample days leave the median
 
 
+def test_spoofed_to_zero_rule_matches_map():
+    """The card drops the same 0°, 0° points as the spoofed-to map (100 km of 0°, 0°), not a 0.9° box of its own."""
+    tmp = tempfile.mkdtemp()
+    try:
+        pts = [{"lat": 0.0, "lon": 0.0, "episodes": 9}, {"lat": 0.7, "lon": 0.7, "episodes": 8},     # 0 km; 110 km
+               {"lat": 0.5, "lon": 0.5, "episodes": 7}, {"lat": 31.7, "lon": 35.97, "episodes": 4},  # 79 km; a place
+               {"lat": None, "lon": None, "episodes": 3}]
+        json.dump({"day": "2026-12-08", "version": "0.6", "active": 5, "episodes": 8, "aircraft_with_episodes": 5,
+                   "victim_res2_top": [], "spoofed_to_top": pts}, open(os.path.join(tmp, "2026-12-08.spoof.json"), "w"))
+        s = B.spoofing(tmp, B.Places(tmp))
+        assert [p["episodes"] for p in s["spoofed_to"]] == [8, 4], s["spoofed_to"]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_skipped_builders_reach_problems():
     tmp = tempfile.mkdtemp()
     try:

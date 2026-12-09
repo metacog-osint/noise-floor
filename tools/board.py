@@ -353,7 +353,7 @@ def spoofing(release, places):
     out = {"day": last["day"], "version": last.get("version"), "active": last.get("active"),
             "episodes": last.get("episodes"), "aircraft": last.get("aircraft_with_episodes"), "victims": vic,
             "spoofed_to": [p for p in (last.get("spoofed_to_top") or [])        # 0°, 0° is a default, not a place
-                           if abs(p.get("lat") or 0) > 0.9 or abs(p.get("lon") or 0) > 0.9][:5],
+                           if not _at_zero(p)][:5],
             "series": [{"day": s["day"], "active": s.get("active")} for s in days],
             "new_places": _new_places(release, places),
             "place_levels": _place_levels(release, places),
@@ -404,6 +404,16 @@ def spoof_line(sp):
     if sp.get("active") is not None:
         return f"{sp['active']} active spoofing episodes on {when}; no usual level yet (too few earlier days)."
     return None
+
+
+def _at_zero(p):
+    """A point at 0°, 0°: the spoofed-to map's own test (tools/spoof_site.py is_zero(), within ZERO_KM), so the card
+    and the map drop the same points. A point with no position is dropped too, as before: there is nothing to show."""
+    if p.get("lat") is None or p.get("lon") is None:
+        return True
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import spoof_site
+    return spoof_site.is_zero(p)
 
 
 def _new_places(release, places):

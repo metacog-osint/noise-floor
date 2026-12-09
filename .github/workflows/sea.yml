@@ -35,8 +35,8 @@ jobs:
     outputs:
       deploy: ${{ steps.age.outputs.deploy }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -44,7 +44,7 @@ jobs:
       # the inland mask (Natural Earth 10 m land minus lakes, shrunk 20 km) takes a few minutes to build: keep it
       - name: Restore the land mask
         id: land
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: data/cache/sea_inland_v1.wkb
           key: sea-inland-v1
@@ -58,7 +58,7 @@ jobs:
         run: python tools/sea_job.py --minutes "$MINUTES" --publish
       - name: Save the land mask
         if: steps.land.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: data/cache/sea_inland_v1.wkb
           key: sea-inland-v1
