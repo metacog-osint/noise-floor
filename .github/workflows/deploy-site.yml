@@ -48,13 +48,13 @@ jobs:
           echo "Deploying $SHA"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
       - if: steps.pick.outputs.sha != ''
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ steps.pick.outputs.sha }}
       # the release files are cached between deploys; only new or changed ones are downloaded
       - name: Restore the release-file cache
         if: steps.pick.outputs.sha != ''
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/release-files
           key: release-files-${{ github.run_id }}-${{ github.run_attempt }}
@@ -95,12 +95,12 @@ jobs:
           python3 tools/feed_history.py run site "$RUNNER_TEMP/feed-history"
       - name: Save the release-file cache
         if: steps.files.outputs.changed == 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/release-files
           key: release-files-${{ github.run_id }}-${{ github.run_attempt }}
       - if: steps.pick.outputs.sha != ''
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
       - name: Deploy site/ to Cloudflare Pages

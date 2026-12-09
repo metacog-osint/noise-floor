@@ -21,7 +21,7 @@ jobs:
     outputs:
       days: ${{ steps.p.outputs.days }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - id: p
         env:
           DAYS: ${{ inputs.days }}
@@ -53,8 +53,8 @@ jobs:
       matrix:
         day: ${{ fromJSON(needs.plan.outputs.days) }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -65,7 +65,7 @@ jobs:
         run: python pipeline/daily_job.py ${{ matrix.day }} --force --no-upload
       - name: Grade under V0, F, H, FH
         run: python tools/event_floor.py day ${{ matrix.day }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ef-${{ matrix.day }}
           path: data/event_floor/${{ matrix.day }}.event-floor.json
@@ -75,13 +75,13 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: ef-*
           merge-multiple: true
@@ -90,7 +90,7 @@ jobs:
         run: |
           python tools/event_floor.py score data/event_floor --report data/event_floor_report.json | tee verdict.json
           { echo '## Event-floor verdicts'; echo '```'; cat verdict.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: event-floor-report
           path: |
