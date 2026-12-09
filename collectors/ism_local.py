@@ -11,7 +11,9 @@ where the capture script and ESA's terms live. Each run: fetch; commit any files
 the remote (summary.csv merges by union, set in that repo's .gitattributes); capture (an hour already captured is
 skipped); commit; push. A run that can't reach GitHub or ESA exits non-zero and the next run tries again: an hour not
 yet pushed stays in the local commit. Git uses this machine's credential manager; nothing here reads or prints a
-credential. Data: (c) ESA, provided as part of ESA's Space Safety Programme (S2P).
+credential. Commits made in the clone carry GitHub's no-reply address (COMMIT_EMAIL), set in the clone's own config
+on every run, so the other scripts that commit there (tools/notice_capture.py, tools/easa_history.py) use it too.
+Data: (c) ESA, provided as part of ESA's Space Safety Programme (S2P).
 
   pythonw collectors/ism_local.py --log data/logs/ism_capture.log     (what the task runs: no console window)
   python collectors/ism_local.py                                        (by hand)
@@ -26,6 +28,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLONE = os.environ.get("NF_ISM_DIR") or os.path.join(ROOT, "data", "ism-archive")
 REPO = "https://github.com/metacog-osint/noise-floor-data.git"   # public; its README states ESA's terms as a condition of use
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)           # pythonw must not flash a console for each git call
+# The data repo is public and gains a commit an hour, so its commits carry the account's GitHub no-reply address
+# rather than whatever mailbox address this machine's global git config holds. NF_GIT_EMAIL overrides it.
+COMMIT_EMAIL = os.environ.get("NF_GIT_EMAIL") or "216462207+metacog-osint@users.noreply.github.com"
 
 
 LOCK = os.path.join(CLONE, ".git", "nf-sync.lock")
@@ -62,6 +67,13 @@ def git(*args, check=True):
     if check and r.returncode:
         raise RuntimeError(f"git {' '.join(args[:2])}: {(r.stderr or r.stdout).strip()[:300]}")
     return r
+
+
+def set_identity():
+    """Make the clone's own user.email the no-reply address. A local setting wins over the machine's global one and
+    covers every script that commits in this clone."""
+    if git("config", "--local", "--get", "user.email", check=False).stdout.strip() != COMMIT_EMAIL:
+        git("config", "--local", "user.email", COMMIT_EMAIL)
 
 
 def ahead():
@@ -111,6 +123,7 @@ def main():
             r = run(["git", "clone", "--quiet", "--depth", "1", REPO, CLONE], timeout=600)
             if r.returncode:
                 raise RuntimeError(f"git clone: {r.stderr.strip()[:300]}")
+        set_identity()
         sync()
         r = run([sys.executable, os.path.join(CLONE, "capture", "ism_capture.py"), CLONE], timeout=600)
         out = (r.stdout + r.stderr).strip()
