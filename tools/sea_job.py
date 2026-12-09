@@ -28,6 +28,7 @@ import os
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -152,13 +153,45 @@ def asset_url(tag, name):
     return f"https://github.com/{REPO}/releases/download/{tag}/{name}"
 
 
-def get_day(tag, name):
+class DayUnreadable(RuntimeError):
+    """The release's day file exists but couldn't be read, so publishing would overwrite its earlier windows."""
+
+
+def listed(tag, name):
+    """True if the release lists the asset, False if not (or the release doesn't exist), None if gh fails."""
+    r = gh("release", "view", tag, "-R", REPO, "--json", "assets", check=False)
+    if r.returncode:
+        return False if "not found" in (r.stderr or "").lower() else None
     try:
-        with urllib.request.urlopen(urllib.request.Request(asset_url(tag, name), headers={"User-Agent": UA}),
-                                    timeout=60) as r:
-            return json.load(r)
-    except Exception:
+        return any(a.get("name") == name for a in json.loads(r.stdout).get("assets", []))
+    except ValueError:
         return None
+
+
+def get_day(tag, name, tries=3, wait=10, opener=None, lister=None):
+    """The release's day file, or None only when it doesn't exist yet (a 404 and the release doesn't list it).
+    Any other failure (timeout, 5xx, bad JSON) raises DayUnreadable after `tries` attempts, so publish() never
+    starts an empty day over one that holds earlier windows."""
+    opener = opener or (lambda: urllib.request.urlopen(
+        urllib.request.Request(asset_url(tag, name), headers={"User-Agent": UA}), timeout=60))
+    lister = lister or listed
+    err = None
+    for i in range(tries):
+        try:
+            with opener() as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                if lister(tag, name) is False:
+                    return None
+                err = f"404 but the release lists {name} (or the listing failed)"
+            else:
+                err = f"HTTP {e.code}"
+        except Exception as e:                               # timeout, connection reset, truncated or bad JSON
+            err = f"{type(e).__name__}: {e}"
+        if i + 1 < tries:
+            time.sleep(wait)
+    raise DayUnreadable(f"{tag}/{name}: {err}; not uploading, so the day's earlier windows stay as they are")
 
 
 def gh(*args, check=True):
@@ -228,7 +261,10 @@ def main():
                 rec["sources"][f][k] = st[k]
     window = {"start": start, "end": max(lasts) if lasts else start, "minutes": minutes, **rec}
     if "digitraffic" in feeds:
-        window["nofix"] = nofix(cap)
+        try:                                                   # a bad fixflags part loses this field, not the window
+            window["nofix"] = nofix(cap)
+        except Exception as e:
+            window["nofix"], window["nofix_error"] = None, f"{type(e).__name__}: {e}"[:300]
     os.makedirs(os.path.join(a.out, "days"), exist_ok=True)
     print(json.dumps({"start": window["start"], "end": window["end"], "ships": window["ships"],
                       "affected": window["affected"], "position_lost": len(window["position_lost"]),
