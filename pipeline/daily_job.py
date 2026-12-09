@@ -142,7 +142,20 @@ def loss_outputs(day):
     return [p for p in (os.path.join(DAILY, f"{day}.{k}") for k in ("loss.parquet", "loss_daily.parquet")) if os.path.exists(p)]
 
 
-def upload(day, with_analysis=True, extra=()):
+HOLD_DAYS = 3        # a day missing a part keeps its done marker off for this many days, so later runs redo it
+
+
+def hold_marker(day, missing, today=None):
+    """True when a day's done marker (<day>.map.json) should stay off: a part is missing (spoofing, coverage) and the
+    day is at most HOLD_DAYS old, so the next daily run redoes it. Older days (backfill, or a part that keeps failing)
+    publish without the part, so the map is never held back for good."""
+    if not missing:
+        return False
+    today = today or datetime.now(timezone.utc).date()
+    return (today - date.fromisoformat(day)).days <= HOLD_DAYS
+
+
+def upload(day, with_analysis=True, extra=(), done=True):
     tag = data_tag(day)
     if assets(REPO, tag) is None:
         gh("release", "create", tag, "-R", REPO, "--title", f"GNSS degradation data, {day[:7]}",
@@ -153,7 +166,8 @@ def upload(day, with_analysis=True, extra=()):
     files += [rh] if os.path.exists(rh) else []
     keep_old_versions(tag, [*files, *extra, os.path.join(SITE, f"{day}.hotspots.json"), os.path.join(SITE, f"{day}.map.json")])
     gh("release", "upload", tag, "-R", REPO, "--clobber", *files, *extra, os.path.join(SITE, f"{day}.hotspots.json"))
-    gh("release", "upload", tag, "-R", REPO, "--clobber", os.path.join(SITE, f"{day}.map.json"))   # last: marks done
+    if done:
+        gh("release", "upload", tag, "-R", REPO, "--clobber", os.path.join(SITE, f"{day}.map.json"))   # last: marks done
     _ASSETS.pop((REPO, tag), None)
 
 
@@ -340,10 +354,16 @@ def process(day, a):
         cov = [os.path.join(SITE, f"{day}.coverage.json")]
     except Exception as e:  # noqa: BLE001
         print(f"{day}: coverage file skipped: {e}", flush=True)
+    missing = (["spoofing"] if a.spoofing and not spoof else []) + ([] if cov else ["coverage"])
+    hold = hold_marker(day, missing)
+    if missing:
+        print(f"::warning::{day}: {', '.join(missing)} missing; "
+              + ("done marker held, so the next run redoes the day" if hold else "published without it"), flush=True)
     if not a.no_upload:
         upload(day, with_analysis=not a.skip_analysis,
-               extra=(loss_outputs(day) if a.position_loss else []) + spoof + cov)
-    return {"day": day, "status": "published" if not a.no_upload else "done (not uploaded)",
+               extra=(loss_outputs(day) if a.position_loss else []) + spoof + cov, done=not hold)
+    status = "done (not uploaded)" if a.no_upload else f"held: {', '.join(missing)} missing" if hold else "published"
+    return {"day": day, "status": status, "missing": missing,
             "spoofing": "summary made" if spoof else ("failed or skipped" if a.spoofing else "off"),
             "aircraft": s["aircraft"], "hexes_5plus": hexes, "jam_hexes": jam, "history_files": hist,
             "baseline_days": an.get("baseline_days"), "anomaly_region_hours": an.get("anomaly_region_hours"),

@@ -66,17 +66,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 tools/fetch_release_files.py "$RUNNER_TEMP/release-files"
-          python3 tools/sun_alerts.py || echo "::warning::sun-outage alerts skipped (NOAA or script failure); the feed goes out without them"
+          # A builder that fails is named in $BUILDER_PROBLEMS; tools/board.py (last) puts each in board.json "problems"
+          # and "stale", so the pages say the data was not rebuilt instead of reading as empty.
+          export BUILDER_PROBLEMS="$RUNNER_TEMP/builder-problems.txt"
+          : > "$BUILDER_PROBLEMS"
+          skip() { echo "::warning::$2 skipped at deploy"; printf '%s\t%s\n' "$1" "$2" >> "$BUILDER_PROBLEMS"; }
+          python3 tools/sun_alerts.py || skip sun "Sun-outage alerts"
           python3 -m pip install --quiet --user h3 pyarrow numpy   # before site_days: the Atom's area names need h3 (18 Nov 2026)
           python3 tools/site_days.py "$RUNNER_TEMP/release-files"
           python3 tools/site_history.py site
-          python3 tools/milair.py site "$RUNNER_TEMP/release-files" site || echo "::warning::military air reading skipped; the feed goes out without it"
-          python3 pipeline/gnss_notams.py site "$RUNNER_TEMP/release-files" site || echo "::warning::GNSS NOTAMs skipped; the map shows none"
-          python3 tools/sea_site.py "$RUNNER_TEMP/release-files" site || echo "::warning::Sea page data skipped; the page says no capture windows are published"
+          python3 tools/milair.py site "$RUNNER_TEMP/release-files" site || skip milair "Military air reading"
+          python3 pipeline/gnss_notams.py site "$RUNNER_TEMP/release-files" site || skip notams "GNSS NOTAMs"
+          python3 tools/sea_site.py "$RUNNER_TEMP/release-files" site || skip sea "Ships at sea page data"
+          python3 tools/site_layers.py "$RUNNER_TEMP/release-files" site || skip layers "Map layers"
+          python3 tools/spoof_site.py "$RUNNER_TEMP/release-files" site || skip spoofing "Spoofing places and history"
+          python3 tools/map_thumb.py site || skip thumb "Home map thumbnail"
           python3 tools/board.py "$RUNNER_TEMP/release-files" site || echo "::warning::status board skipped; the home page shows its loading text"
-          python3 tools/site_layers.py "$RUNNER_TEMP/release-files" site || echo "::warning::map layers skipped"
-          python3 tools/spoof_site.py "$RUNNER_TEMP/release-files" site || echo "::warning::spoofing places and history skipped; the map shows the top points only"
-          python3 tools/map_thumb.py site || echo "::warning::home map thumbnail skipped; the home page hides its map panel"
       # The feed's history log (release feed-history, contract rev 2.1): fills last_change. A failure leaves the feed as
       # built, without it, and saves nothing, so a bad run cannot overwrite the log.
       - name: Log the feed's changes (release feed-history)

@@ -389,5 +389,28 @@ def main():
     print(f"test_board: ok ({len(tests)} tests)")
 
 
+def test_skipped_builders_reach_problems():
+    tmp = tempfile.mkdtemp()
+    try:
+        p = os.path.join(tmp, "builder-problems.txt")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("sea\tShips at sea page data\nmilair\tMilitary air reading\nsea\tShips at sea page data\n")
+        sk = B.skipped_builders(p)
+        assert sk == [{"key": "sea", "name": "Ships at sea page data"}, {"key": "milair", "name": "Military air reading"}]
+        assert B.skipped_builders(os.path.join(tmp, "none.txt")) == [] and B.skipped_builders(None) == []
+        site = os.path.join(tmp, "site")
+        os.makedirs(os.path.join(site, "data"))
+        saved = B.easa_firs, B.scintillation
+        B.easa_firs = B.scintillation = lambda: None                  # no network in tests
+        b = B.build(tmp, site, now=datetime(2026, 12, 9, tzinfo=timezone.utc), skipped=sk)
+        assert [s["key"] for s in b["stale"]] == ["sea", "milair"]
+        assert "sea: Ships at sea page data not built at this deploy" in b["problems"]
+        assert "milair: Military air reading not built at this deploy" in b["problems"]
+        assert B.build(tmp, site, now=datetime(2026, 12, 9, tzinfo=timezone.utc))["stale"] == []
+        B.easa_firs, B.scintillation = saved
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     main()
