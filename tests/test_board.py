@@ -31,7 +31,7 @@ def test_jam_regions():
 
 def test_hotspots_and_summary():
     trend = {"days": [f"d{i}" for i in range(31)], "measure": "m", "regions": {
-        "A": {"box": [0, 1, 0, 1], "share": [10.0] * 30 + [22.0], "aircraft_hexes": [5] * 31},
+        "A": {"box": [0, 1, 0, 1], "share": [10.0] * 30 + [22.0], "aircraft_hexes": [60] * 31},
         "B": {"box": [0, 1, 0, 1], "share": [None] * 25 + [5.0] * 5 + [4.0]}}}
     h = B.hotspots(trend)
     a = h["areas"][0]
@@ -387,6 +387,15 @@ def main():
     for t in tests:
         t()
     print(f"test_board: ok ({len(tests)} tests)")
+
+
+def test_hotspots_small_sample():
+    trend = {"days": [f"d{i}" for i in range(31)], "measure": "m", "regions": {
+        "A": {"box": [0, 1, 0, 1], "share": [0.0] * 30 + [25.0], "aircraft_hexes": [60] * 30 + [4]},
+        "B": {"box": [0, 1, 0, 1], "share": [50.0] * 15 + [2.0] * 16, "aircraft_hexes": [3] * 15 + [50] * 16}}}
+    a, b = sorted(B.hotspots(trend)["areas"], key=lambda x: x["name"])
+    assert a["today"] is None and a["change"] is None, a                    # 1 bad of 4 is not "+25 points"
+    assert b["median30"] == 2.0 and b["change"] == 0.0, b                   # small-sample days leave the median
 
 
 def test_skipped_builders_reach_problems():

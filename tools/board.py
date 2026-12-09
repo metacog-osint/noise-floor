@@ -109,11 +109,16 @@ def fetch(url, timeout=60):
 
 
 # ---------------------------------------------------------------- GNSS: hotspots and changes
+AREA_MIN_SAMPLE = 50     # aircraft-hexes a day before an area's share counts (tools/export_site_data.py)
+
+
 def hotspots(trend):
     out = []
     days = trend["days"]
     for name, r in trend["regions"].items():
-        sh = r["share"]
+        n = r.get("aircraft_hexes")         # files made before the floor carry small-sample shares: mask them here
+        sh = [None if v is None or (n and i < len(n) and n[i] is not None and n[i] < AREA_MIN_SAMPLE) else v
+              for i, v in enumerate(r["share"])]
         today = sh[-1]
         prior = [v for v in sh[-31:-1] if v is not None]
         med = statistics.median(prior) if prior else None

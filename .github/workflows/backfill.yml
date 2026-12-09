@@ -32,7 +32,7 @@ permissions:
   contents: write    # releases and their assets
   actions: read      # the deploy job looks up the newest commit that passed CI
 concurrency:
-  group: backfill
+  group: pnt-data-release   # shared by daily and backfill: both write the same release assets
   cancel-in-progress: false
 jobs:
   plan:

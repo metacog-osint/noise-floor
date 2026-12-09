@@ -135,11 +135,15 @@ def bay():
     return [{"m": m, "t": f"{m // 60:02d}:{m % 60:02d}Z", "aircraft": per.get(m, 0)} for m in range(lo_m, hi_m + 1)]
 
 
+AREA_MIN_SAMPLE = 50     # aircraft-hexes in an area before its share is given (as pnt_analysis.ANOM_MIN_AIRCRAFT)
+
+
 def region_share(rows, box):
-    """Share of aircraft-hexes in a box worse than 93 m, live (post-exposure aircraft left out)."""
+    """Share of aircraft-hexes in a box worse than 93 m, live (post-exposure aircraft left out). None under
+    AREA_MIN_SAMPLE aircraft-hexes, where one aircraft moves the share by points."""
     sel = [r for r in rows if in_box(r, box)]
     ac, bad = sum(r["aircraft"] for r in sel), sum(r["bad_nacp_live"] for r in sel)
-    return {"share": round(100 * bad / ac, 1) if ac else None, "aircraft_hexes": ac, "bad_live": bad}
+    return {"share": round(100 * bad / ac, 1) if ac >= AREA_MIN_SAMPLE else None, "aircraft_hexes": ac, "bad_live": bad}
 
 
 def hotspots():
