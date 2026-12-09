@@ -1203,7 +1203,7 @@ def write_day(day, out_dir, recs, info, t0, t_read, workers, airspeed, v06, a2_h
         **({"cpu_seconds": round(time.process_time() - cpu[0] + cpu[1], 1)} if cpu else {}),
         **({"seconds_parts": parts} if parts else {}),
         **{k: info.get(k, 0) for k in ("files", "skipped", "parse_errors")},
-        "aircraft": len(recs), "fast_aircraft": sum(r["fast"] for r in recs), "duplicate_suspects": len(recs) - len(nd),
+        "aircraft": len(recs), "fast_aircraft": sum(r["fast"] for r in recs), "duplicate_suspects": sum(1 for r in recs if r.get("dup")),
         "aircraft_with_episodes": len(with_ep), "episodes": len(events),
         "episodes_by_kind": dict(Counter(k for e in events for k in e["kinds"])),
         "episodes_by_victim_how": dict(Counter(e["victim_how"] for e in events)),
