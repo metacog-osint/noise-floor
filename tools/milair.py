@@ -293,18 +293,30 @@ def aggregate(recs, regions):
     return out
 
 
+def hours_present(doc):
+    """UTC hours the day file covers: hours with at least one military aircraft seen anywhere (hundreds fly in every
+    hour of a complete archive day). Files made before the field existed count as complete."""
+    return doc.get("hours_present", 24)
+
+
+def complete(doc):
+    return hours_present(doc) == 24
+
+
 def day_doc(day, recs, st, source, regions):
     with_pos = sum(1 for r in recs if any(k[0] == WORLD for k in r["cells"]))
     unmapped = Counter(r["type"] for r in recs if r["role"] == "other")
+    agg = aggregate(recs, regions)
     return {
         "format": FORMAT, "method_version": METHOD, "day": day,
+        "hours_present": sum(1 for v in agg[WORLD]["hours"][ALL] if v),
         "made_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": source, "regions_version": json.load(open(REGIONS_JSON, encoding="utf-8"))["version"],
         "counts": {"traces": st["traces"], "military": st["military"], "airborne_with_position": with_pos,
                    "parse_errors": st["parse_errors"], "via": dict(Counter(r["via"] for r in recs)),
                    "roles": dict(Counter(r["role"] for r in recs)),
                    "unmapped_types": dict(unmapped.most_common(25))},
-        "regions": aggregate(recs, regions),
+        "regions": agg,
         "licence": "ODbL 1.0", "attribution": ATTRIBUTION, "lower_bound": LOWER_BOUND,
     }
 
@@ -341,9 +353,11 @@ def level(ratio, distinct, usual_distinct, base_days, role, min_days=MIN_BASE_DA
 
 def reading(docs, day, window=BASE_WINDOW, regions=None):
     """docs: {day: day doc}. -> the day's reading per region and role against the same UTC hours on the same kind of
-    day (workday or weekend, by the region's own weekend) over the `window` days before."""
+    day (workday or weekend, by the region's own weekend) over the `window` days before. Days that cover fewer than
+    24 hours (a short archive day) are left out of the baseline."""
     if day not in docs:
         raise KeyError(day)
+    docs = {d: x for d, x in docs.items() if d == day or complete(x)}
     weekends = {r["id"]: tuple(r.get("weekend") or WEEKEND) for r in (regions if regions is not None else load_regions())}
     d0 = date.fromisoformat(day)
     before = [(d0 - timedelta(days=k)).isoformat() for k in range(1, window + 1)]
@@ -397,9 +411,16 @@ def site(release_dir, site_dir):
     if not docs:
         print("milair: no day files")
         return None
-    newest = max(docs)
+    full = [d for d in docs if complete(docs[d])]
+    if not full:
+        print("milair: no complete day files")
+        return None
+    newest = max(full)                  # a short archive day gets no reading; the newest complete day is read instead
+    short = sorted(d for d in docs if d > newest)
     regions = load_regions()
     r = reading(docs, newest, regions=regions)
+    if short:
+        r["short_days_skipped"] = {d: hours_present(docs[d]) for d in short}
     r["regions_meta"] = {x["id"]: {"name": x["name"], "boxes": x["boxes"], "watchfloor": x["watchfloor"]}
                          for x in regions}
     r["made_at"] = docs[newest].get("made_at")
@@ -411,7 +432,8 @@ def site(release_dir, site_dir):
     for name, doc in (("reading.json", r), ("history.json", hist)):
         with open(os.path.join(out, name), "w", encoding="utf-8", newline="\n") as f:
             json.dump(doc, f, separators=(",", ":"))
-    print(f"milair: reading for {newest} from {r['baseline_days']} baseline days, {len(docs)} day files")
+    print(f"milair: reading for {newest} from {r['baseline_days']} baseline days, {len(docs)} day files"
+          + (f"; short days skipped: {r['short_days_skipped']}" if short else ""))
     return r
 
 
