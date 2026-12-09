@@ -424,6 +424,16 @@ def test_nofix(tmp):
     assert (e["rows"], e["flagged"], e["ships_flagged"]) == (2, 2, 1)
     assert (q["rows"], q["flagged"], q["ships"]) == (2, 0, 2)
     assert "230000001" not in json.dumps(n)
+    assert "rest_failures" not in n                            # no collector status: nothing claimed
+    st = os.path.join(cap, "digitraffic", "status.json")
+    json.dump({"counts": {"rest_polls": 2, "rest_failures": 1}}, open(st, "w", encoding="utf-8"))
+    n = sea_job.nofix(cap)
+    assert (n["polls"], n["rest_tried"], n["rest_failures"]) == (2, 3, 1)
+    empty = os.path.join(tmp, "cap-nofix-failed", "digitraffic")    # every poll failed: not a quiet window
+    os.makedirs(empty)
+    json.dump({"counts": {"rest_polls": 0, "rest_failures": 2}}, open(os.path.join(empty, "status.json"), "w", encoding="utf-8"))
+    n = sea_job.nofix(os.path.dirname(empty))
+    assert n["polls"] == 0 and n["rest_failures"] == 2 and n["areas"] == {}, n
 
 
 def test_get_day():
