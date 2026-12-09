@@ -201,6 +201,18 @@ class PutTests(Base):
             ta.Archive(self.store, "orbit", "raw/x")
 
 
+class TruncatedTarTests(Base):
+    def test_truncated_tar_raises_archive_error(self):
+        self.write("a.txt", "x" * 5000)
+        r = self.put()
+        tar = next(n for n in r["assets"] if n.endswith(".tar.gz"))
+        path = self.store.root / r["tag"] / tar
+        data = path.read_bytes()
+        path.write_bytes(data[: len(data) // 2])
+        with self.assertRaises(ta.ArchiveError):
+            self.arch.restore(Path(self.td.name) / "bad")
+
+
 class LaneNameTests(Base):
     """A lane whose name extends another's with a hyphen (raw and raw-daily) shares its tag prefix
     (testprog-raw-). Each lane must still see only its own releases."""
