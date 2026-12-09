@@ -118,6 +118,22 @@ def test_a2_floor():
     assert len(r["episodes"]) == 1, "A3 keeps the 10,000 ft floor"
 
 
+def test_day_counts_duplicates():
+    """The day summary counts duplicate-address suspects (it read 0 whatever the day held)."""
+    tmp = tempfile.mkdtemp()
+    try:
+        raw, out = os.path.join(tmp, "raw"), os.path.join(tmp, "out")
+        os.makedirs(raw)
+        a = fly(DAY0, 30, 50.0, 0.0, step=20)
+        b = fly(DAY0 + 10, 30, 30.0, 30.0, step=20)
+        traces = [trace("aaa005", sorted(a + b)), trace("bbb101", fly(DAY0 + 3600, 50, 30.0, 30.0))]
+        build_day(raw, "2024-10-14", traces)
+        s = S.run("2024-10-14", raw, out, 1)
+        assert s["aircraft"] == 2 and s["duplicate_suspects"] == 1, s
+    finally:
+        shutil.rmtree(tmp)
+
+
 def test_duplicate_address():
     """Two aircraft sharing an address 3,000 km apart, alternating: duplicate suspect, no episodes."""
     a = fly(DAY0, 30, 50.0, 0.0, step=20)
