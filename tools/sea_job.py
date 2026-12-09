@@ -82,9 +82,9 @@ def commands(cap, minutes, feeds):
 
 
 NOFIX_AREAS = (                       # docs/validation/sea-baseline.md, "Digitraffic fix-failure flags as an S3 sign"
-    ("gulf_of_finland", lambda la, lo: la < 61 and lo > 22),     # the Gulf of Finland, with the Russian shore inland
+    ("gulf_of_finland", lambda la, lo: 59 <= la < 61 and lo > 22),   # the Gulf of Finland (not the Gulf of Riga), Russian shore inland
     ("eastern_gulf", lambda la, lo: 59 <= la < 61 and lo >= 26),  # its eastern part, toward St Petersburg
-    ("elsewhere", lambda la, lo: not (la < 61 and lo > 22)),
+    ("elsewhere", lambda la, lo: not (59 <= la < 61 and lo > 22)),
 )
 
 
@@ -107,6 +107,12 @@ def nofix(cap):
     for f in files:
         t = pq.read_table(f, columns=["mmsi", "utc_second", "lat", "lon", "rx_ms"]).to_pydict()
         rows += zip(t["mmsi"], t["utc_second"], t["lat"], t["lon"], t["rx_ms"])
+    seen, uniq = set(), []                      # a compacted file and its parts can both be on disk: count a row once
+    for r in rows:
+        if (r[0], r[4]) not in seen:
+            seen.add((r[0], r[4]))
+            uniq.append(r)
+    rows = uniq
     out = {"polls": len({r[4] for r in rows}), **tries, "areas": {}}
     for name, inside in NOFIX_AREAS:
         sel = [r for r in rows if r[2] is not None and r[3] is not None and inside(r[2], r[3])]
