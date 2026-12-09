@@ -640,7 +640,22 @@ def summary_line(b):
     return "; ".join(parts) + "." if parts else ""
 
 
-def build(release, site, now=None):
+def skipped_builders(path):
+    """Deploy builders that failed before the board was made: lines of `key<TAB>name` that deploy-site.yml appends to
+    the file named by BUILDER_PROBLEMS. Returns [{"key", "name"}], one per key, in file order ([] with no file)."""
+    out, seen = [], set()
+    if not path or not os.path.exists(path):
+        return out
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            key, _, name = line.strip().partition("\t")
+            if key and key not in seen:
+                seen.add(key)
+                out.append({"key": key, "name": name.strip() or key})
+    return out
+
+
+def build(release, site, now=None, skipped=None):
     now = now or datetime.now(timezone.utc)
     places = Places(site)
     days = load(os.path.join(site, "data", "gnss", "days.json"), [])
@@ -653,6 +668,11 @@ def build(release, site, now=None):
             board[key] = fn(*args)
         except Exception as e:          # one failing source must not stop the board or the deploy
             board["problems"].append(f"{key}: {type(e).__name__}: {str(e)[:160]}")
+
+    # Deploy builders that failed: their pages keep no data from this build, so name each one and mark it stale.
+    board["stale"] = list(skipped or [])
+    for s in board["stale"]:
+        board["problems"].append(f"{s['key']}: {s['name']} not built at this deploy")
 
     if trend:
         section("hotspots", hotspots, trend)
@@ -702,7 +722,7 @@ def main():
         sys.exit(__doc__)
     release = sys.argv[1]
     site = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, "site")
-    b = build(release, site)
+    b = build(release, site, skipped=skipped_builders(os.environ.get("BUILDER_PROBLEMS")))
     out = os.path.join(site, "data", "board.json")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(b, f, separators=(",", ":"), ensure_ascii=False)

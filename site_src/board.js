@@ -186,6 +186,8 @@
       ["Sentinel-6", f.s6_day && dayShort(f.s6_day)], ["Limb S4 (COSMIC-2)", f.limb_s4_day && dayShort(f.limb_s4_day)],
       ["ROTI (IGS stations)", f.roti_day && dayShort(f.roti_day)], ["SMAP (7 days to)", f.smap_day && dayShort(f.smap_day)],
       ["EASA table", f.easa_table && dayShort(f.easa_table)], ["This page", dtShort(f.board_built)]];
+    var stale = (b.stale || []).map(function (s) { return s.name; });     // deploy builders that failed (tools/board.py)
+    if (stale.length) fr.push(["Not rebuilt at the last update", stale.join("; ")]);
     set("fresh", fr.map(function (r) { return "<div><span>" + esc(r[0]) + "</span><span>" + (r[1] ? esc(r[1]) : "not yet") + "</span></div>"; }).join(""));
   }
 

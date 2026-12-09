@@ -271,6 +271,10 @@
     }).catch(function () { /* the map works without borders */ });
   }
   getJson(vdata("/data/sea/sea.json")).then(function (d) { data = d; renderAll(); }).catch(function () {
-    $("sea-asof").textContent = "No capture windows are published yet.";
+    getJson("/data/board.json").then(function (b) {
+      var failed = (b.stale || []).some(function (s) { return s.key === "sea"; });
+      $("sea-asof").textContent = failed ? "The ship data could not be built at the last site update. It returns at the next update."
+                                         : "No capture windows are published yet.";
+    }).catch(function () { $("sea-asof").textContent = "The ship data could not be loaded."; });
   });
 })();
