@@ -90,16 +90,24 @@ NOFIX_AREAS = (                       # docs/validation/sea-baseline.md, "Digitr
 
 def nofix(cap):
     """Ships reporting no GNSS fix (UTC second 62 or 63) in the window's Digitraffic REST polls, by area. Counts
-    only: rows, flagged rows (by second), ships and flagged ships. None when the window has no polls."""
+    only: rows, flagged rows (by second), ships and flagged ships, plus the collector's poll attempts and failures
+    (rest_tried, rest_failures) so a failed poll can be told from a quiet window. None when the window has no
+    polls and no poll was attempted."""
     files = sorted(glob.glob(os.path.join(cap, "digitraffic", "????-??-??", "fixflags*.parquet")))
+    tries = {}
+    try:
+        c = json.load(open(os.path.join(cap, "digitraffic", "status.json"), encoding="utf-8")).get("counts") or {}
+        tries = {"rest_tried": c.get("rest_polls", 0) + c.get("rest_failures", 0), "rest_failures": c.get("rest_failures", 0)}
+    except (OSError, ValueError, AttributeError):
+        pass
     if not files:
-        return None
+        return {"polls": 0, **tries, "areas": {}} if tries.get("rest_failures") else None
     import pyarrow.parquet as pq
     rows = []
     for f in files:
         t = pq.read_table(f, columns=["mmsi", "utc_second", "lat", "lon", "rx_ms"]).to_pydict()
         rows += zip(t["mmsi"], t["utc_second"], t["lat"], t["lon"], t["rx_ms"])
-    out = {"polls": len({r[4] for r in rows}), "areas": {}}
+    out = {"polls": len({r[4] for r in rows}), **tries, "areas": {}}
     for name, inside in NOFIX_AREAS:
         sel = [r for r in rows if r[2] is not None and r[3] is not None and inside(r[2], r[3])]
         bad = [r for r in sel if r[1] in (62, 63)]
