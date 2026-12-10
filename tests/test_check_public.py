@@ -71,7 +71,7 @@ def test_no_pointer_to_untracked_notes():
     assert names, "every notes file is tracked; nothing to check"
     bad = []
     for path in sorted(tracked):
-        if path == "tests/test_check_public.py":
+        if path in ("tests/test_check_public.py", ".gitignore"):   # .gitignore may name the files it keeps out
             continue
         full = os.path.join(ROOT, path)
         if not os.path.isfile(full) or os.path.getsize(full) > 2_000_000:
