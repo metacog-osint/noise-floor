@@ -9,33 +9,42 @@ scales.json. Nothing is fetched here. Three kinds of item, all `kind: observatio
 `baseline_ref`, no geometry and `precision_class: none`:
 
   noisefloor-swx-day-<YYYY-MM-DD>
-      One per UTC day: the day's highest levels on NOAA's G, R and S scales, the largest Kp, F10.7 and NOAA's
-      estimated Ap, whether an ICAO space weather advisory is on file for the day, and whether ESA's modelled S4
-      nowcast had cells at or above 0.5. Carried for every UTC day that began less than 72 hours before the build
-      (the day in progress and the two before it): the feed's other day items are one or two days behind the clock,
-      so these cover the same days, and a reader that treats an item older than 72 hours as stale loses nothing.
-      A day that is not finished says so and is updated in place under the same id. `data_as_of_precision: day`.
+      One per finished UTC day: the day's highest levels on NOAA's G, R and S scales, the largest Kp, F10.7 and
+      NOAA's estimated Ap, whether an ICAO space weather advisory is on file for the day, and whether ESA's modelled
+      S4 nowcast had cells at or above 0.5. Carried for the finished days that began less than 72 hours before the
+      build, which are the one or two days before the day in progress: the same days as the feed's other day items.
+      A day is finished when the file marks it complete (six hours after its end, with all eight Kp windows); the
+      day in progress, and a day whose last values are still arriving, have no item. `data_as_of_precision: day`.
   noisefloor-swx-episode-<g|r|s>-<start, as 20261211T0300Z>
       One per spell at level 1 or above on a NOAA scale (the file's `episodes`, bounded by its `episodes_rule`),
-      while it is open and for 72 hours after it ends. The level is NOAA's classification of NOAA's own series; the
-      description of the level is NOAA's, word for word, from the file's scales.json.
+      from the start of the UTC day after the one it ended in, until 72 hours after its end. The level is NOAA's
+      classification of NOAA's own series; the description of the level is NOAA's, word for word, from the file's
+      scales.json. A spell still open has no item: the days it covers say so in their own items.
   noisefloor-swx-advisory-<centre>-<first advisory number of the series, as 2026-201>
-      One per ICAO space weather advisory series (the file's `advisories`, linked by the advisory each one replaces),
-      while it is in force and for 72 hours after it ends. Effect, level, area and times are the issuing centre's
-      own. A level the centre only forecast is called a forecast in the title and the summary; the item is still an
+      One per ICAO space weather advisory series (the file's `advisories`, linked by the advisory each one replaces)
+      that has ended, or whose next advisory was due and is not on file, from the start of the UTC day after its
+      last advisory, until 72 hours after its end. Effect, level, area and times are the issuing centre's own. A
+      level the centre only forecast is called a forecast in the title and the summary; the item is still an
       observation, of what the centre stated, because the contract keeps kind `forecast` for a judgment of this
-      program's own with a probability and a resolution rule.
+      program's own with a probability and a resolution rule. A series in force has no item.
 
 Rules.
-  A missing reading is never written as quiet. When the file is missing, unreadable, older than its `valid_for_s`
-  or NOAA's part of it is marked stale, nothing is said about now: no item for a day that is not finished, none for
-  an episode still open, none for an advisory not ended. What is finished (a completed day, an ended episode or
-  advisory) is still a fact and stays for its 72 hours. A scale with no value for a day reads "no reading".
+  Nothing here is newer than the start of the UTC day in which the feed is built (horizon()). The feed's aircraft
+  items are of whole UTC days, a day or two behind the clock, and a reader may take the newest `data_as_of` in the
+  feed as the feed's freshness (a date-only item counting to the end of its day). An item dated in the day in
+  progress would make the feed read as current whatever the age of its aircraft day. So a day item is of a
+  finished day, and an episode or an advisory series is carried only once its last time is before the day in
+  progress: no item's time runs past the end of yesterday, which is as far as the aircraft day reaches when it is
+  on time. The cost is stated above: what is under way now is on the Space page, not in the feed.
+  A missing reading is never written as quiet. When the file is missing, unreadable, not this contract's, older
+  than its `valid_for_s` or NOAA's part of it is marked stale, no item is added at all. A scale with no value for
+  a day reads "no reading". A series whose next advisory is overdue is carried only when the centres' list was
+  read by the build that wrote the file.
   Space weather is stated as what was measured or classified in its own hours. No item says it caused, or
   explains, anything else in this feed.
   Each item's subject_id is its own id (one day, one episode, one advisory series), and each states its own
-  last_change: a day's reading is standing ("none"); an episode or an advisory is "new" at its start and "ended"
-  at its end.
+  last_change: a day's reading is standing ("none"); an ended episode or advisory series is "ended" at its end; a
+  series with no later advisory on file is "new" at its first advisory.
   Every item is checked against the feed contract here, and one that fails is left out, so these items can never
   stop the feed. extend() only appends: it changes no other item, and nothing in the feed's header unless asked
   (the history log, below). The header's credits therefore do not name these sources; each item's `sources`
@@ -170,6 +179,11 @@ def when(t):
     return f"{t:%H:%M} UTC on {t.day} {t:%b %Y}"
 
 
+def horizon(now):
+    """The newest time an item here may carry: the start of the UTC day in which the feed is built."""
+    return now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def is_current(cur, now):
     """True when the file can speak for now: it is this contract's, written within its own valid_for_s of the build,
     and NOAA's part of it is not marked stale."""
@@ -241,7 +255,9 @@ def _s4_for(cur, day):
     return {"hours_captured": len(mine), "hours_at_or_above_050": sum(m >= S4_MOD for m in mine), "max": max(mine)}, None
 
 
-def day_items(swx, now, published, current):
+def day_items(swx, now, published):
+    """One item per finished UTC day. The day in progress has none, and neither has a day the file does not mark
+    complete yet."""
     cur = swx["current"] if isinstance(swx.get("current"), dict) else {}
     index = swx.get("index") if isinstance(swx.get("index"), dict) else {}
     if index.get("contract") != SWX_CONTRACT:
@@ -250,34 +266,22 @@ def day_items(swx, now, published, current):
     gen = _t(cur.get("generated")) or _t(index.get("generated")) or now
     usual, usual_since = _usual_kp(cur)
     out = []
-    for back in range(int(CARRY / timedelta(days=1))):
-        day = (now - timedelta(days=back)).date().isoformat()
+    for back in range(1, int(CARRY / timedelta(days=1))):    # from yesterday back: the day in progress is never carried,
+        day = (horizon(now) - timedelta(days=back)).date().isoformat()                # whatever the file says of it
         row = rows.get(day)
-        if not row:
+        if not row or not row.get("complete"):               # nothing is said of a day that is not finished
             continue
         rec = (swx.get("days") or {}).get(day)
         rec = rec if isinstance(rec, dict) else {}
-        complete = bool(row.get("complete"))
-        if not complete and not current:                     # nothing is said about a day still open
-            continue
         g, r, s = row.get("g_max"), row.get("r_max"), row.get("s_max")
         levels = [level_text("G", g), level_text("R", r), level_text("S", s)]
         if all(x == "no reading" for x in levels):
             continue
-        end = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=UTC) + timedelta(days=1)
-        if complete:
-            state, tag = f"The UTC day {plain_day(day)} is finished.", ""
-        elif gen < end:
-            state, tag = (f"The UTC day {plain_day(day)} is in progress: these are the values up to {gen:%H:%M} UTC, and "
-                          "this item is updated in place as the day goes on."), ", day in progress"
-        else:
-            state, tag = (f"The UTC day {plain_day(day)} has ended, and its last values were still arriving when the "
-                          f"file was written at {when(gen)}: this item is updated in place until they are final."), ", provisional"
-        so_far = "" if complete else " so far"
+        state = f"The UTC day {plain_day(day)} is finished."
         if g == 0 and r == 0 and s == 0:
-            head = f"below G1, R1 and S1 on NOAA's scales{so_far}"
+            head = "below G1, R1 and S1 on NOAA's scales"
         else:
-            head = f"highest levels on NOAA's scales{so_far} {', '.join(levels)}"
+            head = f"highest levels on NOAA's scales {', '.join(levels)}"
         kp = row.get("kp_max") if _num(row.get("kp_max")) else None
         kp_rows = rec.get("kp") if isinstance(rec.get("kp"), list) else []
         estimated = any(isinstance(k, dict) and k.get("kind") == "estimated" for k in kp_rows)
@@ -300,7 +304,8 @@ def day_items(swx, now, published, current):
             text.append(f"ICAO space weather advisories: not known for the day ({adv_why}).")
         else:
             text.append((f"{len(adv)} ICAO space weather advisory series on file for the day, each the issuing centre's "
-                         f"own classification: {'; '.join(_advisory_short(e) for e in adv)}." if adv else
+                         "own classification, with the highest level of the whole series, which can run past the day: "
+                         f"{'; '.join(_advisory_short(e) for e in adv)}." if adv else
                          "No ICAO space weather advisory is on file for the day.")
                         + " The four centres' advisories are kept from NOAA's bulletin server at each build, so one "
                           "replaced between two builds would be missing.")
@@ -323,23 +328,22 @@ def day_items(swx, now, published, current):
                         f"one window in ten is above {usual['p90']:g} (GFZ Potsdam's Kp index).")
             sources.append({**GFZ, "accessed_at": _fetched(cur, "gfz-kp", _z(gen))})
         text.append("A routine status reading: the levels and indices as published, not a departure from a usual level.")
-        cov = round(min(1.0, len(kp_rows) / 8), 3) if kp_rows else (1.0 if complete else None)
+        cov = round(min(1.0, len(kp_rows) / 8), 3) if kp_rows else 1.0
         p = {**COMMON, "ascope": ["events"], "status_class": "assessed",
              "id": f"noisefloor-swx-day-{day}", "subject_id": f"noisefloor-swx-day-{day}",
-             "title": f"Space weather on {plain_day(day)}{tag}: {head}" + (f"; largest Kp {kp:g}" if kp is not None else ""),
+             "title": f"Space weather on {plain_day(day)}: {head}" + (f"; largest Kp {kp:g}" if kp is not None else ""),
              "summary": " ".join(text),
              "data_as_of": f"{day}T00:00:00Z", "data_as_of_precision": "day", "published_at": published,
              "event_start": f"{day}T00:00:00Z", "event_end": f"{day}T00:00:00Z", "event_time_precision": "day",
              "last_change": "none", "sources": sources,
-             "measures": {"complete": complete, "g_max": g, "r_max": r, "s_max": s, "kp_max": kp, "ap": ap if _num(ap) else None,
+             "measures": {"g_max": g, "r_max": r, "s_max": s, "kp_max": kp, "ap": ap if _num(ap) else None,
                           "f107_sfu": f107 if _num(f107) else None, "flare_max_class": flare, "protons_10mev_max_pfu": pfu,
                           "icao_advisories_on_file": len(adv) if adv is not None else None,
-                          "s4_modelled": s4, "values_up_to": None if complete else _z(min(gen, now))}}
+                          "s4_modelled": s4}}
         if kp is not None:
             p["measure"] = {"name": "kp_max", "value": kp,
                             "unit": "largest 3-hour planetary Kp of the UTC day (0 to 9), from NOAA"}
-        if cov is not None:
-            p["coverage_fraction"] = cov                     # the day's 3-hour Kp windows on file, of eight
+        p["coverage_fraction"] = cov                         # the day's 3-hour Kp windows on file, of eight
         out.append({"type": "Feature", "geometry": None, "properties": p})
     return out
 
@@ -369,14 +373,14 @@ def _driver(ep):
             "per square centimetre per second per steradian)")
 
 
-def episode_items(swx, now, published, current):
+def episode_items(swx, now, published):
+    """One item per ended episode whose end is not later than horizon(now). An open one has none."""
     cur = swx["current"] if isinstance(swx.get("current"), dict) else {}
     if cur.get("contract") != SWX_CONTRACT:
         return []
     gen = _t(cur.get("generated"))
     if gen is None:
         return []
-    series = cur.get("episodes_series") if isinstance(cur.get("episodes_series"), dict) else {}
     usual, usual_since = _usual_kp(cur)
     out = []
     for ep in cur.get("episodes") or []:
@@ -386,24 +390,16 @@ def episode_items(swx, now, published, current):
         start, peak = _t(ep.get("start")), _t(ep.get("peak"))
         if start is None or start > now or not isinstance(level, int) or isinstance(level, bool) or not 1 <= level <= 5:
             continue
-        open_ = ep.get("end") is None
-        end = None if open_ else _t(ep.get("end"))
-        if open_:
-            if not current or series.get(letter) is False:   # nothing is said about now from an old file
-                continue
-            as_of = min(gen, now)
-        elif end is None or end < start or end > now or now - end > CARRY:
+        end = _t(ep.get("end"))                              # None while the spell is open: no item yet
+        if end is None or end < start or end > horizon(now) or now - end > CARRY:
             continue
-        else:
-            as_of = end
         name = f"{letter}{level} ({LEVEL_NAMES[level]})"
         driver = _driver(ep)
-        text = [f"NOAA's space weather scales class this as {name}, the highest level "
-                f"{'reached so far' if open_ else 'reached'} in a spell at {letter}1 or above"
-                + (f": {driver}." if driver else ".")]
+        text = [f"NOAA's space weather scales class this as {name}, the highest level reached in a spell at {letter}1 or "
+                "above" + (f": {driver}." if driver else ".")]
         text.append(f"Start: {when(start)}."
                     + ((f" Peak: the 3 hours from {when(peak)}." if letter == "G" else f" Peak: {when(peak)}.") if peak else "")
-                    + (f" End: not ended when the file was written ({when(gen)})." if open_ else f" End: {when(end)}."))
+                    + f" End: {when(end)}.")
         text.append("The spell's bounds follow the space weather file's rule on NOAA's own series"
                     + (f" ({ep['basis']})" if isinstance(ep.get("basis"), str) else "")
                     + ": it opens at the first value at or above level 1 and closes at the first value below it."
@@ -425,17 +421,14 @@ def episode_items(swx, now, published, current):
         p = {**COMMON, "ascope": ["events"], "status_class": "assessed", "id": iid, "subject_id": iid,
              "title": f"{name} {SCALE_NAMES[letter]} on NOAA's scale, from {when(start)}",
              "summary": " ".join(text),
-             "data_as_of": _z(as_of), "published_at": published, "event_start": _z(start),
-             "last_change": "new" if open_ else "ended", "last_change_at": _z(min(start if open_ else end, now)),
+             "data_as_of": _z(end), "published_at": published, "event_start": _z(start), "event_end": _z(end),
+             "last_change": "ended", "last_change_at": _z(end),
              "sources": sources, "coverage_fraction": 1.0,   # the scale's series was read in the build that wrote the file
              "measure": {"name": f"noaa_{letter.lower()}_scale_level_max", "value": level,
                          "unit": f"highest level on NOAA's {letter} scale in the spell, 1 (minor) to 5 (extreme): NOAA's classification"},
              "measures": {"scale": letter, "level_max": level, "value_max": ep.get("value_max"), "value_unit": ep.get("unit"),
                           "class_max": ep.get("class_max"), "start": _z(start), "peak": _z(peak) if peak else None,
-                          "end": _z(end) if end else None, "estimated": bool(ep.get("estimated")),
-                          "basis": ep.get("basis")}}
-        if not open_:
-            p["event_end"] = _z(end)
+                          "end": _z(end), "estimated": bool(ep.get("estimated")), "basis": ep.get("basis")}}
         out.append({"type": "Feature", "geometry": None, "properties": p})
     return out
 
@@ -445,30 +438,31 @@ def _slug(s):
     return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")
 
 
-def advisory_items(swx, now, published, current):
+def advisory_items(swx, now, published):
+    """One item per advisory series that has ended, or whose next advisory is overdue, and whose newest advisory is
+    not later than horizon(now). A series in force has none."""
     cur = swx["current"] if isinstance(swx.get("current"), dict) else {}
     if cur.get("contract") != SWX_CONTRACT:
         return []
     gen = _t(cur.get("generated"))
     if gen is None:
         return []
-    listed = current and not cur.get("advisories_state")     # the centres' list was read by the build that wrote the file
+    listed = not cur.get("advisories_state")                 # the centres' list was read by the build that wrote the file
     out = []
     for ev in cur.get("advisories") or []:
         if not isinstance(ev, dict):
             continue
         issued, updated = _t(ev.get("issued")), _t(ev.get("updated"))
-        if issued is None or updated is None or issued > now or updated > now:
-            continue
+        if issued is None or updated is None or issued > updated or updated > horizon(now):
+            continue                                          # its newest advisory is of the day in progress: not yet
         status = ev.get("status")
         ended = status == "ended"
         last = (_t(ev.get("valid_to")) or updated) if ended else updated
         if ended:
             if last > now or now - last > CARRY:
                 continue
-        elif not listed or status not in ("in force", "no later advisory on file") or \
-                (status != "in force" and now - updated > CARRY):
-            continue                                          # nothing is said about now from an old list
+        elif not listed or status != "no later advisory on file" or now - updated > CARRY:
+            continue                                          # in force, or nothing known of it from an old list
         centre = ev.get("centre") or "centre not named"
         nr = ev.get("nr") or (ev.get("advisories") or [None])[0]
         effect = ev.get("effect_name") or ev.get("effect") or "effect not named"
@@ -524,9 +518,11 @@ def advisory_items(swx, now, published, current):
 # ---- all of them, checked
 def build(swx, now, published=None, method=METHOD, report=print):
     """Every item for a build at `now` from the parts read() returned. An item that fails the feed contract is left
-    out and named through `report`; a part that cannot be read yields nothing."""
+    out and named through `report`; a part that cannot be read yields nothing. A file that is missing, unreadable,
+    old or marked stale yields no item at all."""
     published = published or _z(now)
-    current = is_current(swx.get("current"), now)
+    if not is_current(swx.get("current"), now):
+        return []
     try:
         regs = registers.ids(Path(ROOT) / "doctrine")
     except Exception:  # noqa: BLE001
@@ -534,7 +530,7 @@ def build(swx, now, published=None, method=METHOD, report=print):
     out, seen = [], set()
     for make in (day_items, episode_items, advisory_items):
         try:
-            feats = make(swx, now, published, current)
+            feats = make(swx, now, published)
         except Exception as e:  # noqa: BLE001
             report(f"::warning::swx_feed: {make.__name__} skipped: {type(e).__name__}: {str(e)[:160]}")
             continue

@@ -76,10 +76,41 @@ def props(items):
     return {f["properties"]["id"]: f["properties"] for f in items}
 
 
+def aged(swx, now):
+    """The same file, written six minutes before a build at `now`."""
+    out = copy.deepcopy(swx)
+    out["current"]["generated"] = out["index"]["generated"] = F._z(now - timedelta(minutes=6))
+    return out
+
+
+def fresh(now):
+    """A quiet file written six minutes before a build at `now`, with the seven days to `now` in its index as
+    tools/swx_now.py marks them: a day is complete six hours after its end."""
+    swx = aged(quiet(), now)
+    rows, days = [], {}
+    for back in range(6, -1, -1):
+        d = (now - timedelta(days=back)).date().isoformat()
+        done = now >= T(f"{d}T00:00:00Z") + timedelta(days=1, hours=6)
+        rows.append(day_row(d, complete=done))
+        days[d] = day_rec(d, n_kp=8 if done else 7)
+    swx["index"]["days"], swx["days"] = rows, days
+    return swx
+
+
+def covered_until(p, at):
+    """How a reader that takes a feed's newest item as the feed's freshness counts one item at time `at`: its
+    data_as_of, or the end of its UTC day when it is date-only, never later than `at`."""
+    t = T(p["data_as_of"])
+    return min(t + timedelta(days=1), at) if p.get("data_as_of_precision") == "day" else t
+
+
 def clean(items):
     """Every item: the shape the feed's readers expect, and no problem of any kind under the kit's check."""
     for f in items:
         p = f["properties"]
+        built = T(p["published_at"])                    # nothing is newer than the start of the build's UTC day
+        midnight = built.replace(hour=0, minute=0, second=0)
+        assert covered_until(p, built) <= midnight and covered_until(p, built + timedelta(days=9)) <= midnight, p["id"]
         assert f["geometry"] is None and p["precision_class"] == "none" and p["countries"] == [], p["id"]
         assert p["kind"] == "observation" and p["tier"] == "routine" and "baseline_ref" not in p, p["id"]
         assert p["subject_id"] == p["id"] and p["id"].startswith("noisefloor-swx-"), p["id"]
@@ -99,9 +130,9 @@ def clean(items):
 def test_quiet():
     items = F.build(quiet(), NOW, report=SILENT)
     by = props(items)
-    assert sorted(by) == ["noisefloor-swx-day-2026-12-09", "noisefloor-swx-day-2026-12-10", "noisefloor-swx-day-2026-12-11"], sorted(by)
+    assert sorted(by) == ["noisefloor-swx-day-2026-12-09", "noisefloor-swx-day-2026-12-10"], sorted(by)   # finished days only
     clean(items)
-    for day in ("2026-12-09", "2026-12-10", "2026-12-11"):       # a quiet day: exactly one item, a day item
+    for day in ("2026-12-09", "2026-12-10"):                     # a quiet day: exactly one item, a day item
         assert [i for i in by if day in i] == [f"noisefloor-swx-day-{day}"]
         p = by[f"noisefloor-swx-day-{day}"]
         assert p["data_as_of"] == f"{day}T00:00:00Z" and p["data_as_of_precision"] == "day"
@@ -109,9 +140,10 @@ def test_quiet():
         assert p["last_change"] == "none" and "last_change_at" not in p and p["status_class"] == "assessed"
         assert "below G1, R1 and S1 on NOAA's scales" in p["title"]
         assert "NOAA's classification" in p["summary"] and "not a departure from a usual level" in p["summary"]
-    done, going = by["noisefloor-swx-day-2026-12-10"], by["noisefloor-swx-day-2026-12-11"]
+    done = by["noisefloor-swx-day-2026-12-10"]
     assert done["title"] == "Space weather on 10 Dec 2026: below G1, R1 and S1 on NOAA's scales; largest Kp 2.33", done["title"]
-    assert "is finished" in done["summary"] and done["measures"]["complete"] is True and done["coverage_fraction"] == 1.0
+    assert "is finished" in done["summary"] and done["coverage_fraction"] == 1.0
+    assert "complete" not in done["measures"] and "values_up_to" not in done["measures"]
     assert "F10.7) was 119 sfu" in done["summary"] and "(Ap) was 6" in done["summary"]
     assert "No ICAO space weather advisory is on file for the day." in done["summary"]
     assert "a model output, not a measurement" in done["summary"]
@@ -119,11 +151,23 @@ def test_quiet():
     assert [s["id"] for s in done["sources"]] == ["noaa-swpc", "icao-swx-advisories", "esa-swe-scint", "gfz-kp"]
     assert done["measure"] == {"name": "kp_max", "value": 2.33, "unit": "largest 3-hour planetary Kp of the UTC day (0 to 9), from NOAA"}
     assert done["measures"]["s4_modelled"] == {"hours_captured": 18, "hours_at_or_above_050": 0, "max": 0.21}
-    # the day in progress says so, and how far its values run
-    assert going["title"].startswith("Space weather on 11 Dec 2026, day in progress: below G1, R1 and S1 on NOAA's scales so far")
-    assert "is in progress: these are the values up to 19:28 UTC" in going["summary"] and "updated in place" in going["summary"]
-    assert going["measures"]["complete"] is False and going["measures"]["values_up_to"] == GEN and going["coverage_fraction"] == 0.875
-    assert "No F10.7 value" in going["summary"] and "NOAA's estimate for some windows" in going["summary"]
+    # the day in progress has no item, whatever the file says of it; nor has a day that ended and is not complete yet
+    wrong = quiet()
+    wrong["index"]["days"][3]["complete"] = True
+    assert sorted(props(F.build(wrong, NOW, report=SILENT))) == sorted(by)
+    small = T("2026-12-12T03:00:00Z")                            # 11 Dec ended three hours ago: still not complete
+    assert sorted(props(F.build(aged(quiet(), small), small, report=SILENT))) == ["noisefloor-swx-day-2026-12-10"]
+    morning = T("2026-12-12T06:10:00Z")                          # complete six hours after its end: the item appears
+    nxt = F.build(fresh(morning), morning, report=SILENT)
+    clean(nxt)
+    assert sorted(props(nxt)) == ["noisefloor-swx-day-2026-12-10", "noisefloor-swx-day-2026-12-11"]
+    assert props(nxt)["noisefloor-swx-day-2026-12-11"]["data_as_of"] == "2026-12-11T00:00:00Z"
+    est = fresh(morning)                                         # a finished day that still rests on NOAA's estimates says so
+    est["days"]["2026-12-11"] = day_rec("2026-12-11", kind="estimated")
+    assert "NOAA's estimate for some windows" in props(F.build(est, morning, report=SILENT))["noisefloor-swx-day-2026-12-11"]["summary"]
+    nof = fresh(morning)
+    nof["index"]["days"][-2]["f107"] = None
+    assert "No F10.7 value" in props(F.build(nof, morning, report=SILENT))["noisefloor-swx-day-2026-12-11"]["summary"]
     # the oldest carried day: the file holds only its last captured hours, so the modelled S4 is not stated for it
     old = by["noisefloor-swx-day-2026-12-09"]
     assert "ESA's modelled S4 nowcast: not stated for the day" in old["summary"] and old["measures"]["s4_modelled"] is None
@@ -177,8 +221,7 @@ def test_episodes():
     clean(items)
     by = props(items)
     eps = sorted(i for i in by if "-episode-" in i)
-    assert eps == ["noisefloor-swx-episode-g-20261210T0300Z", "noisefloor-swx-episode-g-20261211T1800Z",
-                   "noisefloor-swx-episode-r-20261211T1431Z"], eps                           # one item per episode
+    assert eps == ["noisefloor-swx-episode-g-20261210T0300Z"], eps   # the one that ended before the day in progress
     g = by["noisefloor-swx-episode-g-20261210T0300Z"]
     assert g["title"] == "G3 (strong) geomagnetic storm on NOAA's scale, from 03:00 UTC on 10 Dec 2026", g["title"]
     assert "NOAA's space weather scales class this as G3 (strong), the highest level reached in a spell at G1 or above" in g["summary"]
@@ -193,26 +236,40 @@ def test_episodes():
     assert g["event_start"] == "2026-12-10T03:00:00Z" and g["event_end"] == "2026-12-10T12:00:00Z" and "event_time_precision" not in g
     assert g["last_change"] == "ended" and g["last_change_at"] == "2026-12-10T12:00:00Z"
     assert g["measure"]["value"] == 3 and g["measures"]["value_max"] == 7.33 and g["measures"]["scale"] == "G"
-    opened = by["noisefloor-swx-episode-g-20261211T1800Z"]
-    assert opened["title"] == "G1 (minor) geomagnetic storm on NOAA's scale, from 18:00 UTC on 11 Dec 2026"
-    assert "End: not ended when the file was written (19:28 UTC on 11 Dec 2026)." in opened["summary"]
-    assert "the highest level reached so far" in opened["summary"] and "NOAA's estimates, which NOAA may revise" in opened["summary"]
-    assert opened["data_as_of"] == GEN and "event_end" not in opened
-    assert opened["last_change"] == "new" and opened["last_change_at"] == "2026-12-11T18:00:00Z"
-    r = by["noisefloor-swx-episode-r-20261211T1431Z"]
+    # an episode that ended in the day in progress waits for the next UTC day; one still open has no item at all
+    last, first = T("2026-12-11T23:59:59Z"), T("2026-12-12T00:00:00Z")
+    assert sorted(i for i in props(F.build(aged(swx, last), last, report=SILENT)) if "-episode-" in i) == eps
+    after = F.build(aged(swx, first), first, report=SILENT)
+    clean(after)
+    assert sorted(i for i in props(after) if "-episode-" in i) == eps + ["noisefloor-swx-episode-r-20261211T1431Z"]
+    r = props(after)["noisefloor-swx-episode-r-20261211T1431Z"]
     assert r["title"] == "R1 (minor) radio blackout on NOAA's scale, from 14:31 UTC on 11 Dec 2026", r["title"]
     assert "reached 2.3e-05 W/m2, a class M2.3 solar flare" in r["summary"] and "Peak: 14:32 UTC on 11 Dec 2026." in r["summary"]
     assert [s["id"] for s in r["sources"]] == ["noaa-swpc"]
+    assert r["data_as_of"] == r["event_end"] == r["last_change_at"] == "2026-12-11T14:34:00Z" and r["last_change"] == "ended"
+    days_on = T("2026-12-14T09:00:00Z")                          # the open one: no item, however long it runs
+    assert not [i for i in props(F.build(aged(swx, days_on), days_on, report=SILENT)) if "-episode-g-20261211" in i]
+    # one that ended on the stroke of midnight is of the finished day, and rests on NOAA's estimates in words
+    kp = [{"start": "2026-12-11T15:00:00Z", "kp": 2.0, "kind": "observed"}, {"start": "2026-12-11T18:00:00Z", "kp": 5.0, "kind": "observed"},
+          {"start": "2026-12-11T21:00:00Z", "kp": 5.33, "kind": "estimated"}, {"start": "2026-12-12T00:00:00Z", "kp": 3.0, "kind": "estimated"}]
+    mid = quiet()
+    mid["current"]["episodes"] = SER.episodes(kp, [], [])
+    edge = F.build(aged(mid, first + timedelta(minutes=5)), first + timedelta(minutes=5), report=SILENT)
+    clean(edge)
+    e = props(edge)["noisefloor-swx-episode-g-20261211T1800Z"]
+    assert e["data_as_of"] == "2026-12-12T00:00:00Z" and "NOAA's estimates, which NOAA may revise" in e["summary"]
+    assert "the highest level reached in a spell at G1 or above" in e["summary"] and "End: 00:00 UTC on 12 Dec 2026." in e["summary"]
     # the same inputs give the same ids and items
     assert json.dumps(items, sort_keys=True) == json.dumps(F.build(swx, NOW, report=SILENT), sort_keys=True)
     # an ended episode leaves 72 hours after its end; one under way before NOAA's series began has no start, so no item
-    late = F.build(swx, T("2026-12-13T12:00:01Z"), report=SILENT)
-    assert "noisefloor-swx-episode-g-20261210T0300Z" not in props(late)
+    kept, late = T("2026-12-13T12:00:00Z"), T("2026-12-13T12:00:01Z")
+    assert "noisefloor-swx-episode-g-20261210T0300Z" in props(F.build(aged(swx, kept), kept, report=SILENT))
+    assert "noisefloor-swx-episode-g-20261210T0300Z" not in props(F.build(aged(swx, late), late, report=SILENT))
     swx["current"]["episodes"][2]["start_truncated"] = True
     assert "noisefloor-swx-episode-g-20261210T0300Z" not in props(F.build(swx, NOW, report=SILENT))
     # without the scales text the item still stands, with no quotation
-    bare = dict(swx, scales=None)
-    assert "NOAA's description" not in props(F.build(bare, NOW, report=SILENT))["noisefloor-swx-episode-r-20261211T1431Z"]["summary"]
+    bare = dict(aged(swx, first), scales=None)
+    assert "NOAA's description" not in props(F.build(bare, first, report=SILENT))["noisefloor-swx-episode-r-20261211T1431Z"]["summary"]
 
 
 # ---- ICAO advisories
@@ -247,8 +304,7 @@ def test_advisories():
     clean(items)
     by = props(items)
     adv = sorted(i for i in by if "-advisory-" in i)
-    assert adv == ["noisefloor-swx-advisory-acfj-2026-300", "noisefloor-swx-advisory-crc-2026-55",
-                   "noisefloor-swx-advisory-pecasus-2026-201"], adv                          # one item per series
+    assert adv == ["noisefloor-swx-advisory-pecasus-2026-201"], adv     # the ended series; the two in force have no item
     p = by["noisefloor-swx-advisory-pecasus-2026-201"]                                     # two advisories, one item
     assert p["title"] == "ICAO space weather advisory 2026/201 from PECASUS: severe (SEV) GNSS effects observed, ended", p["title"]
     assert "PECASUS observed severe (SEV) GNSS effects over" in p["summary"] and "ended 06:26 UTC 10 Dec 2026" in p["summary"]
@@ -261,51 +317,70 @@ def test_advisories():
     assert p["last_change"] == "ended" and p["last_change_at"] == "2026-12-10T06:26:00Z"
     assert p["archive_url"].endswith("/swx-advisories-2026-12/fnxx01.efkl_20261210T0630Z.txt"), p["archive_url"]
     assert p["measures"]["level"] == "SEV" and p["measures"]["advisories"] == ["2026/201", "2026/202"]
-    hf = by["noisefloor-swx-advisory-acfj-2026-300"]
-    assert hf["title"] == "ICAO space weather advisory 2026/300 from ACFJ: moderate (MOD) HF radio effects observed, in force", hf["title"]
+    # a series in force has no item, also in the first hours of the next UTC day, when its newest advisory is of a finished day
+    first = T("2026-12-12T00:10:00Z")
+    assert sorted(i for i in props(F.build(aged(swx, first), first, report=SILENT)) if "-advisory-" in i) == adv
+    # the next morning the two series have no later advisory on file though one was due: each is carried as that
+    morning = T("2026-12-12T08:00:00Z")
+    nxt = fresh(morning)
+    nxt["current"]["advisories"] = advisories(morning)
+    later = F.build(nxt, morning, report=SILENT)
+    clean(later)
+    by2 = props(later)
+    assert sorted(i for i in by2 if "-advisory-" in i) == ["noisefloor-swx-advisory-acfj-2026-300", "noisefloor-swx-advisory-crc-2026-55",
+                                                         "noisefloor-swx-advisory-pecasus-2026-201"]      # one item per series
+    hf = by2["noisefloor-swx-advisory-acfj-2026-300"]
+    assert hf["title"] == ("ICAO space weather advisory 2026/300 from ACFJ: moderate (MOD) HF radio effects observed, "
+                           "no later advisory on file"), hf["title"]
+    assert hf["data_as_of"] == "2026-12-11T16:24:00Z" and "one was due by 22:20 UTC 11 Dec 2026" in hf["summary"]
     assert hf["last_change"] == "new" and hf["last_change_at"] == "2026-12-11T16:24:00Z" and "event_end" not in hf
     # a level the centre only forecast is called a forecast, and the item stays an observation of what the centre stated
-    fc = by["noisefloor-swx-advisory-crc-2026-55"]
+    fc = by2["noisefloor-swx-advisory-crc-2026-55"]
     assert fc["title"] == ("ICAO space weather advisory 2026/55 from CRC: moderate (MOD) SATCOM effects forecast, none observed, "
-                           "in force"), fc["title"]
+                           "no later advisory on file"), fc["title"]
     assert "The level is the centre's forecast, not an observation." in fc["summary"] and fc["kind"] == "observation"
-    assert fc["measures"]["level"] is None and fc["measures"]["forecast_level"] == "MOD"
-    # the day items name the series in force in each day
+    assert fc["measures"]["level"] is None and fc["measures"]["forecast_level"] == "MOD" and fc["data_as_of"] == "2026-12-11T17:00:00Z"
+    # the day items name the series in force in each day, with the level as the highest of the whole series
     assert "1 ICAO space weather advisory series on file for the day" in by["noisefloor-swx-day-2026-12-10"]["summary"]
-    assert "PECASUS 2026/201 (GNSS, severe (SEV) observed)" in by["noisefloor-swx-day-2026-12-10"]["summary"]
-    today = by["noisefloor-swx-day-2026-12-11"]
-    assert "2 ICAO space weather advisory series on file for the day" in today["summary"] and today["measures"]["icao_advisories_on_file"] == 2
-    assert "CRC 2026/55 (SATCOM, moderate (MOD) forecast, none observed)" in today["summary"]
+    assert "the highest level of the whole series, which can run past the day: PECASUS 2026/201 (GNSS, severe (SEV) observed)" \
+        in by["noisefloor-swx-day-2026-12-10"]["summary"]
+    day = by2["noisefloor-swx-day-2026-12-11"]
+    assert "2 ICAO space weather advisory series on file for the day" in day["summary"] and day["measures"]["icao_advisories_on_file"] == 2
+    assert "CRC 2026/55 (SATCOM, moderate (MOD) forecast, none observed)" in day["summary"]
     # the id holds as the series gains an advisory
     assert json.dumps(items, sort_keys=True) == json.dumps(F.build(swx, NOW, report=SILENT), sort_keys=True)
-    # when the centres' list was not read, nothing is said of advisories not ended; the ended one stays
-    swx["current"]["advisories_state"] = "NOAA's listing was not read this run; the list comes from the bulletins kept earlier"
-    kept = props(F.build(swx, NOW, report=SILENT))
+    # when the centres' list was not read, nothing is said of a series that has not ended; the ended one stays
+    nxt["current"]["advisories_state"] = "NOAA's listing was not read this run; the list comes from the bulletins kept earlier"
+    kept = props(F.build(nxt, morning, report=SILENT))
     assert sorted(i for i in kept if "-advisory-" in i) == ["noisefloor-swx-advisory-pecasus-2026-201"]
     assert "not known for the day (the centres' list was not read for this file)" in kept["noisefloor-swx-day-2026-12-11"]["summary"]
+    # an ended series waits for the UTC day after its last advisory, and leaves 72 hours after its end
+    for t, there in (("2026-12-10T23:59:59Z", False), ("2026-12-11T00:00:00Z", True), ("2026-12-13T06:26:00Z", True), ("2026-12-13T06:26:01Z", False)):
+        got = props(F.build(aged(swx, T(t)), T(t), report=SILENT))
+        assert ("noisefloor-swx-advisory-pecasus-2026-201" in got) is there, t
 
 
-# ---- a stale, missing or broken file says nothing about now
+# ---- a stale, missing or broken file adds no item at all
 def test_stale():
     swx = quiet()
     swx["current"]["episodes"] = episodes()
     swx["current"]["advisories"] = advisories()
     fresh = set(props(F.build(swx, NOW, report=SILENT)))
-    finished = {"noisefloor-swx-day-2026-12-09", "noisefloor-swx-day-2026-12-10", "noisefloor-swx-episode-g-20261210T0300Z",
-                "noisefloor-swx-episode-r-20261211T1431Z", "noisefloor-swx-advisory-pecasus-2026-201"}
-    now_only = {"noisefloor-swx-day-2026-12-11", "noisefloor-swx-episode-g-20261211T1800Z", "noisefloor-swx-advisory-acfj-2026-300",
-                "noisefloor-swx-advisory-crc-2026-55"}
-    assert fresh == finished | now_only, fresh ^ (finished | now_only)
-    old = F.build(swx, T("2026-12-11T22:28:44Z"), report=SILENT)        # one second past valid_for_s
-    assert set(props(old)) == finished, set(props(old)) ^ finished      # no item for now, never a quiet one
-    clean(old)
+    assert fresh == {"noisefloor-swx-day-2026-12-09", "noisefloor-swx-day-2026-12-10", "noisefloor-swx-episode-g-20261210T0300Z",
+                     "noisefloor-swx-advisory-pecasus-2026-201"}, fresh
+    assert F.build(swx, T("2026-12-11T22:28:44Z"), report=SILENT) == []  # one second past valid_for_s: nothing, never a quiet item
     assert set(props(F.build(swx, T("2026-12-11T22:28:43Z"), report=SILENT))) == fresh
+    assert F.build(swx, T("2026-12-11T19:20:00Z"), report=SILENT) == []  # a file from after the build is not this build's
     flagged = copy.deepcopy(swx)
     flagged["current"]["sources"][0]["stale"] = True                    # NOAA's part marked stale by the file itself
-    assert set(props(F.build(flagged, NOW, report=SILENT))) == finished
+    assert F.build(flagged, NOW, report=SILENT) == []
+    unnamed = copy.deepcopy(swx)
+    del unnamed["current"]["sources"][0]                                # NOAA's part not in the file
+    assert F.build(unnamed, NOW, report=SILENT) == []
     other = copy.deepcopy(swx)
-    other["current"]["contract"] = "nf-swx/9"                           # not this contract: only the day index is read
-    assert set(props(F.build(other, NOW, report=SILENT))) == {"noisefloor-swx-day-2026-12-09", "noisefloor-swx-day-2026-12-10"}
+    other["current"]["contract"] = "nf-swx/9"                           # not this contract
+    assert F.build(other, NOW, report=SILENT) == []
+    assert F.build(dict(swx, current=None), NOW, report=SILENT) == []   # the day index alone is not a reading
     nothing = {"current": None, "index": None, "days": {}, "scales": None}
     assert F.build(nothing, NOW, report=SILENT) == []
     odd = {"current": [1, 2], "index": "x", "days": {}, "scales": 7}
@@ -313,8 +388,8 @@ def test_stale():
     # an item that fails the contract is left out and named; the others stand
     said = []
     bad = copy.deepcopy(swx)
-    bad["current"]["episodes"][1]["peak"] = "not a time"                # tolerated: the item is built without a peak
-    assert "noisefloor-swx-episode-r-20261211T1431Z" in props(F.build(bad, NOW, report=said.append))
+    bad["current"]["episodes"][2]["peak"] = "not a time"                # tolerated: the item is built without a peak
+    assert "Peak:" not in props(F.build(bad, NOW, report=said.append))["noisefloor-swx-episode-g-20261210T0300Z"]["summary"]
     real = F.day_items
     try:
         F.day_items = lambda *a: [{"type": "Feature", "geometry": None, "properties": {"id": "noisefloor-swx-day-x", "title": "x"}}]
@@ -323,7 +398,7 @@ def test_stale():
         assert {i for i in props(left) if "-episode-" in i} == {i for i in fresh if "-episode-" in i}
         F.day_items = lambda *a: 1 / 0
         left = F.build(swx, NOW, report=said.append)
-        assert any("skipped: ZeroDivisionError" in s for s in said) and len(left) == 6, (said, len(left))
+        assert any("skipped: ZeroDivisionError" in s for s in said) and len(left) == 2, (said, len(left))
     finally:
         F.day_items = real
 
@@ -347,8 +422,12 @@ def test_feed():
         feed, before = json.loads(text), json.loads(plain)
         mine = [f for f in feed["features"] if f["properties"]["id"].startswith("noisefloor-swx-")]
         rest = [f for f in feed["features"] if not f["properties"]["id"].startswith("noisefloor-swx-")]
-        assert n == 10 and len(mine) == 9, (n, len(mine))
+        assert n == 5 and len(mine) == 4, (n, len(mine))
         assert feed["features"][:len(rest)] == rest                      # appended after the feed's own items
+        # a reader that takes the newest item as the feed's freshness reads the same time with these items as without
+        for at in (NOW, NOW + timedelta(hours=30), NOW + timedelta(days=5)):
+            newest = lambda fs: max(covered_until(f["properties"], at) for f in fs)  # noqa: E731
+            assert newest(feed["features"]) == newest(before["features"]) == T("2026-12-11T00:00:00Z")
         dump = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)  # noqa: E731
         assert dump(rest) == dump(before["features"]), "existing items must be byte-identical"
         assert dump({k: v for k, v in feed.items() if k != "features"}) == dump({k: v for k, v in before.items() if k != "features"})
@@ -366,7 +445,7 @@ def test_feed():
         assert not feed_v2.check(feed)
         rep = lint.lint_files([os.path.join(site, "data", "feed.geojson")], os.path.join(ROOT, "doctrine"))
         assert lint.print_report(rep), "the kit's tradecraft linter must pass"
-        assert rep["items"] == 10 and not any("noisefloor-swx-" in x or "subject_id shared" in x
+        assert rep["items"] == 5 and not any("noisefloor-swx-" in x or "subject_id shared" in x
                                               for v in rep["standards"].values() for x in v["examples"]), rep["standards"]
         # two builds of the same inputs: the same ids, in the same order
         again = json.loads(written(site, NOW)[0])
@@ -391,36 +470,36 @@ def test_feed():
             F.build = real
 
 
-# ---- the feed's history log: a day's reading is standing, an episode is new and then ended
+# ---- the feed's history log: a day's reading is standing, an episode comes in as ended, a finished day is not edited
 def test_history():
     one = quiet()
-    one["current"]["episodes"] = [e for e in episodes() if e["id"] == "G-2026-12-11T18:00Z"]
-    two = quiet("2026-12-11T21:31:00Z")
+    one["current"]["episodes"] = [e for e in episodes() if e["id"] == "G-2026-12-11T18:00Z"]      # open: no item
+    later = T("2026-12-12T06:30:00Z")
+    two = fresh(later)
     kp = [{"start": "2026-12-11T15:00:00Z", "kp": 2.0, "kind": "observed"}, {"start": "2026-12-11T18:00:00Z", "kp": 5.33, "kind": "observed"},
           {"start": "2026-12-11T21:00:00Z", "kp": 3.0, "kind": "estimated"}]
     two["current"]["episodes"] = SER.episodes(kp, [], [])
-    later = T("2026-12-11T21:35:00Z")
     with tempfile.TemporaryDirectory() as site, tempfile.TemporaryDirectory() as tmp:
         os.makedirs(os.path.join(site, "data"))
         put(site, one)
         a = json.loads(written(site, NOW)[0])
         first = feed_history.apply(a, Path(tmp), NOW)
-        assert {x["change"] for x in first} == {"new"} and len(first) == 5, [(x["change"], x["id"]) for x in first]
+        assert {x["change"] for x in first} == {"new"} and len(first) == 3, [(x["change"], x["id"]) for x in first]
         pa = props(a["features"])
-        assert pa["noisefloor-swx-day-2026-12-11"]["last_change"] == "none"
-        assert pa["noisefloor-swx-episode-g-20261211T1800Z"]["last_change"] == "new"
+        assert pa["noisefloor-swx-day-2026-12-10"]["last_change"] == "none" and "last_change_at" not in pa["noisefloor-swx-day-2026-12-10"]
+        assert not [i for i in pa if "-episode-" in i]
         assert not feed_v2.check(a)
         put(site, two)
         b = json.loads(written(site, later)[0])
         second = feed_history.apply(b, Path(tmp), later)
         pb = props(b["features"])
-        ep = pb["noisefloor-swx-episode-g-20261211T1800Z"]                # the same id, now ended
+        ep = pb["noisefloor-swx-episode-g-20261211T1800Z"]                # first seen the day after, already ended
         assert ep["last_change"] == "ended" and ep["last_change_at"] == "2026-12-11T21:00:00Z" and ep["event_end"] == "2026-12-11T21:00:00Z"
         assert pb["noisefloor-swx-day-2026-12-11"]["last_change"] == "none"
         assert pb["noisefloor-swx-day-2026-12-10"]["summary"] == pa["noisefloor-swx-day-2026-12-10"]["summary"]   # a finished day stands
-        # the open day and the episode moved, each under its own id: edited lines, nothing new and nothing ended
-        assert {x["change"] for x in second} == {"edited"}, [(x["change"], x["id"]) for x in second]
-        assert {x["id"] for x in second} == {"noisefloor-swx-day-2026-12-11", "noisefloor-swx-episode-g-20261211T1800Z"}, second
+        # the new day and the episode are new lines; the day already carried is not edited, and nothing is ended
+        assert {(x["change"], x["id"]) for x in second} == {("new", "noisefloor-swx-day-2026-12-11"),
+                                                            ("new", "noisefloor-swx-episode-g-20261211T1800Z")}, second
         assert not feed_v2.check(b)
 
 
@@ -428,12 +507,11 @@ def test_lanes():
     """Off by default. With health=True the header gains the two lanes, and an item that has left the feed is ended
     in the history log instead of staying open."""
     one = quiet()
-    one["current"]["episodes"] = [e for e in episodes() if e["id"].startswith("R-")]
+    one["current"]["episodes"] = [e for e in episodes() if e["id"] == "G-2026-12-10T03:00Z"]
     two = quiet("2026-12-14T19:30:00Z")
     two["index"]["days"] += [day_row("2026-12-12"), day_row("2026-12-13"), day_row("2026-12-14", complete=False)]
     far = T("2026-12-14T19:40:00Z")
-    gone = {"noisefloor-swx-day-2026-12-09", "noisefloor-swx-day-2026-12-10", "noisefloor-swx-day-2026-12-11",
-            "noisefloor-swx-episode-r-20261211T1431Z"}
+    gone = {"noisefloor-swx-day-2026-12-09", "noisefloor-swx-day-2026-12-10", "noisefloor-swx-episode-g-20261210T0300Z"}
 
     def run(health):
         with tempfile.TemporaryDirectory() as site, tempfile.TemporaryDirectory() as tmp:
@@ -471,6 +549,47 @@ def test_lanes():
         assert not contract.check_health(h, strict=True), contract.check_health(h, strict=True)
 
 
+# ---- freshness: at no build time does an item read as newer than yesterday's aircraft day item would
+def test_freshness():
+    """Every 35 minutes over five days, with the file as it would stand at each build (bulletins issued by then, a day
+    complete six hours after its end): no item's time runs past the start of the build's UTC day, which is where a
+    date-only item of yesterday, the aircraft day when it is on time, is counted to."""
+    files = [("fnxx01.efkl_20261210T0230Z.txt", A1, "2026-12-10T02:27:00Z"), ("fnxx01.efkl_20261210T0630Z.txt", A2, "2026-12-10T06:27:00Z"),
+             ("fnxx02.ymmc_20261211T1625Z.txt", HF, "2026-12-11T16:24:00Z"), ("fnxx01.zbbb_20261211T1701Z.txt", FCST, "2026-12-11T17:00:00Z")]
+    seen, now = {}, T("2026-12-10T00:05:00Z")
+    while now < T("2026-12-15T00:00:00Z"):
+        swx = fresh(now)
+        swx["current"]["episodes"] = [e for e in episodes() if T(e["start"]) <= now and (e["end"] is None or T(e["end"]) <= now)]
+        adv, tests = I.collect([(n, t) for n, t, dtg in files if T(dtg) <= now])
+        icao = {"events": I.events(adv, now), "tests": len(tests), "bulletins": len(adv), "error": None, "new": []}
+        swx["current"]["advisories"] = X.advisories_block(icao, now)[0]
+        items = F.build(swx, now, report=SILENT)
+        clean(items)
+        yesterday = {"data_as_of": f"{(now - timedelta(days=1)).date().isoformat()}T00:00:00Z", "data_as_of_precision": "day"}
+        for f in items:
+            p = f["properties"]
+            for at in (now, now + timedelta(hours=36), now + timedelta(hours=72)):
+                assert covered_until(p, at) <= covered_until(yesterday, at) == now.replace(hour=0, minute=0, second=0), (p["id"], F._z(now))
+            assert p["tier"] == "routine" and "baseline_ref" not in p
+            seen.setdefault(p["id"], []).append(now)
+        now += timedelta(minutes=35)
+    assert set(seen) == {f"noisefloor-swx-day-2026-12-{d:02d}" for d in range(8, 14)} | {
+        "noisefloor-swx-episode-g-20261210T0300Z", "noisefloor-swx-episode-r-20261211T1431Z",
+        "noisefloor-swx-advisory-pecasus-2026-201", "noisefloor-swx-advisory-acfj-2026-300",
+        "noisefloor-swx-advisory-crc-2026-55"}, sorted(seen)                    # the episode still open: never
+    # each comes in after the UTC day of its last time: a day item six hours into the next day, the others at its start
+    step = timedelta(minutes=35)
+    for iid, first, last in (("noisefloor-swx-day-2026-12-11", "2026-12-12T06:00:00Z", "2026-12-14T00:00:00Z"),
+                             ("noisefloor-swx-episode-r-20261211T1431Z", "2026-12-12T00:00:00Z", "2026-12-14T14:34:00Z"),
+                             ("noisefloor-swx-episode-g-20261210T0300Z", "2026-12-11T00:00:00Z", "2026-12-13T12:00:00Z"),
+                             ("noisefloor-swx-advisory-pecasus-2026-201", "2026-12-11T00:00:00Z", "2026-12-13T06:26:00Z"),
+                             ("noisefloor-swx-advisory-acfj-2026-300", "2026-12-12T00:00:00Z", "2026-12-14T16:24:00Z"),
+                             ("noisefloor-swx-advisory-crc-2026-55", "2026-12-12T00:00:00Z", "2026-12-14T17:00:00Z")):
+        assert T(first) <= min(seen[iid]) < T(first) + step, (iid, F._z(min(seen[iid])))
+        assert T(last) - step < max(seen[iid]) <= T(last), (iid, F._z(max(seen[iid])))
+        assert len(seen[iid]) == round((max(seen[iid]) - min(seen[iid])) / step) + 1, iid      # carried without a gap
+
+
 def main():
     test_quiet()
     test_day_values()
@@ -480,6 +599,7 @@ def main():
     test_feed()
     test_history()
     test_lanes()
+    test_freshness()
     print("test_swx_feed: all passed")
 
 
