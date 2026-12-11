@@ -449,9 +449,19 @@ def run(plan_path, cache, out_path):
 
 
 # ---------------------------------------------------------------- figure
+def span_label(days):
+    """['2026-01-19', '2026-01-21'] -> '19 to 21 Jan 2026' (one day: '4 Jul 2026')."""
+    a, b = date.fromisoformat(days[0]), date.fromisoformat(days[-1])
+    tail = f"{b.day} {b.strftime('%b %Y')}"
+    if a == b:
+        return tail
+    return f"{a.day} to {tail}" if (a.year, a.month) == (b.year, b.month) else f"{a.day} {a.strftime('%b')} to {tail}"
+
+
 def plot(result_path, out_path, plan_path=PLAN):
-    """One panel per primary measure with a test: each storm episode's difference, and the range that the same
-    statistic took on ordinary days. Nothing in it overlaps: labels sit outside the plotting area."""
+    """One panel per primary measure with a test. Each storm episode's difference has a row of its own; below
+    them, on rows of their own, the median of the episodes and the range that the same median took for episodes
+    placed on ordinary days. No mark shares a row with another, so nothing overlaps."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -462,33 +472,28 @@ def plot(result_path, out_path, plan_path=PLAN):
     if not rows:
         print("no primary measure had a test: no figure")
         return None
-    fig, axes = plt.subplots(len(rows), 1, figsize=(8.0, 2.6 * len(rows) + 0.9), squeeze=False)
+    fig, axes = plt.subplots(len(rows), 1, figsize=(8.0, 3.5 * len(rows)), squeeze=False)
     for ax, r in zip(axes[:, 0], rows):
         eps = r["episodes"]
-        y = list(range(len(eps), 0, -1))
-        ax.axvspan(-r["limit"], r["limit"], color="#d9d9d9", lw=0, zorder=0)
-        ax.axvline(0, color="#555555", lw=0.8, zorder=1)
-        ax.scatter([e["difference"] for e in eps], y, s=36, color="#1f4e79", zorder=3)
-        ax.axvline(r["statistic"], color="#c0392b", lw=1.6, zorder=2)
-        ax.set_yticks(y)
-        ax.set_yticklabels([e["days"][0] if len(e["days"]) == 1 else f"{e['days'][0]} to {e['days'][-1][5:]}" for e in eps],
+        n = len(eps)
+        y = [n + 3 - i for i in range(n)]                 # episodes on rows n+3 .. 4; rows 2 and 1 below a gap
+        ax.scatter([e["difference"] for e in eps], y, s=34, color="#1f4e79", zorder=3)
+        ax.scatter([r["statistic"]], [2.1], s=60, marker="D", color="#c0392b", zorder=3)
+        ax.barh([0.8], [2 * r["limit"]], left=[-r["limit"]], height=0.5, color="#9a9a9a", zorder=2)
+        ax.set_yticks(y + [2.1, 0.8])
+        ax.set_yticklabels([span_label(e["days"]) for e in eps]
+                           + ["median of the episodes", f"same median on ordinary days\n({100 * (1 - r['alpha']):g}% of placements)"],
                            fontsize=8)
-        ax.set_ylim(0.3, len(eps) + 0.7)
-        lim = 1.15 * max([abs(e["difference"]) for e in eps] + [r["limit"], abs(r["statistic"])])
+        ax.set_ylim(0.1, n + 3.7)
+        ax.axhline(3.05, color="#bbbbbb", lw=0.6)
+        lim = 1.2 * max([abs(e["difference"]) for e in eps] + [r["limit"], abs(r["statistic"])])
         ax.set_xlim(-lim, lim)
-        ax.set_xlabel("storm days minus the ordinary days around them, percentage points", fontsize=8)
-        ax.set_title(label[r["measure"]], fontsize=9, loc="left")
+        ax.set_xlabel("storm days minus the same weekdays around them, percentage points", fontsize=8)
+        ax.set_title(label[r["measure"]].replace(", ", "\n", 1), fontsize=9, loc="left")
         ax.tick_params(axis="x", labelsize=8)
-        for s in ("top", "right"):
-            ax.spines[s].set_visible(False)
-    from matplotlib.lines import Line2D
-    from matplotlib.patches import Patch
-    fig.legend(handles=[Line2D([], [], marker="o", ls="", color="#1f4e79", label="one storm episode"),
-                        Line2D([], [], color="#c0392b", lw=1.6, label="median of the episodes"),
-                        Patch(color="#d9d9d9", label="where the median fell for episodes placed on ordinary days "
-                                                     f"({100 * (1 - rows[0]['alpha']):g}% of placements)")],
-               loc="lower center", ncol=1, fontsize=8, frameon=False)
-    fig.tight_layout(rect=(0, 0.62 / (2.6 * len(rows) + 0.9) + 0.06, 1, 1))
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+    fig.tight_layout(h_pad=2.0)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, dpi=110)
     plt.close(fig)

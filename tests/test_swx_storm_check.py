@@ -1,6 +1,6 @@
 """Offline tests for tools/swx_storm_check.py (were the daily aircraft series different on geomagnetic storm days?).
-Synthetic series only, apart from the tests that read the committed plan file: no network, no data/ files. Run as
-a plain script: python tests/test_swx_storm_check.py"""
+Synthetic series only, apart from the tests that read the committed plan file and the published result file: no
+network, no data/ files. Run as a plain script: python tests/test_swx_storm_check.py"""
 import json
 import os
 import random
@@ -262,6 +262,34 @@ def test_run_plan_and_the_published_series_round_trip():
         back = json.load(open(path, encoding="utf-8"))
         assert back["series"] == block and back["results"] == json.loads(json.dumps(out["results"]))
         assert len(open(path, encoding="utf-8").read().splitlines()) < 2000
+
+
+def test_published_result_recomputes_from_its_own_counts():
+    """The committed result file: every result follows from the daily counts it carries and the plan."""
+    import hashlib
+    res = json.load(open(S.RESULT, encoding="utf-8"))
+    assert res["plan"] == PLAN["name"]
+    assert res["plan_sha256"] == hashlib.sha256(open(S.PLAN, "rb").read().replace(b"\r\n", b"\n")).hexdigest()
+    again = S.run_plan(PLAN, S.sets_from_block(res["series"]))
+    assert json.loads(json.dumps(again["results"])) == res["results"]
+    assert again["low_count_days"] == res["low_count_days"]
+    assert all(v["same_as_plan"] for v in res["storm_lists_now"].values())
+    got = {(r["list"], r["measure"]): r for r in res["results"]}
+    assert len(got) == 11 + 11 + 2
+    world, north = got[("g3", "severe_global")], got[("g3", "severe_high_latitude")]
+    assert (world["verdict"], world["episodes_used"], world["storm_days_used"]) == (S.NOT_MOVED, 7, 11)
+    assert (world["statistic"], world["p"], world["limit"]) == (0.0092, 0.6397, 0.0429)
+    assert (north["verdict"], north["episodes_used"], north["storm_days_used"]) == (S.MOVED, 7, 11)
+    assert (north["statistic"], north["p"], north["limit"], north["mark"]) == (0.1795, 0.0128, 0.1601, 0.1)
+    assert north["limit_note"] == "the test could not have seen a shift as small as the mark"
+    assert north["sign"] == {"above": 5, "below": 2, "p": 0.4531}
+    # position loss and the ICAO list had no storm day: published as too few, with no number
+    for key, r in got.items():
+        if key[0] == "icao_gnss" or key[1].startswith("loss_"):
+            assert r["verdict"] == S.TOO_FEW and r["episodes_used"] == 0 and "p" not in r, key
+    # only the two severe-share series on the G3 list carried a verdict from a test
+    assert sorted(k for k, r in got.items() if r.get("verdict") in (S.MOVED, S.NOT_MOVED)) == [
+        ("g3", "severe_global"), ("g3", "severe_high_latitude")]
 
 
 if __name__ == "__main__":

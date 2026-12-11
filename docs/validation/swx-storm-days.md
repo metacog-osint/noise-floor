@@ -194,4 +194,161 @@ What the check does not say, whatever the result:
 
 ## 7. Result
 
-To come: the check had not been run when this file was first committed.
+**Run on 11 Dec 2026, started at 20:01:10 UTC, after sections 1 to 6, the plan file, the tool and its tests were
+committed and pushed (commit `1be80e6`, 20:01:02 UTC).** The run used the plan file as committed (SHA-256 `7ffb7ad4…e78653`). Nothing in the
+plan was changed afterwards and there is no deviation to report: the storm-day lists recomputed from the live files
+matched the plan's, 434 days had a map file, and the low-count rule removed the seven days named in section 5.
+
+| List and series | Usable storm days | Outcome |
+|---|---|---|
+| G3 or above: severe share, worldwide | 11 days in 7 episodes | **Did not move.** On storm days the share was 0.009 percentage points above the same weekdays around them (median of the episodes), on a usual level near 0.37%. Stand-in episodes on ordinary days were that far from zero in 64% of placements (p = 0.64). The check would have called a shift of 0.043 points or more |
+| G3 or above: severe share, high latitude | 11 days in 7 episodes | **Moved, by the mark set in advance.** On storm days the share was 0.18 percentage points above the same weekdays around them (median of the episodes); those weekdays stood at 0.04 to 0.40%. Stand-in episodes were that far from zero in 1.3% of placements (p = 0.013; the mark was 0.025, and 0.1 points). This check cannot say why |
+| G3 or above: position loss, worldwide and high latitude | none | **Too few storm days to say.** The files begin on 11 Oct 2026 and no day since has reached G3 |
+| ICAO GNSS advisory days: every series | none | **Too few storm days to say.** The record of advisories begins on 11 Dec 2026, after the last day of aircraft data |
+
+"Moved" is the name the plan gave to an outcome before the run. It means the series was different on those days by
+at least the mark, more often than stand-in days were. It is not a finding that storms degrade aircraft GPS, and
+section 7.2 lists why this particular difference is a weak one.
+
+The full output is `docs/validation/swx-storm-days-result.json`: every list and series, each storm day's value,
+baseline and difference, and the daily counts the run rests on. A test in `tests/test_swx_storm_check.py`
+recomputes every result from those counts and the plan.
+
+![Each storm episode's difference in the severe share, worldwide and at high latitude, with the median of the episodes and the range of the same median on ordinary days](img/swx_storm_days.png)
+
+*Each dot is one storm episode: its share of aircraft with severe GPS error minus the same weekdays in the four
+weeks before and after. The diamond is the median of the seven. The bar is where that median fell in 97.5% of
+10,000 placements of the same episodes on ordinary days. Note the two scales: the lower panel's is ten times the
+upper's.*
+
+### 7.1 Worldwide: did not move
+
+| Day | Aircraft-cells | With severe GPS error | Share | Baseline | Difference, points |
+|---|---|---|---|---|---|
+| 2 Oct 2025 | 2,464,272 | 7,755 | 0.315% | none | left out: the data begin the day before |
+| 6 Nov 2025 | 2,350,123 | 6,558 | 0.279% | 0.301% | −0.022 |
+| 12 Nov 2025 | 2,152,918 | 7,109 | 0.330% | 0.318% | +0.012 |
+| 13 Nov 2025 | 2,286,199 | 7,151 | 0.313% | 0.320% | −0.007 |
+| 3 Dec 2025 | 2,184,756 | 6,458 | 0.296% | 0.344% | −0.048 |
+| 19 Jan 2026 | 2,195,842 | 7,795 | 0.355% | 0.369% | −0.014 |
+| 20 Jan 2026 | 2,090,373 | 7,712 | 0.369% | 0.378% | −0.009 |
+| 21 Jan 2026 | 2,026,367 | 8,180 | 0.404% | 0.354% | +0.050 |
+| 21 Mar 2026 | 2,287,913 | 10,943 | 0.478% | 0.407% | +0.072 |
+| 22 Mar 2026 | 2,336,003 | 10,975 | 0.470% | 0.425% | +0.044 |
+| 4 Jul 2026 | 2,360,636 | 10,722 | 0.454% | 0.421% | +0.033 |
+| 10 Oct 2026 | 2,502,188 | 10,146 | 0.406% | 0.388% | +0.018 |
+
+| Episode | Difference, points | Aircraft-cells against their baseline |
+|---|---|---|
+| 6 Nov 2025 | −0.022 | −2.2% |
+| 12 to 13 Nov 2025 | +0.002 | −1.9% |
+| 3 Dec 2025 | −0.048 | −0.6% |
+| 19 to 21 Jan 2026 | +0.009 | −1.6% |
+| 21 to 22 Mar 2026 | +0.058 | +2.0% |
+| 4 Jul 2026 | +0.033 | −6.3% |
+| 10 Oct 2026 | +0.018 | +0.4% |
+
+- Median +0.009 points, mean +0.007. Five episodes above zero and two below (sign test p = 0.45). With each
+  episode left out in turn the median stays between +0.006 and +0.013.
+- The limit was 0.043 points, about an eighth of the series' usual level. A worldwide shift smaller than that on
+  these 11 days is one this check could not have told from ordinary days. One aircraft-cell in 2,300 is 0.043
+  points.
+- The number of aircraft-cells on storm days was 1.6% under its baseline at the median, which ordinary days match
+  (p = 0.41).
+
+### 7.2 High latitude (60 to 72° N, 30° W to 20° E): moved, by the mark set in advance
+
+| Day | Aircraft-cells | With severe GPS error | Share | Baseline | Difference, points |
+|---|---|---|---|---|---|
+| 2 Oct 2025 | 9,916 | 32 | 0.323% | none | left out: the data begin the day before |
+| 6 Nov 2025 | 8,234 | 1 | 0.012% | 0.093% | −0.081 |
+| 12 Nov 2025 | 7,859 | 5 | 0.064% | 0.035% | +0.028 |
+| 13 Nov 2025 | 7,900 | 0 | 0.000% | 0.070% | −0.070 |
+| 3 Dec 2025 | 9,728 | 22 | 0.226% | 0.047% | +0.179 |
+| 19 Jan 2026 | 8,736 | 2 | 0.023% | 0.397% | −0.374 |
+| 20 Jan 2026 | 8,614 | 26 | 0.302% | 0.391% | −0.089 |
+| 21 Jan 2026 | 9,393 | 110 | 1.171% | 0.157% | +1.014 |
+| 21 Mar 2026 | 8,522 | 55 | 0.645% | 0.143% | +0.502 |
+| 22 Mar 2026 | 11,010 | 72 | 0.654% | 0.143% | +0.511 |
+| 4 Jul 2026 | 9,351 | 44 | 0.470% | 0.273% | +0.198 |
+| 10 Oct 2026 | 14,199 | 26 | 0.183% | 0.089% | +0.094 |
+
+| Episode | Difference, points | Aircraft-cells against their baseline |
+|---|---|---|
+| 6 Nov 2025 | −0.081 | −5.7% |
+| 12 to 13 Nov 2025 | −0.021 | −8.5% |
+| 3 Dec 2025 | +0.179 | +11.2% |
+| 19 to 21 Jan 2026 | +0.184 | +4.6% |
+| 21 to 22 Mar 2026 | +0.506 | +5.1% |
+| 4 Jul 2026 | +0.198 | −5.0% |
+| 10 Oct 2026 | +0.094 | +19.2% |
+
+Median +0.18 points (+0.1795), mean +0.15. The same median for stand-in episodes on ordinary days was typically
+0.03 points from zero and reached 0.16 in 2.5% of placements; it was as far out as the real one in 1.3%. Both parts
+of the mark are met, so the outcome is "moved".
+
+What that outcome rests on, and why it should be read with care:
+
+- **The numbers are small.** This area has about 10,000 aircraft-cells a day (7,900 to 14,200 on these storm
+  days), and on a usual day 15 of them carry severe GPS error. A difference of 0.18 points is 18 aircraft-cells in
+  10,000. An aircraft counts once in every cell it crosses, so a few aircraft crossing the area can make a
+  difference of that size.
+- **The episodes do not all agree.** Five are above zero and two below (sign test p = 0.45, which is unremarkable).
+  The outcome comes from the size of the five, not from their number.
+- **Days inside one episode disagree.** In the 19 to 21 Jan 2026 episode the three days stood at −0.37, −0.09 and
+  +1.01 points. The largest single difference of all, 21 Jan 2026 (110 aircraft-cells), is the third day of that
+  episode.
+- **The days with the highest Kp are not the ones that stand out.** 12 Nov 2025 and 19 Jan 2026, the two days
+  with the highest Kp (8.67), stood at +0.03 and −0.37 points.
+- **The check was at its edge.** Seven episodes is the minimum the plan allowed. The limit (0.16 points) is above
+  the mark (0.1), so the check could not have seen a shift between the two, and the median found is just past the
+  limit. With each episode left out in turn the median is between +0.14 and +0.18.
+- **The aircraft counted did not change in number.** Aircraft-cells in the area were 4.6% over their baseline at
+  the median, which ordinary days match (p = 0.42). That says nothing about which aircraft they were.
+
+**This check cannot tell why the series was different.** Before the difference could be read as an effect of the
+storms on aircraft receivers, at least these would have to be ruled out: different aircraft or routes on those days
+(airlines can move flights off polar routes during space weather, for radio and radiation reasons), a change in which
+aircraft the ground receivers heard, the behaviour of particular avionics that report a degraded position for
+longer than others, GPS interference in or near the area on the same days, and chance in a series this small. None
+of these was tested here.
+
+The earlier case study on the site's Validation page ("Storms separate from jamming") found the 93 m measure flat
+on 12 Nov 2025. This check agrees for that episode: 12 to 13 Nov 2025 stood at +0.00 points worldwide and −0.02 at
+high latitude.
+
+### 7.3 Reported only: no mark, no verdict
+
+**G2 or above** (30 of 33 days usable, in 19 episodes; 1, 2 and 18 Oct 2025 left out for lack of earlier days):
+
+| Series | Median difference, points | p | Limit, points | Episodes above / below zero |
+|---|---|---|---|---|
+| Severe share, worldwide | +0.009 | 0.39 | 0.026 | 11 / 8 |
+| Severe share, high latitude | +0.094 | 0.019 | 0.085 | 12 / 7 |
+
+The wider list reads the same way as the G3 list: nothing worldwide, and a higher share at high latitude of about
+half the size. The G3 days are part of this list, so it is not an independent confirmation.
+
+**The seven watched areas, G3 list** (11 days in 7 episodes each):
+
+| Area | Median difference, points | p | Limit, points | Episodes above / below zero |
+|---|---|---|---|---|
+| Kaliningrad and approaches | −2.62 | 0.50 | 10.82 | 3 / 4 |
+| Gulf of Finland / Estonia–Russia border | −2.38 | 0.17 | 5.23 | 3 / 4 |
+| Southern Black Sea offshore Turkey | +9.23 | 0.16 | 12.92 | 4 / 3 |
+| Western Black Sea coast | −0.94 | 0.35 | 1.91 | 1 / 6 |
+| Caucasus | +1.02 | 0.82 | 7.44 | 5 / 2 |
+| Cyprus–Levant | +0.67 | 0.17 | 1.28 | 6 / 1 |
+| Strait of Hormuz / Gulf of Oman | +0.18 | 0.30 | 0.69 | 4 / 3 |
+
+None of the seven stood apart from its ordinary days. Their limits are 0.7 to 13 points: in areas where the share
+swings by points from day to day, seven episodes cannot show a small shift.
+
+### 7.4 What the result says
+
+- On the 11 usable days at G3 or above between 6 Nov 2025 and 10 Oct 2026, the worldwide share of aircraft with
+  severe GPS error was where it was on the same weekdays around them, to within 0.043 points.
+- In the site's high-latitude area the share was higher on those days by 0.18 points at the median, on counts of a
+  few tens of aircraft-cells a day. That met the mark set in advance. The cause is not known from this check.
+- Position loss and ICAO advisory days could not be checked yet: there are no storm days in either record.
+- Nothing here says that storms cause, or do not cause, GPS errors in aircraft.
