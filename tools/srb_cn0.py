@@ -555,26 +555,6 @@ def obs_url(sta, day):
     return None, None
 
 
-def nav_url(day):
-    d = SC.pday(day)
-    doy, yy = d.timetuple().tm_yday, d.year % 100
-    url = f"{SC.BKG}/IGS/BRDC/{d.year}/{doy:03d}/"
-    files = _listing(url)
-    for f in (f"BRDC00IGS_R_{d.year}{doy:03d}0000_01D_MN.rnx.gz", f"brdc{doy:03d}0.{yy:02d}n.Z",
-              f"brdc{doy:03d}0.{yy:02d}n.gz", f"BRDC00WRD_S_{d.year}{doy:03d}0000_01D_MN.rnx.gz",
-              f"BRDC00WRD_R_{d.year}{doy:03d}0000_01D_MN.rnx.gz"):
-        if f in files:
-            return url + f, None
-    h = SC.cddis_headers()
-    if h:
-        url = f"{SC.CDDIS}/{d.year}/{doy:03d}/{yy:02d}n/"
-        files = _listing(url, h)
-        for f in (f"brdc{doy:03d}0.{yy:02d}n.Z", f"brdc{doy:03d}0.{yy:02d}n.gz"):
-            if f in files:
-                return url + f, h
-    return None, None
-
-
 def _decompress(raw, name):
     import hatanaka
     if name.endswith((".crx.gz", "d.Z", "d.gz")):
@@ -591,19 +571,82 @@ def _decompress(raw, name):
     return gzip.decompress(raw).decode("latin-1")
 
 
+NAV_FULL = 0.98                    # share of the day's epochs with ephemerides for 20 or more GPS satellites
+NAV_SATS = 20
+
+
+def nav_urls(day):
+    """Candidate broadcast navigation files of a day, in order: BKG's IGS file, then NASA CDDIS's."""
+    d = SC.pday(day)
+    doy, yy = d.timetuple().tm_yday, d.year % 100
+    out = []
+    url = f"{SC.BKG}/IGS/BRDC/{d.year}/{doy:03d}/"
+    files = _listing(url)
+    for f in (f"BRDC00IGS_R_{d.year}{doy:03d}0000_01D_MN.rnx.gz", f"brdc{doy:03d}0.{yy:02d}n.Z",
+              f"brdc{doy:03d}0.{yy:02d}n.gz", f"BRDC00WRD_S_{d.year}{doy:03d}0000_01D_MN.rnx.gz",
+              f"BRDC00WRD_R_{d.year}{doy:03d}0000_01D_MN.rnx.gz"):
+        if f in files:
+            out.append((url + f, None))
+            break
+    h = SC.cddis_headers()
+    if h:
+        url = f"{SC.CDDIS}/{d.year}/{doy:03d}/{yy:02d}n/"
+        files = _listing(url, h)
+        for f in (f"brdc{doy:03d}0.{yy:02d}n.Z", f"brdc{doy:03d}0.{yy:02d}n.gz"):
+            if f in files:
+                out.append((url + f, h))
+                break
+    return out
+
+
+def nav_coverage(eph, day, max_age=7200.0):
+    """Share of the day's epochs at which at least NAV_SATS healthy GPS satellites have an ephemeris within
+    max_age seconds (the age tools/station_cn0.py's sky() accepts). A file with gaps scores low."""
+    t = SC.gps_seconds(day) + np.arange(NEP) * STEP
+    n = np.zeros(NEP, int)
+    for sat, recs in eph.items():
+        if sat[0] != "G":
+            continue
+        toe = np.array([r["week"] * 604800.0 + r["toe"] for r in recs if r["health"] == 0 and r["sqrta"] > 1000])
+        if len(toe):
+            n += np.abs(t[:, None] - toe[None, :]).min(1) <= max_age
+    return float((n >= NAV_SATS).mean())
+
+
+def merge_eph(a, b):
+    """Ephemerides of two files joined; a record with the same satellite, week and time of ephemeris is kept once."""
+    out = {s: list(r) for s, r in a.items()}
+    for s, recs in b.items():
+        seen = {(r["week"], r["toe"]) for r in out.get(s, [])}
+        out.setdefault(s, []).extend(r for r in recs if (r["week"], r["toe"]) not in seen)
+    return out
+
+
 def load_nav(day, cache):
-    p = os.path.join(cache, f"nav_{SC.iso(day)}.txt.gz")
+    """GPS ephemerides of a day: the first candidate file, joined with the next one when it has gaps (some older
+    BKG files do). Cached as JSON with the files used and the coverage."""
+    p = os.path.join(cache, f"nav_{SC.iso(day)}.json.gz")
     if not os.path.exists(p):
-        url, h = nav_url(day)
-        if not url:
+        eph, used = {}, []
+        for url, h in nav_urls(day):
+            try:
+                text = _decompress(SC.http_get(url, headers=h), url.rsplit("/", 1)[1])
+                got = {s: r for s, r in parse_nav_any(text, day).items() if s[0] == "G"}
+            except Exception:
+                continue
+            eph = merge_eph(eph, got)
+            used.append(("CDDIS " if h else "BKG ") + url.rsplit("/", 1)[1])
+            if nav_coverage(eph, day) >= NAV_FULL:
+                break
+        if not eph:
             return None
-        text = _decompress(SC.http_get(url, headers=h), url.rsplit("/", 1)[1])
         os.makedirs(cache, exist_ok=True)
-        with gzip.open(p + ".part", "wt", encoding="latin-1") as f:
-            f.write(text)
-        os.replace(p + ".part", p)
-    with gzip.open(p, "rt", encoding="latin-1") as f:
-        return parse_nav_any(f.read(), day)
+        tmp = f"{p}.{os.getpid()}.part"
+        with gzip.open(tmp, "wt", encoding="utf-8") as f:
+            json.dump({"files": used, "coverage": round(nav_coverage(eph, day), 4), "eph": eph}, f)
+        os.replace(tmp, p)
+    with gzip.open(p, "rt", encoding="utf-8") as f:
+        return json.load(f)["eph"]
 
 
 ARRAYS = ("D1", "D2", "nsat", "lost")
@@ -789,6 +832,52 @@ def summarise(res):
         "moderate_days": {"days": len(mod), "testable": sum(e["testable"] for e in mod),
                           "detected": sum(e["testable"] and e["detected"] for e in mod)},
     }
+
+
+def plot_days(items, cache, path, pad_min=45):
+    """One panel per (day, set, NOAA row or None, title): the sunlit and night medians of D' around the row (or the
+    whole day), NOAA's begin-to-end window shaded, detections marked. Reads the cache only."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    n = len(items)
+    cols = 2 if n > 1 else 1
+    nrows = (n + cols - 1) // cols
+    fig, axes = plt.subplots(nrows, cols, figsize=(6.4 * cols, 2.9 * nrows), squeeze=False)
+    for ax in axes.flat[n:]:
+        ax.axis("off")
+    for ax, (day, sset, row, title) in zip(axes.flat, items):
+        st = {s: r for s in station_set(sset) for r in [load_station(s, day, cache, fetch=False)] if r}
+        rec, net = day_record(st, day)
+        h = (net["unix"] - SC.unix_day0(day)) / 3600.0
+        if row:
+            lo, hi = window(day, row, 0)
+            lo, hi = (lo - SC.unix_day0(day)) / 3600.0, (hi - SC.unix_day0(day)) / 3600.0
+            ax.axvspan(lo, min(hi, 24.0), color="#f2c14e", alpha=0.25, lw=0, label="NOAA 1415 MHz burst, begin to end")
+            x0, x1 = max(0.0, lo - pad_min / 60.0), min(24.0, hi + pad_min / 60.0)
+        else:
+            x0, x1 = 0.0, 24.0
+        ck = net["checked"]
+        ax.plot(h, np.where(ck, np.maximum(net["night_med"], -30), np.nan), color="#5b6770", lw=1.0,
+                label="night stations, median")
+        ax.plot(h, np.where(ck, np.maximum(net["sun_med"], -30), np.nan), color="#c8102e", lw=1.3,
+                label="sunlit stations, median")
+        for a, b in runs(net["flag"]):
+            ax.plot([h[a], h[b]], [0.8, 0.8], color="#1f1f1f", lw=3, solid_capstyle="butt")
+        ax.axhline(DROP_DB, color="#c8102e", lw=0.6, ls=":")
+        ax.set_xlim(x0, x1)
+        seg = net["sun_med"][(h >= x0) & (h <= x1) & ck]
+        low = float(np.nanmin(seg)) if np.isfinite(seg).any() else -2.0
+        ax.set_ylim(max(min(low * 1.15, -2.5), -32), 1.5)
+        ax.set_title(title, fontsize=9, loc="left")
+        ax.set_xlabel("hour UTC", fontsize=8)
+        ax.set_ylabel("C/N0 change, dB", fontsize=8)
+        ax.tick_params(labelsize=8)
+        ax.grid(alpha=0.25, lw=0.5)
+    axes.flat[0].legend(fontsize=7, loc="lower right", frameon=False)
+    fig.tight_layout()
+    fig.savefig(path, dpi=110)
+    plt.close(fig)
 
 
 # ---------------------------------------------------------------------------------------------- commands

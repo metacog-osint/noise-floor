@@ -77,6 +77,25 @@ def test_parse_nav2():
     assert abs(e["crs"] - 12.5) < 1e-9 and abs(e["omd"] + 8e-9) < 1e-18 and abs(e["i0"] - 0.96) < 1e-12
 
 
+def test_nav_coverage_and_merge():
+    day = "2011-03-07"
+    import station_cn0 as SC
+    week, t0 = divmod(SC.gps_seconds(day), 604800.0)
+
+    def recs(hours):
+        return [{"week": week, "toe": t0 + h * 3600.0, "health": 0.0, "sqrta": 5153.6} for h in hours]
+    full = {f"G{i:02d}": recs(range(0, 25, 2)) for i in range(1, 25)}
+    half = {f"G{i:02d}": recs(range(0, 11, 2)) for i in range(1, 25)}          # nothing after 10:00
+    few = {f"G{i:02d}": recs(range(0, 25, 2)) for i in range(1, 11)}           # 10 satellites only
+    assert B.nav_coverage(full, day) == 1.0
+    assert 0.45 < B.nav_coverage(half, day) < 0.55
+    assert B.nav_coverage(few, day) == 0.0
+    late = {f"G{i:02d}": recs(range(12, 25, 2)) for i in range(1, 25)}
+    both = B.merge_eph(half, late)
+    assert B.nav_coverage(both, day) == 1.0 and len(both["G01"]) == 13
+    assert len(B.merge_eph(full, full)["G01"]) == 13                           # the same record is kept once
+
+
 def test_parse_obs3_gps_matches_the_shared_reader():
     import station_cn0 as SC
 
