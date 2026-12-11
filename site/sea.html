@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=1935fd0271">
+<link rel="stylesheet" href="/style.css?v=07244e71a7">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -27,7 +27,7 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="/sea.js?v=605660bbb1"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="/swx-hours.js?v=265151aa83"></script><script defer src="/sea.js?v=73ca6bb74b"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -84,6 +84,7 @@
 <h2 id="hours-h">Ships with spoofed positions, by hour</h2>
 <p class="small">Each bar is one UTC hour's capture windows: ships whose reports failed the tests below. A gap is an hour with no capture, not a quiet hour. Hover or focus a bar for the numbers.</p>
 <div id="sea-chart" class="sea-chart" role="img" aria-label="Bar chart of ships with spoofed positions per hour"></div>
+<p class="small" id="sea-lost" aria-live="polite"></p>
 <details class="table-view"><summary>By hour as a table</summary><div class="tw"><table data-tic-fold id="sea-hours"><thead><tr><th>Hour (UTC)</th><th>Your time</th><th>Minutes captured</th><th>Ships heard</th><th>Ships with spoofed positions</th><th>Ships that lost position</th></tr></thead><tbody></tbody></table></div></details>
 <details class="table-view"><summary>By day</summary><div class="tw"><table data-tic-fold id="sea-days"><thead><tr><th>Day (UTC)</th><th>Capture windows</th><th>Minutes captured</th><th>Ships heard (sum over windows)</th><th>Ships with spoofed positions</th><th>Ships that lost position</th></tr></thead><tbody></tbody></table></div></details>
 </section>
@@ -119,6 +120,7 @@
   <li><strong>Where it was shown</strong> is the centre of its false positions, rounded to 0.01 degree.</li>
   <li><strong>False-alarm rate.</strong> The tests were run on a whole day of US coastal AIS from NOAA and BOEM's MarineCadastre, cut into the same 10-minute windows, in waters where no GNSS interference is expected. Each ship heard in a window is one "ship-window". Whatever the tests flagged there was most likely a faulty transponder or a data error, so the share flagged is the false-alarm rate: about how many ships per 1,000 ship-windows the page would show even with no interference. A count well above that rate in an area is the signal. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/sea-baseline.md">Method and results</a>.</li>
   <li><strong>Lost position</strong> counts ships that reported "position not available" after giving a valid one in the same capture, a sign of jamming or a receiver fault. It is shown apart from spoofing.</li>
+  <li><strong>Space weather in the same hours.</strong> The line under the hourly chart counts the ships that lost position in the period chosen at the top, then gives the space weather measured in those hours: the largest Kp (the planetary index of geomagnetic activity, in 3-hour steps), NOAA's levels for geomagnetic storms (G), radio blackouts (R) and radiation storms (S), where 0 is below the scale, and any ICAO space weather advisory for GNSS. It is context measured at the same time. A receiver can lose its fix for many reasons, and this page does not say which.</li>
   <li><strong>Capture.</strong> Every hour, a scheduled job listens to each feed for about 10 minutes. Ships are counted per window, so a ship heard in three windows counts three times in the day's sums. GitHub starts scheduled jobs late at busy times, so some hours have no window; the table says how many minutes each hour has.</li>
   <li><strong>Coverage</strong> is wherever the feeds have receivers: Finland's and Norway's shore stations and Norwegian satellites, volunteers' receivers (Open Waters, read over the areas where this site's aircraft map shows GPS interference), and aisstream.io's worldwide network, read directly and as relayed by Open Waters, until the service closes on 31 Dec 2026. From then on it shows as "closed 31 Dec 2026" in the feeds table, not as a failure, and its earlier windows stay on the page with their credit. Open Waters also relays other networks; only messages whose licence this page's source register allows are counted (volunteer receptions under CC0, the ODbL aggregate and aisstream.io's rows), and the feeds table gives the number left out, such as AISHub's. Open ocean far from shore is mostly unheard.</li>
   <li><strong>No vessel identities.</strong> Names, MMSI and IMO numbers, flags, owners and sanctions listings are not published here; <a href="https://wake.theintelligence.company/">Wake</a> covers the vessels themselves.</li>
