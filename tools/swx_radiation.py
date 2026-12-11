@@ -36,7 +36,7 @@ from datetime import datetime, timedelta, timezone
 
 UTC = timezone.utc
 SITE_URL = "https://noisefloor.theintelligence.company"
-UA = "noise-floor (space weather collector; https://noisefloor.theintelligence.company)"
+UA = "noise-floor/1.0 (+https://noisefloor.theintelligence.company)"      # NASA's iSWA server answers 403 to a "name (text)" client string
 OULU = "https://cosmicrays.oulu.fi/webform/onlinequery.cgi"
 NEST = "https://www.nmdb.eu/nest/draw_graph.php"
 NAIRAS = ("https://iswa.gsfc.nasa.gov/iswa_data_tree/model/radiation_and_plasma_effects/NAIRAS/NAIRAS-Dose-Data/"
