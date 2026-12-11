@@ -320,6 +320,17 @@
         lsr.forEach(function (sh) { g.beginPath(); trace(g, sh.m, true); g.stroke(); });
         g.restore();
       }
+      if (state.rnShow && state.rn && state.rn.cells) {             // 1 Hz ROTI now (DLR IMPC): 2-degree cells seen by two stations
+        g.save(); g.fillStyle = colors.roti; g.strokeStyle = colors.roti; g.lineWidth = 0.6;
+        var rnh = (state.rn.cell_deg || 2) / 2;
+        state.rn.cells.forEach(function (c) {                        // [lat, lon (the cell's centre), stations, roti]
+          var a = cp(Math.min(85, c[0] + rnh), c[1] - rnh), b = cp(Math.max(-85, c[0] - rnh), c[1] + rnh);
+          if (b.x < -40 || a.x > vw.w + 40 || b.y < -40 || a.y > vw.h + 40) return;
+          g.globalAlpha = 0.1 + 0.14 * rnLevel(c[3]); g.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+          g.globalAlpha = 0.5; g.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+        });
+        g.restore();
+      }
       if (state.rtShow && state.rt && state.rt.stations) {          // ground ROTI at IGS stations
         g.save(); g.strokeStyle = colors.roti; g.fillStyle = colors.roti;
         state.rt.stations.forEach(function (st) {
@@ -598,6 +609,7 @@
       if (c2c) lines.push(["COSMIC-2", "receiver interference index raised, region score " + c2c[1].toFixed(2) + (state.c2.day !== state.day ? " (" + state.c2.day + ")" : "")]);
     }
     if (state.lsShow && state.ls) lines = lines.concat(lsLines(h3.cellToParent(h, 1), false));
+    if (state.rnShow && state.rn && state.rn.cells) { var rnl = h3.cellToLatLng(h); lines = lines.concat(rnLines(rnCell({ lat: rnl[0], lng: rnl[1] }), false)); }
     if (state.s6Show && state.s6 && state.s6.cells) {
       var p2 = h3.cellToParent(h, 2), s6c = state.s6.cells.filter(function (c) { return c[0] === p2; })[0];
       if (s6c) lines.push(["Sentinel-6", "receiver signal drop, region score " + s6c[1].toFixed(2) + (state.s6.day !== state.day ? " (" + state.s6.day + ")" : "")]);
@@ -655,6 +667,7 @@
     var h = h3.latLngToCell(ev.latlng.lat, ev.latlng.lng, 4);
     if (cells[h]) showTip(h, ev.containerPoint);
     else if (lsCell(h3.cellToParent(h, 1))) renderTip(lsLines(h3.cellToParent(h, 1), true), ev.containerPoint);
+    else if (rnCell(ev.latlng)) renderTip(rnLines(rnCell(ev.latlng), true), ev.containerPoint);
     else tip.hidden = true;
   });
   map.on("mouseout", function () { if (!state.pinned) tip.hidden = true; });
@@ -1172,7 +1185,7 @@
     var c = map.getCenter();
     return "#day=" + state.day + "&m=" + state.measure + (state.raw ? "&raw=1" : "") + (imagery.on ? "&img=esri" : "") + (radar.on ? "&rad=1" : "") +
            (state.spoofShow ? "&sp=1" : "") + (state.spsShow ? "&ss=1" : "") + (state.sps7 ? "&s7=1" : "") + (state.cygShow ? "&cy=1" : "") + (state.nisShow ? "&ni=1" : "") + (state.s6Show ? "&s6=1" : "") + (state.smapShow ? "&sm=1" : "") + (state.c2Show ? "&c2=1" : "") + (state.s1Show ? "&s1=1" : "") +
-           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
+           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.rnShow ? "&rn=1" : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
   }
   function writeHash() { if (state.day) history.replaceState(null, "", hashFor()); }
 
@@ -1354,6 +1367,38 @@
   var LS_STEPS = [0.2, 0.4, 0.6, 0.9, 1.3], ROTI_STEPS = [0.25, 0.5, 1, 2];
   function lsLevel(v) { var k = 0; while (k < LS_STEPS.length && v >= LS_STEPS[k]) k++; return k; }
   function rotiLevel(v) { var k = 0; while (k < ROTI_STEPS.length && v >= ROTI_STEPS[k]) k++; return k; }
+  // 1 Hz ROTI now (DLR IMPC, one-minute window): from 1-second data, so its numbers and steps do not compare with the
+  // 30-second ROTI above. Display steps only. The layer shows the newest window, whatever day the map is on.
+  var RN_STEPS = [0.3, 0.6, 1, 2];
+  function rnLevel(v) { var k = 0; while (k < RN_STEPS.length && v >= RN_STEPS[k]) k++; return k; }
+  function loadRn() {
+    if (state.rn || state.rnBusy) return;
+    state.rnBusy = true;
+    fetch("/data/swx/roti_1hz.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (j) {
+        var end = j ? Date.parse(j.end) : NaN;
+        state.rnBusy = false;                            // a window older than valid_for_s is no current reading, never drawn
+        state.rn = j && j.cells && isFinite(end) && Date.now() - end < (j.valid_for_s || 5400) * 1000 ? j : { none: true, end: isFinite(end) ? j.end : null };
+        layerNote(); layer.redraw();
+      });
+  }
+  function rnWhen() {                                  // "03:53–03:54 UTC (9:53 PM–9:54 PM CST)" on its day
+    var s = String(state.rn.start || state.rn.end), e = String(state.rn.end);
+    return fmtDay(e.slice(0, 10)) + ", " + when(e.slice(0, 10), s.slice(0, 10) === e.slice(0, 10) ? mins(s.slice(11, 16)) : mins(e.slice(11, 16)), mins(e.slice(11, 16)))[1];
+  }
+  function rnCell(ll) {                                // the 2-degree cell that holds a point, or null
+    if (!state.rnShow || !state.rn || !state.rn.cells) return null;
+    var d = state.rn.cell_deg || 2, la = Math.floor(ll.lat / d) * d + d / 2, lo = Math.floor(((ll.lng + 540) % 360 - 180) / d) * d + d / 2;
+    return state.rn.cells.filter(function (c) { return c[0] === la && c[1] === lo; })[0] || null;
+  }
+  function rnLines(c, head) {
+    if (!c) return [];
+    var out = head ? [["", "1 Hz ROTI cell, 2 degrees across · " + where(c[0], c[1])]] : [];
+    out.push(["1 Hz ROTI (DLR)", c[3].toFixed(2) + ", the median of " + c[2] + " stations"]);
+    out.push(["Window", rnWhen()]);
+    if (head) out.push(["Read as", "a measured TEC fluctuation index: not an S4 value, and not comparable with the 30-second ROTI at fixed stations"]);
+    return out;
+  }
   function lsCell(r1) {
     if (!state.lsShow || !state.ls || !state.ls.cells) return null;
     if (state.ls.byCell === undefined || state.ls.byCellDay !== state.ls.day) {
@@ -1550,6 +1595,15 @@
       "25 held-out days (AUC 0.887; see Validation)." + ((state.rt.missing || []).length ? " Not posted in time: " + state.rt.missing.join(", ") + "." : "") +
       " Source: International GNSS Service (IGS) and the station operators, via BKG."
       : "No ROTI file within 3 days of this day (it runs about a day behind)." + nearest("roti", state.day));
+    if (state.rnShow) parts.push(state.rn && state.rn.cells ? "1 Hz ROTI, " + rnWhen() + ": a measured TEC fluctuation index along " +
+      "receiver-to-satellite paths, from the newest one-minute window in Noisefloor's file, whatever day the map shows. Each shaded cell, " +
+      "2 degrees across, was seen by at least two stations and shows the median station (" + state.rn.cells.length + " cells from " +
+      state.rn.links + " GPS links); darker is higher, and the steps are display choices, not alert levels. An unshaded cell has no reading, " +
+      "which is not quiet. It is a proxy for ionospheric irregularities: not an S4 value, never read against S4 alert levels, and from " +
+      "1-second data, so not comparable with the 30-second ROTI at IGS stations. " + state.rn.credit + " Licence: " + state.rn.licence + "."
+      : state.rn ? "1 Hz ROTI: no current reading. Noisefloor's file has no one-minute window from the last 90 minutes" +
+        (state.rn.end ? " (the newest ended " + String(state.rn.end).slice(11, 16) + " UTC on " + fmtDay(String(state.rn.end).slice(0, 10)) + ")" : "") +
+        ". That is not a quiet reading." : "1 Hz ROTI: loading.");
     if (state.s1Show) parts.push(state.s1 ? "Sentinel-1, 28 days to " + fmtDay(state.s1.day) + ": shaded cells, about 110 km across, are where " +
       "the Copernicus Sentinel-1 radar satellites reported interference in their own band (C-band, 5.4 GHz) on at least a quarter of their passes; " +
       "darker means half or three quarters of passes. Cells passed over fewer than 4 times are left out. This band is not GPS: it shows radars " +
@@ -1598,6 +1652,7 @@
     if (state.s1Show) layerFor("s1", day).then(function (j) { if (state.day !== day) return; state.s1 = j; layerNote(); layer.redraw(); });
     if (state.lsShow) layerFor("limbs4", day).then(function (j) { if (state.day !== day) return; state.ls = j; layerNote(); layer.redraw(); });
     if (state.rtShow) layerFor("roti", day).then(function (j) { if (state.day !== day) return; state.rt = j; layerNote(); layer.redraw(); });
+    if (state.rnShow) loadRn();
     if (state.smapShow) layerFor("smap", day).then(function (j) { if (state.day !== day) return; state.smap = j; layerNote(); layer.redraw(); });
     layerNote();
   }
@@ -1815,6 +1870,7 @@
       imagery.want = hp.img === "esri"; radar.want = hp.rad === "1";
       state.spoofShow = hp.sp === "1"; state.spsShow = hp.ss === "1" || state.measure === "spf"; state.sps7 = hp.s7 === "1"; state.cygShow = hp.cy === "1"; state.nisShow = hp.ni === "1"; state.s6Show = hp.s6 === "1"; state.smapShow = hp.sm === "1"; state.c2Show = hp.c2 === "1"; state.s1Show = hp.s1 === "1";
       state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1";
+      state.rnShow = hp.rn === "1";
       var st = (hp.st || "").split(",").map(Number);
       state.stWant = st.length === 2 && st.every(function (x) { return isFinite(x); }) ? st : null;
       if (state.stWant) state.spoofShow = true;
@@ -1982,6 +2038,11 @@
         loadLayers(state.day); layer.redraw(); writeHash();
       });
     });
+    var rnBox = document.getElementById("lyr-rn");     // 1 Hz ROTI now: read again each time it is switched on
+    if (rnBox) {
+      rnBox.checked = !!state.rnShow;
+      rnBox.addEventListener("change", function () { state.rnShow = rnBox.checked; state.rn = null; loadLayers(state.day); layer.redraw(); writeHash(); });
+    }
     var s7 = document.getElementById("lyr-sps7");
     if (s7) {
       s7.checked = !!state.sps7;

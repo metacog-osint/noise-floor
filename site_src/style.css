@@ -521,6 +521,7 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .lyr-key-c2 { border: 1.5px solid var(--map-c2); background: color-mix(in srgb, var(--map-c2) 25%, transparent); }
 .lyr-key-ls4 { border: 1.5px solid var(--map-ls4); background: color-mix(in srgb, var(--map-ls4) 30%, transparent); }
 .lyr-key-roti { border: 1.8px solid var(--map-roti); border-radius: 50%; background: color-mix(in srgb, var(--map-roti) 40%, transparent); }
+.lyr-key-rn { border: 1px solid var(--map-roti); background: color-mix(in srgb, var(--map-roti) 35%, transparent); }
 /* NISAR: filled dot = the slice containing GPS L2 (1219-1239 MHz); open dot = 1291-1296 MHz only */
 .lyr-key-nisar { width: .6rem; height: .6rem; border-radius: 50%; background: var(--map-nisar); border: 1.5px solid var(--map-nisar); }
 .lyr-key-nisar-b { width: .6rem; height: .6rem; border-radius: 50%; background: transparent; border: 1.5px solid var(--map-nisar); margin-left: .1rem; }

@@ -17,6 +17,8 @@ Sources (registry/sources.csv):
                  repo), never fetched twice. Published here only as derived values by sector. Always labelled
                  modelled: it is a model output, not a measurement.
   Limb S4 and ROTI day files are this project's own (tools/swx_site.py); their labels are kept word for word.
+  dlr-impc-roti  DLR IMPC's one-minute ROTI from 1-second GPS data (tools/swx_dlr_roti.py): measured, reduced to
+                 2-degree cells that at least two stations saw; scintillation.roti_1hz and data/swx/roti_1hz.json.
   icao-swx-advisories  The ICAO space weather advisories of SWPC, PECASUS, ACFJ and CRC from NOAA's bulletin server
                  (tools/swx_icao.py): every bulletin is kept in release swx-advisories-YYYY-MM, and the file carries
                  what each centre stated (effect, level, area, times), credited to the centre.
@@ -50,6 +52,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
 import swx_drag as DRAG  # noqa: E402
+import swx_dlr_roti as DLR  # noqa: E402
 import swx_hf as HF  # noqa: E402
 
 CONTRACT = "nf-swx/1"
@@ -797,6 +800,8 @@ def main(argv):
     # drag drivers (tools/swx_drag.py): key "drag", its sources, and every 45-day and 27-day issue kept
     drag = None if opt.get("--raw") else DRAG.collect(args[0], now, raw.get("outlook_27d"), "--upload" in opt)
     DRAG.attach(cur, drag)
+    roti_1hz = DLR.collect(now, (BANDS, LONS)) if not opt.get("--raw") else None   # DLR's one-minute ROTI, reduced to cells
+    DLR.attach(cur, roti_1hz, SITE_URL)
     if not opt.get("--raw"):          # HF radio as modelled (D-RAP) and as observed (WSPR), kept apart: tools/swx_hf.py
         try:
             cur["hf"], hf_src = HF.block(now)
@@ -811,6 +816,7 @@ def main(argv):
     if history:
         json.dump(history, open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     DRAG.patch_days(out, send, drag)
+    DLR.write_layer(out, roti_1hz[1] if roti_1hz else None)
     if "--upload" in opt:
         upload_days(out, send)
     bad = [n for n, m in meta.items() if m["error"]]
