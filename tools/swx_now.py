@@ -807,7 +807,7 @@ def main(argv):
         swx_eswua.attach(cur, now)    # never stops the run; a failure leaves the key there with stale true
     if not opt.get("--raw"):          # HF radio as modelled (D-RAP) and as observed (WSPR), kept apart: tools/swx_hf.py
         try:
-            cur["hf"], hf_src = HF.block(now)
+            cur["hf"], hf_src = HF.block(now, release_dir=args[0], site_dir=args[1], upload="--upload" in opt)
             cur["sources"] += hf_src
         except Exception as e:  # noqa: BLE001
             print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
