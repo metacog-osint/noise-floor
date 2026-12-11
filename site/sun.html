@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=c3098ea4ae">
+<link rel="stylesheet" href="/style.css?v=23499f25e2">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -27,7 +27,7 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<script defer src="/sunoutage.js?v=e38fd7c286"></script><script defer src="/sun.js?v=87033c8e2d"></script>
+<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/sun.js?v=bc9bdf89a3"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -37,8 +37,8 @@
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
-<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/sun" aria-current="page">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
-<nav class="subnav" aria-label="Space"><div class="wrap"><a href="/sun" aria-current="page">Sun outages</a><a href="https://orbit.theintelligence.company/geo">GEO belt (Orbit)</a></div></nav>
+<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space" aria-current="page">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
+<nav class="subnav" aria-label="Space"><div class="wrap"><a href="/space">Space weather</a><a href="/sun" aria-current="page">Sun outages</a><a href="https://orbit.theintelligence.company/geo">GEO belt (Orbit)</a></div></nav>
 </header>
 <main id="main">
 <div class="page-head">
@@ -78,16 +78,16 @@
   <fieldset>
     <legend>Dates</legend>
     <label>From <input id="sun-from" type="date" required></label>
-    <label>For <select id="sun-days"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="183">6 months</option><option value="366">a year</option></select></label>
+    <label>For <select id="sun-days"><option value="next" selected>the next season</option><option value="30">30 days</option><option value="90">90 days</option><option value="183">6 months</option><option value="366">a year</option></select></label>
   </fieldset>
   <p><button type="submit" class="btn">Calculate</button> <span class="small" id="sun-busy" aria-live="polite"></span></p>
 </form>
 <p id="sun-summary" aria-live="polite"></p>
 <div class="tw" id="sun-table-wrap" hidden><table id="sun-table" data-tic-fold>
-  <thead><tr><th>Date</th><th>Starts</th><th>Peak</th><th>Ends</th><th class="num">Minutes</th><th class="num">Closest, °</th><th>Peak, local</th><th>Peak, your time zone</th></tr></thead>
+  <thead><tr><th>Date (UTC)</th><th>Starts</th><th>Peak</th><th>Ends</th><th class="num">Minutes</th><th class="num">Closest, °</th><th>Peak, local</th><th>Peak, your time zone</th></tr></thead>
   <tbody></tbody>
 </table></div>
-<p class="small" id="sun-dl-wrap" hidden><button type="button" class="linkish" id="sun-dl">Download CSV</button> · Times are UTC unless marked. A shared link keeps these settings.</p>
+<p class="small" id="sun-dl-wrap" hidden><button type="button" class="linkish" id="sun-dl">Download CSV</button> · Dates and times are UTC unless marked. A shared link keeps these settings.</p>
 </section>
 
 <section aria-labelledby="season-h">
@@ -121,7 +121,8 @@
   <li><strong>Threshold.</strong> Half the dish's 3 dB beamwidth (about 70 × wavelength ÷ diameter, in degrees) plus the sun's radius (0.27°). A 0.9 m dish at 12 GHz gives about 1.2°. Larger dishes get shorter, deeper fades; C-band dishes have wider beams and longer outages.</li>
   <li><strong>Edges can shift.</strong> Real satellites move within a ±0.1° station-keeping box, so window edges can shift by a day and peak times by a minute or two.</li>
   <li><strong>Checked.</strong> This page runs the same calculation as the project's Python tool (<code>tools/sun_transit.py</code>); an automatic test compares the two on six receiver and satellite pairs in both hemispheres. The Python tool was itself checked against a separately written calculator.</li>
-  <li><strong>Strength varies.</strong> How deep a fade gets depends on how bright the sun is at that frequency, which changes with solar activity. The <a href="/">home page</a> shows NOAA's live solar radio measurements beside the predicted windows.</li>
+  <li><strong>The next season.</strong> The page opens on the next run of outage days for the receiver and satellite shown, searched up to a year ahead. Choose a number of days under For to see a fixed period instead.</li>
+  <li><strong>Strength varies.</strong> How deep a fade gets depends on how bright the sun is at that frequency, which changes with solar activity. The <a href="/">home page</a> shows NOAA's live solar radio measurements beside the predicted windows, and <a href="/space">Space weather</a> shows the sun's daily radio output.</li>
   <li>Computed in your browser; nothing you enter is sent anywhere. "Use my location" asks your browser for permission and is not stored.</li>
 </ul>
 </section>

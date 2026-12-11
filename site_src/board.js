@@ -1,5 +1,5 @@
-/* Noisefloor home: the daily briefing from /data/board.json (built at deploy by tools/board.py), plus live Kp from
-   NOAA SWPC (US public domain, CORS open). Sun outages, solar radio, alerts and the at-sea row are filled by dash.js. */
+/* Noisefloor home: the daily briefing from /data/board.json (built at deploy by tools/board.py). Space weather, sun
+   outages, solar radio, alerts and the at-sea row are filled by dash.js. */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -121,7 +121,7 @@
         "<dt>Running " + n(c.long_running_days) + " days or more</dt><dd>" + n(c.long_running) + " areas</dd>");
     }
 
-    // across the spectrum (the rows are in the page; dash.js fills sun outages, solar radio and at sea)
+    // across the spectrum (the rows are in the page; dash.js fills space weather, sun outages, solar radio and at sea)
     var np = s && s.new_places, nw = (np && np.new) || [];
     var nwNames = []; nw.forEach(function (x) { if (x.near && nwNames.indexOf(x.near) < 0) nwNames.push(x.near); });
     set("r-spoof", s && s.line ? esc(s.line) + (nw.length ? " " + n(nw.length) + " new false position" + (nw.length > 1 ? "s" : "") +
@@ -142,28 +142,6 @@
       (placesM.length ? ", among them " + esc(placesM.join("; ")) : "") + ". Mostly radars; not GPS jammers." : "Not available in the last build.");
     if (sm && $("r-smap-link")) $("r-smap-link").href = "/map#day=" + sm.day + "&sm=1";
     set("r-loss", lo.length ? esc(lo.slice(0, 3).map(function (a) { return short(a.name) + " " + pct(a.share); }).join(", ")) : "Not available in the last build.");
-    // ESA's nowcast is a snapshot taken at build and sometimes stops updating: give its level only while it is under
-    // 3 hours old as the page is read (assumption NF-AS-4), and otherwise say how old the last one is.
-    var sc = b.scintillation, scAge = sc && sc.valid_utc ? (Date.now() - utc(sc.valid_utc).getTime()) / 36e5 : null;
-    set("scint-text", !sc ? "" : scAge != null && scAge >= -1 && scAge <= 3
-      ? "Scintillation " + esc(sc.level) + " (ESA nowcast, " + esc(both(sc.valid_utc)) + ")."
-      : "No current scintillation reading" + (scAge != null ? ": ESA's last nowcast here is " + Math.round(scAge) +
-        " hours old (" + esc(both(sc.valid_utc)) + ")." : "."));
-    // Limb S4 and ground ROTI (tools/swx_site.py): measurements with no usual level. Limb S4 gets no number here, so
-    // nobody reads it against ground S4 alert levels; ROTI is a TEC fluctuation index, never an S4 value.
-    var sw = b.swx || {}, lm = sw.limb, rt = sw.roti, sx = [];
-    if (lm && lm.top && lm.top.length) {
-      var lt = lm.top[0];
-      sx.push("Limb S4 measured along radio-occultation paths, which reads higher than a ground receiver's S4, was highest " +
-        (lt.near ? "near " + lt.near : "at " + Math.abs(lt.lat).toFixed(0) + "°" + (lt.lat >= 0 ? "N" : "S") + " " + Math.abs(lt.lon).toFixed(0) + "°" + (lt.lon >= 0 ? "E" : "W")) +
-        " (hour from " + both(lm.day + "T" + pad(lt.hour) + ":00Z") + ").");
-    }
-    if (rt && rt.stations && rt.stations.length && rt.stations[0].max_p95 != null) {
-      var rs = rt.stations[0];
-      sx.push("ROTI, a measured TEC fluctuation index at fixed stations, was highest at " + (rs.place || rs.id) + ": " +
-        rs.max_p95.toFixed(2) + " TECU/min (hour from " + both(rt.day + "T" + pad(rs.hour) + ":00Z") + ").");
-    }
-    set("swx-text", esc(sx.join(" ")));
     var d = b.declared || {}, bits = [];
     if (d.faa_tests) bits.push(n(d.faa_tests.today) + " US GPS tests today, " + n(d.faa_tests.next7) + " in the next 7 days");
     if (d.notams) bits.push(n(d.notams.groups) + " GNSS NOTAMs in force on " + dayShort(d.notams.day) + " (copies counted once)" +
@@ -191,25 +169,14 @@
     set("fresh", fr.map(function (r) { return "<div><span>" + esc(r[0]) + "</span><span>" + (r[1] ? esc(r[1]) : "not yet") + "</span></div>"; }).join(""));
   }
 
-  function renderKp(rows) {
-    var el = $("kp-text");
-    if (!el) return;
-    if (!rows || !rows.length) { el.textContent = "Geomagnetic Kp not available."; return; }
-    var last = rows[rows.length - 1], since = Date.now() - 24 * 3600000, max = 0;
-    rows.forEach(function (r) { var t = Date.parse(r.time_tag + "Z"); if (t >= since && r.Kp > max) max = r.Kp; });
-    var lvl = function (k) { return k >= 9 ? "G5 storm" : k >= 8 ? "G4 storm" : k >= 7 ? "G3 storm" : k >= 6 ? "G2 storm" : k >= 5 ? "G1 storm" : k >= 4 ? "active" : "quiet"; };
-    el.textContent = "Geomagnetic Kp " + Number(last.Kp).toFixed(1) + ", " + lvl(Number(last.Kp)) + (max >= 5 ? " (24-hour max " + max.toFixed(1) + ")" : "") + ".";
-  }
-
   var img = document.querySelector("#map-thumb img");          // the thumbnail is built at deploy; hide the frame if it isn't there
   if (img) {
     var hide = function () { var t = $("map-thumb"); if (t) t.hidden = true; };
     img.addEventListener("error", hide);
     if (img.complete && !img.naturalWidth) hide();
   }
-  Promise.all([get("/data/board.json"), get("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")]).then(function (r) {
-    if (r[0]) render(r[0]);
+  get("/data/board.json").then(function (b) {
+    if (b) render(b);
     else set("brief-h", "Today's briefing could not be loaded.");
-    renderKp(r[1]);
   });
 })();

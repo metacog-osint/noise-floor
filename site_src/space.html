@@ -1,0 +1,66 @@
+<!--{"title": "Space weather · Noisefloor", "description": "Space weather now: NOAA's geomagnetic, radio blackout and radiation storm levels, modelled scintillation, solar radio output and particle flux, each with its usual level and what NOAA says that level does.", "nav": "space", "head": "<script defer src=\"/space.js\"></script>"}-->
+<div class="page-head">
+  <div>
+    <h1>Space weather</h1>
+    <p class="page-sub">What the sun and the upper atmosphere are doing to radio signals now. Each part gives the level now, the usual level, the time of the reading and what NOAA says that level does.</p>
+  </div>
+  <a class="howto-link" href="#howto">How to read this page ↓</a>
+</div>
+<p class="callout" id="swx-top" aria-live="polite">Loading the current readings…</p>
+<noscript><p class="callout">This page reads its values with JavaScript. Without it, NOAA's own page has the current levels: <a href="https://www.swpc.noaa.gov/">swpc.noaa.gov</a>.</p></noscript>
+
+<section id="notices" aria-labelledby="notices-h">
+<h2 id="notices-h">Alerts and advisories</h2>
+<p class="swx-what">Messages from NOAA's Space Weather Prediction Center, and space weather advisories written for aviation under ICAO, the UN's civil aviation body. An alert reports something NOAA has measured. A watch or a warning is NOAA's forecast.</p>
+<div id="notices-body"><p class="small">Loading…</p></div>
+</section>
+
+<section id="geomagnetic" aria-labelledby="geo-h">
+<h2 id="geo-h">Geomagnetic activity</h2>
+<p class="swx-what">How disturbed Earth's magnetic field is. Kp is an index of that disturbance from 0 to 9, given for each 3-hour window. NOAA's G scale for geomagnetic storms runs from G1 (minor) to G5 (extreme) and begins at Kp 5.</p>
+<dl class="swx-now" id="geo-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
+<div id="geo-more"></div>
+<div id="geo-charts"></div>
+</section>
+
+<section id="scintillation" aria-labelledby="scint-h">
+<h2 id="scint-h">Scintillation</h2>
+<p class="swx-what">Scintillation is rapid flicker in a satellite signal after it crosses disturbed patches of the ionosphere, the electrically charged upper atmosphere. S4 is an index of how strongly the signal's strength flickers, from 0 (steady) to about 1.</p>
+<div id="scint-label"></div>
+<dl class="swx-now" id="scint-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
+<div id="scint-charts"></div>
+<div id="scint-more"></div>
+</section>
+
+<section id="solar-radio" aria-labelledby="radio-h">
+<h2 id="radio-h">Solar radio and flares</h2>
+<p class="swx-what">A solar flare is a burst of X-rays from the sun. Flares are classed A, B, C, M and X by their peak X-ray brightness, each letter ten times the one before. NOAA's R scale for radio blackouts runs from R1 (minor) to R5 (extreme) and begins at an M1 flare. F10.7 is the sun's radio output at a wavelength of 10.7 cm, measured each day in solar flux units (sfu), and is a common gauge of solar activity.</p>
+<dl class="swx-now" id="radio-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
+<div id="radio-more"></div>
+<div id="radio-charts"></div>
+</section>
+
+<section id="radiation" aria-labelledby="rad-h">
+<h2 id="rad-h">Radiation</h2>
+<p class="swx-what">Energetic particles from the sun and in Earth's radiation belts, measured by NOAA's GOES weather satellites in geostationary orbit. Flux is given in pfu (particle flux units: particles per square centimetre per second per steradian). NOAA's S scale for solar radiation storms runs from S1 (minor) to S5 (extreme) and begins when protons with energies of 10 MeV and above reach 10 pfu. NOAA issues an alert when electrons at 2 MeV and above pass its alert level.</p>
+<dl class="swx-now" id="rad-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
+<div id="rad-more"></div>
+<div id="rad-charts"></div>
+</section>
+
+<section id="howto" class="howto" aria-labelledby="howto-h">
+<h2 id="howto-h">How to read this page</h2>
+<p>Space weather can disturb satellite navigation, HF radio and satellites. This page shows its level now, so a reader can tell a disturbed day from an ordinary one. It does not say that space weather caused anything measured elsewhere on this site.</p>
+<ul>
+  <li><strong>Where the values come from.</strong> Your browser reads the levels, Kp, the X-ray flare class, proton and electron flux and the solar wind straight from <a href="https://www.swpc.noaa.gov/">NOAA's Space Weather Prediction Center</a> when the page opens, and again every five minutes. The charts, the forecasts and the effect lines come from a file Noisefloor builds from the same NOAA feeds each time the site is updated. Every value carries its own time, in UTC with your time zone beside it.</li>
+  <li><strong>No current reading.</strong> If NOAA can't be read and Noisefloor's file is more than three hours old, the page says there is no current reading. It never shows an old value as a quiet one.</li>
+  <li><strong>The levels are NOAA's.</strong> G (geomagnetic storms), R (radio blackouts) and S (solar radiation storms) are <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's Space Weather Scales</a>, each from 1 (minor) to 5 (extreme). Below level 1 the page writes "G0, below G1".</li>
+  <li><strong>Observed, estimated, forecast.</strong> An observed Kp is NOAA's value for a 3-hour window that has closed. An estimated Kp is NOAA's preliminary value for a window that has no observed value yet. A forecast is NOAA's, is always marked as a forecast, and is never mixed with measured values. Noisefloor makes no forecast of its own.</li>
+  <li><strong>Effect lines.</strong> "What NOAA says this level does" quotes a line that Noisefloor writes by fixed rules from NOAA's scale descriptions, shortened. If NOAA's level has changed since the line was written, the page shows NOAA's own description of the new level, or the older line with its time. <a href="/methods#space-weather-effects">How the lines are produced</a>.</li>
+  <li><strong>Usual level.</strong> Where Noisefloor's file carries a long-run usual level, the page shows it. Where it doesn't, the page works out a median from the days the file holds and says so, or gives NOAA's threshold instead.</li>
+  <li><strong>Modelled and measured scintillation.</strong> The S4 nowcast is the output of a European Space Agency model, not a measurement. Limb S4 comes from the COSMIC-2 satellites, which track GPS signals that skim the edge of the atmosphere. ROTI comes from ground stations, and tracks how unevenly the ionosphere's electron content (TEC) is changing overhead. Both are measurements, of different things, so neither is read against S4 alert levels.</li>
+  <li><strong>Charts.</strong> A named dashed line is one of NOAA's own thresholds: Kp 5 for G1, 10 pfu of protons for S1, and NOAA's electron alert level. Shading and bar colours only tell observed, estimated and forecast values apart; they are not alert levels. Each chart has its values in a table beneath it.</li>
+  <li><strong>Limits.</strong> NOAA's scale descriptions say what a level can do in general. This page does not say what space weather did to any particular satellite, receiver or flight.</li>
+  <li><strong>Credits.</strong> NOAA Space Weather Prediction Center data is a US Government work in the public domain. The scintillation nowcast carries the European Space Agency's credit beside it. The file behind this page is open for other sites to read: <a href="/data/swx/current.json">current.json</a>.</li>
+</ul>
+</section>
