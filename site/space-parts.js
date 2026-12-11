@@ -1,112 +1,125 @@
 /* The Space weather page in parts (space.html).
  *
- * The page holds one <section> per subject. Shown whole it runs to dozens of phone screens, so this script opens
- * it on the levels now: each section shows its heading, its explanation and its "now" facts, with a link to the
- * section in full. A link to a section (#geomagnetic), or to anything inside one (#hf-obs-h), shows that section
- * alone, with its forecasts, charts and tables. A row of links above the sections moves between them.
+ * The page opens on the day's four blocks (#today: observed now, forecast, effects, alerts and advisories), which
+ * space.js draws. Under them this script lists the page's sections, one row each: the section's name, a one-line
+ * summary (its data-part-summary) and a link. The sections themselves stay out of the first view. A link to a
+ * section (#geomagnetic), or to anything inside one (#hf-obs-h), shows that section alone and in full, with a row
+ * of links above it for moving between sections and back to the summary.
  *
  * Every section stays in the page, so each keeps its own address and a link can be shared. A section added to
  * space.html later becomes a part by itself: it needs an id and an <h2>; data-part-label gives a shorter name for
- * the row. In the first view a section shows its <h2>, its first .swx-what paragraph, its .swx-now facts and any
- * child marked data-part-keep. Without script, and in print, every section shows whole.
+ * the row of links and data-part-summary the line in the list. #now, the first view's older address, still opens
+ * the first view. Without script, and in print, every section shows whole under the four blocks.
  * No HTML strings; nothing is stored.
  */
 (function () {
   "use strict";
   var LABELS = { "notices": "Alerts", "other-notices": "Other centres", "geomagnetic": "Geomagnetic", "cme-forecasts": "CME forecasts", "scintillation": "Scintillation",
     "solar-radio": "Solar radio and flares", "radiation": "Radiation", "hf-radio": "HF radio", "howto": "How to read" };
-  var KEEP = { "scint-label": 1, "notices-body": 1 };   // children that belong to the first view as well
+  // pages of their own that belong in the list
+  var ELSEWHERE = [{ href: "/sun", name: "Sun outages", text: "When the sun sits behind a geostationary satellite and blinds the dishes pointed at it. On its own page." }];
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
 
   function start() {
     var main = document.getElementById("main") || document.body;
     var secs = Array.prototype.filter.call(main.children, function (s) { return s.tagName === "SECTION" && s.id && s.querySelector("h2"); });
-    if (secs.length < 2 || document.getElementById("now")) return;
-    var root = document.documentElement;
+    if (!secs.length || document.getElementById("now")) return;
+    var root = document.documentElement, day = document.getElementById("today");
 
-    var nav = document.createElement("nav");
-    nav.className = "swx-parts";
+    // the list under the four blocks: one row for each section
+    var index = el("nav", "swx-index");
+    index.id = "parts";
+    index.setAttribute("aria-labelledby", "parts-h");
+    var ih = el("h2", "", "Each part in full");
+    ih.id = "parts-h";
+    index.appendChild(ih);
+    var rows = el("div", "swx-rows");
+    function row(href, name, text) {
+      var a = el("a"), body = el("span");
+      a.href = href;
+      body.appendChild(el("b", "", name));
+      if (text) body.appendChild(el("em", "", text));
+      a.appendChild(body);
+      var go = el("span", "swx-arrow", "→");
+      go.setAttribute("aria-hidden", "true");
+      a.appendChild(go);
+      rows.appendChild(a);
+    }
+    secs.forEach(function (s) { row("#" + s.id, s.querySelector("h2").textContent.trim(), s.getAttribute("data-part-summary") || ""); });
+    ELSEWHERE.forEach(function (x) { row(x.href, x.name, x.text); });
+    index.appendChild(rows);
+    main.insertBefore(index, secs[0]);
+
+    // the row of links above a section shown in full
+    var nav = el("nav", "swx-parts");
     nav.id = "now";
     nav.setAttribute("aria-label", "Parts of this page");
-    var ul = document.createElement("ul");
+    var ul = el("ul");
     function item(href, text) {
-      var li = document.createElement("li"), a = document.createElement("a");
+      var li = el("li"), a = el("a", "", text);
       a.href = href;
-      a.textContent = text;
       li.appendChild(a);
       ul.appendChild(li);
       return a;
     }
-    var first = item("#now", "Now");
+    item("#today", "← Summary");
     var links = secs.map(function (s) {
-      var h2 = s.querySelector("h2");
-      return item("#" + s.id, s.getAttribute("data-part-label") || LABELS[s.id] || h2.textContent.trim());
+      return item("#" + s.id, s.getAttribute("data-part-label") || LABELS[s.id] || s.querySelector("h2").textContent.trim());
     });
     nav.appendChild(ul);
     main.insertBefore(nav, secs[0]);
 
     secs.forEach(function (s) {
-      var h2 = s.querySelector("h2"), what = false;
-      Array.prototype.forEach.call(s.children, function (c) {
-        var keep = c === h2 || c.classList.contains("swx-now") || c.hasAttribute("data-part-keep") || KEEP[c.id] === 1;
-        if (!keep && !what && c.classList.contains("swx-what")) keep = what = true;
-        if (keep) c.classList.add("swx-keep");
-      });
-      if (!what) {                           // a section with no .swx-what (How to read): its first paragraph
-        var p = Array.prototype.filter.call(s.children, function (c) { return c.tagName === "P"; })[0];
-        if (p) p.classList.add("swx-keep");
-      }
-      var more = document.createElement("p"), a = document.createElement("a");
-      more.className = "swx-part-more swx-keep";
-      a.href = "#" + s.id;
-      a.textContent = h2.textContent.trim() + " in full →";
-      more.appendChild(a);
-      s.appendChild(more);
-      var back = document.createElement("p"), b = document.createElement("a");
-      back.className = "swx-part-back";
-      b.href = "#now";
-      b.textContent = "← The levels now, every part";
+      s.classList.add("swx-part");
+      var back = el("p", "swx-part-back"), b = el("a", "", "← Back to the summary");
+      b.href = "#today";
       back.appendChild(b);
       s.appendChild(back);
-      h2.setAttribute("tabindex", "-1");
+      s.querySelector("h2").setAttribute("tabindex", "-1");
     });
 
+    function name() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ""; } }
     function target() {                      // the element the address names, if it is in the page
-      var h = location.hash.slice(1);
-      if (!h || h === "now") return null;
-      try { return document.getElementById(decodeURIComponent(h)); } catch (e) { return null; }
+      var h = name();
+      return h && h !== "now" ? document.getElementById(h) : null;
     }
-    function partOf(el) {
-      while (el && secs.indexOf(el) < 0) el = el.parentElement;
-      return el || null;
+    function partOf(e) {
+      while (e && secs.indexOf(e) < 0) e = e.parentElement;
+      return e || null;
     }
 
     var shown;                               // undefined before the first draw, then a section or null
     function apply(moved) {
-      var el = target(), cur = partOf(el);
+      var e = target(), cur = partOf(e);
       var changed = shown !== cur;
       shown = cur;
       root.classList.toggle("swx-one", !!cur);
       secs.forEach(function (s, i) {
-        s.classList.toggle("swx-part-off", !!cur && s !== cur);
-        s.classList.toggle("swx-brief", !cur);
+        s.classList.toggle("swx-part-off", s !== cur);
         if (s === cur) links[i].setAttribute("aria-current", "true"); else links[i].removeAttribute("aria-current");
       });
-      if (cur) first.removeAttribute("aria-current"); else first.setAttribute("aria-current", "true");
-      if (changed) {
+      if (changed && cur) {
         // charts drawn while their section was hidden had no width to measure: the pages' own scripts redraw on resize
         setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 0);
       }
       if (!moved) return;
-      var to = el && el !== cur ? el : cur ? nav : null;
-      if (to) to.scrollIntoView(); else if (location.hash === "#now") nav.scrollIntoView();
-      if (cur && changed) { try { cur.querySelector("h2").focus({ preventScroll: true }); } catch (e) { /* older browsers */ } }
+      if (cur) (e !== cur ? e : nav).scrollIntoView();
+      else if (e && e !== day) e.scrollIntoView();          // one of the four blocks, or something inside one
+      else window.scrollTo(0, 0);                           // #today, #now, or an address that names nothing here
+      if (cur && changed) { try { cur.querySelector("h2").focus({ preventScroll: true }); } catch (err) { /* older browsers */ } }
     }
 
     root.classList.add("swx-parts-on");
-    apply(!!location.hash);
+    apply(!!location.hash && name() !== "today" && name() !== "now");
     window.addEventListener("hashchange", function () { apply(true); });
     // an address that names something a script draws later (a list inside a section): look again once it is there
-    if (location.hash && location.hash !== "#now" && !target()) {
+    if (location.hash && name() !== "now" && !target()) {
       var tries = 0, t = setInterval(function () {
         if (target() || ++tries > 16) { clearInterval(t); if (target()) apply(true); }
       }, 500);
