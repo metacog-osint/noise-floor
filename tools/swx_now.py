@@ -49,6 +49,7 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
+import swx_radiation as RAD  # noqa: E402
 import swx_ground as GROUND  # noqa: E402
 import swx_drag as DRAG  # noqa: E402
 import swx_hf as HF  # noqa: E402
@@ -795,6 +796,7 @@ def main(argv):
     history = load_history(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     icao = collect_icao(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     cur = build(raw, meta, now, nowcast, err, own_day_files(args[0]), history, icao)
+    RAD.attach(cur, args[1], now, opt.get("--raw"), opt.get("--save-raw"))     # radiation: neutron monitors, modelled dose
     # drag drivers (tools/swx_drag.py): key "drag", its sources, and every 45-day and 27-day issue kept
     drag = None if opt.get("--raw") else DRAG.collect(args[0], now, raw.get("outlook_27d"), "--upload" in opt)
     DRAG.attach(cur, drag)
