@@ -42,7 +42,7 @@ NEST = "https://www.nmdb.eu/nest/draw_graph.php"
 NAIRAS = ("https://iswa.gsfc.nasa.gov/iswa_data_tree/model/radiation_and_plasma_effects/NAIRAS/NAIRAS-Dose-Data/"
           "Max-Dose-HR/")
 BUDGET_S = 20                 # network time for the whole part; what has not arrived by then is marked stale
-TIMEOUT_S = 12                # one request
+TIMEOUT_S = 8                 # per connection attempt and per read; a host with two addresses can take twice this
 
 OULU_CREDIT = ("Oulu neutron monitor data: cosmicrays.oulu.fi and the Sodankyla Geophysical Observatory, "
                "University of Oulu, Finland")
@@ -397,7 +397,7 @@ def collect(now, getter=get, raw_dir=None, save_dir=None, budget=BUDGET_S):
     for th in threads:
         th.start()
     for th in threads:
-        th.join(max(0.1, left() + 3))            # a request still open after that is left behind and counts as not read
+        th.join(max(0.1, left()))                # a request still open when the time is up is left behind: not read
     with lock:
         raw, err = dict(raw), dict(err)
     for name in [n for js in jobs.values() for n, _ in js] + ["rad_nairas.json"]:
