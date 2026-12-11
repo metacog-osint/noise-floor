@@ -441,6 +441,26 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .chart-legend i.swx-k-now { height: 0; border-top: 1px dashed var(--ink-3); border-radius: 0; }
 .chart-tip .r i.box { width: 12px; height: 10px; border-radius: 2px; }
 
+/* the page in parts (space-parts.js): a row of links, the first view with each part's facts, one part in full */
+.swx-parts { position: sticky; top: var(--tic-house-h, 0px); z-index: 5; background: var(--bg); margin: 1rem 0 .25rem; padding: .5rem 0; border-bottom: 1px solid var(--line-2); scroll-margin-top: var(--tic-house-h, 0px); }
+.swx-parts ul { display: flex; flex-wrap: wrap; gap: .375rem; list-style: none; margin: 0; padding: 0 0 .125rem; max-width: none; }
+@media (max-width: 760px) { .swx-parts ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } }
+.swx-parts a { display: block; white-space: nowrap; padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink-2); font-size: var(--fs-sm); text-decoration: none; }
+.swx-parts a:hover { color: var(--fg); border-color: var(--mut); }
+.swx-parts a[aria-current] { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 500; }
+.swx-part-more, .swx-part-back { display: none; margin: .25rem 0 0; font-size: var(--fs-sm); }
+.swx-part-off, .swx-brief > :not(.swx-keep), .swx-brief .swx-part-only, .swx-one #swx-top { display: none; }
+.swx-brief > .swx-part-more, .swx-one .swx-part-back { display: block; }
+.swx-one .swx-part-back { margin-top: 1.5rem; }
+.swx-parts-on main > section { scroll-margin-top: calc(var(--tic-house-h, 0px) + 3.5rem); }
+.swx-parts-on main > section > h2:focus { outline: none; }
+.swx-parts-on .howto.swx-brief { margin-top: 2rem; }
+@media print {
+  .swx-parts, .swx-part-more, .swx-part-back, .swx-brief > .swx-part-more, .swx-one .swx-part-back { display: none; }
+  .swx-part-off, .swx-one #swx-top { display: block; }
+  .swx-brief > :not(.swx-keep):not(.swx-part-more):not(.swx-part-back), .swx-brief .swx-part-only { display: revert; }
+}
+
 /* ---- sea map (site_src/sea.html, sea.js) ---- */
 .sea-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; align-items: start; }
 #sea-map { height: 68vh; min-height: 420px; max-height: 760px; background: var(--map-ocean); }

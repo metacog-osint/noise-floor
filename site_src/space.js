@@ -616,7 +616,7 @@
     if (al.length) {
       h += '<p class="small">' + al.length + " message" + (al.length === 1 ? "" : "s") + " issued in the 72 hours before Noisefloor's file was written, " + esc(ago(ft)) + " at " + esc(both(ft)) +
         ". Newest first. A message can have ended since it was issued: " + '<a href="' + esc(al[0].source_url || "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings") + '">NOAA\'s page</a> has each one in full.</p>' +
-        '<ul class="swx-list" data-tic-fold id="swx-alerts">' + al.map(function (a) {
+        '<ul class="swx-list" data-tic-fold="5 10" id="swx-alerts">' + al.map(function (a) {
           return "<li><strong>" + esc(kindText(a.kind)) + "</strong>" + (ms(a.issued) === null ? "" : ' <span class="when">issued ' + esc(bothShort(ms(a.issued))) + "</span>") + "<br>" + esc(a.headline) + "</li>";
         }).join("") + "</ul>";
     } else h += "<p>No NOAA message was issued in the 72 hours before Noisefloor's file was written, " + esc(ago(ft)) + " at " + esc(both(ft)) + ".</p>";
@@ -637,13 +637,13 @@
     var ep = (F.episodes || []).filter(function (e) { return e && e.scale; });
     if (ep.length) {
       var tm = function (v) { return ms(v) === null ? "–" : esc(bothShort(ms(v))); };
-      h += "<h3>Recent episodes on NOAA's scales</h3>" + '<ul class="swx-list" data-tic-fold id="swx-episodes">' + ep.map(function (e) {
+      h += '<div class="swx-part-only">' + "<h3>Recent episodes on NOAA's scales</h3>" + '<ul class="swx-list" data-tic-fold id="swx-episodes">' + ep.map(function (e) {
         var lv = num(e.level_max), X = String(e.scale).charAt(0), bits = ["Began " + tm(e.start)];
         if (ms(e.peak) !== null) bits.push("Peak " + tm(e.peak));
         bits.push(e.end ? "Ended " + tm(e.end) : "Not ended when the file was written");
         if (e.value_max !== null && e.value_max !== undefined) bits.push("Largest value " + esc(e.value_max));
         return "<li><strong>" + (lv !== null ? esc(scaleText(X, lv)) : esc(e.scale + (e.level_max || ""))) + "</strong><br>" + bits.join(". ") + ".</li>";
-      }).join("") + '</ul><p class="small">Spells at level 1 or above, as listed in ' + esc(fileNote()) + ".</p>";
+      }).join("") + '</ul><p class="small">Spells at level 1 or above, as listed in ' + esc(fileNote()) + ".</p></div>";
     }
     set("notices-body", h);
   }
