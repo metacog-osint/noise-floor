@@ -49,6 +49,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /space-notices.js
   Cache-Control: public, max-age=31536000, immutable
+/space-parts.js
+  Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 /favicon.ico

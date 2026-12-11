@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=1935fd0271">
+<link rel="stylesheet" href="/style.css?v=df7656b66a">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -27,7 +27,7 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<script defer src="/space.js?v=2e5f15f588"></script><script defer src="/space-radiation.js?v=4fd3ca1003"></script>
+<script defer src="/space.js?v=3d319fedc6"></script><script defer src="/space-parts.js?v=402d1a71f3"></script><script defer src="/space-radiation.js?v=4fd3ca1003"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -113,6 +113,7 @@
 <h2 id="howto-h">How to read this page</h2>
 <p>Space weather can disturb satellite navigation, HF radio and satellites. This page shows its level now, so a reader can tell a disturbed day from an ordinary one. It does not say that space weather caused anything measured elsewhere on this site.</p>
 <ul>
+  <li><strong>Parts of the page.</strong> The page opens on the levels now: each part shows its level, the usual level, the time of the reading and its effect line. The row of links at the top, or the link under a part, opens that part in full, with its forecasts, charts and tables. Each part has its own address, so a link to it can be shared.</li>
   <li><strong>Where the values come from.</strong> Your browser reads the levels, Kp, the X-ray flare class, proton and electron flux and the solar wind straight from <a href="https://www.swpc.noaa.gov/">NOAA's Space Weather Prediction Center</a> when the page opens, and again every five minutes. The charts, the forecasts and the effect lines come from a file Noisefloor builds from the same NOAA feeds each time the site is updated. Every value carries its own time, in UTC with your time zone beside it.</li>
   <li><strong>No current reading.</strong> If NOAA can't be read and Noisefloor's file is more than three hours old, the page says there is no current reading. It never shows an old value as a quiet one.</li>
   <li><strong>The levels are NOAA's.</strong> G (geomagnetic storms), R (radio blackouts) and S (solar radiation storms) are <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's Space Weather Scales</a>, each from 1 (minor) to 5 (extreme). Below level 1 the page writes "G0, below G1".</li>
