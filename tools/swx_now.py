@@ -49,6 +49,7 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
+import swx_notices as NOTICES  # noqa: E402
 
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
@@ -792,6 +793,8 @@ def main(argv):
     history = load_history(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     icao = collect_icao(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     cur = build(raw, meta, now, nowcast, err, own_day_files(args[0]), history, icao)
+    # other authorities' notices as issued (own key `notices`, own file notices.json); never stops this file
+    notices = NOTICES.run(args[0], cur, now, "--upload" in opt, get) if not opt.get("--raw") else None
 
     def icao_gnss(day):
         t0 = datetime.fromisoformat(day).replace(tzinfo=UTC)
@@ -799,6 +802,7 @@ def main(argv):
     out, send = write_site(args[0], args[1], cur, day_records(raw, now, cur), icao_gnss if icao and not icao["error"] else None)
     if history:
         json.dump(history, open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
+    NOTICES.write(out, notices)
     if "--upload" in opt:
         upload_days(out, send)
     bad = [n for n, m in meta.items() if m["error"]]

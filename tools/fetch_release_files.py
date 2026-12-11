@@ -17,9 +17,9 @@ import time
 import urllib.request
 
 FILES = re.compile(r"^(\d{4}-\d{2}-\d{2}\.(map|anomalies|bursts|sbas|hotspots|spoof|spoof-targets|cygnss|nisar|s6|smap|cosmic2|s1|cosmic2-limb-s4|ground-roti|milair|sea|swx)\.json|\d{4}-\d{2}-\d{2}\.loss_daily\.parquet"
-                   r"|faa_gps_tests\.json|swx-history\.json|fnxx0\d\.[a-z]{4}_\d{8}T\d{4}Z\.txt|\d{4}-\d{2}-\d{2}\.gnss-notams\.json|gnss-notams-index\.json)$")
+                   r"|faa_gps_tests\.json|swx-history\.json|fnxx0\d\.[a-z]{4}_\d{8}T\d{4}Z\.txt|\d{4}-\d{2}-\d{2}\.gnss-notams\.json|gnss-notams-index\.json|nrcan-swx_\d{8}T\d{6}Z(-\d)?\.xml|sidc-(meu|presto|quieta)_\d{8}T\d{4}Z(-\d)?\.txt)$")
 TAGS = ("pnt-data-", "declared-data", "cygnss-data", "nisar-data", "s6-data", "smap-data", "cosmic2-data", "s1-data",
-        "swx-data-", "swx-advisories-", "milair-data-", "sea-data-")   # daily outputs; announced GPS tests; CYGNSS daily
+        "swx-data-", "swx-advisories-", "milair-data-", "sea-data-", "swx-notices-")   # daily outputs; announced GPS tests; CYGNSS daily
                                                                      # summaries; NISAR repeat-site snapshots
 NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
 
