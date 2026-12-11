@@ -307,11 +307,12 @@
     grid.textContent = ""; table.textContent = "";
     if (!TREND) {
       var p = document.createElement("p"); p.className = "small";
-      p.textContent = TREND === false ? "No daily data in this build yet." : "Loading…"; grid.appendChild(p); return;
+      p.textContent = TREND === false ? "No daily data in this build yet." : "Loading…"; grid.appendChild(p);
+      swxPanels(TREND === false ? [] : null); return;
     }
-    var days = TREND.days, names = Object.keys(TREND.regions), all = [];
+    var V = trendView(), days = V.days, names = Object.keys(V.regions), all = [];
     document.getElementById("trend-range").textContent = ", " + dayLabel(days[0], true) + " to " + dayLabel(days[days.length - 1], true);
-    names.forEach(function (n) { TREND.regions[n].share.forEach(function (v) { if (v !== null) all.push(v); }); });
+    names.forEach(function (n) { V.regions[n].share.forEach(function (v) { if (v !== null) all.push(v); }); });
     // shared: one scale for all, rounded up to the next 10%; own: per panel, next 10% and never below 10%, so a quiet
     // control isn't blown up into noise that looks like a signal
     var own = trendOwn();
@@ -332,11 +333,11 @@
       ticks.push({ i: days.length - 1, label: dayLabel(days[days.length - 1], true), anchor: "end" });
     } else if (days.length > 1) ticks.push({ i: days.length - 1, label: dayLabel(days[days.length - 1]), anchor: "end" });
     names.forEach(function (name) {
-      var r = TREND.regions[name], cell = document.createElement("div"), h = document.createElement("h4"), box = document.createElement("div");
+      var r = V.regions[name], cell = document.createElement("div"), h = document.createElement("h4"), box = document.createElement("div");
       h.textContent = name;
       if (r.box) { var bx = document.createElement("span"); bx.className = "bx"; bx.textContent = boxLabel(r.box); h.appendChild(bx); }
       box.className = "chart"; cell.appendChild(h); cell.appendChild(box); grid.appendChild(cell);
-      var low = lowCoverage(r.aircraft_hexes);
+      var low = r.low;
       lineChart(box, {
         aria: "Daily share of aircraft with severe GPS error, " + name + (own ? ", own scale 0–" + scaleFor(r) + "%" : ""),
         height: 150, x: days, unit: "%", yMax: scaleFor(r),
@@ -355,12 +356,144 @@
       var i = days.indexOf(d), tr = document.createElement("tr"), td = document.createElement("td");
       td.textContent = d; tr.appendChild(td);
       names.forEach(function (n) {
-        var v = TREND.regions[n].share[i], c = document.createElement("td"); c.className = "num";
+        var v = V.regions[n].share[i], c = document.createElement("td"); c.className = "num";
         c.textContent = v === null || v === undefined ? "–" : v.toFixed(1) + "%"; tr.appendChild(c);
       });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
+    swxPanels(days, ticks);
+  }
+
+  // ---------- the days shown: every day, or the newest N (the "Days shown" control). Low-coverage days are judged on
+  // the whole series first, so a short range keeps the marks its days have in the long one
+  function trendView() {
+    var sel = document.getElementById("trend-days"), keep = sel ? +sel.value || 0 : 0, n = TREND.days.length;
+    var from = keep > 0 && keep < n ? n - keep : 0, regions = {};
+    Object.keys(TREND.regions).forEach(function (name) {
+      var r = TREND.regions[name], low = lowCoverage(r.aircraft_hexes), idx = [], pct = {};
+      low.idx.forEach(function (i) { if (i >= from) { idx.push(i - from); pct[i - from] = low.pct[i]; } });
+      regions[name] = { box: r.box, share: r.share.slice(from), aircraft_hexes: r.aircraft_hexes.slice(from), low: { idx: idx, pct: pct } };
+    });
+    return { days: TREND.days.slice(from), regions: regions };
+  }
+
+  // ---------- space weather for the same days: Kp and F10.7 under the daily panels, on their x axis.
+  // /data/swx/history.json (GFZ Potsdam, from 2020) and, for days it does not hold yet, /data/swx/index.json (NOAA);
+  // charts-swx.js joins the two. The series are shown side by side: neither is given as the reason for the other.
+  var SWX = null;                    // null while loading, false when the history file cannot be read
+  // one step per day up to its highest Kp, with NOAA's G1 threshold as a dashed line. The margins and the x scale are
+  // lineChart's, so day i sits at the same x as in a daily panel of the same width
+  function kpChart(box, o) {
+    box.querySelectorAll("svg").forEach(function (s) { s.remove(); });
+    var W = Math.max(300, box.clientWidth), H = o.height || 150, m = { l: 40, r: 14, t: 12, b: 26 };
+    var iw = W - m.l - m.r, ih = H - m.t - m.b, n = o.rows.length, ymax = 9, step = n > 1 ? iw / (n - 1) : iw / 4;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": o.aria });
+    var X = function (i) { return m.l + (n === 1 ? iw / 2 : iw * i / (n - 1)); }, Y = function (v) { return m.t + ih * (1 - v / ymax); };
+    var g = el("g", { class: "grid" }, svg);
+    [0, 3, 6, 9].forEach(function (v) {
+      el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, g);
+      txt(svg, m.l - 6, Y(v) + 4, String(v), null, "end");
+    });
+    var d = { "swx-bar": "", "swx-bar swx-k-est": "" }, y0 = Y(0);
+    o.rows.forEach(function (r, i) {
+      if (r.kp === null) return;                   // a day without a value stays empty: a gap, not a zero
+      var x0 = Math.max(m.l, X(i) - step / 2), x1 = Math.min(W - m.r, X(i) + step / 2);
+      d[r.kpFrom === "gfz" ? "swx-bar" : "swx-bar swx-k-est"] += "M" + x0.toFixed(1) + " " + y0 + "V" +
+        Math.min(y0 - 1, Y(Math.min(r.kp, ymax))).toFixed(1) + "H" + x1.toFixed(1) + "V" + y0 + "Z";
+    });
+    Object.keys(d).forEach(function (c) { if (d[c]) el("path", { d: d[c], class: c }, svg); });
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(5), y2: Y(5), class: "swx-refline" }, svg);
+    (o.xTicks || []).forEach(function (t) {
+      el("line", { x1: X(t.i), x2: X(t.i), y1: m.t + ih, y2: m.t + ih + 4, class: "axis" }, svg);
+      txt(svg, X(t.i), H - 8, t.label, null, t.anchor || "middle");
+    });
+    el("line", { x1: m.l, x2: W - m.r, y1: m.t + ih, y2: m.t + ih, class: "axis" }, svg);
+    var xh = el("line", { class: "xhair", y1: m.t, y2: m.t + ih, x1: -10, x2: -10, visibility: "hidden" }, svg);
+    var hit = el("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent", tabindex: 0 }, svg);
+    var tip = tooltip(box);
+    function at(i) {
+      i = Math.max(0, Math.min(n - 1, i));
+      var v = o.rows[i].kp;
+      xh.setAttribute("x1", X(i)); xh.setAttribute("x2", X(i)); xh.setAttribute("visibility", "visible");
+      tip.show(X(i), v === null ? m.t + ih : Y(Math.min(v, ymax)), o.xTitle(i), o.tip(i));
+    }
+    function off() { tip.hide(); xh.setAttribute("visibility", "hidden"); }
+    hit.addEventListener("pointermove", function (e) {
+      var r = svg.getBoundingClientRect();     // the drawing is scaled to its box, so the pointer is put on its scale first
+      at(n === 1 ? 0 : Math.round(((e.clientX - r.left) * W / r.width - m.l) / iw * (n - 1)));
+    });
+    hit.addEventListener("pointerleave", off);
+    var cur = n - 1;
+    hit.addEventListener("focus", function () { at(cur); });
+    hit.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") { cur = Math.min(n - 1, cur + 1); at(cur); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { cur = Math.max(0, cur - 1); at(cur); e.preventDefault(); }
+    });
+    hit.addEventListener("blur", off);
+    box.insertBefore(svg, box.firstChild);
+  }
+  function swxPanels(days, ticks) {  // days and ticks are the daily panels' own, so the three share one date axis
+    var kb = document.getElementById("swx-kp"), fb = document.getElementById("swx-f107"); if (!kb || !fb) return;
+    var table = document.getElementById("swx-table"), credit = document.getElementById("swx-credit"), S = window.NFTrendSwx;
+    var det = table.closest("details"), legend = document.getElementById("swx-kp-legend");
+    [kb, fb].forEach(function (b) { b.querySelectorAll("svg, p").forEach(function (x) { x.remove(); }); });
+    table.textContent = ""; credit.textContent = ""; if (det) det.hidden = true;
+    if (legend) legend.style.display = "none";       // the legend shows only with a drawn Kp panel
+    function say(boxes, s) {
+      boxes.forEach(function (b) { var p = document.createElement("p"); p.className = "small"; p.textContent = s; b.appendChild(p); });
+    }
+    if (!S || SWX === false) { say([kb, fb], "The space weather file could not be read, so this panel is empty. The rest of the page is not affected."); return; }
+    if (!days || !SWX) { say([kb, fb], "Loading…"); return; }
+    if (!days.length) { say([kb, fb], "No daily data in this build yet."); return; }
+    var rows = S.rows(days, SWX.history, SWX.index), sum = S.summary(rows), c1 = cssVar("--series-1");
+    var span = dayLabel(days[0], true) + " to " + dayLabel(days[days.length - 1], true);
+    function title(i, key) { var nt = S.note(rows[i], key); return dayLabel(days[i], true) + (nt ? " · " + nt : ""); }
+    if (!sum.kpDays) say([kb], "The file has no Kp for these days.");
+    else if (legend) legend.style.display = "";
+    if (sum.kpDays) kpChart(kb, {
+      aria: "Highest 3-hour Kp of each UTC day, " + span + ", with a dashed line at Kp 5, where NOAA's G1 level begins",
+      height: 150, rows: rows, xTicks: ticks, xTitle: function (i) { return title(i, "kp"); },
+      tip: function (i) {
+        var r = rows[i];
+        if (r.kp === null) return [{ color: c1, value: "–", label: "no Kp in the file" }];
+        var out = [{ color: c1, value: r.kp.toFixed(2), label: "highest Kp" }];
+        if (S.gLabel(r.g)) out.push({ value: S.gLabel(r.g), label: "NOAA's level" });
+        return out;
+      }
+    });
+    if (!sum.f107Days) say([fb], "The file has no F10.7 for these days.");
+    else lineChart(fb, {
+      aria: "Daily F10.7, the sun's radio output at 10.7 cm in solar flux units, " + span, height: 150, x: days,
+      yMax: S.axisTop(Math.max.apply(null, rows.map(function (r) { return r.f107 === null ? 0 : r.f107; }))),
+      series: [{ name: "F10.7, solar flux units", values: rows.map(function (r) { return r.f107; }), color: c1 }],
+      xTicks: ticks, xTitle: function (i) { return title(i, "f107"); }
+    });
+    var thead = document.createElement("thead"), hr = document.createElement("tr");
+    ["Day (UTC)", "Highest Kp", "NOAA's level", "F10.7 (sfu)", "Values from"].forEach(function (s) { var th = document.createElement("th"); th.textContent = s; hr.appendChild(th); });
+    thead.appendChild(hr); table.appendChild(thead);
+    var tbody = document.createElement("tbody");
+    rows.slice().reverse().forEach(function (r) {
+      var tr = document.createElement("tr");
+      [dayLabel(r.day, true).replace(/ /g, "\u00a0"), r.kp === null ? "–" : r.kp.toFixed(2), r.kp === null || r.g === null ? "–" : S.gLabel(r.g) || "below G1",
+        r.f107 === null ? "–" : r.f107.toFixed(1), S.fromText(r)].forEach(function (v, i) {
+        var td = document.createElement("td"); td.textContent = v; if (i === 1 || i === 3) td.className = "num"; tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody); if (det) det.hidden = false;
+    var src = SWX.history.source || {};
+    function add(s) { credit.appendChild(document.createTextNode(s)); }
+    function link(href, s) { var a = document.createElement("a"); a.href = href; a.textContent = s; credit.appendChild(a); }
+    function daySpan(a, b) { return a === b ? dayLabel(a, true) : dayLabel(a, true) + " to " + dayLabel(b, true); }
+    add("Source: ");
+    if (/^https:\/\//.test(src.url || "")) link(src.url, "GFZ Potsdam's Kp and F10.7 file"); else add("GFZ Potsdam's Kp and F10.7 file");
+    var by = [src.publisher, src.licence].filter(Boolean).join("; ");
+    add((by ? " (" + by + ")" : "") + ". " + (src.credit ? src.credit + " " : ""));
+    if (sum.preliminary) add("Kp for " + daySpan(sum.preliminary.from, sum.preliminary.to) + " is GFZ's preliminary value, which its definitive one replaces later. ");
+    if (sum.noaa.length) add("For " + daySpan(sum.noaa[0], sum.noaa[sum.noaa.length - 1]) + " GFZ's file has no value yet, so the panels use NOAA Space Weather Prediction Center's (a US Government work, public domain)" +
+      (sum.open.length ? "; " + daySpan(sum.open[0], sum.open[sum.open.length - 1]) + " had not ended when the file was written, so its Kp is the highest so far" : "") + ". ");
+    add("Files: "); link("/data/swx/history.json", "history.json"); add(", "); link("/data/swx/index.json", "index.json"); add(".");
   }
 
   // ---------- spoofing: daily active episodes, victim area by region, followed spoofed-to places (/data/spoof/history.json)
@@ -500,6 +633,11 @@
     .then(function (j) { SPOOF = j; spoofSection(); });
   var ownBox = document.getElementById("trend-own");
   if (ownBox) ownBox.addEventListener("change", function () { setTrendOwn(ownBox.checked); trend(); });
+  var daysSel = document.getElementById("trend-days");
+  if (daysSel) daysSel.addEventListener("change", trend);
+  Promise.all(["history", "index"].map(function (f) {
+    return fetch("/data/swx/" + f + ".json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; });
+  })).then(function (a) { SWX = a[0] && a[0].days ? { history: a[0], index: a[1] || null } : false; trend(); });
   fetch("/data/trend.json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; })
     .then(function (t) { TREND = t; trend(); });
   fetch("/data/charts.json").then(function (r) { return r.json(); }).then(function (j) {
