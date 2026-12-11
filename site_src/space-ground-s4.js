@@ -63,7 +63,7 @@
   }
   function stationCell(s) {
     var where = [deg(s.lat, "N", "S"), deg(s.lon, "E", "W")].filter(Boolean).join(", ");
-    return lines('<span title="' + esc(s.label || "") + (where ? ". Receiver at " + esc(where) : "") + '">' + esc(s.name) + "</span>", [esc(s.place || "")]);
+    return lines('<span title="' + esc(s.label || "") + (where ? ". Receiver listed at " + esc(where) : "") + (s.position_note ? ". " + esc(s.position_note) : "") + '">' + esc(s.name) + "</span>", [esc(s.place || "")]);
   }
   function row(s, minutes) {
     var n = s.stale ? null : s.newest, h = s.highest_24h, cells = [stationCell(s)];
@@ -108,7 +108,8 @@
       out += '<p class="small">Newest reading: the ' + win + " one-minute records up to the time shown, with the median over every satellite in them; each S4 worked out over 60 seconds on the satellite's first frequency " +
         "(GPS and GLONASS L1 C/A, Galileo E1, BeiDou B1), along the slant path to the satellite and not converted to vertical. " +
         "Highest in the 24 hours before: among the minutes the receiver reported; hours with no report are not marked, so a low value does not show that those hours were quiet. " +
-        "Geostationary satellites are left out, because a fixed line of sight picks up steady reflections that read as S4.</p>" +
+        "Geostationary satellites are left out, because a fixed line of sight picks up steady reflections that read as S4. " +
+        "The 30° limit is Noisefloor's choice; the source applies none.</p>" +
         '<p class="small">0.5 and 0.8 are the moderate and severe thresholds for amplitude scintillation of ICAO, the UN\'s civil aviation body. The last column counts the ' +
         "satellite-minutes at or above them at that one receiver in the same 24 hours, as context for its own reading. A single such minute can be a reflection near the antenna (multipath) " +
         "rather than the ionosphere, most often on a satellite near 30° elevation. The counts are not an ICAO advisory.</p>";

@@ -87,6 +87,14 @@ STATIONS = (
     ("ken0p", "Kenting", "Taiwan", 21.91325, 120.848194, ("IAP", "INGV"), "Septentrio PolaRxS"),
 )
 
+# What a reader should know about a listed position. The service's table gives tuc0p a latitude about 340 km north of
+# the city its host institution is in; the table's value is carried as listed, and which is right is not verified.
+POSITION_NOTES = {
+    "tuc0p": ("Position as listed in the service's station table (23.727°S, 65.23°W). The same table names the host "
+              "institution as UNT, the Universidad Nacional de Tucumán, whose city, San Miguel de Tucumán, is at about "
+              "26.8°S, 65.2°W, some 340 km to the south. Which position is right is unverified."),
+}
+
 LABEL = ("Measured S4 at single ground receivers (INGV eSWua). Each value is measured at one station, on that receiver's "
          "own satellite links: a reading at that station, not a value for a region")
 QUANTITY = ("S4 is the amplitude scintillation index: how much a satellite signal's strength flickered over one minute (the "
@@ -124,8 +132,18 @@ def iso(t):
 
 
 def get(url, timeout=TIMEOUT_S):
+    """The answer's bytes. `timeout` bounds the connection and each read, and the whole answer too: an answer still
+    arriving after `timeout` seconds is dropped, so a slow trickle cannot hold the run."""
+    end = time.monotonic() + timeout
+    parts = []
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=timeout) as r:
-        return r.read()
+        while True:
+            part = r.read(65536)
+            if not part:
+                return b"".join(parts)
+            parts.append(part)
+            if time.monotonic() > end:
+                raise TimeoutError("the answer took longer than the time allowed")
 
 
 def owners_text(codes):
@@ -252,6 +270,7 @@ def highest(rows, t0, t1):
 def station_base(st):
     code, name, place, lat, lon, owners, receiver = st
     return {"id": code, "name": name, "place": place, "lat": lat, "lon": lon, "owner": owners_text(owners), "receiver": receiver,
+            "position_note": POSITION_NOTES.get(code),
             "label": f"Measured S4 at {name}, one receiver", "stale": True, "newest": None, "highest_24h": None, "error": None}
 
 

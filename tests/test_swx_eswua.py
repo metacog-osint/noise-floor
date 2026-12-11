@@ -180,7 +180,10 @@ def check_shape(v, src):
     assert src["stale"] == v["stale"] and src["credit"] == v["credit"] and src["url"].startswith("http://www.eswua.ingv.it/")
     assert [s["id"] for s in v["stations"]] in ([], [s[0] for s in E.STATIONS])
     for s in v["stations"]:
-        assert set(s) == {"id", "name", "place", "lat", "lon", "owner", "receiver", "label", "stale", "newest", "highest_24h", "error"}
+        assert set(s) == {"id", "name", "place", "lat", "lon", "owner", "receiver", "position_note", "label", "stale", "newest",
+                          "highest_24h", "error"}
+        assert (s["position_note"] is None) == (s["id"] != "tuc0p")
+        assert s["position_note"] is None or ("unverified" in s["position_note"] and "as listed" in s["position_note"])
         assert s["label"] == f"Measured S4 at {s['name']}, one receiver" and -90 <= s["lat"] <= 90 and -180 <= s["lon"] <= 180
         assert s["stale"] == (s["newest"] is None), "a stale station carries no value, and a value is never stale"
         for part in (s["newest"], s["highest_24h"]):
