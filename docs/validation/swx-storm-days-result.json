@@ -1,0 +1,4356 @@
+{
+ "plan": "swx-storm-days check 1.0",
+ "plan_sha256": "7ffb7ad4b6dc8566b3ab05708b4869ec46309a5fa3368d79e02b0c9f72e78653",
+ "run_utc": "2026-12-11T20:01Z",
+ "licence": "ODbL 1.0 for the aircraft counts (derived from adsb.lol); Kp from GFZ Potsdam, CC BY 4.0",
+ "storm_lists_now": {
+  "g3": {
+   "days_in_plan": 12,
+   "file_generated": "2026-12-11T03:01:23Z",
+   "same_as_plan": true,
+   "only_in_plan": [],
+   "only_in_file": []
+  },
+  "icao_gnss": {
+   "days_in_plan": 0,
+   "file_generated": "2026-12-11T19:51:10Z",
+   "same_as_plan": true,
+   "days_with_a_recorded_answer": 0,
+   "only_in_plan": [],
+   "only_in_file": []
+  },
+  "g2": {
+   "days_in_plan": 33,
+   "file_generated": "2026-12-11T03:01:23Z",
+   "same_as_plan": true,
+   "only_in_plan": [],
+   "only_in_file": []
+  }
+ },
+ "low_count_days": {
+  "severe": [
+   "2026-01-23",
+   "2026-03-24",
+   "2026-04-01",
+   "2026-04-30",
+   "2026-06-11",
+   "2026-08-01",
+   "2026-08-09"
+  ],
+  "loss": []
+ },
+ "results": [
+  {
+   "list": "g3",
+   "measure": "severe_global",
+   "role": "primary",
+   "storm_days_listed": 12,
+   "storm_days_used": 11,
+   "episodes_used": 7,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "count": 2464272,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-06",
+     "count": 2350123,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.279,
+     "baseline": 0.3014,
+     "difference": -0.0224
+    },
+    {
+     "day": "2025-11-12",
+     "count": 2152918,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.3302,
+     "baseline": 0.3184,
+     "difference": 0.0118
+    },
+    {
+     "day": "2025-11-13",
+     "count": 2286199,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.3128,
+     "baseline": 0.3201,
+     "difference": -0.0073
+    },
+    {
+     "day": "2025-12-03",
+     "count": 2184756,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 0.2956,
+     "baseline": 0.3438,
+     "difference": -0.0483
+    },
+    {
+     "day": "2026-01-19",
+     "count": 2195842,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.355,
+     "baseline": 0.3687,
+     "difference": -0.0137
+    },
+    {
+     "day": "2026-01-20",
+     "count": 2090373,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.3689,
+     "baseline": 0.3777,
+     "difference": -0.0088
+    },
+    {
+     "day": "2026-01-21",
+     "count": 2026367,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 0.4037,
+     "baseline": 0.3537,
+     "difference": 0.05
+    },
+    {
+     "day": "2026-03-21",
+     "count": 2287913,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.4783,
+     "baseline": 0.4067,
+     "difference": 0.0716
+    },
+    {
+     "day": "2026-03-22",
+     "count": 2336003,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.4698,
+     "baseline": 0.4254,
+     "difference": 0.0445
+    },
+    {
+     "day": "2026-07-04",
+     "count": 2360636,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 0.4542,
+     "baseline": 0.4208,
+     "difference": 0.0334
+    },
+    {
+     "day": "2026-10-10",
+     "count": 2502188,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.4055,
+     "baseline": 0.388,
+     "difference": 0.0175
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-06"
+     ],
+     "difference": -0.0224
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": 0.0022
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": -0.0483
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": 0.0092
+    },
+    {
+     "days": [
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 0.058
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": 0.0334
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": 0.0175
+    }
+   ],
+   "statistic": 0.0092,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": 0.0071,
+   "without_each_episode": [
+    0.0133,
+    0.0133,
+    0.0133,
+    0.0099,
+    0.0057,
+    0.0057,
+    0.0057
+   ],
+   "sign": {
+    "above": 5,
+    "below": 2,
+    "p": 0.4531
+   },
+   "placements_to_draw_from": [
+    8,
+    8,
+    10,
+    14,
+    16,
+    15,
+    14
+   ],
+   "p": 0.6397,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 0.0429,
+   "placebo_typical": 0.0131,
+   "mark": 0.1,
+   "verdict": "did not move",
+   "aircraft_cells": {
+    "storm_days_used": 11,
+    "episodes_used": 7,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-06"
+      ],
+      "difference": -2.2328
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": -1.8677
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": -0.5698
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": -1.5689
+     },
+     {
+      "days": [
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": 1.9751
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": -6.2546
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": 0.4481
+     }
+    ],
+    "statistic": -1.5689,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": -1.4386,
+    "without_each_episode": [
+     -1.0693,
+     -1.0693,
+     -1.7183,
+     -1.2187,
+     -1.7183,
+     -1.0693,
+     -1.7183
+    ],
+    "sign": {
+     "above": 2,
+     "below": 5,
+     "p": 0.4531
+    },
+    "placements_to_draw_from": [
+     8,
+     8,
+     10,
+     14,
+     16,
+     15,
+     14
+    ],
+    "p": 0.4054,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 3.7645,
+    "placebo_typical": 1.1472
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "severe_high_latitude",
+   "role": "primary",
+   "storm_days_listed": 12,
+   "storm_days_used": 11,
+   "episodes_used": 7,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "count": 9916,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-06",
+     "count": 8234,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.0121,
+     "baseline": 0.0929,
+     "difference": -0.0807
+    },
+    {
+     "day": "2025-11-12",
+     "count": 7859,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.0636,
+     "baseline": 0.0353,
+     "difference": 0.0283
+    },
+    {
+     "day": "2025-11-13",
+     "count": 7900,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.0,
+     "baseline": 0.0705,
+     "difference": -0.0705
+    },
+    {
+     "day": "2025-12-03",
+     "count": 9728,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 0.2262,
+     "baseline": 0.0466,
+     "difference": 0.1795
+    },
+    {
+     "day": "2026-01-19",
+     "count": 8736,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.0229,
+     "baseline": 0.3965,
+     "difference": -0.3736
+    },
+    {
+     "day": "2026-01-20",
+     "count": 8614,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.3018,
+     "baseline": 0.3911,
+     "difference": -0.0893
+    },
+    {
+     "day": "2026-01-21",
+     "count": 9393,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 1.1711,
+     "baseline": 0.1569,
+     "difference": 1.0142
+    },
+    {
+     "day": "2026-03-21",
+     "count": 8522,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.6454,
+     "baseline": 0.1433,
+     "difference": 0.5021
+    },
+    {
+     "day": "2026-03-22",
+     "count": 11010,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.654,
+     "baseline": 0.1432,
+     "difference": 0.5107
+    },
+    {
+     "day": "2026-07-04",
+     "count": 9351,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 0.4705,
+     "baseline": 0.2725,
+     "difference": 0.1981
+    },
+    {
+     "day": "2026-10-10",
+     "count": 14199,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.1831,
+     "baseline": 0.0894,
+     "difference": 0.0937
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-06"
+     ],
+     "difference": -0.0807
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": -0.0211
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": 0.1795
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": 0.1838
+    },
+    {
+     "days": [
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 0.5064
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": 0.1981
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": 0.0937
+    }
+   ],
+   "statistic": 0.1795,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": 0.1514,
+   "without_each_episode": [
+    0.1816,
+    0.1816,
+    0.1387,
+    0.1366,
+    0.1366,
+    0.1366,
+    0.1816
+   ],
+   "sign": {
+    "above": 5,
+    "below": 2,
+    "p": 0.4531
+   },
+   "placements_to_draw_from": [
+    8,
+    8,
+    10,
+    14,
+    16,
+    15,
+    14
+   ],
+   "p": 0.0128,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 0.1601,
+   "placebo_typical": 0.0349,
+   "mark": 0.1,
+   "verdict": "moved",
+   "limit_note": "the test could not have seen a shift as small as the mark",
+   "aircraft_cells": {
+    "storm_days_used": 11,
+    "episodes_used": 7,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-06"
+      ],
+      "difference": -5.7355
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": -8.4739
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": 11.1517
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": 4.6271
+     },
+     {
+      "days": [
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": 5.0519
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": -4.9502
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": 19.2292
+     }
+    ],
+    "statistic": 4.6271,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": 2.9858,
+    "without_each_episode": [
+     4.8395,
+     4.8395,
+     -0.1615,
+     0.0509,
+     -0.1615,
+     4.8395,
+     -0.1615
+    ],
+    "sign": {
+     "above": 4,
+     "below": 3,
+     "p": 1.0
+    },
+    "placements_to_draw_from": [
+     8,
+     8,
+     10,
+     14,
+     16,
+     15,
+     14
+    ],
+    "p": 0.4246,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 14.5586,
+    "placebo_typical": 3.6133
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "loss_global",
+   "role": "primary",
+   "storm_days_listed": 12,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 61,
+   "first_day": "2026-10-11",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2025-11-06",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2025-11-12",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2025-11-13",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2025-12-03",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-01-19",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-01-20",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-01-21",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-03-21",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-03-22",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-07-04",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-10-10",
+     "left_out": "outside the days this series covers"
+    }
+   ],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "loss_high_latitude",
+   "role": "primary",
+   "storm_days_listed": 12,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 61,
+   "first_day": "2026-10-11",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2025-11-06",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2025-11-12",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2025-11-13",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2025-12-03",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-01-19",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-01-20",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-01-21",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-03-21",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-03-22",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-07-04",
+     "left_out": "outside the days this series covers"
+    },
+    {
+     "day": "2026-10-10",
+     "left_out": "outside the days this series covers"
+    }
+   ],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "severe_kaliningrad",
+   "role": "reported only",
+   "storm_days_listed": 12,
+   "storm_days_used": 11,
+   "episodes_used": 7,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "count": 580,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-06",
+     "count": 531,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 9.7928,
+     "baseline": 20.0851,
+     "difference": -10.2923
+    },
+    {
+     "day": "2025-11-12",
+     "count": 351,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 22.2222,
+     "baseline": 22.7918,
+     "difference": -0.5696
+    },
+    {
+     "day": "2025-11-13",
+     "count": 524,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 10.1145,
+     "baseline": 17.6465,
+     "difference": -7.532
+    },
+    {
+     "day": "2025-12-03",
+     "count": 371,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 19.1375,
+     "baseline": 21.7593,
+     "difference": -2.6218
+    },
+    {
+     "day": "2026-01-19",
+     "count": 439,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 16.4009,
+     "baseline": 25.3231,
+     "difference": -8.9222
+    },
+    {
+     "day": "2026-01-20",
+     "count": 354,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 28.8136,
+     "baseline": 26.1901,
+     "difference": 2.6235
+    },
+    {
+     "day": "2026-01-21",
+     "count": 343,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 36.4431,
+     "baseline": 29.3919,
+     "difference": 7.0513
+    },
+    {
+     "day": "2026-03-21",
+     "count": 356,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 35.3933,
+     "baseline": 19.5938,
+     "difference": 15.7994
+    },
+    {
+     "day": "2026-03-22",
+     "count": 319,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 49.2163,
+     "baseline": 20.5615,
+     "difference": 28.6548
+    },
+    {
+     "day": "2026-07-04",
+     "count": 98,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 41.8367,
+     "baseline": 45.977,
+     "difference": -4.1403
+    },
+    {
+     "day": "2026-10-10",
+     "count": 90,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 52.2222,
+     "baseline": 41.9589,
+     "difference": 10.2633
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-06"
+     ],
+     "difference": -10.2923
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": -4.0508
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": -2.6218
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": 0.2509
+    },
+    {
+     "days": [
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 22.2271
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": -4.1403
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": 10.2633
+    }
+   ],
+   "statistic": -2.6218,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": 1.6623,
+   "without_each_episode": [
+    -1.1855,
+    -1.1855,
+    -1.9,
+    -3.3363,
+    -3.3363,
+    -1.1855,
+    -3.3363
+   ],
+   "sign": {
+    "above": 3,
+    "below": 4,
+    "p": 1.0
+   },
+   "placements_to_draw_from": [
+    8,
+    8,
+    10,
+    14,
+    16,
+    15,
+    14
+   ],
+   "p": 0.4969,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 10.8237,
+   "placebo_typical": 2.523,
+   "aircraft_cells": {
+    "storm_days_used": 11,
+    "episodes_used": 7,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-06"
+      ],
+      "difference": -0.0941
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": -2.388
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": -2.6247
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": -7.3337
+     },
+     {
+      "days": [
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": -30.0591
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": 12.6437
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": -20.0
+     }
+    ],
+    "statistic": -2.6247,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": -7.1223,
+    "without_each_episode": [
+     -4.9792,
+     -4.9792,
+     -4.8609,
+     -2.5063,
+     -2.5063,
+     -4.9792,
+     -2.5063
+    ],
+    "sign": {
+     "above": 1,
+     "below": 6,
+     "p": 0.125
+    },
+    "placements_to_draw_from": [
+     8,
+     8,
+     10,
+     14,
+     16,
+     15,
+     14
+    ],
+    "p": 0.8765,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 18.8406,
+    "placebo_typical": 7.4275
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "severe_gulf_of_finland",
+   "role": "reported only",
+   "storm_days_listed": 12,
+   "storm_days_used": 11,
+   "episodes_used": 7,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "count": 1113,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-06",
+     "count": 1186,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 26.5599,
+     "baseline": 28.9436,
+     "difference": -2.3837
+    },
+    {
+     "day": "2025-11-12",
+     "count": 1098,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 22.4044,
+     "baseline": 28.6664,
+     "difference": -6.262
+    },
+    {
+     "day": "2025-11-13",
+     "count": 1252,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 22.9233,
+     "baseline": 30.3542,
+     "difference": -7.4309
+    },
+    {
+     "day": "2025-12-03",
+     "count": 965,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 21.7617,
+     "baseline": 27.1985,
+     "difference": -5.4369
+    },
+    {
+     "day": "2026-01-19",
+     "count": 987,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 32.2188,
+     "baseline": 33.0524,
+     "difference": -0.8336
+    },
+    {
+     "day": "2026-01-20",
+     "count": 968,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 29.9587,
+     "baseline": 30.2424,
+     "difference": -0.2837
+    },
+    {
+     "day": "2026-01-21",
+     "count": 1094,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 36.6545,
+     "baseline": 33.3685,
+     "difference": 3.2859
+    },
+    {
+     "day": "2026-03-21",
+     "count": 1067,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 35.4264,
+     "baseline": 34.9613,
+     "difference": 0.4651
+    },
+    {
+     "day": "2026-03-22",
+     "count": 654,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 36.5443,
+     "baseline": 31.154,
+     "difference": 5.3903
+    },
+    {
+     "day": "2026-07-04",
+     "count": 996,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 31.0241,
+     "baseline": 29.9183,
+     "difference": 1.1058
+    },
+    {
+     "day": "2026-10-10",
+     "count": 904,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 12.6106,
+     "baseline": 18.0947,
+     "difference": -5.484
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-06"
+     ],
+     "difference": -2.3837
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": -6.8464
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": -5.4369
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": 0.7229
+    },
+    {
+     "days": [
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 2.9277
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": 1.1058
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": -5.484
+    }
+   ],
+   "statistic": -2.3837,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": -2.1992,
+   "without_each_episode": [
+    -2.357,
+    -0.8304,
+    -0.8304,
+    -3.9103,
+    -3.9103,
+    -3.9103,
+    -0.8304
+   ],
+   "sign": {
+    "above": 3,
+    "below": 4,
+    "p": 1.0
+   },
+   "placements_to_draw_from": [
+    8,
+    8,
+    10,
+    14,
+    16,
+    15,
+    14
+   ],
+   "p": 0.1708,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 5.2303,
+   "placebo_typical": 1.1631,
+   "aircraft_cells": {
+    "storm_days_used": 11,
+    "episodes_used": 7,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-06"
+      ],
+      "difference": -3.7728
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": 4.7896
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": -4.2659
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": 1.1738
+     },
+     {
+      "days": [
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": -18.9933
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": -6.6542
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": 0.0553
+     }
+    ],
+    "statistic": -3.7728,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": -3.9525,
+    "without_each_episode": [
+     -2.1053,
+     -4.0193,
+     -1.8587,
+     -4.0193,
+     -1.8587,
+     -1.8587,
+     -4.0193
+    ],
+    "sign": {
+     "above": 3,
+     "below": 4,
+     "p": 1.0
+    },
+    "placements_to_draw_from": [
+     8,
+     8,
+     10,
+     14,
+     16,
+     15,
+     14
+    ],
+    "p": 0.557,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 9.4682,
+    "placebo_typical": 4.0785
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "severe_southern_black_sea",
+   "role": "reported only",
+   "storm_days_listed": 12,
+   "storm_days_used": 11,
+   "episodes_used": 7,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "count": 1803,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-06",
+     "count": 832,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 69.7115,
+     "baseline": 44.1842,
+     "difference": 25.5274
+    },
+    {
+     "day": "2025-11-12",
+     "count": 1661,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 33.1728,
+     "baseline": 43.7406,
+     "difference": -10.5678
+    },
+    {
+     "day": "2025-11-13",
+     "count": 915,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 44.5902,
+     "baseline": 44.1842,
+     "difference": 0.406
+    },
+    {
+     "day": "2025-12-03",
+     "count": 1130,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 54.7788,
+     "baseline": 45.5483,
+     "difference": 9.2305
+    },
+    {
+     "day": "2026-01-19",
+     "count": 665,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 78.6466,
+     "baseline": 71.3375,
+     "difference": 7.3091
+    },
+    {
+     "day": "2026-01-20",
+     "count": 484,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 89.2562,
+     "baseline": 76.3508,
+     "difference": 12.9054
+    },
+    {
+     "day": "2026-01-21",
+     "count": 568,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 87.1479,
+     "baseline": 74.0566,
+     "difference": 13.0913
+    },
+    {
+     "day": "2026-03-21",
+     "count": 824,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 84.466,
+     "baseline": 42.8351,
+     "difference": 41.6309
+    },
+    {
+     "day": "2026-03-22",
+     "count": 765,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 89.1503,
+     "baseline": 53.954,
+     "difference": 35.1963
+    },
+    {
+     "day": "2026-07-04",
+     "count": 1224,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 48.2026,
+     "baseline": 80.0,
+     "difference": -31.7974
+    },
+    {
+     "day": "2026-10-10",
+     "count": 393,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 30.0254,
+     "baseline": 47.1202,
+     "difference": -17.0948
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-06"
+     ],
+     "difference": 25.5274
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": -5.0809
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": 9.2305
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": 11.1019
+    },
+    {
+     "days": [
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 38.4136
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": -31.7974
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": -17.0948
+    }
+   ],
+   "statistic": 9.2305,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": 4.3286,
+   "without_each_episode": [
+    2.0748,
+    10.1662,
+    3.0105,
+    2.0748,
+    2.0748,
+    10.1662,
+    10.1662
+   ],
+   "sign": {
+    "above": 4,
+    "below": 3,
+    "p": 1.0
+   },
+   "placements_to_draw_from": [
+    8,
+    8,
+    10,
+    14,
+    16,
+    15,
+    14
+   ],
+   "p": 0.1595,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 12.9235,
+   "placebo_typical": 3.7178,
+   "aircraft_cells": {
+    "storm_days_used": 11,
+    "episodes_used": 7,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-06"
+      ],
+      "difference": -35.6037
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": 8.0064
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": 5.9044
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": -23.2992
+     },
+     {
+      "days": [
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": -41.5674
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": 97.1014
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": 63.75
+     }
+    ],
+    "statistic": 5.9044,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": 10.6131,
+    "without_each_episode": [
+     6.9554,
+     -8.6974,
+     -7.6464,
+     6.9554,
+     6.9554,
+     -8.6974,
+     -8.6974
+    ],
+    "sign": {
+     "above": 4,
+     "below": 3,
+     "p": 1.0
+    },
+    "placements_to_draw_from": [
+     8,
+     8,
+     10,
+     14,
+     16,
+     15,
+     14
+    ],
+    "p": 0.7079,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 28.032,
+    "placebo_typical": 8.5852
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "severe_western_black_sea",
+   "role": "reported only",
+   "storm_days_listed": 12,
+   "storm_days_used": 11,
+   "episodes_used": 7,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "count": 2270,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-06",
+     "count": 4064,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 6.0039,
+     "baseline": 6.2728,
+     "difference": -0.2689
+    },
+    {
+     "day": "2025-11-12",
+     "count": 4274,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 9.2887,
+     "baseline": 7.1649,
+     "difference": 2.1238
+    },
+    {
+     "day": "2025-11-13",
+     "count": 4035,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 7.4845,
+     "baseline": 6.4985,
+     "difference": 0.986
+    },
+    {
+     "day": "2025-12-03",
+     "count": 4297,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 7.8892,
+     "baseline": 9.6589,
+     "difference": -1.7697
+    },
+    {
+     "day": "2026-01-19",
+     "count": 3770,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 9.3634,
+     "baseline": 9.4871,
+     "difference": -0.1237
+    },
+    {
+     "day": "2026-01-20",
+     "count": 3691,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 10.1598,
+     "baseline": 10.4054,
+     "difference": -0.2456
+    },
+    {
+     "day": "2026-01-21",
+     "count": 4019,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 8.2608,
+     "baseline": 10.7086,
+     "difference": -2.4478
+    },
+    {
+     "day": "2026-03-21",
+     "count": 3774,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 8.8765,
+     "baseline": 13.1366,
+     "difference": -4.2601
+    },
+    {
+     "day": "2026-03-22",
+     "count": 3086,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 13.5126,
+     "baseline": 11.3536,
+     "difference": 2.159
+    },
+    {
+     "day": "2026-07-04",
+     "count": 5166,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 8.2075,
+     "baseline": 10.3141,
+     "difference": -2.1066
+    },
+    {
+     "day": "2026-10-10",
+     "count": 6123,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 9.2112,
+     "baseline": 9.9898,
+     "difference": -0.7786
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-06"
+     ],
+     "difference": -0.2689
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": 1.5549
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": -1.7697
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": -0.939
+    },
+    {
+     "days": [
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": -1.0505
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": -2.1066
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": -0.7786
+    }
+   ],
+   "statistic": -0.939,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": -0.7655,
+   "without_each_episode": [
+    -0.9948,
+    -0.9948,
+    -0.8588,
+    -0.9146,
+    -0.8588,
+    -0.8588,
+    -0.9948
+   ],
+   "sign": {
+    "above": 1,
+    "below": 6,
+    "p": 0.125
+   },
+   "placements_to_draw_from": [
+    8,
+    8,
+    10,
+    14,
+    16,
+    15,
+    14
+   ],
+   "p": 0.3514,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 1.9124,
+   "placebo_typical": 0.7075,
+   "aircraft_cells": {
+    "storm_days_used": 11,
+    "episodes_used": 7,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-06"
+      ],
+      "difference": 38.3254
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": 14.08
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": 12.1639
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": -4.2401
+     },
+     {
+      "days": [
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": -2.632
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": 9.9383
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": 19.5548
+     }
+    ],
+    "statistic": 12.1639,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": 12.4558,
+    "without_each_episode": [
+     11.0511,
+     11.0511,
+     12.0091,
+     13.1219,
+     13.1219,
+     13.1219,
+     11.0511
+    ],
+    "sign": {
+     "above": 5,
+     "below": 2,
+     "p": 0.4531
+    },
+    "placements_to_draw_from": [
+     8,
+     8,
+     10,
+     14,
+     16,
+     15,
+     14
+    ],
+    "p": 0.1618,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 18.1773,
+    "placebo_typical": 4.9365
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "severe_caucasus",
+   "role": "reported only",
+   "storm_days_listed": 12,
+   "storm_days_used": 11,
+   "episodes_used": 7,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "count": 2171,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-06",
+     "count": 1550,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 18.7097,
+     "baseline": 16.8459,
+     "difference": 1.8638
+    },
+    {
+     "day": "2025-11-12",
+     "count": 1780,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 17.2472,
+     "baseline": 18.6779,
+     "difference": -1.4307
+    },
+    {
+     "day": "2025-11-13",
+     "count": 1229,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 21.4809,
+     "baseline": 19.4547,
+     "difference": 2.0261
+    },
+    {
+     "day": "2025-12-03",
+     "count": 1488,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 22.043,
+     "baseline": 20.3853,
+     "difference": 1.6577
+    },
+    {
+     "day": "2026-01-19",
+     "count": 1303,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 32.8473,
+     "baseline": 34.1993,
+     "difference": -1.352
+    },
+    {
+     "day": "2026-01-20",
+     "count": 1165,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 32.7039,
+     "baseline": 31.781,
+     "difference": 0.9229
+    },
+    {
+     "day": "2026-01-21",
+     "count": 1002,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 37.3253,
+     "baseline": 33.8249,
+     "difference": 3.5005
+    },
+    {
+     "day": "2026-03-21",
+     "count": 1266,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 32.1485,
+     "baseline": 14.0186,
+     "difference": 18.1299
+    },
+    {
+     "day": "2026-03-22",
+     "count": 929,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 42.8418,
+     "baseline": 22.5247,
+     "difference": 20.3171
+    },
+    {
+     "day": "2026-07-04",
+     "count": 2569,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 14.9475,
+     "baseline": 30.086,
+     "difference": -15.1385
+    },
+    {
+     "day": "2026-10-10",
+     "count": 4480,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 13.125,
+     "baseline": 15.3173,
+     "difference": -2.1923
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-06"
+     ],
+     "difference": 1.8638
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": 0.2977
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": 1.6577
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": 1.0238
+    },
+    {
+     "days": [
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 19.2235
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": -15.1385
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": -2.1923
+    }
+   ],
+   "statistic": 1.0238,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": 0.9622,
+   "without_each_episode": [
+    0.6608,
+    1.3407,
+    0.6608,
+    0.9777,
+    0.6608,
+    1.3407,
+    1.3407
+   ],
+   "sign": {
+    "above": 5,
+    "below": 2,
+    "p": 0.4531
+   },
+   "placements_to_draw_from": [
+    8,
+    8,
+    10,
+    14,
+    16,
+    15,
+    14
+   ],
+   "p": 0.8182,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 7.4438,
+   "placebo_typical": 2.4317,
+   "aircraft_cells": {
+    "storm_days_used": 11,
+    "episodes_used": 7,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-06"
+      ],
+      "difference": -12.3551
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": -6.4546
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": -7.5202
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": 3.3207
+     },
+     {
+      "days": [
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": -43.1769
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": 78.4028
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": 17.5236
+     }
+    ],
+    "statistic": -6.4546,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": 4.2486,
+    "without_each_episode": [
+     -1.5669,
+     -2.0997,
+     -1.5669,
+     -6.9874,
+     -1.5669,
+     -6.9874,
+     -6.9874
+    ],
+    "sign": {
+     "above": 3,
+     "below": 4,
+     "p": 1.0
+    },
+    "placements_to_draw_from": [
+     8,
+     8,
+     10,
+     14,
+     16,
+     15,
+     14
+    ],
+    "p": 0.3092,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 21.9687,
+    "placebo_typical": 3.6115
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "severe_cyprus_levant",
+   "role": "reported only",
+   "storm_days_listed": 12,
+   "storm_days_used": 11,
+   "episodes_used": 7,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "count": 3234,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-06",
+     "count": 5670,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.194,
+     "baseline": 0.6419,
+     "difference": -0.4479
+    },
+    {
+     "day": "2025-11-12",
+     "count": 5063,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.6913,
+     "baseline": 0.8965,
+     "difference": -0.2052
+    },
+    {
+     "day": "2025-11-13",
+     "count": 5307,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 2.1858,
+     "baseline": 0.6419,
+     "difference": 1.5439
+    },
+    {
+     "day": "2025-12-03",
+     "count": 4831,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 2.7324,
+     "baseline": 2.5125,
+     "difference": 0.2199
+    },
+    {
+     "day": "2026-01-19",
+     "count": 6351,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.8345,
+     "baseline": 0.6212,
+     "difference": 0.2133
+    },
+    {
+     "day": "2026-01-20",
+     "count": 5130,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 1.7349,
+     "baseline": 0.7132,
+     "difference": 1.0217
+    },
+    {
+     "day": "2026-01-21",
+     "count": 4947,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 0.6873,
+     "baseline": 0.9224,
+     "difference": -0.2351
+    },
+    {
+     "day": "2026-03-21",
+     "count": 1070,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 21.4019,
+     "baseline": 13.3118,
+     "difference": 8.0901
+    },
+    {
+     "day": "2026-03-22",
+     "count": 1464,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 14.0027,
+     "baseline": 13.7377,
+     "difference": 0.265
+    },
+    {
+     "day": "2026-07-04",
+     "count": 6128,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 3.8838,
+     "baseline": 3.0188,
+     "difference": 0.865
+    },
+    {
+     "day": "2026-10-10",
+     "count": 4871,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 6.8774,
+     "baseline": 2.9707,
+     "difference": 3.9067
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-06"
+     ],
+     "difference": -0.4479
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": 0.6693
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": 0.2199
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": 0.3333
+    },
+    {
+     "days": [
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 4.1775
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": 0.865
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": 3.9067
+    }
+   ],
+   "statistic": 0.6693,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": 1.3891,
+   "without_each_episode": [
+    0.7672,
+    0.5992,
+    0.7672,
+    0.7672,
+    0.5013,
+    0.5013,
+    0.5013
+   ],
+   "sign": {
+    "above": 6,
+    "below": 1,
+    "p": 0.125
+   },
+   "placements_to_draw_from": [
+    8,
+    8,
+    10,
+    14,
+    16,
+    15,
+    14
+   ],
+   "p": 0.1669,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 1.2801,
+   "placebo_typical": 0.3098,
+   "aircraft_cells": {
+    "storm_days_used": 11,
+    "episodes_used": 7,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-06"
+      ],
+      "difference": -5.2156
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": -5.9597
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": -2.4632
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": -0.242
+     },
+     {
+      "days": [
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": -17.8001
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": 8.0585
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": -23.3517
+     }
+    ],
+    "statistic": -5.2156,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": -6.7105,
+    "without_each_episode": [
+     -4.2114,
+     -3.8394,
+     -5.5877,
+     -5.5877,
+     -3.8394,
+     -5.5877,
+     -3.8394
+    ],
+    "sign": {
+     "above": 1,
+     "below": 6,
+     "p": 0.125
+    },
+    "placements_to_draw_from": [
+     8,
+     8,
+     10,
+     14,
+     16,
+     15,
+     14
+    ],
+    "p": 0.2613,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 9.8215,
+    "placebo_typical": 3.3762
+   }
+  },
+  {
+   "list": "g3",
+   "measure": "severe_hormuz",
+   "role": "reported only",
+   "storm_days_listed": 12,
+   "storm_days_used": 11,
+   "episodes_used": 7,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-02",
+     "count": 8617,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-06",
+     "count": 9252,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.9295,
+     "baseline": 0.753,
+     "difference": 0.1765
+    },
+    {
+     "day": "2025-11-12",
+     "count": 9320,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.515,
+     "baseline": 0.7807,
+     "difference": -0.2657
+    },
+    {
+     "day": "2025-11-13",
+     "count": 9410,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 1.3815,
+     "baseline": 0.753,
+     "difference": 0.6285
+    },
+    {
+     "day": "2025-12-03",
+     "count": 8973,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 0.5349,
+     "baseline": 0.6389,
+     "difference": -0.104
+    },
+    {
+     "day": "2026-01-19",
+     "count": 8969,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.747,
+     "baseline": 0.6629,
+     "difference": 0.0841
+    },
+    {
+     "day": "2026-01-20",
+     "count": 8758,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 0.4225,
+     "baseline": 0.8145,
+     "difference": -0.392
+    },
+    {
+     "day": "2026-01-21",
+     "count": 9085,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 0.7265,
+     "baseline": 0.6391,
+     "difference": 0.0874
+    },
+    {
+     "day": "2026-03-21",
+     "count": 169,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 95.2663,
+     "baseline": 26.6346,
+     "difference": 68.6317
+    },
+    {
+     "day": "2026-03-22",
+     "count": 295,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 68.1356,
+     "baseline": 26.8622,
+     "difference": 41.2734
+    },
+    {
+     "day": "2026-07-04",
+     "count": 6838,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 3.2466,
+     "baseline": 19.9199,
+     "difference": -16.6734
+    },
+    {
+     "day": "2026-10-10",
+     "count": 7899,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 4,
+     "value": 2.6839,
+     "baseline": 2.315,
+     "difference": 0.3689
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-06"
+     ],
+     "difference": 0.1765
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": 0.1814
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": -0.104
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": -0.0735
+    },
+    {
+     "days": [
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 54.9526
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": -16.6734
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": 0.3689
+    }
+   ],
+   "statistic": 0.1765,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": 5.5469,
+   "without_each_episode": [
+    0.054,
+    0.0515,
+    0.179,
+    0.179,
+    0.0515,
+    0.179,
+    0.0515
+   ],
+   "sign": {
+    "above": 4,
+    "below": 3,
+    "p": 1.0
+   },
+   "placements_to_draw_from": [
+    8,
+    8,
+    10,
+    14,
+    16,
+    15,
+    14
+   ],
+   "p": 0.3022,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 0.6935,
+   "placebo_typical": 0.1379,
+   "aircraft_cells": {
+    "storm_days_used": 11,
+    "episodes_used": 7,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-06"
+      ],
+      "difference": 3.0864
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": 4.029
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": -1.9237
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": 0.0163
+     },
+     {
+      "days": [
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": -66.0757
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": 128.1615
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": 0.6563
+     }
+    ],
+    "statistic": 0.6563,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": 9.7071,
+    "without_each_episode": [
+     0.3363,
+     0.3363,
+     1.8713,
+     1.8713,
+     1.8713,
+     0.3363,
+     1.5513
+    ],
+    "sign": {
+     "above": 5,
+     "below": 2,
+     "p": 0.4531
+    },
+    "placements_to_draw_from": [
+     8,
+     8,
+     10,
+     14,
+     16,
+     15,
+     14
+    ],
+    "p": 0.5938,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 5.1397,
+    "placebo_typical": 0.7833
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "severe_global",
+   "role": "primary",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "severe_high_latitude",
+   "role": "primary",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "loss_global",
+   "role": "primary",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 61,
+   "first_day": "2026-10-11",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "loss_high_latitude",
+   "role": "primary",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 61,
+   "first_day": "2026-10-11",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "severe_kaliningrad",
+   "role": "reported only",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "severe_gulf_of_finland",
+   "role": "reported only",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "severe_southern_black_sea",
+   "role": "reported only",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "severe_western_black_sea",
+   "role": "reported only",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "severe_caucasus",
+   "role": "reported only",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "severe_cyprus_levant",
+   "role": "reported only",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "icao_gnss",
+   "measure": "severe_hormuz",
+   "role": "reported only",
+   "storm_days_listed": 0,
+   "storm_days_used": 0,
+   "episodes_used": 0,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [],
+   "episodes": [],
+   "verdict": "too few storm days to say",
+   "aircraft_cells": {
+    "storm_days_used": 0,
+    "episodes_used": 0,
+    "unit": "percent of the baseline count",
+    "episodes": [],
+    "verdict": "too few storm days to say"
+   }
+  },
+  {
+   "list": "g2",
+   "measure": "severe_global",
+   "role": "reported only",
+   "storm_days_listed": 33,
+   "storm_days_used": 30,
+   "episodes_used": 19,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-01",
+     "count": 2380833,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-10-02",
+     "count": 2464272,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 3,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-10-18",
+     "count": 2345625,
+     "ordinary_days_before": 1,
+     "ordinary_days_after": 2,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-05",
+     "count": 2185135,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.3083,
+     "baseline": 0.317,
+     "difference": -0.0087
+    },
+    {
+     "day": "2025-11-06",
+     "count": 2350123,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 2,
+     "value": 0.279,
+     "baseline": 0.3103,
+     "difference": -0.0313
+    },
+    {
+     "day": "2025-11-08",
+     "count": 2167133,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.3296,
+     "baseline": 0.3438,
+     "difference": -0.0142
+    },
+    {
+     "day": "2025-11-12",
+     "count": 2152918,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 2,
+     "value": 0.3302,
+     "baseline": 0.3053,
+     "difference": 0.0249
+    },
+    {
+     "day": "2025-11-13",
+     "count": 2286199,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 2,
+     "value": 0.3128,
+     "baseline": 0.3201,
+     "difference": -0.0073
+    },
+    {
+     "day": "2025-12-03",
+     "count": 2184756,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 2,
+     "value": 0.2956,
+     "baseline": 0.3246,
+     "difference": -0.029
+    },
+    {
+     "day": "2025-12-10",
+     "count": 2197276,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 0.3447,
+     "baseline": 0.3438,
+     "difference": 0.0009
+    },
+    {
+     "day": "2025-12-11",
+     "count": 2302014,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 0.3378,
+     "baseline": 0.3771,
+     "difference": -0.0393
+    },
+    {
+     "day": "2026-01-10",
+     "count": 2067814,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4649,
+     "baseline": 0.3944,
+     "difference": 0.0705
+    },
+    {
+     "day": "2026-01-19",
+     "count": 2195842,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.355,
+     "baseline": 0.3761,
+     "difference": -0.0211
+    },
+    {
+     "day": "2026-01-20",
+     "count": 2090373,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 0.3689,
+     "baseline": 0.3782,
+     "difference": -0.0092
+    },
+    {
+     "day": "2026-01-21",
+     "count": 2026367,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4037,
+     "baseline": 0.3577,
+     "difference": 0.046
+    },
+    {
+     "day": "2026-02-16",
+     "count": 2325775,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.3156,
+     "baseline": 0.3652,
+     "difference": -0.0496
+    },
+    {
+     "day": "2026-03-13",
+     "count": 2331866,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.4707,
+     "baseline": 0.3355,
+     "difference": 0.1352
+    },
+    {
+     "day": "2026-03-14",
+     "count": 2251496,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 2,
+     "value": 0.4915,
+     "baseline": 0.3788,
+     "difference": 0.1127
+    },
+    {
+     "day": "2026-03-20",
+     "count": 2410746,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4347,
+     "baseline": 0.349,
+     "difference": 0.0857
+    },
+    {
+     "day": "2026-03-21",
+     "count": 2287913,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4783,
+     "baseline": 0.387,
+     "difference": 0.0913
+    },
+    {
+     "day": "2026-03-22",
+     "count": 2336003,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4698,
+     "baseline": 0.3901,
+     "difference": 0.0797
+    },
+    {
+     "day": "2026-04-02",
+     "count": 1706410,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 0.3786,
+     "baseline": 0.3511,
+     "difference": 0.0275
+    },
+    {
+     "day": "2026-04-03",
+     "count": 2425706,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 4,
+     "value": 0.4513,
+     "baseline": 0.349,
+     "difference": 0.1023
+    },
+    {
+     "day": "2026-05-04",
+     "count": 1877993,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 0.3095,
+     "baseline": 0.4002,
+     "difference": -0.0907
+    },
+    {
+     "day": "2026-05-15",
+     "count": 2426164,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 0.3777,
+     "baseline": 0.3581,
+     "difference": 0.0195
+    },
+    {
+     "day": "2026-05-16",
+     "count": 2315230,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4276,
+     "baseline": 0.4231,
+     "difference": 0.0045
+    },
+    {
+     "day": "2026-06-05",
+     "count": 2535255,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4267,
+     "baseline": 0.3731,
+     "difference": 0.0536
+    },
+    {
+     "day": "2026-07-04",
+     "count": 2360636,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4542,
+     "baseline": 0.4141,
+     "difference": 0.0401
+    },
+    {
+     "day": "2026-08-02",
+     "count": 2434460,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4226,
+     "baseline": 0.4028,
+     "difference": 0.0198
+    },
+    {
+     "day": "2026-08-08",
+     "count": 2615689,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 0.3583,
+     "baseline": 0.4208,
+     "difference": -0.0625
+    },
+    {
+     "day": "2026-10-04",
+     "count": 2549556,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.2994,
+     "baseline": 0.3727,
+     "difference": -0.0733
+    },
+    {
+     "day": "2026-10-10",
+     "count": 2502188,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4055,
+     "baseline": 0.3739,
+     "difference": 0.0316
+    },
+    {
+     "day": "2026-10-31",
+     "count": 2373201,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 4,
+     "value": 0.3936,
+     "baseline": 0.4032,
+     "difference": -0.0097
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-05",
+      "2025-11-06",
+      "2025-11-08"
+     ],
+     "difference": -0.0181
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": 0.0088
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": -0.029
+    },
+    {
+     "days": [
+      "2025-12-10",
+      "2025-12-11"
+     ],
+     "difference": -0.0192
+    },
+    {
+     "days": [
+      "2026-01-10"
+     ],
+     "difference": 0.0705
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": 0.0052
+    },
+    {
+     "days": [
+      "2026-02-16"
+     ],
+     "difference": -0.0496
+    },
+    {
+     "days": [
+      "2026-03-13",
+      "2026-03-14"
+     ],
+     "difference": 0.1239
+    },
+    {
+     "days": [
+      "2026-03-20",
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 0.0856
+    },
+    {
+     "days": [
+      "2026-04-02",
+      "2026-04-03"
+     ],
+     "difference": 0.0649
+    },
+    {
+     "days": [
+      "2026-05-04"
+     ],
+     "difference": -0.0907
+    },
+    {
+     "days": [
+      "2026-05-15",
+      "2026-05-16"
+     ],
+     "difference": 0.012
+    },
+    {
+     "days": [
+      "2026-06-05"
+     ],
+     "difference": 0.0536
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": 0.0401
+    },
+    {
+     "days": [
+      "2026-08-02"
+     ],
+     "difference": 0.0198
+    },
+    {
+     "days": [
+      "2026-08-08"
+     ],
+     "difference": -0.0625
+    },
+    {
+     "days": [
+      "2026-10-04"
+     ],
+     "difference": -0.0733
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": 0.0316
+    },
+    {
+     "days": [
+      "2026-10-31"
+     ],
+     "difference": -0.0097
+    }
+   ],
+   "statistic": 0.0088,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": 0.0086,
+   "without_each_episode": [
+    0.0104,
+    0.0086,
+    0.0104,
+    0.0104,
+    0.007,
+    0.0104,
+    0.0104,
+    0.007,
+    0.007,
+    0.007,
+    0.0104,
+    0.007,
+    0.007,
+    0.007,
+    0.007,
+    0.0104,
+    0.0104,
+    0.007,
+    0.0104
+   ],
+   "sign": {
+    "above": 11,
+    "below": 8,
+    "p": 0.6476
+   },
+   "placements_to_draw_from": [
+    5,
+    5,
+    9,
+    8,
+    11,
+    8,
+    12,
+    8,
+    8,
+    5,
+    13,
+    10,
+    12,
+    12,
+    13,
+    13,
+    12,
+    12,
+    9
+   ],
+   "p": 0.3884,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 0.0258,
+   "placebo_typical": 0.0073,
+   "aircraft_cells": {
+    "storm_days_used": 30,
+    "episodes_used": 19,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-05",
+       "2025-11-06",
+       "2025-11-08"
+      ],
+      "difference": -1.463
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": -1.7544
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": -0.235
+     },
+     {
+      "days": [
+       "2025-12-10",
+       "2025-12-11"
+      ],
+      "difference": 10.0473
+     },
+     {
+      "days": [
+       "2026-01-10"
+      ],
+      "difference": -7.9876
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": -1.0681
+     },
+     {
+      "days": [
+       "2026-02-16"
+      ],
+      "difference": 7.1956
+     },
+     {
+      "days": [
+       "2026-03-13",
+       "2026-03-14"
+      ],
+      "difference": -2.9063
+     },
+     {
+      "days": [
+       "2026-03-20",
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": 0.4349
+     },
+     {
+      "days": [
+       "2026-04-02",
+       "2026-04-03"
+      ],
+      "difference": -14.8675
+     },
+     {
+      "days": [
+       "2026-05-04"
+      ],
+      "difference": -20.9285
+     },
+     {
+      "days": [
+       "2026-05-15",
+       "2026-05-16"
+      ],
+      "difference": -0.5291
+     },
+     {
+      "days": [
+       "2026-06-05"
+      ],
+      "difference": 0.647
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": -6.865
+     },
+     {
+      "days": [
+       "2026-08-02"
+      ],
+      "difference": -7.7594
+     },
+     {
+      "days": [
+       "2026-08-08"
+      ],
+      "difference": 1.8426
+     },
+     {
+      "days": [
+       "2026-10-04"
+      ],
+      "difference": -0.6034
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": -0.0176
+     },
+     {
+      "days": [
+       "2026-10-31"
+      ],
+      "difference": -1.4683
+     }
+    ],
+    "statistic": -1.0681,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": -2.5414,
+    "without_each_episode": [
+     -0.8358,
+     -0.8358,
+     -1.2656,
+     -1.2656,
+     -0.8358,
+     -1.0332,
+     -1.2656,
+     -0.8358,
+     -1.2656,
+     -0.8358,
+     -0.8358,
+     -1.2656,
+     -1.2656,
+     -0.8358,
+     -0.8358,
+     -1.2656,
+     -1.2656,
+     -1.2656,
+     -0.8358
+    ],
+    "sign": {
+     "above": 5,
+     "below": 14,
+     "p": 0.0636
+    },
+    "placements_to_draw_from": [
+     5,
+     5,
+     9,
+     8,
+     11,
+     8,
+     12,
+     8,
+     8,
+     5,
+     13,
+     10,
+     12,
+     12,
+     13,
+     13,
+     12,
+     12,
+     9
+    ],
+    "p": 0.1818,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 1.6132,
+    "placebo_typical": 0.5707
+   }
+  },
+  {
+   "list": "g2",
+   "measure": "severe_high_latitude",
+   "role": "reported only",
+   "storm_days_listed": 33,
+   "storm_days_used": 30,
+   "episodes_used": 19,
+   "minimum_episodes": 7,
+   "days_with_a_value": 425,
+   "first_day": "2025-10-01",
+   "last_day": "2026-12-10",
+   "unit": "percentage points",
+   "days": [
+    {
+     "day": "2025-10-01",
+     "count": 9606,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 4,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-10-02",
+     "count": 9916,
+     "ordinary_days_before": 0,
+     "ordinary_days_after": 3,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-10-18",
+     "count": 6260,
+     "ordinary_days_before": 1,
+     "ordinary_days_after": 2,
+     "left_out": "fewer than 2 ordinary days to compare with on one side within 28 days"
+    },
+    {
+     "day": "2025-11-05",
+     "count": 8008,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.0125,
+     "baseline": 0.057,
+     "difference": -0.0445
+    },
+    {
+     "day": "2025-11-06",
+     "count": 8234,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 2,
+     "value": 0.0121,
+     "baseline": 0.0825,
+     "difference": -0.0703
+    },
+    {
+     "day": "2025-11-08",
+     "count": 5257,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.3424,
+     "baseline": 0.2335,
+     "difference": 0.1089
+    },
+    {
+     "day": "2025-11-12",
+     "count": 7859,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 2,
+     "value": 0.0636,
+     "baseline": 0.0455,
+     "difference": 0.0181
+    },
+    {
+     "day": "2025-11-13",
+     "count": 7900,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 2,
+     "value": 0.0,
+     "baseline": 0.0705,
+     "difference": -0.0705
+    },
+    {
+     "day": "2025-12-03",
+     "count": 9728,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 2,
+     "value": 0.2262,
+     "baseline": 0.0576,
+     "difference": 0.1686
+    },
+    {
+     "day": "2025-12-10",
+     "count": 10751,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 0.0093,
+     "baseline": 0.0686,
+     "difference": -0.0593
+    },
+    {
+     "day": "2025-12-11",
+     "count": 11227,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 0.0445,
+     "baseline": 0.0825,
+     "difference": -0.0379
+    },
+    {
+     "day": "2026-01-10",
+     "count": 7324,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.9148,
+     "baseline": 0.2267,
+     "difference": 0.6881
+    },
+    {
+     "day": "2026-01-19",
+     "count": 8736,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.0229,
+     "baseline": 0.3965,
+     "difference": -0.3736
+    },
+    {
+     "day": "2026-01-20",
+     "count": 8614,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 0.3018,
+     "baseline": 0.4037,
+     "difference": -0.1019
+    },
+    {
+     "day": "2026-01-21",
+     "count": 9393,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 1.1711,
+     "baseline": 0.1614,
+     "difference": 1.0097
+    },
+    {
+     "day": "2026-02-16",
+     "count": 8734,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.0801,
+     "baseline": 0.1573,
+     "difference": -0.0772
+    },
+    {
+     "day": "2026-03-13",
+     "count": 11000,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.1091,
+     "baseline": 0.1155,
+     "difference": -0.0064
+    },
+    {
+     "day": "2026-03-14",
+     "count": 9320,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 2,
+     "value": 0.3112,
+     "baseline": 0.0794,
+     "difference": 0.2317
+    },
+    {
+     "day": "2026-03-20",
+     "count": 8812,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.0113,
+     "baseline": 0.0721,
+     "difference": -0.0608
+    },
+    {
+     "day": "2026-03-21",
+     "count": 8522,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.6454,
+     "baseline": 0.097,
+     "difference": 0.5484
+    },
+    {
+     "day": "2026-03-22",
+     "count": 11010,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.654,
+     "baseline": 0.2083,
+     "difference": 0.4457
+    },
+    {
+     "day": "2026-04-02",
+     "count": 6109,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 3,
+     "value": 0.2128,
+     "baseline": 0.1264,
+     "difference": 0.0864
+    },
+    {
+     "day": "2026-04-03",
+     "count": 8270,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 4,
+     "value": 0.1814,
+     "baseline": 0.0713,
+     "difference": 0.1101
+    },
+    {
+     "day": "2026-05-04",
+     "count": 7429,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 0.0,
+     "baseline": 0.1164,
+     "difference": -0.1164
+    },
+    {
+     "day": "2026-05-15",
+     "count": 8966,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 3,
+     "value": 0.0558,
+     "baseline": 0.0954,
+     "difference": -0.0396
+    },
+    {
+     "day": "2026-05-16",
+     "count": 7270,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4402,
+     "baseline": 0.3175,
+     "difference": 0.1226
+    },
+    {
+     "day": "2026-06-05",
+     "count": 11907,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.168,
+     "baseline": 0.1228,
+     "difference": 0.0452
+    },
+    {
+     "day": "2026-07-04",
+     "count": 9351,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.4705,
+     "baseline": 0.3041,
+     "difference": 0.1664
+    },
+    {
+     "day": "2026-08-02",
+     "count": 10304,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.5241,
+     "baseline": 0.1509,
+     "difference": 0.3731
+    },
+    {
+     "day": "2026-08-08",
+     "count": 11289,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 4,
+     "value": 0.062,
+     "baseline": 0.2055,
+     "difference": -0.1435
+    },
+    {
+     "day": "2026-10-04",
+     "count": 13974,
+     "ordinary_days_before": 4,
+     "ordinary_days_after": 2,
+     "value": 0.2791,
+     "baseline": 0.3359,
+     "difference": -0.0568
+    },
+    {
+     "day": "2026-10-10",
+     "count": 14199,
+     "ordinary_days_before": 3,
+     "ordinary_days_after": 3,
+     "value": 0.1831,
+     "baseline": 0.0894,
+     "difference": 0.0937
+    },
+    {
+     "day": "2026-10-31",
+     "count": 10074,
+     "ordinary_days_before": 2,
+     "ordinary_days_after": 4,
+     "value": 0.2978,
+     "baseline": 0.1624,
+     "difference": 0.1354
+    }
+   ],
+   "episodes": [
+    {
+     "days": [
+      "2025-11-05",
+      "2025-11-06",
+      "2025-11-08"
+     ],
+     "difference": -0.002
+    },
+    {
+     "days": [
+      "2025-11-12",
+      "2025-11-13"
+     ],
+     "difference": -0.0262
+    },
+    {
+     "days": [
+      "2025-12-03"
+     ],
+     "difference": 0.1686
+    },
+    {
+     "days": [
+      "2025-12-10",
+      "2025-12-11"
+     ],
+     "difference": -0.0486
+    },
+    {
+     "days": [
+      "2026-01-10"
+     ],
+     "difference": 0.6881
+    },
+    {
+     "days": [
+      "2026-01-19",
+      "2026-01-20",
+      "2026-01-21"
+     ],
+     "difference": 0.1781
+    },
+    {
+     "days": [
+      "2026-02-16"
+     ],
+     "difference": -0.0772
+    },
+    {
+     "days": [
+      "2026-03-13",
+      "2026-03-14"
+     ],
+     "difference": 0.1127
+    },
+    {
+     "days": [
+      "2026-03-20",
+      "2026-03-21",
+      "2026-03-22"
+     ],
+     "difference": 0.3111
+    },
+    {
+     "days": [
+      "2026-04-02",
+      "2026-04-03"
+     ],
+     "difference": 0.0982
+    },
+    {
+     "days": [
+      "2026-05-04"
+     ],
+     "difference": -0.1164
+    },
+    {
+     "days": [
+      "2026-05-15",
+      "2026-05-16"
+     ],
+     "difference": 0.0415
+    },
+    {
+     "days": [
+      "2026-06-05"
+     ],
+     "difference": 0.0452
+    },
+    {
+     "days": [
+      "2026-07-04"
+     ],
+     "difference": 0.1664
+    },
+    {
+     "days": [
+      "2026-08-02"
+     ],
+     "difference": 0.3731
+    },
+    {
+     "days": [
+      "2026-08-08"
+     ],
+     "difference": -0.1435
+    },
+    {
+     "days": [
+      "2026-10-04"
+     ],
+     "difference": -0.0568
+    },
+    {
+     "days": [
+      "2026-10-10"
+     ],
+     "difference": 0.0937
+    },
+    {
+     "days": [
+      "2026-10-31"
+     ],
+     "difference": 0.1354
+    }
+   ],
+   "statistic": 0.0937,
+   "statistic_kind": "median of the episode differences",
+   "mean_of_episodes": 0.1022,
+   "without_each_episode": [
+    0.096,
+    0.096,
+    0.0694,
+    0.096,
+    0.0694,
+    0.0694,
+    0.096,
+    0.0694,
+    0.0694,
+    0.0694,
+    0.096,
+    0.096,
+    0.096,
+    0.0694,
+    0.0694,
+    0.096,
+    0.096,
+    0.0717,
+    0.0694
+   ],
+   "sign": {
+    "above": 12,
+    "below": 7,
+    "p": 0.3593
+   },
+   "placements_to_draw_from": [
+    5,
+    5,
+    9,
+    8,
+    11,
+    8,
+    12,
+    8,
+    8,
+    5,
+    13,
+    10,
+    12,
+    12,
+    13,
+    13,
+    12,
+    12,
+    9
+   ],
+   "p": 0.0188,
+   "alpha": 0.025,
+   "draws": 10000,
+   "limit": 0.0852,
+   "placebo_typical": 0.016,
+   "aircraft_cells": {
+    "storm_days_used": 30,
+    "episodes_used": 19,
+    "unit": "percent of the baseline count",
+    "episodes": [
+     {
+      "days": [
+       "2025-11-05",
+       "2025-11-06",
+       "2025-11-08"
+      ],
+      "difference": -13.3544
+     },
+     {
+      "days": [
+       "2025-11-12",
+       "2025-11-13"
+      ],
+      "difference": -6.9755
+     },
+     {
+      "days": [
+       "2025-12-03"
+      ],
+      "difference": 14.6359
+     },
+     {
+      "days": [
+       "2025-12-10",
+       "2025-12-11"
+      ],
+      "difference": 27.547
+     },
+     {
+      "days": [
+       "2026-01-10"
+      ],
+      "difference": -16.7538
+     },
+     {
+      "days": [
+       "2026-01-19",
+       "2026-01-20",
+       "2026-01-21"
+      ],
+      "difference": 6.7359
+     },
+     {
+      "days": [
+       "2026-02-16"
+      ],
+      "difference": 2.7106
+     },
+     {
+      "days": [
+       "2026-03-13",
+       "2026-03-14"
+      ],
+      "difference": 9.2435
+     },
+     {
+      "days": [
+       "2026-03-20",
+       "2026-03-21",
+       "2026-03-22"
+      ],
+      "difference": -0.4489
+     },
+     {
+      "days": [
+       "2026-04-02",
+       "2026-04-03"
+      ],
+      "difference": -28.362
+     },
+     {
+      "days": [
+       "2026-05-04"
+      ],
+      "difference": -18.9682
+     },
+     {
+      "days": [
+       "2026-05-15",
+       "2026-05-16"
+      ],
+      "difference": -0.6243
+     },
+     {
+      "days": [
+       "2026-06-05"
+      ],
+      "difference": 9.7875
+     },
+     {
+      "days": [
+       "2026-07-04"
+      ],
+      "difference": -5.2919
+     },
+     {
+      "days": [
+       "2026-08-02"
+      ],
+      "difference": -19.3519
+     },
+     {
+      "days": [
+       "2026-08-08"
+      ],
+      "difference": 6.9034
+     },
+     {
+      "days": [
+       "2026-10-04"
+      ],
+      "difference": -11.3015
+     },
+     {
+      "days": [
+       "2026-10-10"
+      ],
+      "difference": 12.8069
+     },
+     {
+      "days": [
+       "2026-10-31"
+      ],
+      "difference": 0.8459
+     }
+    ],
+    "statistic": -0.4489,
+    "statistic_kind": "median of the episode differences",
+    "mean_of_episodes": -1.5903,
+    "without_each_episode": [
+     0.1985,
+     0.1985,
+     -0.5366,
+     -0.5366,
+     0.1985,
+     -0.5366,
+     -0.5366,
+     -0.5366,
+     0.1108,
+     0.1985,
+     0.1985,
+     0.1985,
+     -0.5366,
+     0.1985,
+     0.1985,
+     -0.5366,
+     0.1985,
+     -0.5366,
+     -0.5366
+    ],
+    "sign": {
+     "above": 9,
+     "below": 10,
+     "p": 1.0
+    },
+    "placements_to_draw_from": [
+     5,
+     5,
+     9,
+     8,
+     11,
+     8,
+     12,
+     8,
+     8,
+     5,
+     13,
+     10,
+     12,
+     12,
+     13,
+     13,
+     12,
+     12,
+     9
+    ],
+    "p": 0.8566,
+    "alpha": 0.025,
+    "draws": 10000,
+    "limit": 6.2037,
+    "placebo_typical": 1.6907
+   }
+  }
+ ],
+ "series": {
+  "severe": {"days":["2025-10-01","2025-10-02","2025-10-03","2025-10-04","2025-10-05","2025-10-06","2025-10-07","2025-10-08","2025-10-09","2025-10-10","2025-10-11","2025-10-12","2025-10-13","2025-10-14","2025-10-15","2025-10-16","2025-10-17","2025-10-18","2025-10-19","2025-10-20","2025-10-21","2025-10-22","2025-10-23","2025-10-24","2025-10-25","2025-10-26","2025-10-27","2025-10-28","2025-10-29","2025-10-30","2025-10-31","2025-11-01","2025-11-02","2025-11-03","2025-11-04","2025-11-05","2025-11-06","2025-11-07","2025-11-08","2025-11-09","2025-11-10","2025-11-11","2025-11-12","2025-11-13","2025-11-14","2025-11-15","2025-11-16","2025-11-17","2025-11-18","2025-11-19","2025-11-20","2025-11-21","2025-11-22","2025-11-23","2025-11-24","2025-11-25","2025-11-26","2025-11-27","2025-11-28","2025-11-29","2025-11-30","2025-12-01","2025-12-02","2025-12-03","2025-12-04","2025-12-05","2025-12-06","2025-12-07","2025-12-08","2025-12-09","2025-12-10","2025-12-11","2025-12-12","2025-12-13","2025-12-14","2025-12-15","2025-12-16","2025-12-17","2025-12-18","2025-12-19","2025-12-20","2025-12-21","2025-12-22","2025-12-23","2025-12-24","2025-12-25","2025-12-26","2025-12-27","2025-12-28","2025-12-29","2025-12-30","2026-01-01","2026-01-02","2026-01-03","2026-01-04","2026-01-05","2026-01-06","2026-01-07","2026-01-08","2026-01-09","2026-01-10","2026-01-11","2026-01-12","2026-01-13","2026-01-14","2026-01-15","2026-01-16","2026-01-17","2026-01-18","2026-01-19","2026-01-20","2026-01-21","2026-01-22","2026-01-23","2026-01-24","2026-01-25","2026-01-26","2026-01-27","2026-01-28","2026-01-29","2026-01-30","2026-01-31","2026-02-01","2026-02-02","2026-02-03","2026-02-04","2026-02-05","2026-02-06","2026-02-07","2026-02-08","2026-02-09","2026-02-10","2026-02-11","2026-02-12","2026-02-13","2026-02-14","2026-02-15","2026-02-16","2026-02-17","2026-02-18","2026-02-19","2026-02-20","2026-02-21","2026-02-22","2026-02-23","2026-02-24","2026-02-25","2026-02-26","2026-02-27","2026-02-28","2026-03-01","2026-03-02","2026-03-03","2026-03-04","2026-03-05","2026-03-06","2026-03-07","2026-03-08","2026-03-09","2026-03-10","2026-03-11","2026-03-12","2026-03-13","2026-03-14","2026-03-15","2026-03-16","2026-03-17","2026-03-18","2026-03-19","2026-03-20","2026-03-21","2026-03-22","2026-03-23","2026-03-24","2026-03-25","2026-03-26","2026-03-27","2026-03-28","2026-03-29","2026-03-30","2026-03-31","2026-04-01","2026-04-02","2026-04-03","2026-04-04","2026-04-05","2026-04-06","2026-04-07","2026-04-08","2026-04-09","2026-04-10","2026-04-11","2026-04-12","2026-04-13","2026-04-14","2026-04-15","2026-04-16","2026-04-17","2026-04-18","2026-04-19","2026-04-20","2026-04-21","2026-04-22","2026-04-23","2026-04-24","2026-04-25","2026-04-26","2026-04-27","2026-04-28","2026-04-29","2026-04-30","2026-05-01","2026-05-02","2026-05-03","2026-05-04","2026-05-05","2026-05-07","2026-05-08","2026-05-09","2026-05-10","2026-05-11","2026-05-12","2026-05-13","2026-05-14","2026-05-15","2026-05-16","2026-05-17","2026-05-18","2026-05-19","2026-05-20","2026-05-21","2026-05-22","2026-05-23","2026-05-24","2026-05-25","2026-05-26","2026-05-27","2026-05-28","2026-05-29","2026-05-30","2026-05-31","2026-06-01","2026-06-02","2026-06-03","2026-06-04","2026-06-05","2026-06-06","2026-06-07","2026-06-08","2026-06-09","2026-06-10","2026-06-11","2026-06-12","2026-06-13","2026-06-14","2026-06-15","2026-06-16","2026-06-17","2026-06-18","2026-06-19","2026-06-20","2026-06-21","2026-06-22","2026-06-23","2026-06-24","2026-06-25","2026-06-26","2026-06-27","2026-06-28","2026-06-29","2026-06-30","2026-07-01","2026-07-02","2026-07-03","2026-07-04","2026-07-05","2026-07-06","2026-07-07","2026-07-08","2026-07-09","2026-07-10","2026-07-11","2026-07-12","2026-07-13","2026-07-14","2026-07-15","2026-07-16","2026-07-17","2026-07-18","2026-07-19","2026-07-20","2026-07-21","2026-07-22","2026-07-23","2026-07-24","2026-07-25","2026-07-26","2026-07-27","2026-07-28","2026-07-29","2026-07-30","2026-07-31","2026-08-01","2026-08-02","2026-08-03","2026-08-04","2026-08-05","2026-08-06","2026-08-07","2026-08-08","2026-08-09","2026-08-10","2026-08-11","2026-08-12","2026-08-13","2026-08-14","2026-08-15","2026-08-16","2026-08-17","2026-08-18","2026-08-19","2026-08-20","2026-08-21","2026-08-22","2026-08-23","2026-08-24","2026-08-25","2026-08-26","2026-08-27","2026-08-28","2026-08-29","2026-08-30","2026-08-31","2026-09-01","2026-09-02","2026-09-03","2026-09-04","2026-09-05","2026-09-06","2026-09-07","2026-09-08","2026-09-09","2026-09-10","2026-09-11","2026-09-12","2026-09-13","2026-09-14","2026-09-15","2026-09-16","2026-09-17","2026-09-18","2026-09-19","2026-09-20","2026-09-21","2026-09-22","2026-09-23","2026-09-24","2026-09-25","2026-09-26","2026-09-27","2026-09-28","2026-09-29","2026-09-30","2026-10-01","2026-10-02","2026-10-03","2026-10-04","2026-10-05","2026-10-06","2026-10-07","2026-10-08","2026-10-09","2026-10-10","2026-10-11","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-17","2026-10-18","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-24","2026-10-25","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-10-31","2026-11-01","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-07","2026-11-08","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-14","2026-11-15","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-21","2026-11-22","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-28","2026-11-29","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-05","2026-12-06","2026-12-07","2026-12-08","2026-12-09","2026-12-10"],"no_file":["2025-12-31","2026-05-06"],"regions":{"global":{"count":[2380833,2464272,2516064,2321085,2422776,2431019,2364560,2390020,2511644,2549221,2334731,2372806,2409882,2364236,1770794,2510088,2548254,2345625,2410430,2416732,2348011,2354014,2474535,2510358,2299279,2281168,2316184,2245367,2249398,2333053,2359654,2183019,2279816,2312174,2190942,2185135,2350123,2395805,2167133,2213273,2232409,2131052,2152918,2286199,2400061,2167568,2244619,2269984,2141302,2166524,2274529,2378090,2283054,2316703,2256689,2219734,2213687,1924587,1978674,2187151,2373238,2377889,2141346,2184756,2279569,2325228,2140415,2167281,2303382,2180395,2197276,2302014,2376955,2158592,2146691,2295638,2219040,2213279,2374604,2459393,2449252,2374368,2351850,2324709,2039582,1716847,2252426,2431600,2402253,2274255,2333017,1939761,2285857,2370999,2429156,2318680,2156907,2033951,2134879,2187586,2067814,2129311,2135306,2007307,2010030,2183889,2280885,2079840,2056515,2195842,2090373,2026367,2173146,1228009,1903656,1625806,1764758,1895277,1978380,2157706,2220872,2011577,2084774,2142453,2035886,2022078,2212177,2309626,2123645,2136704,2226830,2104953,2119614,2346411,2484665,2283672,2200415,2325775,2216180,2144264,2273001,2349731,2291004,2243371,2047799,2080776,2185938,2348370,2427763,2220797,2198013,2196859,2059468,2099488,2216350,2283531,2034004,2275311,2266092,2151838,2127284,2256008,2331866,2251496,2176653,2077500,2177596,2253654,2368547,2410746,2287913,2336003,2300373,1226107,2157017,2392093,2469148,2329599,2378920,2334247,2280281,1404247,1706410,2425706,2299178,2216808,2442695,2341359,2348066,2430815,2434754,2324312,2343938,2336331,2250892,2249344,2379968,2422859,2259474,2334541,2351003,2287925,2309589,2444910,2472709,2248790,2343732,2375057,2314651,2337316,1043858,2502425,2268162,2387982,1877993,0,780759,2469102,2277523,2293399,2376968,2335349,2362621,2474787,2426164,2315230,2376115,2385039,2318843,2340526,2488019,2530660,2315086,2228142,2351818,2365852,2365111,2482753,2507253,2350729,2436119,2445710,2383929,2406203,2532276,2535255,2377696,2447009,2466008,2436192,2305813,1397138,2450736,2485550,2532158,2555632,2520833,2526206,2579320,2608526,2507015,2549485,2594933,2574743,2624802,2703219,2726252,2551141,2627511,2599463,2594657,2656055,2691337,2601011,2360636,2509882,2630583,2635607,2635345,2657197,2730407,2518135,2662068,2664643,2629617,2682393,2745217,2743660,2568365,2608393,2691400,2558955,2637965,2769282,2756623,2619741,2682027,2645435,2599868,2667951,2746587,2764208,1567204,2434460,2676094,2693777,2681810,2723857,2747760,2615689,1787624,2662119,2653352,2106946,2155811,2796922,2633216,2641698,2707425,2638017,2440302,2670906,2732099,2550423,2608961,2649015,2604471,2616513,2694967,2753389,2604997,2636800,2634386,2548641,2578337,2698149,2773231,2551414,2459737,2628625,2526213,2583675,2694605,2718888,2502481,2580728,2672181,2579243,2577768,2656028,2723391,2470602,2562390,2540149,2536933,2550465,2678217,2621297,2502776,2567679,2610088,2540694,2569441,2640694,2678353,2479569,2549556,2608459,2558905,2589426,2712940,2742762,2502188,2514867,2618337,2568307,2567119,2678855,2654877,2514067,2571725,2618409,2535468,2532502,2652353,2687960,2517330,2522476,2536614,2450401,2468309,2580841,2612195,2373201,2328055,2429305,2332629,2347149,2490790,2547563,2371116,2454715,2464610,2338904,2312716,2470194,2382139,2000490,2366339,2457435,2313733,2310507,2449281,2580731,2423384,2442434,2417899,2399050,2389713,2050599,2146757,2393750,2572664,2510877,2370572,2347918,2438491,2501283,2286833,2327147,2406178,2329666,2332666,2465254],"bad":[7371,7755,9504,8475,7707,7194,7524,7856,7006,7532,7494,6543,7079,6287,5282,7343,7227,7204,6445,6827,7821,8300,8164,7597,7804,8066,6635,6555,7455,7240,6861,7785,7740,7624,6493,6736,6558,7551,7142,7215,6177,6402,7109,7151,6644,7180,6578,6183,5950,6615,6029,6529,6632,7006,8037,6728,6661,7258,7803,7916,7401,7471,6926,6458,6881,7441,7451,7389,6906,7656,7574,7777,7876,7936,8968,7936,8726,8534,8595,7800,9368,8399,8232,8018,7013,6527,7392,8540,8455,9157,9191,9414,8721,8828,9286,9431,9357,10858,9268,9786,9613,10048,8063,7591,7110,7401,8217,8246,7912,7795,7712,8180,7455,6022,7734,7266,6925,6936,6596,7273,7318,8493,7927,7332,7859,7312,7353,8212,9850,8338,8010,7741,7941,8246,8216,8962,8428,7339,8361,7386,7997,7783,8678,9578,7590,7715,7889,7450,7681,7962,7432,7749,7744,8234,8736,10127,10465,10413,10936,10309,9206,9763,10976,11065,10194,9026,9541,9927,10814,10479,10943,10975,9634,6857,8766,9648,9080,10663,10081,9557,10203,6898,6461,10946,9614,9531,9775,9515,8666,8535,8274,8524,8355,8257,7546,8359,8285,8677,8929,7935,7095,8297,7854,7669,7602,7980,7998,8340,8403,8369,3647,8145,8586,9152,5812,0,2058,9489,10412,10158,9917,10218,11240,9382,9163,9899,9561,9231,9469,9892,9637,9575,11320,10127,10022,10847,9592,10313,9225,10600,10363,10091,9565,11485,10159,10819,10255,9559,10876,8926,9512,4132,8774,9767,10471,8699,10209,11031,11044,10900,10212,11173,10400,10523,9764,9120,9306,8933,8757,8291,8443,9763,10636,10434,10722,11288,10335,10757,12405,12756,11392,11536,10251,10339,11070,10845,11615,13479,12606,11964,11354,10819,12002,11254,11170,11024,10566,9997,9275,11006,10880,10895,8330,10288,9959,10672,10085,10544,10201,9372,7684,9730,10259,8719,6705,10056,9592,9874,9794,8758,9018,9193,10603,11398,10871,10184,10332,11195,10635,9484,9706,10856,10432,11733,9840,9520,9424,10007,10171,9170,8951,8459,9663,10001,10301,9717,8099,9068,8104,8122,7914,8015,8133,7509,7656,9042,9032,7622,8269,8545,7779,8128,8527,7686,8699,9481,7633,8027,8598,8908,7877,9381,10146,8887,8529,8637,8439,9343,11191,10008,9487,8495,9407,9011,9890,10537,10281,9842,9186,8181,8834,7791,7938,9340,9793,8311,8391,9069,8410,8955,8291,8073,8728,7830,7624,8494,8992,8306,8865,8841,9009,8610,8902,10599,8913,9129,8950,8396,8630,9284,9628,9869,9378,8190,8026,9005,7941,8209,8995,9311,8841,8938,9655,10518]},"kaliningrad":{"count":[620,580,628,602,533,622,601,593,601,670,605,656,716,546,457,669,542,538,452,545,428,358,431,423,518,502,604,451,418,511,578,523,624,601,489,506,531,498,479,561,563,464,351,524,505,534,538,567,468,432,383,544,460,422,573,482,418,552,470,448,532,410,368,371,423,441,346,452,431,328,369,381,428,428,429,435,317,313,457,447,466,499,504,492,381,384,474,434,568,300,288,394,612,430,424,465,476,508,565,594,522,635,511,375,280,502,431,448,541,439,354,343,454,399,412,456,345,305,342,430,408,329,394,399,369,296,421,479,485,514,503,528,348,463,485,421,513,464,482,340,537,511,469,447,508,384,349,507,485,521,562,502,401,467,479,446,435,383,494,441,376,503,484,378,464,361,448,384,542,474,356,319,464,277,389,553,526,491,655,567,564,445,389,604,490,508,548,493,449,530,450,445,433,446,459,493,534,515,566,563,497,476,425,572,545,538,522,559,411,354,163,407,339,325,336,0,56,329,372,351,369,389,265,187,153,272,285,357,391,285,203,175,184,386,295,220,291,282,316,308,150,161,207,175,125,162,127,209,261,283,207,120,164,187,133,144,140,97,125,122,85,106,155,198,184,201,136,169,147,195,136,106,147,105,98,154,137,119,107,91,81,61,101,129,119,97,171,138,87,140,73,128,137,152,120,80,156,163,130,126,176,169,80,160,160,182,177,159,98,132,99,115,120,89,84,96,134,120,118,80,66,110,121,112,110,110,131,148,136,120,115,116,96,103,125,95,123,99,135,124,111,134,117,153,107,123,104,75,76,70,86,101,94,112,122,82,127,83,118,124,142,107,167,88,87,125,101,104,110,84,128,98,90,145,137,71,102,88,107,99,135,99,112,146,163,190,246,202,223,121,247,156,245,68,133,92,87,106,125,137,133,144,118,83,88,116,100,95,97,95,95,79,131,92,82,151,118,90,91,91,95,71,138,94,62,93,72,67,77,80,86,75,152,117],"bad":[159,161,133,117,88,167,145,126,135,119,156,130,197,158,108,129,159,179,146,193,167,120,211,104,56,72,86,95,122,62,167,123,120,122,56,69,52,72,45,72,78,102,78,53,70,76,69,101,90,94,80,80,52,77,158,91,70,65,74,67,84,136,115,71,74,117,67,91,99,93,81,61,57,99,61,63,66,107,110,111,131,82,126,67,48,74,84,109,194,125,142,208,330,234,211,238,254,276,294,295,268,305,110,67,68,80,67,79,108,72,102,125,84,89,84,71,99,76,86,118,115,86,83,97,103,87,113,116,133,103,129,145,126,101,103,109,99,106,105,122,140,124,144,61,175,112,102,117,130,73,52,126,68,78,74,70,89,142,251,103,124,96,217,121,115,86,107,113,160,113,126,157,88,65,65,70,89,42,42,81,138,36,83,103,89,83,144,166,140,145,119,98,127,153,93,92,69,102,106,168,149,91,109,92,133,113,162,150,120,112,45,104,138,163,97,0,26,151,190,210,207,175,144,92,87,126,107,95,163,82,114,101,99,158,155,118,102,144,106,91,75,96,70,44,76,81,63,94,102,81,96,49,89,89,77,59,68,55,82,76,49,75,80,103,92,93,62,68,81,84,70,64,80,54,41,98,83,72,63,57,54,27,32,82,65,59,96,67,40,70,38,56,54,82,57,19,81,70,67,49,85,70,38,60,79,82,87,98,61,69,38,52,72,33,51,57,53,55,77,45,41,61,53,80,51,60,69,87,76,62,60,64,41,52,65,44,56,55,50,55,41,53,48,62,41,56,42,33,34,24,41,35,45,47,52,35,56,30,37,49,55,33,57,29,26,57,40,56,45,49,39,55,47,52,51,29,40,30,51,51,55,44,55,48,69,83,66,74,81,43,68,64,59,48,78,55,30,50,59,84,68,63,55,27,44,63,45,59,44,37,34,36,50,51,39,66,56,47,43,53,50,45,71,52,21,54,37,20,41,31,37,39,47,41]},"gulf_of_finland":{"count":[1262,1113,1148,1162,1074,1132,1196,1178,1261,1215,1135,1262,1137,1146,969,1382,1034,1239,1104,1240,937,1014,1214,1134,1155,1121,1210,1048,1179,1182,1220,1152,1183,1201,1155,1254,1186,1202,966,1123,1104,1089,1098,1252,1245,1214,1170,1256,1072,1008,1131,1144,914,1025,1127,1080,1076,1251,1272,1169,1113,1135,1062,965,1197,1148,1035,1140,1096,1164,1103,1166,1178,1036,1142,1048,1039,893,1068,1002,1174,1237,1161,1087,899,934,1111,1224,1192,1069,1155,1064,1158,1084,970,1059,991,1062,1015,1065,1016,1120,1068,979,878,1118,1175,1054,1183,987,968,1094,1123,946,1157,1150,984,878,1009,1069,1078,1252,1126,1017,1023,947,1064,1052,1058,1115,1051,1081,1052,1119,1059,1056,1099,1047,881,961,1189,1058,1133,1037,884,1050,775,1136,1214,1173,1121,1117,1007,1129,1225,1200,959,1044,879,952,979,1205,982,966,979,912,1044,1049,1197,1158,1067,654,957,758,772,965,1111,858,854,796,1103,731,525,947,1131,827,936,828,947,1022,1148,1165,948,1036,1052,1130,1293,1152,1066,1182,1186,1127,1233,1259,1163,1168,1359,1254,1282,1266,511,1165,628,1093,1041,0,204,903,832,839,811,848,920,1180,1208,1225,1128,915,629,941,909,1266,1237,1267,1310,1230,1458,1378,1384,1176,1237,1261,1247,1145,933,892,944,1178,1208,1133,1428,976,1251,1347,1061,1346,1327,1468,1401,1256,1226,1300,1241,1367,1099,1312,1009,1037,1207,1139,1205,1173,1060,1050,996,1059,1134,992,1123,1031,1087,1052,975,1129,937,1196,1124,1118,1093,1163,1130,1110,1096,1197,1188,1067,1249,1141,1011,1107,1272,1265,875,1043,1294,1242,1335,1118,1139,1147,584,1099,1184,996,954,1066,1042,1109,1293,876,916,928,1119,944,1065,1074,986,907,939,911,811,671,745,906,1001,974,1024,955,1033,1001,950,880,1008,1004,896,897,1036,980,896,948,956,935,960,1090,984,888,992,880,911,971,891,856,897,964,1005,810,1015,1000,908,996,714,968,904,1020,1068,933,886,1036,910,963,908,907,853,883,988,920,975,748,853,826,863,865,933,789,735,826,804,748,882,977,843,939,832,654,561,736,911,551,817,830,764,730,748,807,564,802,687,772,764,725,780,770,854,723,721,718,810,846,696,941,812,851,775,781],"bad":[440,453,317,393,323,300,367,325,357,230,281,262,287,261,292,431,315,383,301,317,360,399,459,307,383,363,359,263,393,322,329,383,307,335,278,308,315,289,350,304,324,291,246,287,287,386,285,313,233,247,278,346,271,270,305,239,268,370,343,344,344,309,253,210,350,326,336,325,310,303,300,363,332,314,399,265,293,284,478,379,350,318,361,254,307,277,298,349,340,327,416,388,463,378,284,362,349,416,327,377,371,342,350,291,284,354,421,396,321,318,290,401,295,331,436,385,357,271,264,344,329,507,281,339,298,316,337,296,334,363,338,317,354,401,344,402,339,364,271,299,418,330,371,364,325,340,309,359,329,372,289,376,266,365,360,354,336,273,312,274,285,384,306,337,249,287,300,313,391,374,378,239,276,181,211,345,353,360,316,329,283,207,185,316,414,324,340,270,337,406,333,424,322,379,309,311,403,309,334,335,322,337,383,352,295,343,378,360,337,332,136,322,295,236,250,0,72,354,365,345,322,331,353,333,370,395,330,314,207,282,365,383,422,311,337,359,362,380,322,377,371,330,299,292,288,318,352,404,328,328,411,255,356,403,364,328,314,343,321,318,370,402,327,330,299,286,263,303,350,337,424,303,262,259,309,380,314,304,306,326,349,301,256,336,284,301,350,328,334,336,257,379,230,265,318,280,332,250,215,264,330,329,154,197,256,272,314,304,230,260,144,219,265,176,147,199,299,209,255,117,121,152,210,237,203,183,175,130,164,125,167,195,177,166,177,167,149,140,124,134,141,87,140,106,114,104,121,118,96,59,111,172,142,159,144,81,160,128,198,145,89,107,100,110,156,153,163,103,108,96,97,126,114,163,141,129,105,165,120,162,105,131,127,169,175,138,228,55,71,127,145,104,101,128,99,84,89,51,108,96,150,159,79,123,49,86,122,79,83,103,88,74,90,47,82,103,70,102,70,50,86,156,153,37,45,69,70,52,79,120,78,73,52,62]},"southern_black_sea":{"count":[1799,1803,1892,1646,974,902,912,993,1027,1615,2336,2108,1735,2113,1365,1172,1365,1176,1148,909,1407,968,1412,1576,1614,1392,1342,1465,1579,1514,1633,594,620,1026,1931,1660,832,1090,1164,1447,1293,1569,1661,915,1469,1810,1421,1686,1437,1067,1741,1426,1680,1037,1211,1323,1221,702,774,1075,742,984,1127,1130,973,1128,1170,1025,984,1258,948,1125,1007,1240,1483,866,1140,668,912,1058,1241,1086,1275,1286,1465,741,629,674,453,488,502,603,718,797,673,813,855,652,682,903,758,991,713,767,597,837,955,956,797,665,484,568,606,472,865,1021,836,786,637,681,799,1058,838,927,999,785,699,813,861,645,917,730,790,737,702,818,905,740,665,424,616,622,963,1152,422,860,736,1120,977,1282,813,812,1058,784,986,796,1405,997,635,700,582,725,865,936,1317,1235,834,650,1514,969,824,765,672,500,610,721,1040,1780,1773,1494,1758,746,398,1366,1709,896,1068,1790,1617,1542,1691,1844,2073,1407,1256,1067,1018,1474,1597,1390,767,1523,1271,1438,1334,1540,1587,1652,1395,1589,530,1048,1281,1570,1176,0,146,576,1576,1563,1483,1312,1347,1231,1035,805,692,1068,1398,688,1214,616,962,1558,1496,1370,1257,1261,1205,1166,1592,1367,1430,1145,1640,835,953,657,853,688,866,0,829,477,934,390,937,630,878,895,100,541,458,804,933,799,1476,621,1168,546,883,785,852,939,1224,1276,1361,655,614,1536,1122,466,429,551,494,947,1008,714,971,1267,824,879,859,1512,808,1030,924,733,710,819,827,616,593,831,843,657,635,474,669,749,963,887,1057,723,466,502,1053,839,853,652,768,932,1027,1325,564,543,1241,811,705,1185,846,753,839,1004,1136,713,513,1203,902,623,716,100,165,161,76,129,132,208,117,122,82,185,143,214,216,84,98,66,72,265,130,225,239,224,251,239,204,150,356,329,241,215,393,249,266,164,316,250,266,241,361,429,322,281,280,269,341,293,359,335,453,433,438,547,305,328,281,319,192,309,324,372,360,262,299,340,356,326,222,321,308,309,342,313,421,492,470,490,490,419,436,527,556,378,384,392,328,377,473,531,367,321,424,398],"bad":[618,676,686,677,571,566,620,600,621,558,805,669,653,740,487,536,595,689,599,541,611,545,602,562,702,711,608,708,623,591,711,468,452,531,779,558,580,736,616,595,564,658,551,408,675,661,487,459,521,486,622,629,736,551,604,618,512,477,544,521,493,490,581,619,518,528,547,488,512,651,553,552,498,610,661,511,609,508,508,547,672,598,659,593,552,449,441,433,406,434,452,525,559,666,542,661,735,564,540,679,621,683,602,615,513,614,691,701,587,523,432,495,573,435,666,674,621,570,527,547,574,616,636,634,639,561,568,585,638,589,594,600,516,430,435,615,626,455,451,314,413,431,416,467,400,458,377,453,462,486,486,518,591,509,553,566,690,732,509,622,577,655,735,735,828,755,763,618,675,673,696,682,551,408,466,538,576,756,791,698,763,341,270,624,714,629,702,832,632,607,636,721,736,523,566,540,510,707,779,669,643,812,630,709,721,820,788,729,751,618,275,554,667,698,512,0,130,517,854,787,876,681,751,678,651,591,535,582,643,524,643,443,673,702,646,727,664,690,572,685,691,672,579,656,619,503,704,474,554,445,445,0,352,410,532,346,715,549,554,364,80,276,403,588,541,486,634,539,603,386,701,603,608,632,590,555,638,582,556,624,515,382,401,405,426,584,636,583,615,637,676,678,514,542,487,536,479,562,585,624,630,505,430,500,503,568,561,396,458,556,399,534,593,348,328,438,651,543,555,504,535,654,663,817,405,420,572,492,454,524,494,518,448,584,609,546,448,483,561,452,328,52,92,105,56,65,59,85,62,48,34,45,49,62,68,68,77,63,64,99,56,72,98,119,99,118,89,85,95,128,96,81,118,88,104,79,120,94,89,123,110,137,100,109,86,100,153,106,135,131,139,138,91,157,70,83,81,68,71,93,92,104,113,83,91,85,115,63,69,88,98,113,84,80,71,118,189,97,112,108,124,138,104,118,125,112,108,124,125,139,91,102,112,139]},"western_black_sea":{"count":[2358,2270,2247,2551,2371,1837,1733,2095,2191,1838,2370,1974,1970,2225,1624,2105,2266,2629,2405,2279,2253,2346,2370,2507,2742,2381,2381,2924,3710,3506,3965,4421,4680,3904,3792,4224,4064,4846,4844,4997,4413,4321,4274,4035,4251,4255,4325,4390,4342,4264,4420,4463,4704,4305,3909,3741,4206,4439,4372,4305,4406,4124,4022,4297,4251,4154,3878,4589,4215,3670,3665,3683,3930,3856,3834,3822,3181,3207,3738,3761,4352,4352,3759,3602,3831,3585,3833,3857,4268,4309,3896,3497,4223,4536,6438,5038,4225,3769,4060,4077,4334,4767,3473,3260,3426,3485,4020,4265,4481,3770,3691,4019,4242,3133,4292,4397,4373,3984,3754,4356,4416,4792,4837,4146,3231,3761,4392,5003,4878,5121,4361,5049,4800,5064,5362,5193,5531,5317,4872,4960,4765,5554,5349,5579,5180,5057,4588,4209,3821,3575,2724,2749,2890,2441,3064,2885,2987,3164,3150,3578,2679,2776,2958,3152,3388,2927,3046,2823,3010,3458,3774,3086,3025,1856,2824,3479,3659,2686,3015,2645,3014,2273,2630,3504,3686,3430,3479,3335,3384,3859,3640,4557,4052,3199,3401,2917,2920,3144,3668,3546,3696,3536,3463,3229,2988,3554,3688,3169,2910,2902,1508,3253,3910,4243,3088,0,1024,4191,4771,4274,4011,3481,2480,3963,3834,4205,3646,3824,3879,3976,4646,4259,4233,3493,3774,3675,3346,3688,3851,4755,4584,4315,4593,3691,4560,4851,4699,3972,2249,3569,3010,958,3823,3797,4510,4196,4206,4330,3635,4585,4709,4746,5135,4753,5143,5177,4841,5346,5822,4555,5487,5009,4409,5352,5166,4116,4635,4449,4404,5245,4180,4147,4556,4444,3824,3611,4862,4915,4489,4048,4553,4743,3251,4529,4831,5286,5385,5614,4880,4496,4087,4898,2892,5172,5254,5371,5529,5237,5650,5674,3489,4516,5481,3623,4282,4834,5745,4411,4167,5564,3931,4684,5145,4315,4532,3866,4667,3637,4630,5345,5749,4678,4987,4934,4809,4998,4119,4715,5225,4834,4416,5399,3936,4294,4984,4607,4265,4225,4757,4065,4189,4521,4216,3829,4521,5179,4711,5296,5042,4828,4742,5815,5981,6147,5239,5061,4926,4179,4075,4425,4779,5106,6123,5612,5382,4634,4212,4267,4779,6154,4870,6214,5433,5444,5170,6217,6873,6097,5965,6496,6571,6302,6686,7097,6409,4289,4955,4767,5020,6097,5182,5308,4400,4395,3472,4673,5443,5789,5095,4153,4094,3780,4055,3333,3848,4704,4123,3772,3838,4180,4498,4050,4571,4501,3989,3824,4115,4182,4879,4973,4995,4469,4817,4588],"bad":[148,159,155,128,114,150,179,126,133,123,125,153,160,122,108,135,111,125,140,130,153,114,112,177,137,155,95,121,185,215,206,249,260,282,195,208,244,322,377,394,345,390,397,302,318,329,436,329,368,409,291,366,442,427,368,339,323,356,385,471,417,337,404,339,300,326,347,371,276,335,354,282,374,289,437,267,404,363,374,390,447,418,380,397,438,442,380,333,324,382,370,380,344,352,298,296,364,396,327,377,360,387,393,301,239,238,289,373,377,353,375,332,374,207,297,353,343,390,402,371,350,412,270,316,390,353,421,502,609,530,470,631,716,701,641,726,697,549,732,637,633,655,701,688,613,659,653,666,628,562,412,452,493,456,425,534,415,477,399,405,358,339,426,431,394,327,383,342,429,379,335,417,369,209,312,322,303,308,334,366,451,263,228,429,360,369,381,407,430,453,419,404,391,397,381,441,393,443,483,310,277,236,292,296,340,383,309,299,421,342,170,298,345,278,282,0,75,276,404,384,313,350,434,340,334,442,430,296,378,426,392,416,389,331,309,501,366,471,306,353,384,430,336,349,356,507,485,532,494,490,448,69,321,423,462,440,496,386,362,469,359,400,362,305,374,333,392,411,338,472,335,406,449,335,424,392,371,470,489,370,400,438,389,405,548,532,517,360,463,472,493,447,412,357,399,425,371,425,424,428,495,493,337,329,361,363,486,518,457,478,263,455,483,392,274,406,365,428,416,352,384,437,495,577,413,443,513,573,478,411,454,457,358,396,395,342,444,418,371,350,372,386,479,506,589,546,432,370,393,448,480,486,488,538,475,360,375,442,459,503,605,598,509,533,574,652,568,631,736,545,656,535,564,503,536,588,521,552,602,593,591,495,633,588,660,697,564,540,500,525,562,484,442,530,588,501,500,505,549,515,536,505,524,572,526,565,456,419,455,508,492,462,398,491,448,508,439,531,410,424,475,508,468,414,451,487,527,504,552,440,407,482,441,515]},"caucasus":{"count":[2517,2171,1993,2015,1908,1681,1782,2099,2163,2650,2602,2475,2114,2233,1658,1851,2004,2148,1971,1553,1483,770,1270,1509,1546,1516,1309,1556,1591,1838,1684,1433,1263,1692,1654,1623,1550,1530,1657,1707,1487,1899,1780,1229,1585,1659,1660,1720,1627,1617,1699,1594,1842,1547,1480,1393,1609,1345,1120,1614,1509,1471,1555,1488,1495,1632,1845,1616,1349,1460,1564,1542,1351,1375,1700,1386,1287,1001,1218,1425,1337,1188,1307,1490,1811,1272,1483,1446,949,871,1277,892,1189,1189,1181,1110,1044,1002,1059,1249,1261,1382,857,976,956,1169,1150,1177,1322,1303,1165,1002,950,758,1328,1282,1167,1085,1029,1072,1206,1425,1112,1189,1371,1085,835,1044,1120,1168,1212,864,1208,1344,1285,1102,1093,1169,1112,1110,894,1059,1526,1503,473,1284,1298,1413,1493,1833,1024,1323,1969,1073,1719,1754,1967,1354,1310,1198,407,1029,1261,1433,1819,1747,1139,724,1820,1781,1266,929,944,668,900,1070,1620,2420,2316,2117,2312,1404,989,2289,2479,1177,1634,1974,2137,2250,2240,2602,2578,2048,2340,2188,2025,2107,2464,2163,1073,2109,2220,2274,2046,2699,2579,2176,2251,2314,790,1887,2185,2554,1730,0,324,1035,2265,2378,2301,2280,1975,1994,1590,1362,1575,1681,1973,1299,1914,1616,1812,2270,2130,1841,1737,1980,2131,2188,2833,2266,2175,1995,2366,1542,1395,1319,1501,1758,1736,0,1829,1396,1807,1218,1245,1233,1677,1809,1440,1536,1068,1528,1603,1528,1984,1457,1958,1123,1360,1382,1411,1725,2569,2483,1892,973,1012,2382,2037,935,749,1148,1032,1870,1569,1461,2036,2062,1395,1563,1930,2299,1434,1518,1853,1368,1301,1542,1623,1196,1103,1339,1421,1208,891,739,1266,1158,1337,1548,2181,1448,1170,1263,1608,1794,1547,1329,2702,2173,2191,3022,2593,2557,4724,3966,3900,4752,3736,3661,3508,3066,3177,3107,2744,3681,3428,2660,3798,2824,3837,3983,3792,3224,3498,4120,3550,4022,3569,3520,3266,4095,3465,2432,2458,1601,1645,2944,3113,3169,3250,2664,3002,2307,2266,2563,4092,4520,4001,3995,4480,4039,3952,3865,4227,4068,4038,3832,4515,4307,4041,3935,5679,3626,4419,4613,3619,3755,4370,4681,5185,4284,4268,4062,4082,4326,3694,4352,4581,4109,3993,4229,4319,3893,4075,4301,3698,3298,3610,4035,4185,3826,3691,3334,3928,3972,4530,3673,4314,4171,4260,4367,4697,4251,3604,3836,4323,4288,4092,3685,3778,3689],"bad":[274,259,313,338,318,346,334,337,329,203,298,240,255,217,178,269,307,301,218,293,242,298,295,198,300,324,268,301,270,267,260,277,238,257,293,262,290,355,298,293,236,266,307,264,289,285,216,234,245,273,314,330,360,351,290,287,328,329,369,374,331,255,324,328,340,344,332,340,291,306,351,315,283,305,400,401,412,348,346,391,399,392,282,286,269,293,318,271,306,361,384,387,393,400,362,383,396,368,371,410,438,437,360,357,363,394,439,433,380,428,381,374,346,283,396,362,406,354,359,318,359,395,409,403,382,367,271,337,382,361,389,384,371,303,372,363,346,316,344,324,290,254,234,278,245,247,228,271,279,312,312,324,366,338,309,436,360,440,429,467,293,373,487,453,483,454,451,384,324,422,407,398,388,280,326,386,302,270,374,245,281,200,195,329,277,327,338,330,308,251,257,322,301,246,299,324,274,284,313,304,404,361,279,309,275,315,302,318,361,244,112,330,346,278,195,0,95,382,387,331,349,233,317,409,385,482,462,381,394,426,414,299,441,351,327,414,393,345,385,444,392,306,266,401,276,383,467,359,420,399,357,0,245,420,356,349,449,414,402,241,283,375,374,439,387,380,475,504,365,322,552,457,421,531,384,307,454,426,447,342,263,316,394,372,386,451,390,467,468,287,486,513,433,310,475,374,379,476,494,562,569,460,384,385,362,466,361,336,436,466,329,483,553,406,317,473,448,443,416,380,464,465,488,617,520,548,581,600,626,644,607,626,462,500,539,612,591,488,662,562,513,541,663,679,682,477,612,579,574,460,565,497,542,550,498,538,514,402,481,441,456,441,496,555,459,484,536,476,419,540,484,553,588,431,565,562,584,559,512,625,508,463,421,527,617,593,633,583,477,518,469,533,456,499,350,312,426,411,434,480,401,459,313,393,415,353,398,399,472,454,473,412,300,359,292,278,429,312,427,354,358,383,409,466,516,421,342,403,386,359,453,436,328,347]},"cyprus_levant":{"count":[4763,3234,5798,4787,5937,5723,4882,5489,6232,5625,5060,6378,5652,5139,4599,6078,5308,4912,6006,5840,5424,5795,6072,5802,4865,5827,5623,4980,5642,5892,5010,4830,5699,5701,4954,5227,5670,5235,4483,5360,5123,4720,5063,5307,5162,4692,5305,5025,4649,4949,5451,4796,4277,4862,3231,4300,4665,5311,4597,4132,5777,5389,4621,4831,5404,4818,4723,5653,5349,5032,5612,5620,5102,4674,5358,5425,5904,5634,6345,5779,4552,6004,5933,5760,4953,5621,5742,5155,6198,5967,5085,5533,5697,5292,6113,5650,5189,5351,5415,5840,5209,6261,5800,5240,5787,5901,5933,5918,6804,6351,5130,4947,5499,4343,5210,5506,5463,5187,5530,6014,6032,5208,5741,5896,5129,5204,5764,5680,5188,6131,5210,4943,5860,5862,6041,5069,5692,5348,5347,5790,5544,5093,4904,5830,5566,5002,5497,6242,6107,1860,765,784,762,999,1089,1106,1012,1305,1291,1092,992,1110,1106,1085,1184,1268,1254,1153,1135,1236,1070,1464,1330,797,1278,1563,1379,1068,1944,1590,1307,799,900,1151,1365,1243,1167,984,1543,1579,1875,2034,2341,1714,1464,1625,2318,1335,1516,2771,3289,1741,1916,2952,3348,3192,3749,3695,2410,3099,1467,4784,3473,3201,3447,0,1188,3490,3013,4681,4599,3145,5068,5069,4426,3913,5284,4435,4365,4783,4464,2791,3354,4125,3066,2632,5225,4780,4335,4608,5867,5578,5064,4195,6246,4899,4774,6913,3119,5740,5608,0,5504,5132,5107,6330,5810,5919,5423,6120,5671,7102,7125,6795,7182,6588,6440,5500,7554,7229,7380,8293,8263,7514,6128,8024,8186,7902,8147,8176,7380,6327,7966,7681,7073,7675,7408,6971,5698,6941,7531,7256,7572,7379,6702,5839,7830,7605,7172,6617,7323,6045,3362,6079,7291,5794,7906,7185,7314,6590,5867,7820,7940,7289,6152,7904,6759,8166,8022,7959,7604,8038,7961,6968,8373,7938,7964,8221,8206,7731,7199,8397,8093,7502,7641,8151,7230,6532,7316,8135,7843,8278,8082,6820,6260,7006,8103,8042,8325,8259,7268,7158,6474,5483,7894,8697,8452,8162,7514,8004,8216,7940,8075,8076,7640,6657,8471,8012,7361,7464,7833,7124,4871,7729,7494,6800,7602,7743,7042,6450,7863,7371,6163,6549,5662,5983,5680,6897,6790,6305,6690,6820,5518,5666,7037,6208,5809,6543,6333,5212,4909,6745,6231,5345,5873,5883,5107,4978,5843,5017,5631,6279,6140,5662,5192,6388,5395,5693,6307,6639,5978,4876,4768,5433,5907,6144,6607,5865,4767,6719,6226,5827,6301,4632],"bad":[60,17,73,83,75,64,94,214,49,47,49,46,67,47,36,39,43,21,22,31,15,34,12,21,31,32,14,20,57,32,31,27,39,49,29,36,11,7,24,71,26,31,35,116,59,36,68,52,31,18,35,48,58,189,379,164,134,69,70,72,37,76,88,132,94,60,75,89,150,160,141,144,103,114,135,175,77,171,154,104,167,161,112,110,84,87,135,137,38,104,69,70,73,35,80,34,35,58,34,92,52,55,24,35,12,58,40,92,39,53,89,34,86,30,88,38,35,39,103,63,76,61,22,43,58,48,65,153,62,45,17,30,22,25,5,24,59,27,28,23,37,35,12,42,6,9,10,4,19,156,184,113,143,213,273,255,241,235,149,187,170,231,178,140,232,194,261,202,232,233,229,205,184,146,179,199,169,207,201,180,266,224,156,234,243,213,231,183,208,214,170,151,137,230,243,213,176,347,208,235,178,366,318,280,143,139,215,202,328,294,54,100,158,401,98,0,3,212,266,206,227,324,218,256,273,275,258,354,365,336,288,378,365,485,641,581,179,183,308,313,303,303,241,379,186,386,213,181,359,182,197,0,138,144,326,156,166,252,281,106,63,140,116,121,101,217,253,143,103,154,125,188,224,167,238,274,94,79,176,186,212,191,197,230,242,213,184,251,271,218,142,134,185,197,269,263,210,129,170,549,256,579,293,465,335,678,296,375,291,211,121,115,97,180,150,244,174,222,154,49,219,154,233,240,221,209,168,211,167,219,182,203,148,178,194,174,224,190,331,117,159,167,232,284,156,259,175,222,139,242,200,238,201,114,258,282,247,224,200,258,204,234,254,298,271,327,218,118,227,253,165,187,335,272,220,153,185,237,248,223,171,134,124,141,205,122,133,133,110,122,133,141,174,120,177,165,109,192,136,202,161,143,168,83,78,150,140,92,131,144,74,119,76,133,94,61,235,99,90,131,126,120,129,130,128,121,90,80,221,99,107,87,85,260]},"hormuz":{"count":[8549,8617,8072,8312,9465,8487,8506,8426,8683,8800,8728,8965,8471,8158,6376,8981,9112,9162,8824,8397,8648,8798,8969,9047,9051,8814,8470,8312,8844,9189,9054,9136,9200,8746,9165,9158,9252,9610,9283,8751,8514,8990,9320,9410,9293,9337,9409,8804,9074,9113,9071,9403,9533,9166,8541,9476,9149,8920,9302,9296,9517,8920,8908,8973,8921,9841,9291,9469,9514,9266,9594,9296,9464,9311,9283,8938,9312,9400,8952,9331,9558,9382,8971,9084,8765,8710,8908,9076,8807,8519,8944,8635,9124,9342,9507,8836,8870,9125,9096,9356,9555,9425,8836,9085,9208,9509,9226,9461,9312,8969,8758,9085,8918,5763,8966,9282,8608,8697,8961,9039,9267,9323,9120,8867,9088,8938,9444,9182,9076,9140,8893,9175,9037,9421,9368,9421,9310,8380,8657,8606,8958,8724,8490,8981,8442,8307,8340,8754,8807,3708,53,175,385,291,404,370,372,276,495,434,413,412,466,641,753,518,462,273,226,400,169,295,182,172,156,1093,1406,532,309,352,354,568,318,1096,812,485,1156,241,657,1154,1133,862,2276,2347,2712,2578,2345,2497,2839,3049,3032,3053,3400,3308,3066,2717,2917,3042,3129,3401,1303,3557,3324,3756,2570,0,229,335,297,468,376,237,355,464,359,326,398,302,302,187,283,280,824,624,285,394,297,341,307,324,514,467,743,492,418,331,277,285,222,257,256,776,1190,569,230,230,425,668,783,511,505,777,3532,3094,4268,6511,6660,6632,6671,6432,6543,6600,6687,6813,6838,6653,5807,2062,3044,2947,4626,5175,5904,4659,3660,6645,6318,2193,2997,2475,4529,3834,3556,3887,5115,3835,5189,5933,6002,6270,6025,6491,4265,5608,6460,7178,6820,6495,6962,6987,2499,4641,5531,4691,4291,6242,5061,5059,5679,5792,6052,6525,6688,6279,6836,5781,6555,5901,6536,6840,7670,7222,3795,5702,6278,7867,7870,8246,7692,7001,7140,5649,7552,7863,7953,7063,7728,7626,7422,7907,7791,7793,8110,7082,7803,7421,7244,7167,7725,7554,7346,7046,7461,7827,7815,7902,7711,7601,7361,7285,7797,7191,7899,7878,7596,7079,7566,7924,7208,7997,7671,7171,7351,6956,7767,6463,7220,7912,7719,7820,7416,8068,8067,7651,8080,7936,7653,7307,8337,8084,8323,7935,7620,7367,7349,7799,7117,6969,7639,7603,7550,7326,7399,6661,6907,6912,7578,7670,6398,6514,6901,7239,7960,7676,7831,7310,7295,8094,7642,3848,903,716,1210,5858],"bad":[48,91,184,103,79,74,106,94,106,114,108,38,76,81,51,60,38,65,32,56,51,67,54,81,104,91,129,51,51,77,102,69,101,85,74,80,86,49,83,100,47,46,48,130,48,47,84,22,43,97,52,59,81,66,42,73,88,88,64,98,93,62,59,48,75,123,33,74,80,113,61,105,68,111,75,57,43,60,72,65,79,129,107,67,56,76,57,44,84,44,96,116,50,62,72,98,61,70,84,86,99,63,25,78,97,69,109,91,87,67,37,66,80,45,37,35,41,67,42,75,61,92,94,71,87,30,70,64,55,89,97,44,69,77,31,71,96,44,99,55,80,113,74,80,63,56,23,42,74,36,4,31,130,110,232,273,310,238,349,328,312,306,367,379,344,163,233,247,196,282,161,201,129,133,152,346,189,336,251,206,278,215,194,387,279,389,301,150,204,225,168,163,183,196,49,9,97,112,61,98,106,150,109,131,153,352,232,139,133,149,79,151,157,207,258,0,124,272,278,288,257,201,315,405,256,315,388,288,243,182,250,266,385,252,273,279,271,307,287,312,353,364,355,339,302,308,233,227,197,237,221,178,221,225,216,195,374,379,464,442,407,438,726,663,518,49,59,53,107,61,56,132,245,239,222,209,286,458,552,627,400,300,312,285,284,191,170,549,597,294,485,388,297,317,355,356,299,117,218,169,74,92,89,136,135,162,59,147,107,56,303,488,502,403,345,512,542,547,493,472,467,493,534,475,466,476,515,586,463,449,194,140,389,446,253,155,106,139,219,210,229,310,277,175,146,245,109,256,311,90,91,167,84,214,147,208,209,74,131,43,62,128,161,160,185,199,117,63,90,229,75,250,212,102,54,165,61,74,234,105,151,94,123,305,77,242,241,196,127,165,237,124,236,240,140,84,146,379,84,186,207,136,178,198,273,406,228,310,251,127,186,145,349,459,522,367,135,239,272,416,342,315,221,97,102,256,307,149,234,244,471,508,601,539]},"high_latitude":{"count":[9606,9916,10284,7253,9472,8622,8771,8559,9473,10192,7528,8846,9812,9992,6592,8502,8681,6260,7780,9247,8051,9624,9685,9162,7211,9093,9120,7313,7941,8532,8079,6465,7692,8070,8045,8008,8234,8152,5257,7406,7819,8171,7859,7900,7560,6005,8012,7441,7694,8220,8938,9340,7319,8910,8810,8682,8752,8489,8692,7420,9579,10468,9471,9728,10670,9154,6369,9269,9570,8558,10751,11227,10641,8210,10549,10481,10404,10719,11904,10509,9803,11407,10006,9931,5339,4960,9060,9118,11138,8972,9952,7460,8687,8494,10107,7824,7926,8916,8943,7994,7324,9062,9236,8069,8440,10196,9082,7455,9337,8736,8614,9393,9411,6833,8193,9485,8155,8191,7640,9905,8575,9081,9749,8270,7801,8287,8071,7524,8515,10428,8737,8603,8718,9069,9687,9319,10206,8734,8950,8954,10164,9186,8715,10263,8026,8492,8729,9932,9952,8820,10379,9283,7683,9365,10335,9951,7554,10745,9803,9701,10626,10761,11000,9320,11309,10162,9602,10390,9525,8812,8522,11010,9748,7071,8754,9394,9772,9472,10465,8393,8414,5848,6109,8270,6908,9780,7302,9218,9396,10282,10720,7601,10918,9013,9300,9513,10455,10796,6986,9473,9168,9329,9639,9968,9512,7074,9811,9449,9303,8516,2794,8313,6911,9189,7429,0,1447,9089,6929,9426,9264,10251,9607,8756,8966,7270,8361,9958,9304,9518,10039,9088,6495,9026,8945,8406,8882,9446,9966,6559,10060,9934,9292,10159,10439,11907,8652,11641,12434,13401,14352,1779,13633,10140,12000,11853,11711,11870,12242,12649,10647,10768,11023,11355,11501,11809,11725,9838,12205,12819,12055,12949,12412,11731,9351,10771,12104,10812,10272,10749,12085,8657,11050,11919,11103,12008,11842,11834,9234,10074,10425,10338,10764,11382,11613,9909,12795,12110,10908,12818,11124,11142,7345,10304,10878,10359,12384,12559,13820,11289,6693,13473,11951,12133,11024,13751,11444,14054,14611,14047,12682,14381,14273,10560,12758,14892,14695,18374,17239,16870,14597,19246,17849,17323,18714,18405,19562,13841,15726,16295,16466,18248,18851,17348,10825,13928,15662,13350,14109,15308,16817,14933,15428,17654,15255,17804,16025,17228,14281,15783,14845,14803,15971,15448,16428,12925,13974,15231,15272,17603,15977,18692,14199,15759,15320,17458,15353,14013,12720,10893,15826,14852,15282,15828,19704,19327,15886,16062,14616,15194,13256,12503,13502,10074,11263,11661,11355,12074,14852,14718,8718,11179,12608,11777,11810,12356,11927,9086,12706,12657,11021,11817,12096,12390,8840,11852,13199,14784,14807,14803,14404,11683,16886,14272,14352,13183,14256,14849,11286,13061,14977,13619,12735,17281],"bad":[23,32,52,24,42,21,15,11,22,15,0,17,6,7,3,21,3,4,15,38,1,83,10,3,87,113,22,19,2,5,2,17,53,7,2,1,1,2,18,18,3,12,5,0,3,18,29,2,7,1,5,4,4,4,17,38,6,7,50,23,6,22,50,22,45,9,13,8,3,16,1,5,14,19,37,2,18,5,17,15,19,40,18,17,4,0,1,4,11,68,164,7,78,35,46,11,32,67,9,30,67,46,135,41,14,25,17,20,27,2,26,110,17,26,20,50,50,31,13,78,28,19,3,5,12,13,10,26,29,89,65,59,2,7,63,34,11,7,21,8,37,9,15,21,4,3,1,14,3,1,22,15,1,0,0,3,6,51,15,31,7,2,12,29,3,3,5,11,1,1,55,72,3,16,1,20,13,43,32,49,7,1,13,15,34,8,16,24,14,13,43,4,2,11,6,1,30,5,8,2,8,32,0,11,0,34,14,11,0,14,13,8,7,49,0,0,1,22,28,36,15,24,1,3,5,32,11,9,19,22,20,1,15,2,7,7,4,11,16,2,8,8,3,17,10,20,6,22,9,2,19,0,13,43,24,32,7,2,21,19,13,18,8,39,21,6,8,41,11,9,4,19,28,14,44,63,6,11,2,22,20,12,18,2,4,10,23,2,31,14,15,20,31,35,1,27,15,18,34,18,46,2,11,54,19,6,32,24,116,7,6,5,4,19,3,17,4,12,4,18,13,3,7,5,108,14,20,75,22,12,30,158,47,24,25,28,33,56,1,1,2,48,0,8,4,68,48,45,19,5,26,13,46,18,38,50,7,34,5,21,39,13,20,47,19,9,39,33,5,33,30,69,26,9,53,41,24,32,52,15,78,35,27,7,10,34,34,60,44,14,21,3,12,30,66,42,43,16,11,5,8,11,53,0,14,4,24,17,25,3,12,0,0,54,26,35,8,3,23,1,28,1,52,2,14,5,1,12,28,12,23,8,3,12]}}},
+  "loss": {"days":["2026-10-11","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-17","2026-10-18","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-24","2026-10-25","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-10-31","2026-11-01","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-07","2026-11-08","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-14","2026-11-15","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-21","2026-11-22","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-28","2026-11-29","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-05","2026-12-06","2026-12-07","2026-12-08","2026-12-09","2026-12-10"],"no_file":[],"regions":{"global":{"count":[2508728,2588282,2532872,2525423,2634086,2631553,2480356,2520569,2568527,2480714,2477298,2590914,2619758,2466006,2479459,2496910,2395129,2401144,2512972,2550048,2346717,2316811,2411145,2306593,2309752,2441660,2496049,2328905,2409792,2420893,2282784,2256508,2432063,2347804,1970803,2344324,2419107,2275202,2266436,2403692,2528397,2380266,2430515,2386518,2347414,2353668,2073695,2151850,2357645,2563190,2495840,2332558,2297050,2406089,2489874,2285231,2335723,2384234,2277222,2285737,2433088],"bad":[28638,30162,34912,33265,35915,39880,27198,31175,34498,36405,33023,33427,33134,26353,26937,26453,21868,16478,16541,10257,14767,14921,20204,21775,19454,20325,21013,19602,17982,20677,19484,16688,19219,19936,16202,19001,19756,23360,19442,18272,22887,17156,18752,18731,19773,16829,16066,17490,16257,21783,19332,19267,18583,17727,19900,18369,15824,14816,17581,17173,18210]},"kaliningrad":{"count":[673,644,577,583,547,548,655,593,600,564,568,600,592,633,564,539,444,454,502,408,279,395,447,425,410,476,516,452,589,548,462,372,515,539,508,539,514,399,406,434,499,391,637,564,408,431,427,549,465,548,503,431,423,444,499,456,602,468,460,463,476],"bad":[516,489,494,468,450,431,539,427,491,443,413,432,389,384,350,309,319,186,323,136,195,245,347,316,290,337,361,302,419,399,355,265,385,417,402,431,406,298,310,304,395,288,473,436,305,332,315,429,378,408,384,349,326,354,417,370,496,364,368,318,345]},"gulf_of_finland":{"count":[2324,2241,2224,2191,2451,2179,2017,2172,2425,2252,2120,2306,2201,2364,2049,1967,1836,1518,1658,1132,1480,1236,1496,1586,1640,1667,1825,1738,1828,1568,1430,1362,1523,1632,1288,1633,1557,1483,1371,1346,1562,1168,1409,1405,1561,1540,1501,1551,1631,1651,1645,1588,1404,1506,1609,1506,1675,1542,1511,1533,1671],"bad":[1449,1327,1387,1418,1557,1403,1152,1476,1699,1540,1366,1526,1412,1521,1393,1221,1147,791,898,348,834,617,825,896,1020,936,987,1019,1021,885,902,880,907,841,845,948,868,874,822,755,909,717,793,891,947,927,925,942,982,920,1031,938,795,840,977,923,907,881,818,902,966]},"southern_black_sea":{"count":[294,314,191,370,309,304,274,424,489,384,336,343,318,399,344,407,400,518,507,517,623,369,410,333,383,232,384,408,456,439,310,353,419,416,402,270,378,356,361,396,374,495,587,542,596,589,512,529,617,686,462,460,488,397,440,545,665,417,379,510,469],"bad":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"western_black_sea":{"count":[5917,5669,4930,4457,4505,5028,6470,5159,6485,5672,5694,5416,6490,7131,6382,6215,6757,6813,6561,6974,7400,6638,4454,5161,4982,5221,6354,5372,5536,4590,4580,3737,4906,5717,6085,5341,4348,4291,3956,4249,3480,4043,4940,4321,3976,4007,4368,4681,4249,4792,4690,4162,3979,4293,4347,5093,5195,5173,4674,5001,4765],"bad":[34,23,42,33,70,37,34,26,37,29,51,32,23,30,23,43,30,0,2,0,0,1,6,20,10,10,9,11,7,19,22,83,51,3,0,1,0,1,1,2,1,1,4,2,0,5,7,1,2,2,4,1,2,0,7,0,1,2,6,4,1]},"caucasus":{"count":[4307,4223,4120,4499,4265,4224,4037,4807,4488,4246,4249,6289,3774,4747,5017,3880,3989,4655,4991,5583,4526,4472,4292,4362,4664,4059,4679,4893,4359,4211,4394,4584,4047,4270,4460,3888,3481,3817,4258,4433,4064,3873,3489,4106,4153,4802,3837,4531,4346,4470,4665,5014,4466,3725,4042,4535,4475,4357,3890,3959,3868],"bad":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"cyprus_levant":{"count":[7604,7340,6659,7420,7544,6908,6367,7567,7160,5916,6159,5265,5740,5443,6551,6583,6120,6426,6568,5237,5393,6614,5929,5596,6307,6156,4991,4728,6506,6050,5133,5652,5674,4876,4723,5564,4734,5375,6080,5852,5450,5038,6213,5174,5612,6148,6349,5743,4678,4547,5255,5742,6015,6306,5671,4664,6507,5950,5601,6080,4466],"bad":[326,235,182,184,191,216,180,138,218,47,50,51,118,105,135,160,106,82,50,12,13,8,75,71,70,93,46,42,76,74,32,51,74,46,35,28,77,36,91,37,19,49,87,110,85,109,31,42,34,45,53,82,105,64,48,116,75,50,20,56,35]},"hormuz":{"count":[8347,7972,7591,7876,8283,7844,8414,8140,7549,7676,7465,7983,6996,7727,8356,8136,8167,7650,8304,8317,7892,8352,8165,7889,7553,8555,8293,8510,8154,7811,7659,7481,8038,7335,7164,7862,7805,7795,7538,7595,6923,7141,7120,7775,7918,6658,6683,7137,7468,8210,7860,8047,7560,7582,8340,7828,3934,976,772,1294,6030],"bad":[227,169,329,121,179,457,143,187,168,177,278,73,266,304,247,194,144,15,11,0,1,1,26,31,3,2,3,2,3,3,16,24,40,27,14,60,29,37,9,25,29,25,27,26,28,15,25,17,28,36,14,4,19,16,9,7,5,4,0,10,5]},"high_latitude":{"count":[15933,15402,17764,15402,14081,12697,11216,15997,14823,15439,16025,20181,19693,16436,16429,14671,15438,13232,12476,13525,10195,11383,11744,11443,12074,14935,14713,8789,11089,12674,11931,11916,12373,11910,9218,12877,12743,11084,11946,12149,12504,9003,12010,13335,14927,14980,14995,14693,11921,17092,14373,14507,13271,14331,14951,11572,13229,15152,13653,12828,17449],"bad":[70,58,76,43,80,61,0,55,68,86,77,73,74,26,45,53,66,54,37,45,13,31,80,45,50,47,51,1,76,63,56,57,59,57,7,49,40,42,64,56,66,27,61,48,72,66,75,52,29,41,53,41,59,93,84,22,31,47,108,77,63]}}}
+ }
+}

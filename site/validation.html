@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=df7656b66a">
+<link rel="stylesheet" href="/style.css?v=6b110c3b57">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -262,6 +262,19 @@
   </tbody>
 </table></div>
 <p>The check failed its own test, so it is not shown anywhere else on this site or in any data file. Looked at afterwards, and no part of the test: on 11 Nov 2025 the drop lasted one 30-second sample and the rule asks for two; on 9 Oct 2024 the receivers recorded nothing on the L1 signal and about 1 dB on L2. Of the 11 weaker days (10,000 to 50,000 SFU), 3 were detected. A flux listed at 1415 MHz did not by itself say what receivers recorded at 1575 MHz. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/srb-cn0.md">Full record: the rule, the test and the result</a></p>
+
+<h2 id="storm-days">Geomagnetic storm days and the share of aircraft with severe GPS error (one check, rule set in advance)</h2>
+<p>NOAA's description of a G3 geomagnetic storm says that "intermittent satellite navigation and low-frequency radio navigation problems may occur" (<a href="https://www.swpc.noaa.gov/noaa-scales-explanation">NOAA Space Weather Scales</a>). One check asked whether Noisefloor's daily series were different on storm days. Storm days are UTC days that reached G3 ("strong") or above on NOAA's scale of geomagnetic storms, read from the Kp index of GFZ Potsdam: 12 days between 1 Oct 2025 and 10 Dec 2026, of which 11 could be used, in 7 separate storms. Each storm day was set against the same weekday in the four weeks before and after it, and the typical difference over the storms was compared with 10,000 placements of the same pattern on ordinary days. The series, the storm days, the comparison, the mark for "moved" (a typical difference of 0.1 percentage points or more, reached by no more than 2.5% of the placements) and the least number of storms for any verdict (7) were committed before any storm day was set against another day. Run on 11 Dec 2026:</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>Series (set before the run)</th><th>Result</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><td>Share of aircraft with severe GPS error (worse than 93 m), worldwide</td><td>0.009 points higher on storm days, on a usual level near 0.37%. Ordinary days differ by that much in 64% of placements. The check would have seen a shift of 0.043 points or more</td><td><span class="chip st-planned">Did not move</span></td></tr>
+    <tr><td>The same share at high latitude (60 to 72° N, 30° W to 20° E: Iceland, the Norwegian Sea, Norway and western Sweden)</td><td>0.18 points higher on storm days, against 0.04 to 0.40% on the weekdays around them; 1.3% of placements reach that. Five of the seven storms were above their ordinary days and two below, days within one storm differed from −0.37 to +1.01 points, and the two days with the highest Kp stood at +0.03 and −0.37</td><td><span class="chip st-partial">Moved, cause unknown</span></td></tr>
+    <tr><td>Position loss (the share of aircraft heard that sent no GNSS position), worldwide and at high latitude</td><td>Too few storm days to say: the daily files begin on 11 Oct 2026 and no day since has reached G3</td><td><span class="chip st-planned">Too few days</span></td></tr>
+    <tr><td>Every series, on days with an ICAO GNSS space weather advisory</td><td>Too few storm days to say: the record of advisories begins on 11 Dec 2026, after the last day of aircraft data in the check</td><td><span class="chip st-planned">Too few days</span></td></tr>
+  </tbody>
+</table></div>
+<p>This sets two things measured on the same days side by side. It does not say that storms cause, or do not cause, GPS errors in aircraft. The high-latitude difference is small in absolute terms: 18 aircraft-cells in 10,000 (an aircraft-cell is one aircraft in one map cell on one day), in an area where about 15 a day carry severe GPS error, so a few aircraft crossing it can make a difference of that size. The check cannot tell why the share was higher there. Different aircraft or routes on those days, a change in which aircraft the ground receivers heard, the behaviour of particular avionics, interference on the same days and chance would all have to be ruled out first, and none was tested. Seven storms was the least the rule allowed. The earlier test above found the 93 m measure flat on 12 Nov 2025, and this check agrees for that storm. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/swx-storm-days.md">Full record: the rule, the plan and the result</a></p>
 
 <h2 id="next">Validation still to come</h2>
 <ul>
