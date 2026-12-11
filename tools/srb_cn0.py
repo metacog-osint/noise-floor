@@ -863,19 +863,26 @@ def plot_days(items, cache, path, pad_min=45):
         ax.plot(h, np.where(ck, np.maximum(net["sun_med"], -30), np.nan), color="#c8102e", lw=1.3,
                 label="sunlit stations, median")
         for a, b in runs(net["flag"]):
-            ax.plot([h[a], h[b]], [0.8, 0.8], color="#1f1f1f", lw=3, solid_capstyle="butt")
+            ax.plot([h[a], h[b]], [2.0, 2.0], color="#1f1f1f", lw=3, solid_capstyle="butt")
         ax.axhline(DROP_DB, color="#c8102e", lw=0.6, ls=":")
         ax.set_xlim(x0, x1)
         seg = net["sun_med"][(h >= x0) & (h <= x1) & ck]
         low = float(np.nanmin(seg)) if np.isfinite(seg).any() else -2.0
-        ax.set_ylim(max(min(low * 1.15, -2.5), -32), 1.5)
+        ax.set_ylim(max(min(low * 1.15, -2.5), -32), 2.6)
         ax.set_title(title, fontsize=9, loc="left")
         ax.set_xlabel("hour UTC", fontsize=8)
         ax.set_ylabel("C/N0 change, dB", fontsize=8)
         ax.tick_params(labelsize=8)
         ax.grid(alpha=0.25, lw=0.5)
-    axes.flat[0].legend(fontsize=7, loc="lower right", frameon=False)
-    fig.tight_layout()
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    keys = [Line2D([], [], color="#c8102e", lw=1.3, label="sunlit stations, median"),
+            Line2D([], [], color="#5b6770", lw=1.0, label="night stations, median"),
+            Patch(color="#f2c14e", alpha=0.25, lw=0, label="NOAA 1415 MHz burst, begin to end"),
+            Line2D([], [], color="#1f1f1f", lw=3, label="detection"),
+            Line2D([], [], color="#c8102e", lw=0.6, ls=":", label=f"{DROP_DB:.1f} dB line of the rule")]
+    fig.legend(handles=keys, fontsize=8, loc="lower center", ncol=len(keys), frameon=False)
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
     fig.savefig(path, dpi=110)
     plt.close(fig)
 

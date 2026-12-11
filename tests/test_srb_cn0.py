@@ -1,5 +1,7 @@
 """Offline tests for tools/srb_cn0.py (the network check for solar radio bursts in GPS carrier-to-noise). Synthetic
-data only: no network, no hatanaka, no data/ files. Run as a plain script: python tests/test_srb_cn0.py"""
+data only, apart from one test that reads the published result file: no network, no hatanaka, no data/ files. Run
+as a plain script: python tests/test_srb_cn0.py"""
+import json
 import os
 import sys
 from datetime import datetime, timezone
@@ -313,6 +315,24 @@ def test_summarise_marks():
     # a strong day on a published flux with a NOAA row under 50,000 SFU still counts through its own row
     low = ev("2006-12-06", "strong", "H", True, True, 13000)
     assert B.strong_rows(low) == low["bursts"]
+
+
+def test_published_result_gives_the_published_marks():
+    """The marks stated in docs/validation/srb-cn0.md section 5, recomputed from the result file beside it."""
+    with open(os.path.join(ROOT, "docs", "validation", "srb-cn0-result.json"), encoding="utf-8") as f:
+        res = json.load(f)
+    s = B.summarise(res)
+    assert res["version"] == "1.0" and s == res["summary"]
+    m1, m2, m3 = s["m1_hits"], s["m2_false_detections"], s["m3_daily_stations"]
+    assert s["verdict"] == "fail"
+    assert (m1["result"], m1["strong_days"], m1["testable"], m1["detected"]) == ("fail", 8, 8, 6)
+    assert m1["missed"] == ["2024-10-09", "2025-11-11"] and m1["not_testable"] == []
+    assert m2["result"] == "pass" and (m2["quiet_days"], m2["event_days"]) == (21, 21)
+    assert not m2["quiet_days_with_detections"] and not m2["event_days_with_detections_outside_noaa_rows"]
+    assert m3["result"] == "pass" and (m3["quiet_days"], m3["event_days"]) == (18, 8)
+    assert (m3["strong_days"], m3["testable"], m3["detected"]) == (4, 0, 0)       # nothing testable: an empty pass
+    assert not m3["quiet_days_with_detections"] and not m3["event_days_with_detections_outside_noaa_rows"]
+    assert s["moderate_days"] == {"days": 11, "testable": 11, "detected": 3}
 
 
 def main():
