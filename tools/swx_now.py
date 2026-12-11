@@ -53,6 +53,7 @@ import swx_ground as GROUND  # noqa: E402
 import swx_drag as DRAG  # noqa: E402
 import swx_hf as HF  # noqa: E402
 import swx_geo as GEO  # noqa: E402
+import swx_notices as NOTICES  # noqa: E402
 
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
@@ -809,6 +810,8 @@ def main(argv):
     GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")))   # aurora and geoelectric field (NOAA models)
     import swx_geomag            # geomagnetic indices from other sources: the added key geomag; never stops the run
     swx_geomag.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
+    # other authorities' notices as issued (own key `notices`, own file notices.json); never stops this file
+    notices = NOTICES.run(args[0], cur, now, "--upload" in opt, get) if not opt.get("--raw") else None
 
     def icao_gnss(day):
         t0 = datetime.fromisoformat(day).replace(tzinfo=UTC)
@@ -818,6 +821,7 @@ def main(argv):
     if history:
         json.dump(history, open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     DRAG.patch_days(out, send, drag)
+    NOTICES.write(out, notices)
     if "--upload" in opt:
         upload_days(out, send)
     bad = [n for n, m in meta.items() if m["error"]]
