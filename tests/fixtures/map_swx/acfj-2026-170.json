@@ -1,0 +1,85 @@
+{
+ "note": "ACFJ's HF COM advisory 2026/170 of 5 Jul 2026 (a real advisory; bulletins in tests/fixtures/swx_icao/), as tools/swx_now.py writes it into advisories[]: once while in force (built as of 01:00 UTC) and once after advisory 2026/171 ended it (as of 03:00 UTC).",
+ "in_force": {
+  "id": "ACFJ-2026/170",
+  "centre": "ACFJ",
+  "centre_name": "ACFJ consortium (Australia, Canada, France and Japan), ICAO space weather centre",
+  "effect": "HF COM",
+  "effect_name": "HF radio",
+  "level": "MOD",
+  "level_name": "moderate",
+  "forecast_level": null,
+  "observed": true,
+  "status": "in force",
+  "area": "0-90°N, 120°E to 60°W",
+  "area_box": {
+   "lat": [
+    0,
+    90
+   ],
+   "lon": [
+    120,
+    -60
+   ],
+   "kind": "bands"
+  },
+  "area_icao": "HNH MNH EQN E120-W060",
+  "valid_from": "2026-07-05T00:24:00Z",
+  "valid_to": null,
+  "issued": "2026-07-05T00:24:00Z",
+  "updated": "2026-07-05T00:24:00Z",
+  "next_due": null,
+  "nr": "2026/170",
+  "advisories": [
+   "2026/170"
+  ],
+  "files": [
+   "https://github.com/metacog-osint/noise-floor/releases/download/swx-advisories-2026-07/fnxx01.ymmc_20260705T0025Z.txt"
+  ],
+  "replaces_missing": [],
+  "text": "ACFJ observed moderate (MOD) HF radio effects over 0-90°N, 120°E to 60°W from 00:24 UTC 5 Jul 2026, in force (advisory 2026/170).",
+  "in_force": true
+ },
+ "ended": {
+  "id": "ACFJ-2026/170",
+  "centre": "ACFJ",
+  "centre_name": "ACFJ consortium (Australia, Canada, France and Japan), ICAO space weather centre",
+  "effect": "HF COM",
+  "effect_name": "HF radio",
+  "level": "MOD",
+  "level_name": "moderate",
+  "forecast_level": null,
+  "observed": true,
+  "status": "ended",
+  "area": "0-90°N, 120°E to 60°W",
+  "area_box": {
+   "lat": [
+    0,
+    90
+   ],
+   "lon": [
+    120,
+    -60
+   ],
+   "kind": "bands"
+  },
+  "area_icao": "HNH MNH EQN E120-W060",
+  "valid_from": "2026-07-05T00:24:00Z",
+  "valid_to": "2026-07-05T02:36:00Z",
+  "issued": "2026-07-05T00:24:00Z",
+  "updated": "2026-07-05T02:36:00Z",
+  "next_due": null,
+  "nr": "2026/170",
+  "advisories": [
+   "2026/170",
+   "2026/171"
+  ],
+  "files": [
+   "https://github.com/metacog-osint/noise-floor/releases/download/swx-advisories-2026-07/fnxx01.ymmc_20260705T0025Z.txt",
+   "https://github.com/metacog-osint/noise-floor/releases/download/swx-advisories-2026-07/fnxx02.ymmc_20260705T0236Z.txt"
+  ],
+  "replaces_missing": [],
+  "text": "ACFJ observed moderate (MOD) HF radio effects over 0-90°N, 120°E to 60°W from 00:24 UTC 5 Jul 2026, ended 02:36 UTC 5 Jul 2026 (advisories 2026/170 and 2026/171).",
+  "in_force": false
+ }
+}
