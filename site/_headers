@@ -57,6 +57,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /swx-hours.js
   Cache-Control: public, max-age=31536000, immutable
+/space-ground-s4.js
+  Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 /favicon.ico
