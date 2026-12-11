@@ -7,6 +7,11 @@ The asset listing goes through the REST API (a few calls per release). The files
 plain download links, which don't count against the API rate limit. DIR/manifest.json remembers each file's
 size and update time, so a cached DIR only gets new or changed files, and files no longer in any release are
 removed. Standard library only (the deploy job runs it without installing anything).
+
+A release file can be replaced while this runs (the hourly jobs re-upload the current day's file): the size in
+the listing then no longer matches the download, or the file is absent for a moment. Such a file is listed
+again and fetched once more. If it still cannot be had, the copy from the last run is kept (or the file is left
+out) and it is fetched at the next run; the run fails only for a file that did not change and has no copy.
 """
 import concurrent.futures
 import json
@@ -22,6 +27,8 @@ TAGS = ("pnt-data-", "declared-data", "cygnss-data", "nisar-data", "s6-data", "s
         "swx-data-", "swx-advisories-", "milair-data-", "sea-data-", "swx-notices-")   # daily outputs; announced GPS tests; CYGNSS daily
                                                                      # summaries; NISAR repeat-site snapshots
 NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
+RETRY_WAIT = 5      # seconds; times the attempt number between tries of one download
+RELIST_WAIT = 20    # seconds before the releases of failed files are listed again
 
 
 def api_pages(url, token):
@@ -48,8 +55,58 @@ def fetch(url, dest, size):
             return
         except Exception:
             if attempt == 3:
+                if os.path.exists(dest + ".part"):
+                    os.remove(dest + ".part")
                 raise
-            time.sleep(5 * (attempt + 1))
+            time.sleep(RETRY_WAIT * (attempt + 1))
+
+
+def fetch_all(names, want, out):
+    """Fetch each named file; returns {name: error} for the ones that failed, instead of raising."""
+    def one(n):
+        try:
+            fetch(want[n][2], os.path.join(out, n), want[n][0])
+        except Exception as e:  # noqa: BLE001 - every failure gets the second look in main()
+            return n, e
+        return n, None
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        return {n: e for n, e in ex.map(one, names) if e is not None}
+
+
+def list_assets(repo, token, rel_id):
+    return {a["name"]: [a["size"], a["updated_at"], a["browser_download_url"], rel_id]
+            for a in api_pages(f"https://api.github.com/repos/{repo}/releases/{rel_id}/assets?per_page=100", token)
+            if FILES.match(a["name"])}
+
+
+def second_look(failed, want, manifest, out, repo, token):
+    """Files that failed: list their releases again and fetch what the new listing says.
+
+    Returns the names still not fetched. A file whose listing changed, or that has a copy from the last run, is
+    tolerated (the copy is kept and the manifest entry left as it was, so the next run fetches it); anything
+    else raises its first error."""
+    time.sleep(RELIST_WAIT)
+    fresh = {}
+    for rel_id in sorted({want[n][3] for n in failed}):
+        fresh.update(list_assets(repo, token, rel_id))
+    changed = {n for n in failed if fresh.get(n, [None, None])[:2] != want[n][:2]}
+    for n in failed:
+        if n in fresh:
+            want[n] = fresh[n]
+    still = fetch_all([n for n in failed if n in fresh], want, out)
+    still.update({n: failed[n] for n in failed if n not in fresh})
+    for n in sorted(still):
+        kept = os.path.exists(os.path.join(out, n))
+        if n not in changed and not kept:
+            raise still[n]
+        print(f"::warning::{n}: not fetched ({still[n]}); "
+              + ("kept the copy from the last run" if kept else "left out of this run"))
+        if n in manifest and kept:
+            want[n] = list(manifest[n]) + want[n][2:]
+        else:
+            del want[n]
+            manifest.pop(n, None)   # so it is not counted as removed from the releases
+    return sorted(still)
 
 
 def main():
@@ -68,19 +125,18 @@ def main():
     for rel in api_pages(f"https://api.github.com/repos/{repo}/releases?per_page=100", token):
         if not rel["tag_name"].startswith(TAGS):
             continue
-        for a in api_pages(f"https://api.github.com/repos/{repo}/releases/{rel['id']}/assets?per_page=100", token):
-            if FILES.match(a["name"]):
-                want[a["name"]] = [a["size"], a["updated_at"], a["browser_download_url"]]
+        want.update(list_assets(repo, token, rel["id"]))
     todo = [n for n, w in want.items() if manifest.get(n) != w[:2] or not os.path.exists(os.path.join(out, n))]
-    with concurrent.futures.ThreadPoolExecutor(8) as ex:
-        list(ex.map(lambda n: fetch(want[n][2], os.path.join(out, n), want[n][0]), todo))
+    failed = fetch_all(todo, want, out)
+    missed = second_look(failed, want, manifest, out, repo, token) if failed else []
     gone = [n for n in manifest if n not in want]
     for n in gone:
         if os.path.exists(os.path.join(out, n)):
             os.remove(os.path.join(out, n))
     with open(mpath, "w", encoding="utf-8") as f:
         json.dump({n: w[:2] for n, w in want.items()}, f)
-    print(f"release files: {len(want)}; downloaded {len(todo)}; removed {len(gone)}")
+    print(f"release files: {len(want)}; downloaded {len(todo) - len(missed)}; removed {len(gone)}"
+          + (f"; not fetched {len(missed)}" if missed else ""))
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"changed={'true' if todo or gone else 'false'}\n")
