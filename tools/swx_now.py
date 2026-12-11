@@ -53,6 +53,7 @@ import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
 import swx_drag as DRAG  # noqa: E402
 import swx_dlr_roti as DLR  # noqa: E402
+import swx_hf as HF  # noqa: E402
 
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
@@ -801,6 +802,12 @@ def main(argv):
     DRAG.attach(cur, drag)
     roti_1hz = DLR.collect(now, (BANDS, LONS)) if not opt.get("--raw") else None   # DLR's one-minute ROTI, reduced to cells
     DLR.attach(cur, roti_1hz, SITE_URL)
+    if not opt.get("--raw"):          # HF radio as modelled (D-RAP) and as observed (WSPR), kept apart: tools/swx_hf.py
+        try:
+            cur["hf"], hf_src = HF.block(now)
+            cur["sources"] += hf_src
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
 
     def icao_gnss(day):
         t0 = datetime.fromisoformat(day).replace(tzinfo=UTC)
