@@ -49,6 +49,8 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
+import swx_drag as DRAG  # noqa: E402
+import swx_hf as HF  # noqa: E402
 import swx_notices as NOTICES  # noqa: E402
 
 CONTRACT = "nf-swx/1"
@@ -793,6 +795,15 @@ def main(argv):
     history = load_history(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     icao = collect_icao(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     cur = build(raw, meta, now, nowcast, err, own_day_files(args[0]), history, icao)
+    # drag drivers (tools/swx_drag.py): key "drag", its sources, and every 45-day and 27-day issue kept
+    drag = None if opt.get("--raw") else DRAG.collect(args[0], now, raw.get("outlook_27d"), "--upload" in opt)
+    DRAG.attach(cur, drag)
+    if not opt.get("--raw"):          # HF radio as modelled (D-RAP) and as observed (WSPR), kept apart: tools/swx_hf.py
+        try:
+            cur["hf"], hf_src = HF.block(now)
+            cur["sources"] += hf_src
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
     # other authorities' notices as issued (own key `notices`, own file notices.json); never stops this file
     notices = NOTICES.run(args[0], cur, now, "--upload" in opt, get) if not opt.get("--raw") else None
 
@@ -802,6 +813,7 @@ def main(argv):
     out, send = write_site(args[0], args[1], cur, day_records(raw, now, cur), icao_gnss if icao and not icao["error"] else None)
     if history:
         json.dump(history, open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
+    DRAG.patch_days(out, send, drag)
     NOTICES.write(out, notices)
     if "--upload" in opt:
         upload_days(out, send)
