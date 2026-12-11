@@ -19,6 +19,9 @@ observed.wspr   What receivers reported hearing: WSPR spots sent to WSPRnet.org,
                 band; it is "usually heard" in a UTC hour when it was heard in that hour on at least 10 of the 14 days
                 before; the reading is the share of usually-heard pairs heard in the hour just ended, beside the same
                 share worked out the same way for each of the 14 days before.
+observed.beacons  What automatic receivers decoded of the NCDXF/IARU beacons, a fixed set of transmitters on a
+                published schedule, from the Reverse Beacon Network's day files (terms in registry row rbn-ncdxf):
+                tools/swx_beacons.py, with its own frozen rule. A day late, by band, hour and region pair.
 
 The two are never scored against each other here. A check of one against the other would need its own written rule
 first (docs/validation/hf-observed.md, "Not compared").
@@ -256,8 +259,9 @@ def wspr_block(h0, getter=get):
             "source": "wspr-live"}
 
 
-def block(now, getter=get):
-    """-> (the "hf" value for current.json, source entries). A part that fails is left out and its source marked stale."""
+def block(now, getter=get, release_dir=None, site_dir=None, upload=False):
+    """-> (the "hf" value for current.json, source entries). A part that fails is left out and its source marked stale.
+    The beacon count needs release_dir, the folder its day files are kept in; without one it is not built."""
     hf = {"note": "HF radio two ways, kept apart: modelled is what NOAA's D-RAP model computes from the Sun's X-rays and "
                   "protons; observed is what receivers reported hearing. Neither is scored against the other here.",
           "modelled": {}, "observed": {}}
@@ -283,6 +287,9 @@ def block(now, getter=get):
                 "licence": "wspr.live: free for research and projects whose results are free of charge for everyone; no "
                            "commercial use", "credit": WSPR_CREDIT, "url": "https://wspr.live/", "kind": "measurement",
                 "fetched": iso(now) if "wspr" in hf["observed"] else None, "stale": "wspr" not in hf["observed"], "error": err})
+    if release_dir:
+        import swx_beacons
+        src.append(swx_beacons.attach(hf["observed"], release_dir, site_dir, now, upload))
     return hf, src
 
 

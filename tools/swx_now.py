@@ -804,7 +804,7 @@ def main(argv):
     DRAG.attach(cur, drag)
     if not opt.get("--raw"):          # HF radio as modelled (D-RAP) and as observed (WSPR), kept apart: tools/swx_hf.py
         try:
-            cur["hf"], hf_src = HF.block(now)
+            cur["hf"], hf_src = HF.block(now, release_dir=args[0], site_dir=args[1], upload="--upload" in opt)
             cur["sources"] += hf_src
         except Exception as e:  # noqa: BLE001
             print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
@@ -812,6 +812,8 @@ def main(argv):
     GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")))   # aurora and geoelectric field (NOAA models)
     import swx_geomag            # geomagnetic indices from other sources: the added key geomag; never stops the run
     swx_geomag.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
+    import swx_cme               # forecast CME arrivals (model forecasts) and the kept record: the added key cme_forecasts
+    swx_cme.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
     # other authorities' notices as issued (own key `notices`, own file notices.json); never stops this file
     notices = NOTICES.run(args[0], cur, now, "--upload" in opt, get) if not opt.get("--raw") else None
 
