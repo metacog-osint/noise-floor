@@ -61,6 +61,9 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 /data/sea/*
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
+/data/swx/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
 /data/gnss/days.json
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
 /data/trend.json
