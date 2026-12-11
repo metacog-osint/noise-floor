@@ -812,6 +812,8 @@ def main(argv):
     GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")))   # aurora and geoelectric field (NOAA models)
     import swx_geomag            # geomagnetic indices from other sources: the added key geomag; never stops the run
     swx_geomag.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
+    import swx_cme               # forecast CME arrivals (model forecasts) and the kept record: the added key cme_forecasts
+    swx_cme.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
     # other authorities' notices as issued (own key `notices`, own file notices.json); never stops this file
     notices = NOTICES.run(args[0], cur, now, "--upload" in opt, get) if not opt.get("--raw") else None
 

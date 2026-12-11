@@ -13,7 +13,7 @@
  */
 (function () {
   "use strict";
-  var LABELS = { "notices": "Alerts", "other-notices": "Other centres", "geomagnetic": "Geomagnetic", "scintillation": "Scintillation",
+  var LABELS = { "notices": "Alerts", "other-notices": "Other centres", "geomagnetic": "Geomagnetic", "cme-forecasts": "CME forecasts", "scintillation": "Scintillation",
     "solar-radio": "Solar radio and flares", "radiation": "Radiation", "hf-radio": "HF radio", "howto": "How to read" };
   var KEEP = { "scint-label": 1, "notices-body": 1 };   // children that belong to the first view as well
 
