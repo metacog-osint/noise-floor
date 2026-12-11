@@ -50,6 +50,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
 import swx_drag as DRAG  # noqa: E402
+import swx_hf as HF  # noqa: E402
 
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
@@ -796,6 +797,12 @@ def main(argv):
     # drag drivers (tools/swx_drag.py): key "drag", its sources, and every 45-day and 27-day issue kept
     drag = None if opt.get("--raw") else DRAG.collect(args[0], now, raw.get("outlook_27d"), "--upload" in opt)
     DRAG.attach(cur, drag)
+    if not opt.get("--raw"):          # HF radio as modelled (D-RAP) and as observed (WSPR), kept apart: tools/swx_hf.py
+        try:
+            cur["hf"], hf_src = HF.block(now)
+            cur["sources"] += hf_src
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
 
     def icao_gnss(day):
         t0 = datetime.fromisoformat(day).replace(tzinfo=UTC)

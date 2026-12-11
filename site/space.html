@@ -90,6 +90,17 @@
 <div id="rad-charts"></div>
 </section>
 
+<section id="hf-radio" aria-labelledby="hf-h">
+<h2 id="hf-h">HF radio</h2>
+<p class="swx-what">HF radio (shortwave, 3 to 30 MHz) reaches past the horizon by bending back from the ionosphere. On the way it crosses the ionosphere's lowest layer, the D region, which absorbs some of the signal, and absorbs far more after a solar flare or during a proton storm. This part shows HF two ways and keeps them apart: what a NOAA model computes, and what receivers reported hearing. Neither is scored against the other.</p>
+<h3 id="hf-model-h">Modelled: absorption computed by NOAA's D-RAP model</h3>
+<div id="hf-model"><p class="small">Loading…</p></div>
+<h3 id="hf-obs-h">Observed: station pairs heard on WSPR</h3>
+<p class="swx-what">WSPR is a low-power beacon mode: amateur stations transmit a short coded signal on a schedule, and receivers around the world report each one they decode. A pair here is one fixed transmitter heard by one fixed receiver on one band. The table counts how many of the pairs usually heard in this hour of the day were heard in the hour just ended.</p>
+<div id="hf-obs"><p class="small">Loading…</p></div>
+<script defer src="/space-hf.js?v=a9717ef653"></script>
+</section>
+
 <section id="howto" class="howto" aria-labelledby="howto-h">
 <h2 id="howto-h">How to read this page</h2>
 <p>Space weather can disturb satellite navigation, HF radio and satellites. This page shows its level now, so a reader can tell a disturbed day from an ordinary one. It does not say that space weather caused anything measured elsewhere on this site.</p>
@@ -101,6 +112,7 @@
   <li><strong>Effect lines.</strong> "What NOAA says this level does" quotes a line that Noisefloor writes by fixed rules from NOAA's scale descriptions, shortened. If NOAA's level has changed since the line was written, the page shows NOAA's own description of the new level, or the older line with its time. <a href="/methods#space-weather-effects">How the lines are produced</a>.</li>
   <li><strong>Usual level.</strong> Where Noisefloor's file carries a long-run usual level, the page shows it. Where it doesn't, the page works out a median from the days the file holds and says so, or gives NOAA's threshold instead.</li>
   <li><strong>Modelled and measured scintillation.</strong> The S4 nowcast is the output of a European Space Agency model, not a measurement. Limb S4 comes from the COSMIC-2 satellites, which track GPS signals that skim the edge of the atmosphere. ROTI comes from ground stations, and tracks how unevenly the ionosphere's electron content (TEC) is changing overhead. Both are measurements, of different things, so neither is read against S4 alert levels.</li>
+  <li><strong>Modelled and observed HF.</strong> D-RAP is a NOAA model: it computes absorption from the sun's X-rays and protons as satellites measure them, and has no radio receiver in it. The WSPR table is a count of what receivers reported hearing. A low count can come from absorption, from a band that closed for another reason, or from stations that were off the air, and the count alone cannot tell which. The page shows the two side by side and does not grade the model with the count. <a href="/methods#hf-observed">How the count is made</a>.</li>
   <li><strong>Charts.</strong> A named dashed line is one of NOAA's own thresholds: Kp 5 for G1, 10 pfu of protons for S1, and NOAA's electron alert level. Shading and bar colours only tell observed, estimated and forecast values apart; they are not alert levels. Each chart has its values in a table beneath it.</li>
   <li><strong>Limits.</strong> NOAA's scale descriptions say what a level can do in general. This page does not say what space weather did to any particular satellite, receiver or flight.</li>
   <li><strong>Credits.</strong> NOAA Space Weather Prediction Center data is a US Government work in the public domain. The scintillation nowcast carries the European Space Agency's credit beside it. The file behind this page is open for other sites to read: <a href="/data/swx/current.json">current.json</a>.</li>
