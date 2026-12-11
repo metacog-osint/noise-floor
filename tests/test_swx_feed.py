@@ -417,8 +417,7 @@ def test_history():
         ep = pb["noisefloor-swx-episode-g-20261211T1800Z"]                # the same id, now ended
         assert ep["last_change"] == "ended" and ep["last_change_at"] == "2026-12-11T21:00:00Z" and ep["event_end"] == "2026-12-11T21:00:00Z"
         assert pb["noisefloor-swx-day-2026-12-11"]["last_change"] == "none"
-        assert pb["noisefloor-swx-day-2026-12-10"] == pa["noisefloor-swx-day-2026-12-10"] | {"published_at": b["generated_at"]} \
-            or pb["noisefloor-swx-day-2026-12-10"]["summary"] == pa["noisefloor-swx-day-2026-12-10"]["summary"]
+        assert pb["noisefloor-swx-day-2026-12-10"]["summary"] == pa["noisefloor-swx-day-2026-12-10"]["summary"]   # a finished day stands
         # the open day and the episode moved, each under its own id: edited lines, nothing new and nothing ended
         assert {x["change"] for x in second} == {"edited"}, [(x["change"], x["id"]) for x in second]
         assert {x["id"] for x in second} == {"noisefloor-swx-day-2026-12-11", "noisefloor-swx-episode-g-20261211T1800Z"}, second
