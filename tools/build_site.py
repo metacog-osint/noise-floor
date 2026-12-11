@@ -397,6 +397,7 @@ def main():
     rules += [(f"/data/{f}", f"Cache-Control: {day}") for f in ("land.json", "borders.json", "places.json")]
     rules += [(p, f"Cache-Control: {hour}") for p in ("/data/gnss/2*", "/data/events/*", "/data/history/*")]   # day files
     rules += [("/data/sea/*", f"Cache-Control: {short}")]                     # Sea page data, every hour
+    rules += [("/data/swx/*", f"Cache-Control: {short}\n  Access-Control-Allow-Origin: *")]   # space weather (nf-swx/1): other sites' pages read it
     rules += [(f"/data/{f}", f"Cache-Control: {short}") for f in ("gnss/days.json", "trend.json", "charts.json",
                                                                   "events-monthly.json", "board.json",
                                                                   "today-map.svg", "today-map-dark.svg")]

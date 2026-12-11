@@ -79,6 +79,8 @@ jobs:
           python3 pipeline/gnss_notams.py site "$RUNNER_TEMP/release-files" site || skip notams "GNSS NOTAMs"
           python3 tools/sea_site.py "$RUNNER_TEMP/release-files" site || skip sea "Ships at sea page data"
           python3 tools/site_layers.py "$RUNNER_TEMP/release-files" site || skip layers "Map layers"
+          # space weather now and by day (contract nf-swx/1): read afresh at every deploy; unfinished days go to swx-data-YYYY-MM
+          python3 tools/swx_now.py "$RUNNER_TEMP/release-files" site --upload || skip swx "Space weather"
           python3 tools/spoof_site.py "$RUNNER_TEMP/release-files" site || skip spoofing "Spoofing places and history"
           python3 tools/map_thumb.py site || skip thumb "Home map thumbnail"
           python3 tools/board.py "$RUNNER_TEMP/release-files" site || echo "::warning::status board skipped; the home page shows its loading text"
