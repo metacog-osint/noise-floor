@@ -51,6 +51,7 @@ import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
 import swx_drag as DRAG  # noqa: E402
 import swx_hf as HF  # noqa: E402
+import swx_geo as GEO  # noqa: E402
 
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
@@ -803,11 +804,13 @@ def main(argv):
             cur["sources"] += hf_src
         except Exception as e:  # noqa: BLE001
             print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
+    geo = GEO.attach(cur, raw, now, opt.get("--raw"), opt.get("--save-raw"))     # conditions at geostationary orbit (key geo)
 
     def icao_gnss(day):
         t0 = datetime.fromisoformat(day).replace(tzinfo=UTC)
         return any("GNSS" in ev["effect"] and ICAO.overlaps(ev, t0, t0 + timedelta(days=1), now) for ev in icao["events"])
-    out, send = write_site(args[0], args[1], cur, day_records(raw, now, cur), icao_gnss if icao and not icao["error"] else None)
+    out, send = write_site(args[0], args[1], cur, GEO.add_days(day_records(raw, now, cur), geo), icao_gnss if icao and not icao["error"] else None)
+    GEO.write(out, geo)
     if history:
         json.dump(history, open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     DRAG.patch_days(out, send, drag)
