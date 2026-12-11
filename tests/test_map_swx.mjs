@@ -1,6 +1,7 @@
 // site_src/map-swx.js: the sun's position and the day-night line against almanac values and the site's other sun
 // routine (site_src/sunoutage.js), boxes across 180 degrees, ICAO advisory areas, and the words used when there is no
-// current reading. The fixture's advisories and S4 values are made up. Run: node tests/test_map_swx.mjs
+// current reading. The advisories and S4 values of fixtures/map_swx/current.json are made up; acfj-2026-170.json is a
+// real advisory (ACFJ, 5 Jul 2026) as the space weather file carries it. Run: node tests/test_map_swx.mjs
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -107,7 +108,24 @@ ok(S.advisoryState(fx, now).ok && S.advisoryState(fx, late).why === "old" && S.a
 const nc = S.nowcastNote(fx, o("2026-12-10", true));
 ok(nc.startsWith(fx.scintillation.s4_nowcast.label) && nc.endsWith(fx.scintillation.s4_nowcast.credit) && /display steps, not alert levels/.test(nc) &&
    /ICAO's moderate and severe thresholds/.test(nc) && !/newest nowcast/.test(nc), "nowcast note carries the file's label and credit", nc);
-ok(/shows the newest nowcast, not that day/.test(S.nowcastNote(fx, o("2026-11-01", false))), "an earlier day says the nowcast is the newest");
+const earlier = S.nowcastNote(fx, o("2026-11-01", false));     // an earlier day: no value, no sector, no "valid" time from the nowcast
+ok(earlier.startsWith("Modelled S4 nowcast (ESA), a model output: shown on the newest day only. The map shows 2026-11-01.") &&
+   !/\d\.\d{2}/.test(earlier) && !/valid|Highest sector/.test(earlier), "an earlier day shows no nowcast and says why", earlier);
+ok(S.nowcastNote(null, o("2026-11-01", false)) === earlier, "the earlier-day words do not depend on the file");
+// ---- a real advisory: ACFJ HF COM 2026/170, 5 Jul 2026, "MOD HNH MNH EQN E120-W060"
+const real = JSON.parse(readFileSync(join(here, "fixtures", "map_swx", "acfj-2026-170.json"), "utf8"));
+const rs = S.advisoryShape(real.in_force);
+ok(rs.kind === "bands" && rs.rings.length === 2 && S.inRings(35, 140, rs.rings) && S.inRings(60, -150, rs.rings) && S.inRings(10, -70, rs.rings) &&
+   !S.inRings(50, 10, rs.rings) && !S.inRings(40, -50, rs.rings) && !S.inRings(-10, 140, rs.rings), "the real advisory's area: 0 to 90 N from 120 E east to 60 W", rs);
+ok(JSON.stringify(S.advisoryShape(real.ended).rings) === JSON.stringify(rs.rings) && S.advisoryCode(real.ended) === "ACFJ HF COM MOD", "the same area once ended");
+const rdoc = (a, gen) => ({ generated: gen, valid_for_s: 10800, advisories: [a], sources: [] });
+const rlist = (a, gen, day, latest) => S.advisoryList(rdoc(a, gen), day, latest, T(gen) + 60000).length;
+ok(rlist(real.in_force, "2026-07-05T01:00:00Z", "2026-07-04", true) === 1 && rlist(real.ended, "2026-07-05T03:00:00Z", "2026-07-05", false) === 1 &&
+   rlist(real.ended, "2026-07-05T03:00:00Z", "2026-07-04", false) === 0 && rlist(real.ended, "2026-07-05T03:00:00Z", "2026-07-04", true) === 0 &&
+   rlist(real.ended, "2026-07-08T03:00:00Z", "2026-07-06", false) === 0, "the real advisory is listed on its own day, and on the newest day only while in force");
+const rnote = S.advisoryNote(rdoc(real.ended, "2026-07-05T03:00:00Z"), { ...o("2026-07-05", false), now: T("2026-07-05T03:01:00Z") });
+ok(/1 area drawn, in force at some time on 2026-07-05/.test(rnote) && /ACFJ observed moderate \(MOD\) HF radio effects over 0-90°N, 120°E to 60°W/.test(rnote) &&
+   /ended 02:36 UTC 5 Jul 2026/.test(rnote), "the real advisory in the note", rnote);
 const stale = { ...fx, scintillation: { s4_nowcast: { ...fx.scintillation.s4_nowcast, stale: true } } };
 for (const [doc, at] of [[fx, late], [stale, now], [{ ...fx, sources: [{ id: "esa-swe-scint", stale: true }] }, now], [{ ...fx, scintillation: {} }, now],
                          [{ ...fx, generated: undefined }, now], [null, now]]) {

@@ -192,7 +192,12 @@
     if (why === "undated") return "Noisefloor's space weather file carries no time";
     return "Noisefloor's space weather file, written " + o.time(doc.generated) + ", is older than the " + hoursText(validFor(doc)) + " it is valid for";
   }
+  var S4_EARLIER = "Modelled S4 nowcast (ESA), a model output: shown on the newest day only";
   function nowcastNote(doc, o) {
+    if (!o.latest) {
+      return S4_EARLIER + ". The map shows " + o.dayText(o.day) + ". A nowcast is the model's output for the present time, and Noisefloor's " +
+        "day files keep no sector values, so nothing from it is drawn for an earlier day. Choose the newest day to see it.";
+    }
     var st = nowcastState(doc, o.now), n = st.nowcast;
     if (!st.ok) {
       return "Modelled S4 nowcast (ESA): no current reading. " +
@@ -203,7 +208,6 @@
     var top = topSector(n.sectors), txt = (n.label || S4_LABEL) + ". " + S4_WHAT + " Each box is one of " + n.sectors.length +
       " sectors (three longitude sectors in each 30° band of latitude), shaded by the highest value on the model's 2.5° grid inside it" +
       (n.valid ? ", valid " + o.time(n.valid) : "") + ".";
-    if (!o.latest) txt += " The map shows " + o.dayText(o.day) + ", but this layer shows the newest nowcast, not that day: Noisefloor's day files do not carry it.";
     if (top) txt += " Highest sector: " + top.sector + ", " + top.max_s4.toFixed(3) + ".";
     txt += " Shading deepens at " + S4_STEPS.slice(0, -1).join(", ") + " and " + S4_STEPS[S4_STEPS.length - 1] + ": display steps, not alert levels.";
     if (n.cells_050 != null && n.cells_080 != null) {
@@ -283,7 +287,7 @@
     if (X && (S.on.sn || S.on.ia || S.on.dn)) setTimeout(X.legend, 0);   // the legend names the day and the time
   }
   function nowcast() {                                   // the nowcast when the layer is on and there is a current reading
-    if (!S.on.sn || !S.doc) return null;
+    if (!S.on.sn || !S.doc || !X.isLatest()) return null;   // a nowcast is for the present time: never drawn on an earlier day
     var st = nowcastState(S.doc, clock());
     return st.ok ? st.nowcast : null;
   }
@@ -456,7 +460,7 @@
     var n = nowcast(), s = n ? sectorAt(n.sectors, lat, lon) : null;
     if (s && s.max_s4 != null) {
       out.push(["Modelled S4", s.max_s4.toFixed(3) + " in ESA's nowcast, the highest in the sector " + s.sector + ": a model output, not a measurement"]);
-      if (n.valid) out.push(["Model valid", o.time(n.valid) + (o.latest ? "" : ": the newest nowcast, not " + o.dayText(o.day))]);
+      if (n.valid) out.push(["Model valid", o.time(n.valid)]);
       if (s.cells_050 || s.cells_080) {
         out.push(["Model cells", (s.cells_050 || 0) + " in the sector at or above 0.5, " + (s.cells_080 || 0) + " at or above 0.8 (ICAO's moderate and " +
           "severe thresholds for amplitude scintillation); a count of model cells, not a measured effect"]);
@@ -493,12 +497,12 @@
     if (S.on.sn) {
       add("span", "lg-break");
       var st = S.doc === null ? null : nowcastState(S.doc, o.now);
-      if (!st) add("span", "lg-h", "Modelled S4 nowcast (ESA): loading…");
+      if (!o.latest) add("span", "lg-h", S4_EARLIER + " (the map shows " + o.dayText(o.day) + ")");
+      else if (!st) add("span", "lg-h", "Modelled S4 nowcast (ESA): loading…");
       else if (!st.ok) add("span", "lg-h", "Modelled S4 nowcast (ESA), a model output: no current reading");
       else {
         var n = st.nowcast;
-        add("span", "lg-h", (n.label || S4_LABEL) + ". Highest value per sector" + (n.valid ? ", valid " + o.time(n.valid) : "") +
-          (o.latest ? ":" : " (the newest nowcast, not " + o.dayText(o.day) + "):"));
+        add("span", "lg-h", (n.label || S4_LABEL) + ". Highest value per sector" + (n.valid ? ", valid " + o.time(n.valid) : "") + ":");
         S4_CLASSES.forEach(function (t, k) { item("border:1px dashed " + c.s4 + ";background:" + mix(c.s4, S4_ALPHA[k] + 0.08), t); });
         add("span", "lg-note", "The shading steps are display choices, not alert levels." + (n.credit ? " " + n.credit : ""));
       }
@@ -525,7 +529,7 @@
   function notes() {
     if (!X || !X.day()) return [];
     var out = [], o = opts();
-    if (S.on.sn) out.push(S.doc === null ? "Loading the modelled S4 nowcast…" : nowcastNote(S.doc, o));
+    if (S.on.sn) out.push(S.doc === null && o.latest ? "Loading the modelled S4 nowcast…" : nowcastNote(S.doc, o));
     if (S.on.ia) out.push(S.doc === null ? "Loading the ICAO advisory list…" : advisoryNote(S.doc, o));
     if (S.on.dn) out.push(dayNightNote(o, dnTime()));
     return out;
