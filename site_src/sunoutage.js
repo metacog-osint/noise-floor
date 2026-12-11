@@ -5,6 +5,8 @@
    receiver. The angle is taken between Earth-fixed unit vectors, so one sun position per minute serves every pair.
    NFSun.threshold(dishM, freqGHz): half the 3 dB beamwidth (70 lambda / D) plus the sun's radius, in degrees.
    NFSun.windows(lat, lon, satLon, fromDay, days, thresh): daily outages [{start, end, peak, sep, minutes}] (Date objects).
+   NFSun.nextSeason(lat, lon, satLon, fromDay, thresh, maxDays): the next run of outage days from fromDay, searched
+   up to maxDays ahead (a year by default), with the same daily routine as windows().
    NFSun.scan(pairs, fromMs, minutes, thresh): fast minute-by-minute scan of many pairs (for the dashboard). */
 (function (root) {
   "use strict";
@@ -74,6 +76,21 @@
     return { elev: dir.elev, windows: out };
   }
 
+  // the next outage season: the first run of outage days on or after fromDay, searched up to maxDays ahead. A day is
+  // tried only when the sun's declination at noon is within thresh + 0.5 deg of the satellite's apparent declination
+  // from the receiver: the two can't come within thresh on any other day (the declination moves under 0.2 deg from
+  // noon within a day). A run ends after four days in a row without an outage.
+  function nextSeason(lat, lon, satLon, fromDay, thresh, maxDays) {
+    var d0 = typeof fromDay === "string" ? Date.parse(fromDay + "T00:00:00Z") : dayStart(fromDay);
+    var dir = satDirection(lat, lon, satLon), dec = Math.asin(dir.v[2]) * R2D, out = [], gap = 0;
+    for (var k = 0; k < (maxDays || 366); k++) {
+      var day = d0 + k * DAY, o = Math.abs(sunDec(day + DAY / 2) - dec) > thresh + 0.5 ? null : dayOutage(dir.v, day, thresh, null);
+      if (o) { out.push(o); gap = 0; }
+      else if (out.length && ++gap > 3) break;
+    }
+    return { elev: dir.elev, windows: out };
+  }
+
   // many pairs, minute by minute from fromMs for `minutes`: [{pair, start, end, peak, sep}] intervals (Date objects).
   // pairs: [{lat, lon, satLon, ...}]; pairs below 5 deg elevation are skipped. One sun position per minute for all.
   function scan(pairs, fromMs, minutes, thresh) {
@@ -121,7 +138,7 @@
   function sunDec(tMs) { return Math.asin(sunEcef(tMs)[2]) * R2D; }
 
   var api = { threshold: threshold, satDirection: satDirection, sunEcef: sunEcef, dayOutage: dayOutage,
-              windows: windows, scan: scan, latitudeBand: latitudeBand, apparentDec: apparentDec, sunDec: sunDec,
+              windows: windows, nextSeason: nextSeason, scan: scan, latitudeBand: latitudeBand, apparentDec: apparentDec, sunDec: sunDec,
               SUN_RADIUS: SUN_RADIUS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.NFSun = api;

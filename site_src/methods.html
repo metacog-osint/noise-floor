@@ -1,4 +1,4 @@
-<!--{"title": "Methods · Noisefloor", "description": "How Noisefloor measures GNSS degradation from ADS-B, finds L-band emitters in NISAR radar data, and predicts sun outages.", "nav": "methods"}-->
+<!--{"title": "Methods · Noisefloor", "description": "How Noisefloor measures GNSS degradation from ADS-B, finds L-band emitters in NISAR radar data, predicts sun outages, and reports NOAA's space weather levels and their effects.", "nav": "methods"}-->
 <h1>How it works</h1>
 <p class="lede">Three methods are built and tested. Each has a fuller write-up in the repository; this page is the short version.</p>
 
@@ -64,6 +64,25 @@
 <h2 id="sun">Sun-outage windows</h2>
 <p>Twice a year the sun passes behind each geostationary satellite as seen from a given receiver, and dishes lose the signal for a few minutes a day at times that can be predicted to the minute. The calculator uses a solar ephemeris accurate to about 0.01°. It counts an outage when the sun is within 1.2° of the satellite, which suits a 0.9 m Ku-band dish. A reported loss inside a window is natural; one outside it, much longer, or hitting only some channels deserves a second look.</p>
 <p><a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sun_transit.py">Code</a></p>
+
+<h2 id="space-weather-effects">Space weather: levels and effect lines</h2>
+<p>The <a href="/space">Space weather</a> page and the file behind it (<a href="/data/swx/current.json">current.json</a>) give NOAA's levels and one line per user group saying what NOAA says those levels do. Nothing here is Noisefloor's own forecast or its own scale.</p>
+<ul>
+  <li><strong>Levels.</strong> G (geomagnetic storms), R (radio blackouts) and S (solar radiation storms) are read from the scales file NOAA's Space Weather Prediction Center publishes: the level now, the highest in the last 24 hours, and NOAA's forecast for three days. If that file can't be read, the level is worked out from NOAA's own thresholds: G1 to G5 from Kp 4.67, 5.67, 6.67, 7.67 and 9; R1 to R5 from flare classes M1, M5, X1, X10 and X20; S1 to S5 from 10, 100, 1,000, 10,000 and 100,000 pfu of protons at 10 MeV and above.</li>
+  <li><strong>Estimated Kp.</strong> An observed Kp is the value NOAA lists for a 3-hour window that has closed. For a window that has started but has no observed value yet, NOAA publishes a preliminary value marked "estimated", and the charts show it under that name. Windows that have not started carry NOAA's forecast and are always drawn as a forecast.</li>
+  <li><strong>Effect lines.</strong> There are four: satellite navigation, HF radio, satellite links and satellite operations. Each comes from a fixed table in <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_now.py">tools/swx_now.py</a> that shortens <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's descriptions of its scales</a>. For each scale the rule takes the higher of the level now and the highest in the last 24 hours, and adds "reached in the last 24 hours" when the level is no longer in force.
+    <ul>
+      <li>Satellite navigation: G3 to G5, S2 to S5 and R4 to R5.</li>
+      <li>HF radio: R1 to R5, S1 to S5 and G2 to G5.</li>
+      <li>Satellite links: G5 only.</li>
+      <li>Satellite operations: G1 to G5 and S2 to S5, and electron flux at 2 MeV and above at or over NOAA's alert level of 1,000 pfu.</li>
+    </ul>
+    NOAA's descriptions name nothing for a group at the other levels, so the tables have no entry there. When no level reaches a group's table, its line says NOAA's scales are below the levels at which NOAA names effects, and gives those levels. When NOAA forecasts a higher G level than that, and its description names an effect for the group at the forecast level, the line ends with that forecast, marked as NOAA's.</li>
+  <li><strong>When a reading is old.</strong> If NOAA's scales, Kp, flare or proton feed fails or is out of date, the file says "No current reading" in place of the lines. The file is rebuilt when the site is updated and counts as current for three hours. The Space page also reads NOAA directly from the browser; if NOAA's level then differs from the one a line was written at, the page shows NOAA's own description of the new level, or the older line with its time.</li>
+  <li><strong>Scintillation.</strong> The S4 nowcast is the output of the European Space Agency's ionospheric scintillation model, captured each hour, not a measurement. Noisefloor publishes values derived from it: the highest S4 anywhere, the highest in each of 18 sectors, and counts of model cells at or above 0.5 and 0.8, ICAO's moderate and severe thresholds for amplitude scintillation. A model hour more than five hours old is not a current reading. Limb S4 from COSMIC-2 and ROTI from ground stations are measurements of other quantities and are never compared with S4 alert levels.</li>
+  <li><strong>Limits.</strong> NOAA's scales describe the whole planet, while the effects differ with latitude, time of day and equipment. A line says what NOAA says a level can do. It does not say that space weather caused anything measured elsewhere on this site, and it says nothing about any particular satellite, receiver or flight.</li>
+</ul>
+<p>Sources: NOAA Space Weather Prediction Center (US Government work, public domain); European Space Agency Space Weather Service, with its credit shown beside the nowcast.</p>
 
 <h2 id="data">How data is handled</h2>
 <ul>
