@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=23499f25e2">
+<link rel="stylesheet" href="/style.css?v=36b606754b">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -126,9 +126,22 @@
 </ul>
 <p>Sources: NOAA Space Weather Prediction Center (US Government work, public domain); European Space Agency Space Weather Service, with its credit shown beside the nowcast.</p>
 
+<h2 id="roti-1hz">Space weather: 1 Hz ROTI, newest minute</h2>
+<p>A measured layer of ionospheric disturbance a few minutes old, on the <a href="/space#scintillation">Space weather</a> page and the <a href="/map#rn=1">map</a>. The values come from the Ionosphere Monitoring and Prediction Center (IMPC), operated by the German Aerospace Center (DLR) at the Neustrelitz location. Noisefloor reduces them to cells; the result is not an official DLR product.</p>
+<ul>
+  <li><strong>What is measured.</strong> TEC (total electron content) is the number of electrons along a signal's path through the ionosphere. ROTI is the spread (standard deviation) of how fast TEC changes over a short window, so it rises when the path crosses irregular patches. DLR works it out from 1-second GPS data on every path between a ground receiver and a satellite 20 degrees or more above the horizon, over a sliding minute, and places each value where the path crosses a shell 400 km up. Its file is replaced every minute and is about two minutes old. It covers GPS satellites only.</li>
+  <li><strong>What it is not.</strong> ROTI is a proxy for irregularities. It is not S4, the scintillation index, and it is never read against S4 alert levels. Because it comes from 1-second data, its numbers do not compare with the 30-second ROTI Noisefloor makes at IGS stations: the same sky gives different numbers. DLR's file states no unit for the values.</li>
+  <li><strong>Each station counts once.</strong> DLR's file lists one receiver under each network that relays it, so a station's path to a satellite is counted once. A value above 20, the cap the file itself states for the rate of TEC, is left out as a likely fault; values in the hundreds were seen on 11 Dec 2026. That limit is Noisefloor's quality choice, not a threshold from DLR.</li>
+  <li><strong>Two stations per cell.</strong> Paths are grouped into cells of 2 by 2 degrees. Some receivers read high on every satellite at once, which is the receiver and not the sky. So inside a cell each station counts once, with the median of its paths there, and a cell gets a value only when at least two stations look into it. The value is the median station, the lower of the two when there are two, so no single station can set it. A disturbance that only a minority of a cell's stations see does not show.</li>
+  <li><strong>No value is not quiet.</strong> Most of the oceans, Africa and Asia have no two stations looking at the same cell. A cell without a value has no reading. The sector table counts the paths and stations in each sector so a thin sector can be told from a calm one.</li>
+  <li><strong>Time.</strong> Noisefloor reads DLR's file when the site is updated, so the layer is one minute of the sky at the time shown, not a running picture. A window that ended more than 15 minutes before the read is not used, and one older than 90 minutes is shown as no current reading.</li>
+  <li><strong>What is published.</strong> Only values derived from DLR's file: the cell values, counts and sector summaries, in <code>scintillation.roti_1hz</code> of <a href="/data/swx/current.json">current.json</a> and in <a href="/data/swx/roti_1hz.json">roti_1hz.json</a>. DLR's file, its per-path values and its map images are not copied. The shading steps on the map are display choices, not alert levels.</li>
+</ul>
+<p>Source and terms: IMPC's <a href="https://impc.dlr.de/products/ionospheric-perturbations/rate-of-change-of-tec-index/one-minute-maximum-roti-global">one-minute ROTI product</a>, under the <a href="https://impc.dlr.de/about/license-agreement">IMPC License Agreement</a>. We thank DLR who is maintaining the IMPC services.</p>
+
 <h2 id="data">How data is handled</h2>
 <ul>
-  <li><strong>Licence registry:</strong> 189 sources, each with its licence, whether commercial use is allowed, and how it may be used. A source can't feed a public layer without a recorded licence. <a href="/sources">Browse it</a>.</li>
+  <li><strong>Licence registry:</strong> 190 sources, each with its licence, whether commercial use is allowed, and how it may be used. A source can't feed a public layer without a recorded licence. <a href="/sources">Browse it</a>.</li>
   <li><strong>Raw data stays where it is:</strong> adsb.lol keeps the aircraft archive, and NASA keeps NISAR. Noisefloor keeps megabytes of derived output, not terabytes.</li>
   <li><strong>Times:</strong> stored in UTC; shown in UTC with each visitor's own time zone alongside, always named.</li>
   <li><strong>Public and private:</strong> a check on every commit blocks private terms from the public repository.</li>

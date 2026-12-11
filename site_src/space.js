@@ -549,7 +549,34 @@
         (file ? (day ? " · " : "") + '<a href="' + esc(file) + '">Day file (JSON)</a>' : "") + "</p></div>";
     }).join("");
     if (own) more += '<div class="swx-two">' + own + "</div>";
+    more += roti1hz(sci.roti_1hz);
     set("scint-more", more);
+  }
+
+  // DLR IMPC's one-minute ROTI from 1-second GPS data, reduced to cells by Noisefloor: measured, and never an S4 value.
+  function roti1hz(r) {
+    var src = ((F && F.sources) || []).filter(function (s) { return s.id === "dlr-impc-roti"; })[0];
+    if (!r && !src) return "";
+    var head = '<div class="swx-own"><h3>1 Hz ROTI, newest minute (DLR)</h3>';
+    var end = r ? ms(r.end) : null, old = !r || end === null || Date.now() - end > (num(r.valid_for_s) || 5400) * 1000;
+    if (old) {
+      return head + "<p><strong>No current reading.</strong> " + (r && end !== null ? "The newest one-minute window in Noisefloor's file ended " + esc(bothShort(end)) + ", " + esc(ago(end)) + ", which is too old to be a current reading."
+        : "DLR's file could not be read, or was out of date, when Noisefloor's file was written.") + " That is not a quiet reading.</p></div>";
+    }
+    var top = r.max_cell || {}, sect = (r.sectors || []).filter(function (x) { return top.at && x.at && x.at[0] === top.at[0] && x.at[1] === top.at[1]; })[0];
+    var lic = /^https:\/\//.test(r.licence || "") ? r.licence : null, map = /^https:\/\//.test(r.map || "") ? r.map : null;
+    return head + "<p><strong>" + esc(r.label) + ".</strong></p>" + (r.note ? "<p>" + esc(r.note) + "</p>" : "") +
+      "<p>Window ending " + esc(both(end)) + ", " + esc(ago(end)) + ". " + esc(num(r.cells)) + " cells of 2 by 2 degrees were seen by at least two stations, from " +
+      esc(num(r.links)) + " links at " + esc(num(r.stations)) + " stations (" + esc(r.satellites || "GPS only") + "). Median link: " + fx(num(r.median_link), 2) + "." +
+      (num(top.roti) !== null ? " Highest cell: " + fx(num(top.roti), 2) + (sect ? ", in the sector " + esc(sect.sector) : "") + ", the median of " + esc(num(top.stations)) + " stations." : "") +
+      " A cell's value is its median station, so no single receiver sets it. DLR's file states no unit.</p>" +
+      '<p><a href="/map#rn=1">Open the map layer</a>' + (map ? ' · <a href="' + esc(map) + '">Cell file (JSON)</a>' : "") + ' · <a href="/methods#roti-1hz">Method</a></p>' +
+      '<p class="small">' + esc(r.credit) + (lic ? ' <a href="' + esc(lic) + '">IMPC licence</a>.' : "") + "</p>" +
+      (r.sectors && r.sectors.length ? '<details class="table-view"><summary>1 Hz ROTI by sector (' + r.sectors.length + " sectors)</summary>" +
+        table(["Sector", "Links", "Stations", "Cells with a value", "Median link", "Highest cell"], r.sectors.map(function (x) {
+          return [esc(x.sector), esc(num(x.links)), esc(num(x.stations)), esc(num(x.cells)), num(x.median_link) === null ? "no link" : fx(num(x.median_link), 2),
+                  num(x.max_cell) === null ? "no reading" : fx(num(x.max_cell), 2)];
+        }), [1, 2, 3, 4, 5], "roti1hz-sectors") + '<p class="small">A sector with no link or no cell has no reading there, which is not quiet.</p></details>' : "") + "</div>";
   }
 
   function renderRadio(sc) {
