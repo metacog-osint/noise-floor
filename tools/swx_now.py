@@ -802,6 +802,9 @@ def main(argv):
     # drag drivers (tools/swx_drag.py): key "drag", its sources, and every 45-day and 27-day issue kept
     drag = None if opt.get("--raw") else DRAG.collect(args[0], now, raw.get("outlook_27d"), "--upload" in opt)
     DRAG.attach(cur, drag)
+    if not opt.get("--raw"):          # measured S4 at single ground receivers (INGV eSWua): scintillation.ground_s4
+        import swx_eswua
+        swx_eswua.attach(cur, now)    # never stops the run; a failure leaves the key there with stale true
     if not opt.get("--raw"):          # HF radio as modelled (D-RAP) and as observed (WSPR), kept apart: tools/swx_hf.py
         try:
             cur["hf"], hf_src = HF.block(now, release_dir=args[0], site_dir=args[1], upload="--upload" in opt)
