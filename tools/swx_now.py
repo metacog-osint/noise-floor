@@ -43,6 +43,9 @@ import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import swx_series as SER  # noqa: E402
+
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
 REPO = "metacog-osint/noise-floor"
@@ -61,7 +64,9 @@ FEEDS = {   # name: (path, minutes after which the newest value counts as stale)
     "electrons": ("json/goes/primary/integral-electrons-7-day.json", 60),
     "wind": ("json/rtsw/rtsw_wind_1m.json", 60), "mag": ("json/rtsw/rtsw_mag_1m.json", 60),
     "f107": ("json/f107_cm_flux.json", 2200), "outlook_27d": ("text/27-day-outlook.txt", 12000),
+    "xrays": ("json/goes/primary/xrays-7-day.json", 60), "ap_daily": ("text/daily-geomagnetic-indices.txt", 2900),
 }
+DAY_REV = 2      # day records: 2 adds ap and episodes; a completed day in the release at a lower rev is rebuilt once
 G_KP = (4.67, 5.67, 6.67, 7.67, 9.0)
 R_FLUX = (1e-5, 5e-5, 1e-4, 1e-3, 2e-3)
 NAMES = ("none", "minor", "moderate", "strong", "severe", "extreme")
@@ -72,6 +77,9 @@ BANDS = (("high north", 60, 90), ("mid north", 30, 60), ("low north", 0, 30), ("
          ("mid south", -60, -30), ("high south", -90, -60))
 LONS = (("Americas", -130, -30), ("Europe and Africa", -30, 60), ("Asia and Pacific", 60, 230))
 NOAA_SCALES = "https://www.swpc.noaa.gov/noaa-scales-explanation"
+SCALES_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "registry", "noaa_scales.json")
+HISTORY_NAME = "swx-history.json"          # kept in release swx-data-history; rebuilt when older than HISTORY_AGE
+HISTORY_AGE = timedelta(hours=20)
 
 # What NOAA's scale descriptions say each level does, shortened. Levels that name nothing for a user group are absent.
 GNSS_G = {3: "intermittent satellite navigation problems may occur", 4: "satellite navigation may be degraded for hours",
@@ -132,7 +140,7 @@ def scale_text(letter, n):
 
 
 # ---- reading the sources
-def get(url, tries=3, timeout=60):
+def get(url, tries=3, timeout=90):
     last = None
     for k in range(tries):
         try:
@@ -234,10 +242,12 @@ def alert_row(a):
     head = re.search(r"^(ALERT|WARNING|WATCH|SUMMARY|EXTENDED WARNING|CONTINUED ALERT|CANCEL \w+):\s*(.*)$", msg, re.M)
     kind = (head[1] if head else "message").lower()
     code = code[1] if code else a.get("product_id")
-    return {"id": f"{code}-{serial[1]}" if serial else f"{code}-{a.get('issue_datetime')}", "kind": kind, "code": code,
-            "issued": iso(ts(a["issue_datetime"])),
-            "headline": " ".join(f"{head[1]}: {head[2]}".split()) if head else " ".join(msg.split())[:120],
-            "source_url": "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings"}
+    row = {"id": f"{code}-{serial[1]}" if serial else f"{code}-{a.get('issue_datetime')}", "kind": kind, "code": code,
+           "issued": iso(ts(a["issue_datetime"])),
+           "headline": " ".join(f"{head[1]}: {head[2]}".split()) if head else " ".join(msg.split())[:120],
+           "source_url": "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings"}
+    row.update(SER.alert_fields(msg, ts(a["issue_datetime"])))     # scale, level, valid_from, valid_to (and a watch's by_day)
+    return row
 
 
 def latest(rows, key="time_tag", ok=lambda r: True):
@@ -299,9 +309,10 @@ def own_day_files(release_dir):
 
 
 # ---- the current file
-def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None):
+def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=None):
     cur = {"contract": CONTRACT, "generated": iso(now), "valid_for_s": VALID_S,
-           "about": f"{SITE_URL}/methods.html", "scale_reference": NOAA_SCALES}
+           "about": f"{SITE_URL}/methods.html", "scale_reference": NOAA_SCALES,
+           "scale_text": f"{SITE_URL}/data/swx/scales.json"}
     day0 = now.date()
     fc3 = parse_3day(raw.get("forecast_3day"))
     sc = raw.get("scales") or {}
@@ -316,20 +327,22 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None):
     fdays = [(k, (sc.get(k) or {}).get("DateStamp")) for k in ("1", "2", "3") if (sc.get(k) or {}).get("DateStamp")]
 
     # G: Kp
-    kp_rows = [{"start": iso(ts(r["time_tag"])), "kp": float(r["Kp"]), "kind": "observed"} for r in raw.get("kp") or [] if r.get("Kp") is not None]
+    kp_rows = [{"start": iso(ts(r["time_tag"])), "kp": float(r["Kp"]), "kind": "observed", "g": g_level(float(r["Kp"]))}
+               for r in raw.get("kp") or [] if r.get("Kp") is not None]
     seen = {r["start"] for r in kp_rows}
     fut = []
     for r in raw.get("kp_forecast") or []:
         s, kind = iso(ts(r["time_tag"])), r.get("observed")
         if kind == "estimated" and s not in seen and ts(r["time_tag"]) <= now:   # today's later windows are not estimates yet
-            kp_rows.append({"start": s, "kp": float(r["kp"]), "kind": "estimated"})
+            kp_rows.append({"start": s, "kp": float(r["kp"]), "kind": "estimated", "g": g_level(float(r["kp"]))})
         elif kind == "predicted":
             fut.append({"start": s, "kp": float(r["kp"])})
     kp_rows.sort(key=lambda r: r["start"])
     kp_rows = [r for r in kp_rows if ts(r["start"]) >= now - timedelta(days=7, hours=3)]
     if fc3["kp"]:                                    # the 3-Day Forecast's own table wins where it has the window
         fut = [{"start": k, "kp": v} for k, v in sorted(fc3["kp"].items())] + [f for f in fut if f["start"] not in fc3["kp"]]
-    fut = sorted((f for f in fut if ts(f["start"]) + timedelta(hours=3) > now), key=lambda f: f["start"])
+    fut = sorted(({"start": f["start"], "kp": f["kp"], "g": g_level(f["kp"])} for f in fut if ts(f["start"]) + timedelta(hours=3) > now),
+                 key=lambda f: f["start"])
     last_kp = kp_rows[-1] if kp_rows else None
     k1 = latest(raw.get("kp_1m"))
     kp24 = [r["kp"] for r in kp_rows if ts(r["start"]) + timedelta(hours=3) > now - timedelta(hours=24)]
@@ -349,7 +362,10 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None):
          "kp_window_end": iso(ts(last_kp["start"]) + timedelta(hours=3)) if last_kp else None,
          "kp_estimated_now": {"kp": _num(k1.get("estimated_kp")), "time": iso(ts(k1["time_tag"]))} if k1 else None,
          "max_24h": g24, "kp_max_24h": max(kp24) if kp24 else None,
-         "forecast": gfc, "forecast_issued": fc3["issued"]}
+         "forecast": gfc, "forecast_issued": fc3["issued"],
+         "kp_edges": [{"g": i + 1, "kp_min": b} for i, b in enumerate(G_KP)],
+         "kp_edges_note": "NOAA's G level for a 3-hour Kp: G1 from 5- (4.67), G2 from 6- (5.67), G3 from 7- (6.67), "
+                          "G4 from 8- (7.67) up to and including 9- (8.67), G5 at 9o (9.0). The g on each kp_3h row follows it."}
 
     # R: flares
     fl = [f for f in raw.get("flares") or [] if f.get("max_time") and f.get("max_class")]
@@ -388,11 +404,22 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None):
     # indices
     f107 = sorted(raw.get("f107") or [], key=lambda x: x["time_tag"])
     noon = [x for x in f107 if x.get("reporting_schedule") == "Noon"] or f107
+    xr = SER.xray_samples(raw.get("xrays"))
+    pr = SER.particle_samples(raw.get("protons"), ">=10 MeV")
+    el = SER.particle_samples(raw.get("electrons"), ">=2 MeV")
+    ap = parse_ap(raw.get("geomag"))
+    ap_daily = SER.parse_ap_daily(raw.get("ap_daily"))
+    if ap_daily:
+        ap = dict(ap or {"observed": None, "estimated": None, "forecast": []}, daily=ap_daily,
+                  daily_note="NOAA's estimated planetary A index by UTC day, 30 days; the definitive Ap is GFZ Potsdam's (history file)")
     cur["indices"] = {
         "kp_3h": kp_rows, "kp_forecast": fut, "kp_forecast_issued": fc3["issued"],
         "f107": {"sfu": noon[-1]["flux"], "time": iso(ts(noon[-1]["time_tag"])),
                  "daily": [{"day": x["time_tag"][:10], "sfu": x["flux"]} for x in noon[-30:]]} if noon else None,
-        "ap": parse_ap(raw.get("geomag")), "outlook_27d": parse_27day(raw.get("outlook_27d"))}
+        "ap": ap, "outlook_27d": parse_27day(raw.get("outlook_27d")),
+        # R and S by the same 3-hour windows as Kp (a window's end is its start plus 3 hours): highest level and value
+        "r_3h": SER.three_hour(xr, R_FLUX, "flux_max", now) if "xrays" in raw else None,
+        "s_3h": SER.three_hour(pr, SER.S_PFU, "pfu_max", now) if "protons" in raw else None}
 
     # solar wind (the spacecraft NOAA marks active) and particles
     w = latest(raw.get("wind"), ok=lambda r: r.get("active") and r.get("proton_speed") is not None)
@@ -404,7 +431,14 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None):
     e2 = latest([r for r in raw.get("electrons") or [] if r.get("energy") == ">=2 MeV" and r.get("flux") is not None])
     cur["particles"] = {"protons_10mev_pfu": S["pfu_10mev"], "protons_time": S["pfu_time"],
                         "electrons_2mev_pfu": _num(e2["flux"], 1) if e2 else None, "electrons_time": iso(ts(e2["time_tag"])) if e2 else None,
-                        "electrons_alert_pfu": 1000, "satellite": f"GOES-{(pnow or e2)['satellite']}" if (pnow or e2) else None}
+                        "electrons_alert_pfu": 1000, "satellite": f"GOES-{(pnow or e2)['satellite']}" if (pnow or e2) else None,
+                        # the highest value in each UTC hour of the last 7 days, for a line against NOAA's levels
+                        "series": SER.hourly(pr, el, now),
+                        "series_note": "Highest GOES value in each UTC hour: protons at 10 MeV and above against 10 pfu (S1), "
+                                       "electrons at 2 MeV and above against NOAA's alert level"}
+    cur["episodes"] = SER.episodes(kp_rows, xr, pr)
+    cur["episodes_rule"] = SER.RULE
+    cur["episodes_series"] = {"G": "kp" in raw or "kp_forecast" in raw, "R": "xrays" in raw, "S": "protons" in raw}
 
     al = [alert_row(a) for a in raw.get("alerts") or [] if a.get("issue_datetime") and ts(a["issue_datetime"]) > now - timedelta(hours=72)]
     cur["alerts"] = sorted(al, key=lambda a: a["issued"], reverse=True)
@@ -418,6 +452,10 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None):
 
     stale = lambda name: _stale(name, raw, meta, now)   # noqa: E731
     cur["effects"] = effects(cur["scales"], cur["particles"], any(stale(n) for n in ("scales", "kp", "flare_latest", "protons")))
+    if history:
+        cur["usual"] = history.get("usual")
+        cur["history"] = {"file": f"{SITE_URL}/data/swx/history.json", "from": history.get("from"), "to": history.get("to"),
+                          "note": "Kp by 3-hour window, Ap and observed F10.7 by UTC day (GFZ Potsdam, CC BY 4.0)"}
     cur["sources"] = [{
         "id": "noaa-swpc", "publisher": "NOAA Space Weather Prediction Center", "licence": "US Government work, public domain",
         "credit": "NOAA Space Weather Prediction Center", "url": "https://www.swpc.noaa.gov/",
@@ -429,6 +467,11 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None):
         "licence": "ESA S2P Space Weather Data Terms: derived products allowed with credit; raw grids not passed on",
         "credit": S4_CREDIT, "url": "https://swe.ssa.esa.int/", "fetched": nowcast["captured"] if nowcast else None,
         "stale": not nowcast or nowcast["stale"], "error": nowcast_error})
+    if history:
+        cur["sources"].append({
+            "id": "gfz-kp", "publisher": "GFZ Helmholtz Centre for Geosciences, Geomagnetic Observatory Niemegk",
+            "licence": "CC BY 4.0", "credit": SER.HISTORY_CREDIT, "url": "https://kp.gfz.de/en/data",
+            "fetched": history.get("generated"), "stale": False, "error": None})
     return cur
 
 
@@ -444,7 +487,9 @@ def _stale(name, raw, meta, now):
             t = ts(f"{d['0']['DateStamp']}T{d['0']['TimeStamp']}")
         elif isinstance(d, str):
             m = re.search(r":Issued:\s+(\d{4}) (\w{3}) (\d+) (\d{4}) UTC", d)
-            t = datetime.strptime(f"{m[1]} {m[2]} {m[3]} {m[4]}", "%Y %b %d %H%M").replace(tzinfo=UTC)
+            m2 = re.search(r":Issued:\s+(\d{4}) UT (\d+) (\w{3}) (\d{4})", d)       # the daily geomagnetic data file
+            t = datetime.strptime(f"{m[1]} {m[2]} {m[3]} {m[4]}" if m else f"{m2[4]} {m2[3]} {m2[2]} {m2[1]}",
+                                  "%Y %b %d %H%M").replace(tzinfo=UTC)
         else:
             t = ts(max(r["time_tag"] for r in d if r.get("time_tag") and r.get("observed") != "predicted"))
     except Exception:  # noqa: BLE001
@@ -516,6 +561,7 @@ def day_records(raw, now, cur):
     e2 = [r for r in raw.get("electrons") or [] if r.get("energy") == ">=2 MeV" and r.get("flux") is not None]
     f107 = {x["day"]: x["sfu"] for x in ((cur["indices"]["f107"] or {}).get("daily") or [])}
     alerts = [alert_row(a) for a in raw.get("alerts") or [] if a.get("issue_datetime")]
+    ap = {x["day"]: x["ap"] for x in ((cur["indices"]["ap"] or {}).get("daily") or [])}
     for i in range(7):
         d = (now - timedelta(days=i)).date().isoformat()
         end = datetime.fromisoformat(d).replace(tzinfo=UTC) + timedelta(days=1)
@@ -527,13 +573,17 @@ def day_records(raw, now, cur):
         if not (k or f or p):
             continue
         out[d] = {
-            "contract": CONTRACT, "day": d, "generated": iso(now), "complete": now >= end + timedelta(hours=6) and len(k) == 8,
+            "contract": CONTRACT, "rev": DAY_REV, "day": d, "generated": iso(now),
+            "complete": now >= end + timedelta(hours=6) and len(k) == 8,
             "kp": k, "kp_max": max((r["kp"] for r in k), default=None), "g_max": g_level(max(r["kp"] for r in k)) if k else None,
             "flare_max": {"class": top["max_class"], "time": iso(ts(top["max_time"]))} if top else None,
             "flares_m_plus": [{"class": x["max_class"], "time": iso(ts(x["max_time"]))} for x in f if x["max_class"][0] in "MX"],
             "flare_count": len(f), "r_max": r_level(top["max_class"]) if top else (0 if "flares" in raw else None),
             "pfu_10mev_max": _num(max(p), 3) if p else None, "s_max": s_level(max(p)) if p else None,
-            "electrons_2mev_max": _num(max(e), 1) if e else None, "f107": f107.get(d),
+            "electrons_2mev_max": _num(max(e), 1) if e else None, "f107": f107.get(d), "ap": ap.get(d),
+            # every episode that overlaps this UTC day; one still open when the day was finished has end null here and
+            # appears again, under the same id, in the day it ended
+            "episodes": [x for x in cur.get("episodes") or [] if x["start"] < iso(end) and (x["end"] is None or x["end"] > f"{d}T00:00:00Z")],
             "alerts": sorted((a for a in alerts if a["issued"][:10] == d), key=lambda a: a["issued"]),
             "sources": ["noaa-swpc"]}
     return out
@@ -552,18 +602,63 @@ def write_site(release_dir, site_dir, cur, days):
             pass
     upload = []
     for d, rec in days.items():
-        if kept.get(d, {}).get("complete"):
-            continue                       # a completed day in the release is never replaced
+        if kept.get(d, {}).get("complete") and (kept[d].get("rev", 1) >= DAY_REV or not rec.get("complete")):
+            continue                       # a completed day in the release is never replaced (but once, for a new rev)
         kept[d] = rec
         upload.append(d)
     for d, rec in kept.items():
         json.dump(rec, open(os.path.join(out, "days", f"{d}.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     index = {"contract": CONTRACT, "generated": cur["generated"],
              "days": [{"day": d, "complete": bool(kept[d].get("complete")), "g_max": kept[d].get("g_max"),
-                       "r_max": kept[d].get("r_max"), "s_max": kept[d].get("s_max"), "kp_max": kept[d].get("kp_max")} for d in sorted(kept)]}
+                       "r_max": kept[d].get("r_max"), "s_max": kept[d].get("s_max"), "kp_max": kept[d].get("kp_max"),
+                       "ap": kept[d].get("ap"), "f107": kept[d].get("f107")} for d in sorted(kept)]}
     json.dump(index, open(os.path.join(out, "index.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     json.dump(cur, open(os.path.join(out, "current.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
+    if os.path.exists(SCALES_FILE):        # NOAA's own words for each level, one copy for every reader
+        scales = json.load(open(SCALES_FILE, encoding="utf-8"))
+        json.dump(scales, open(os.path.join(out, "scales.json"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False, separators=(",", ":"))
     return out, sorted(upload)
+
+
+def load_history(release_dir, now, upload=False, getter=get):
+    """The Kp, Ap and F10.7 history (GFZ Potsdam) -> dict or None. Read from the release cache; fetched again from GFZ
+    only when the cached copy is missing or older than HISTORY_AGE, and then kept in release swx-data-history."""
+    path = os.path.join(release_dir or "", HISTORY_NAME)
+    old = None
+    try:
+        old = json.load(open(path, encoding="utf-8"))
+        if now - ts(old["generated"]) < HISTORY_AGE:
+            return old
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        rows = SER.parse_history(getter(SER.HISTORY_URL, timeout=120).decode("ascii", "replace"))
+        if len(rows) < 1000:
+            raise RuntimeError(f"only {len(rows)} days parsed")
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::swx_now: GFZ history not read: {str(e)[:200]}")
+        return old
+    hist = {"contract": CONTRACT, "generated": iso(now), "from": rows[0]["day"], "to": rows[-1]["day"],
+            "source": {"id": "gfz-kp", "publisher": "GFZ Helmholtz Centre for Geosciences, Geomagnetic Observatory Niemegk",
+                       "licence": "CC BY 4.0", "credit": SER.HISTORY_CREDIT, "url": SER.HISTORY_URL},
+            "note": "One row per UTC day: kp is the eight 3-hour values (null when missing), ap the daily Ap, f107 the observed "
+                    "10.7 cm flux at local noon in sfu, definitive false while GFZ's Kp is still a nowcast value, g_max NOAA's "
+                    "G level of the day's highest Kp.",
+            "usual": SER.usual(rows), "days": rows}
+    if release_dir:
+        os.makedirs(release_dir, exist_ok=True)
+        json.dump(hist, open(path, "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
+        if upload:
+            tag = "swx-data-history"
+            try:
+                if subprocess.run(["gh", "release", "view", tag, "-R", REPO], capture_output=True).returncode != 0:
+                    subprocess.run(["gh", "release", "create", tag, "-R", REPO, "--title", "Space weather history (Kp, Ap, F10.7 by day)",
+                                    "--notes", "Kp, Ap and F10.7 by UTC day from GFZ Potsdam's index file (CC BY 4.0), rebuilt daily.",
+                                    "--latest=false"], check=True, capture_output=True)
+                subprocess.run(["gh", "release", "upload", tag, path, "-R", REPO, "--clobber"], check=True, capture_output=True)
+            except Exception as e:  # noqa: BLE001
+                print(f"::warning::swx_now: history not uploaded: {e}")
+    return hist
 
 
 def upload_days(out, days_to_send):
@@ -596,7 +691,6 @@ def main(argv):
         i += 1
     if len(args) != 2:
         sys.exit(__doc__)
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     now = datetime.now(UTC).replace(microsecond=0)
     raw, meta = fetch_all(opt.get("--raw"), opt.get("--save-raw"), now)
     if "scales" not in raw and "kp" not in raw:
@@ -607,8 +701,11 @@ def main(argv):
     except Exception as e:  # noqa: BLE001
         err = str(e)[:200]
         print(f"::warning::swx_now: ESA S4 nowcast capture not read: {err}")
-    cur = build(raw, meta, now, nowcast, err, own_day_files(args[0]))
+    history = load_history(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
+    cur = build(raw, meta, now, nowcast, err, own_day_files(args[0]), history)
     out, send = write_site(args[0], args[1], cur, day_records(raw, now, cur))
+    if history:
+        json.dump(history, open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     if "--upload" in opt:
         upload_days(out, send)
     bad = [n for n, m in meta.items() if m["error"]]
