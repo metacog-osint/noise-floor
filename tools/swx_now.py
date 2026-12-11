@@ -805,6 +805,8 @@ def main(argv):
         except Exception as e:  # noqa: BLE001
             print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
     GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")))   # aurora and geoelectric field (NOAA models)
+    import swx_geomag            # geomagnetic indices from other sources: the added key geomag; never stops the run
+    swx_geomag.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
 
     def icao_gnss(day):
         t0 = datetime.fromisoformat(day).replace(tzinfo=UTC)
