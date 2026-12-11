@@ -17,6 +17,9 @@ Sources (registry/sources.csv):
                  repo), never fetched twice. Published here only as derived values by sector. Always labelled
                  modelled: it is a model output, not a measurement.
   Limb S4 and ROTI day files are this project's own (tools/swx_site.py); their labels are kept word for word.
+  icao-swx-advisories  The ICAO space weather advisories of SWPC, PECASUS, ACFJ and CRC from NOAA's bulletin server
+                 (tools/swx_icao.py): every bulletin is kept in release swx-advisories-YYYY-MM, and the file carries
+                 what each centre stated (effect, level, area, times), credited to the centre.
 
 Rules.
   Levels are NOAA's: scales.G/R/S come from NOAA's own scales file; when it is missing they are worked out from NOAA's
@@ -45,6 +48,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swx_series as SER  # noqa: E402
+import swx_icao as ICAO  # noqa: E402
 
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
@@ -68,6 +72,7 @@ FEEDS = {   # name: (path, minutes after which the newest value counts as stale)
 }
 DAY_REV = 2      # day records: 2 adds ap and episodes; a completed day in the release at a lower rev is rebuilt once
 G_KP = (4.67, 5.67, 6.67, 7.67, 9.0)
+ICAO_NAMES = {"gnss": "GNSS", "hf": "HF radio", "satcom": "SATCOM"}
 R_FLUX = (1e-5, 5e-5, 1e-4, 1e-3, 2e-3)
 NAMES = ("none", "minor", "moderate", "strong", "severe", "extreme")
 S4_LABEL = "Modelled S4 nowcast (ESA Space Weather Service, ISM model): a model output, not a measurement"
@@ -80,6 +85,12 @@ NOAA_SCALES = "https://www.swpc.noaa.gov/noaa-scales-explanation"
 SCALES_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "registry", "noaa_scales.json")
 HISTORY_NAME = "swx-history.json"          # kept in release swx-data-history; rebuilt when older than HISTORY_AGE
 HISTORY_AGE = timedelta(hours=20)
+ICAO_SINCE = "2026-12-11"       # the first UTC day on which every run kept the centres' bulletins
+ICAO_NOTE = ("What each ICAO space weather centre stated, from its advisories on NOAA's bulletin server, tests left out. The "
+             "server keeps only the latest bulletin per office and this file reads it at each run, so an advisory replaced "
+             "between two runs is missing; status 'no later advisory on file' marks an event whose next advisory was due and "
+             "was not kept. A level is one the centre observed; forecast_level is a forecast and is never shown as observed.")
+ICAO_EFFECT_KEY = {"GNSS": "gnss", "HF COM": "hf", "SATCOM": "satcom"}
 
 # What NOAA's scale descriptions say each level does, shortened. Levels that name nothing for a user group are absent.
 GNSS_G = {3: "intermittent satellite navigation problems may occur", 4: "satellite navigation may be degraded for hours",
@@ -309,7 +320,30 @@ def own_day_files(release_dir):
 
 
 # ---- the current file
-def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=None):
+def advisories_block(icao, now):
+    """-> (advisories, advisories_state or None, advisories_meta or None, source entry or None) from main()'s capture."""
+    if not icao:
+        return [], "not collected this run", None, None
+    week = now - timedelta(days=7)
+    keep = []
+    for ev in icao["events"]:
+        last = ts(ev["valid_to"] or ev["updated"])
+        if ev["status"] == "in force" or last >= week:
+            ev = dict(ev, in_force=ev["status"] == "in force",
+                      files=[f"https://github.com/{REPO}/releases/download/swx-advisories-{n[12:16]}-{n[16:18]}/{n}" for n in ev["files"]])
+            keep.append(ev)
+    state = None if not icao.get("error") else "NOAA's listing was not read this run; the list comes from the bulletins kept earlier"
+    metab = {"listing_read": None if icao.get("error") else iso(now), "bulletins_on_file": icao["bulletins"],
+             "tests_left_out": icao["tests"], "complete_from": ICAO_SINCE, "note": ICAO_NOTE}
+    src = {"id": "icao-swx-advisories", "publisher": "ICAO space weather centres (SWPC, PECASUS, ACFJ, CRC), through NOAA's National "
+           "Weather Service bulletin server", "licence": "SWPC: US Government work, public domain. PECASUS, ACFJ and CRC: no "
+           "terms stated for the advisories; facts credited to the issuing centre",
+           "credit": "; ".join(ICAO.CENTRES.values()), "url": ICAO.LISTING,
+           "fetched": metab["listing_read"], "stale": bool(icao.get("error")), "error": icao.get("error")}
+    return keep, state, metab, src
+
+
+def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=None, icao=None):
     cur = {"contract": CONTRACT, "generated": iso(now), "valid_for_s": VALID_S,
            "about": f"{SITE_URL}/methods.html", "scale_reference": NOAA_SCALES,
            "scale_text": f"{SITE_URL}/data/swx/scales.json"}
@@ -442,8 +476,12 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
 
     al = [alert_row(a) for a in raw.get("alerts") or [] if a.get("issue_datetime") and ts(a["issue_datetime"]) > now - timedelta(hours=72)]
     cur["alerts"] = sorted(al, key=lambda a: a["issued"], reverse=True)
-    cur["advisories"] = []
-    cur["advisories_state"] = "not collected yet"     # ICAO space weather advisories: added once their terms are recorded
+    adv, adv_state, adv_meta, adv_src = advisories_block(icao, now)
+    cur["advisories"] = adv
+    if adv_state:
+        cur["advisories_state"] = adv_state           # while this key is present, an empty list is not "none in force"
+    if adv_meta:
+        cur["advisories_meta"] = adv_meta
     sci = {}
     if nowcast:
         sci["s4_nowcast"] = nowcast
@@ -451,7 +489,8 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
     cur["scintillation"] = sci
 
     stale = lambda name: _stale(name, raw, meta, now)   # noqa: E731
-    cur["effects"] = effects(cur["scales"], cur["particles"], any(stale(n) for n in ("scales", "kp", "flare_latest", "protons")))
+    cur["effects"] = effects(cur["scales"], cur["particles"], any(stale(n) for n in ("scales", "kp", "flare_latest", "protons")),
+                             None if adv_state else adv)
     if history:
         cur["usual"] = history.get("usual")
         cur["history"] = {"file": f"{SITE_URL}/data/swx/history.json", "from": history.get("from"), "to": history.get("to"),
@@ -472,6 +511,8 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
             "id": "gfz-kp", "publisher": "GFZ Helmholtz Centre for Geosciences, Geomagnetic Observatory Niemegk",
             "licence": "CC BY 4.0", "credit": SER.HISTORY_CREDIT, "url": "https://kp.gfz.de/en/data",
             "fetched": history.get("generated"), "stale": False, "error": None})
+    if adv_src:
+        cur["sources"].append(adv_src)
     return cur
 
 
@@ -497,8 +538,10 @@ def _stale(name, raw, meta, now):
     return now - t > timedelta(minutes=limit)
 
 
-def effects(scales, particles, stale):
-    """One line per user group from NOAA's levels now and in the last 24 hours, plus the forecast. NOAA's words."""
+def effects(scales, particles, stale, advisories=None):
+    """One line per user group from NOAA's levels now and in the last 24 hours, plus the forecast, in NOAA's words; then
+    what an ICAO space weather centre reports in an advisory in force (advisories: the list when it was read this run,
+    None when it was not, so that silence is never written as "no advisory")."""
     if stale or any(scales[k]["now"] is None for k in "GRS"):
         none = {"text": "No current reading.", "level": None, "rules": []}
         return {"gnss": none, "hf": none, "satcom": none, "spacecraft": none, "stale": True, "method": f"{SITE_URL}/methods.html"}
@@ -508,11 +551,22 @@ def effects(scales, particles, stale):
     def when(letter, n):
         return f"NOAA {letter}{n}" + ("" if scales[letter]["now"] >= n else ", reached in the last 24 hours")
 
-    def line(parts, quiet, rules, fc=None):
+    def line(parts, quiet, rules, fc=None, key=None):
         text = "; ".join(parts) + "." if parts else quiet
         if fc:
             text += " " + fc
-        return {"text": text[0].upper() + text[1:], "level": "noaa" if parts else "none", "rules": rules}
+        level = "noaa" if parts else "none"
+        if key and advisories is not None:
+            mine = [a for a in advisories if a.get("in_force") and a.get("observed") and key in
+                    [ICAO_EFFECT_KEY.get(x) for x in a["effect"].split(" and ")]]
+            for a in mine:
+                text += (f" {a['centre']} reports {a['level_name']} ({a['level']}) {a['effect_name']} effects over {a['area']} "
+                         f"(ICAO advisory {a['advisories'][-1]}).")
+                rules.append(f"icao_{key}_{a['level'].lower()}")
+                level = "icao"
+            if not mine:
+                text += f" No ICAO space weather centre has {'an' if key == 'hf' else 'a'} {ICAO_NAMES[key]} advisory in force."
+        return {"text": text[0].upper() + text[1:], "level": level, "rules": rules}
 
     def forecast(table, word):
         day = next((d["day"] for d in scales["G"]["forecast"] if (d["max"] or 0) == gfc), None)
@@ -527,15 +581,15 @@ def effects(scales, particles, stale):
             parts.append(f"{table[lvl]} ({when(letter, lvl)})")
             rules.append(f"{letter.lower()}{lvl}")
     out["gnss"] = line(parts, "NOAA's scales are below the levels at which NOAA names satellite navigation effects (G3, S2 or R4).",
-                       rules, forecast(GNSS_G, "gnss"))
+                       rules, forecast(GNSS_G, "gnss"), "gnss")
     parts, rules = [], []
     for table, lvl, letter in ((HF_R, r, "R"), (HF_S, s, "S"), (HF_G, g, "G")):
         if lvl in table:
             parts.append(f"{table[lvl]} ({when(letter, lvl)})")
             rules.append(f"{letter.lower()}{lvl}")
-    out["hf"] = line(parts, "NOAA's scales are below the levels at which NOAA names HF radio effects (R1, S1 or G2).", rules, forecast(HF_G, "hf"))
+    out["hf"] = line(parts, "NOAA's scales are below the levels at which NOAA names HF radio effects (R1, S1 or G2).", rules, forecast(HF_G, "hf"), "hf")
     parts, rules = ([f"satellites may have uplink and downlink problems ({when('G', 5)})"], ["g5"]) if g >= 5 else ([], [])
-    out["satcom"] = line(parts, "NOAA's scales name satellite links only at G5 (uplink and downlink problems), and the level is below it.", rules)
+    out["satcom"] = line(parts, "NOAA's scales name satellite links only at G5 (uplink and downlink problems), and the level is below it.", rules, None, "satcom")
     parts, rules = [], []
     for table, lvl, letter in ((SC_G, g, "G"), (SC_S, s, "S")):
         if lvl in table:
@@ -589,7 +643,7 @@ def day_records(raw, now, cur):
     return out
 
 
-def write_site(release_dir, site_dir, cur, days):
+def write_site(release_dir, site_dir, cur, days, icao_gnss=None):
     """current.json, days/<day>.json (fresh days, then older or completed ones from the releases) and index.json."""
     out = os.path.join(site_dir, "data", "swx")
     os.makedirs(os.path.join(out, "days"), exist_ok=True)
@@ -611,13 +665,47 @@ def write_site(release_dir, site_dir, cur, days):
     index = {"contract": CONTRACT, "generated": cur["generated"],
              "days": [{"day": d, "complete": bool(kept[d].get("complete")), "g_max": kept[d].get("g_max"),
                        "r_max": kept[d].get("r_max"), "s_max": kept[d].get("s_max"), "kp_max": kept[d].get("kp_max"),
-                       "ap": kept[d].get("ap"), "f107": kept[d].get("f107")} for d in sorted(kept)]}
+                       "ap": kept[d].get("ap"), "f107": kept[d].get("f107"),
+                       # an ICAO GNSS advisory in force at any time in the day: true or false from ICAO_SINCE, null before
+                       "icao_gnss": icao_gnss(d) if icao_gnss and d >= ICAO_SINCE else None} for d in sorted(kept)]}
     json.dump(index, open(os.path.join(out, "index.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     json.dump(cur, open(os.path.join(out, "current.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     if os.path.exists(SCALES_FILE):        # NOAA's own words for each level, one copy for every reader
         scales = json.load(open(SCALES_FILE, encoding="utf-8"))
         json.dump(scales, open(os.path.join(out, "scales.json"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False, separators=(",", ":"))
     return out, sorted(upload)
+
+
+def collect_icao(release_dir, now, upload=False, getter=get):
+    """Keep every new bulletin from NOAA's listing in the release cache (and, with upload, in release
+    swx-advisories-YYYY-MM), then read the whole store. -> {"events", "tests", "bulletins", "error", "new"}."""
+    error, new = None, []
+    try:
+        cap = ICAO.capture(release_dir, getter)
+        new = cap["new"]
+        if cap["failed"]:
+            print(f"::warning::swx_now: ICAO bulletins not kept: {'; '.join(cap['failed'])[:300]}")
+    except Exception as e:  # noqa: BLE001
+        error = str(e)[:200]
+        print(f"::warning::swx_now: ICAO advisory listing not read: {error}")
+    if upload:
+        made = set()
+        for name in new:
+            tag = f"swx-advisories-{name[12:16]}-{name[16:18]}"
+            try:
+                if tag not in made and subprocess.run(["gh", "release", "view", tag, "-R", REPO], capture_output=True).returncode != 0:
+                    subprocess.run(["gh", "release", "create", tag, "-R", REPO, "--title", f"ICAO space weather advisories {tag[-7:]}",
+                                    "--notes", "ICAO space weather advisories (WMO FNXX) of SWPC, PECASUS, ACFJ and CRC as NOAA's bulletin "
+                                    "server (tgftp.nws.noaa.gov/data/raw/fn/) served them, byte for byte, one file per bulletin named "
+                                    "for its file and Last-Modified minute.", "--latest=false"], check=True, capture_output=True)
+                made.add(tag)
+                subprocess.run(["gh", "release", "upload", tag, os.path.join(release_dir, name), "-R", REPO, "--clobber"],
+                               check=True, capture_output=True)
+            except Exception as e:  # noqa: BLE001
+                print(f"::warning::swx_now: {name} not uploaded: {e}")
+                os.remove(os.path.join(release_dir, name))        # so the next run keeps it again
+    adv, tests = ICAO.collect(ICAO.read_store(release_dir))
+    return {"events": ICAO.events(adv, now), "tests": len(tests), "bulletins": len(adv) + len(tests), "error": error, "new": new}
 
 
 def load_history(release_dir, now, upload=False, getter=get):
@@ -702,8 +790,13 @@ def main(argv):
         err = str(e)[:200]
         print(f"::warning::swx_now: ESA S4 nowcast capture not read: {err}")
     history = load_history(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
-    cur = build(raw, meta, now, nowcast, err, own_day_files(args[0]), history)
-    out, send = write_site(args[0], args[1], cur, day_records(raw, now, cur))
+    icao = collect_icao(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
+    cur = build(raw, meta, now, nowcast, err, own_day_files(args[0]), history, icao)
+
+    def icao_gnss(day):
+        t0 = datetime.fromisoformat(day).replace(tzinfo=UTC)
+        return any("GNSS" in ev["effect"] and ICAO.overlaps(ev, t0, t0 + timedelta(days=1), now) for ev in icao["events"])
+    out, send = write_site(args[0], args[1], cur, day_records(raw, now, cur), icao_gnss if icao and not icao["error"] else None)
     if history:
         json.dump(history, open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     if "--upload" in opt:
