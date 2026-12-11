@@ -2,7 +2,9 @@
    Data: /data/sea/sea.json (tools/sea_site.py, from the hourly capture windows of tools/sea_job.py).
    The map draws, for each instance, where its receiver put the ship (cross), where the ship last reported a trusted
    position (dot) and a dashed line between them; an optional grey layer shows ships heard by area. The period
-   buttons (24 h, 3 days, 14 days) filter the map and the instance table; the address bar keeps the choice. */
+   buttons (24 h, 3 days, 14 days) filter the map and the instance table; the address bar keeps the choice.
+   Under the hourly chart, one line counts the ships that lost position in the chosen period and, through
+   swx-hours.js, gives the space weather measured in the same hours: context, never given as a reason. */
 (function () {
   "use strict";
   var mapEl = document.getElementById("sea-map");
@@ -185,6 +187,20 @@
         esc(status) + "</td><td>" + (ok ? n(st.ships) : "–") + "</td><td>" + (ok ? n(st.affected) : "–") +
         "</td><td>" + n(s.windows_with_data) + "</td><td>" + esc(s.licence) + "</td></tr>";
     }).join(""), "", 7);
+    renderLost();
+  }
+  // Ships that lost position in the chosen period, and the space weather measured in the same hours (swx-hours.js)
+  var lostRun = 0;
+  function renderLost() {
+    var box = $("sea-lost");
+    if (!box || !data || !data.period) return;
+    var end = Date.parse(data.period.end), from = span ? end - span * 3600e3 : Date.parse(data.period.start), lost = 0, wins = 0, run = ++lostRun;
+    (data.by_hour || []).forEach(function (x) { if (Date.parse(x.t) + 3600e3 > from) { lost += x.lost || 0; wins += x.windows || 0; } });
+    var head = "Ships that lost position in " + (span === 24 ? "the last 24 hours of captures" : span ? "the last " + Math.round(span / 24) + " days of captures" : "all the captures shown") +
+      " (" + n(wins) + " capture window" + (wins === 1 ? "" : "s") + ", to " + both(data.period.end) + "): " + n(lost) + ".";
+    box.textContent = head;
+    if (!window.SwxHours || !isFinite(from) || !isFinite(end)) return;
+    window.SwxHours.span(from, end).then(function (res) { if (run === lostRun) box.innerHTML = esc(head) + " " + window.SwxHours.html(res); });
   }
   function renderHead() {
     var p = data.period, l = data.latest || {};

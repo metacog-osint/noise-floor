@@ -1,6 +1,8 @@
 /* dash.js: the home-page briefing's live rows (space weather, sun outages, solar radio, alerts, at sea). The space
    weather row gives NOAA's G, R and S levels from /data/swx/current.json (tools/swx_now.py) while that file is current,
-   and straight from NOAA's scales file when it is not; an old file is never shown as a quiet reading.
+   then NOAA's alerts, warnings and watches of the last 24 hours and the ICAO advisories in force when there are any
+   (swx-hours.js), or one effect line when there are none and a level is above "none". When the file is not current
+   the row says so and gives the levels straight from NOAA's scales file; an old file is never shown as a quiet reading.
    Sun outages are predicted live in the browser (NFSun, sunoutage.js) for the
    public watch list (/data/sun/targets.json); NOAA SWPC's live solar radio data (US public domain, read directly from
    services.swpc.noaa.gov) is the observed side. Alerts fire when a predicted outage meets observed evidence, or when a
@@ -186,7 +188,7 @@
       return t + (KINDS.every(function (k) { return n[k[1]] === 0; }) ? ", all below level 1" : "");
     }
     function int(v) { return v === null || v === undefined || v === "" || !isFinite(+v) ? null : +v; }
-    get("/data/swx/current.json").then(function (f) {
+    (window.SwxHours ? window.SwxHours.file("current.json") : get("/data/swx/current.json")).then(function (f) {
       var sc = (f && f.scales) || {}, t = f ? Date.parse(f.generated) : NaN, n = {}, age = isFinite(t) ? (Date.now() - t) / 1000 : null;
       var src = ((f && f.sources) || []).filter(function (s) { return s && s.id === "noaa-swpc"; })[0];
       KINDS.forEach(function (k) { n[k[1]] = sc[k[1]] ? int(sc[k[1]].now) : null; });
@@ -194,15 +196,17 @@
       if (current) {
         var e = f.effects || {}, at = Date.parse(sc.noaa_updated || f.generated);
         var up = e.stale === true ? [] : ["gnss", "hf", "spacecraft", "satcom"].filter(function (k) { return e[k] && e[k].text && e[k].level && e[k].level !== "none"; });
-        box.textContent = "NOAA's storm levels at " + both(new Date(at)) + ": " + levels(n) + "." +
-          (up.length ? " " + GROUP[up[0]] + ": " + String(e[up[0]].text).split(" Forecast: ")[0] + (up.length > 1 ? " " + (up.length - 1) + " more on the Space page." : "") : "");
+        var notes = window.SwxHours ? window.SwxHours.todayNotes(f, Date.now()) : "";     // NOAA's messages of the last 24 hours, ICAO advisories in force
+        box.textContent = "NOAA's storm levels at " + both(new Date(at)) + ": " + levels(n) + "." + (notes ? " " + notes : "") +
+          (!notes && up.length ? " " + GROUP[up[0]] + ": " + String(e[up[0]].text).split(" Forecast: ")[0] + (up.length > 1 ? " " + (up.length - 1) + " more on the Space page." : "") : "");
         return;
       }
       return get(SWPC + "products/noaa-scales.json").then(function (s) {      // the file is old or missing: NOAA's own scales file, live
         var now = s && s["0"], at = now && now.DateStamp ? utcMs(now.DateStamp + "T" + (now.TimeStamp || "00:00:00")) : NaN, m = {};
         KINDS.forEach(function (k) { m[k[1]] = now && now[k[1]] ? int(now[k[1]].Scale) : null; });
         if (isFinite(at) && Date.now() - at <= 90 * 60000 && KINDS.every(function (k) { return m[k[1]] !== null; })) {
-          box.textContent = "NOAA's storm levels now: " + levels(m) + ". Read from NOAA at " + both(new Date()) + ".";
+          box.textContent = "No current reading in Noisefloor's space weather file" + (age !== null && age > 10800 ? ", written " + Math.round(age / 3600) + " hours ago" : "") +
+            ". NOAA's storm levels now, read from NOAA at " + both(new Date()) + ": " + levels(m) + ".";
         } else {
           box.textContent = "No current reading: NOAA could not be read" + (age !== null ? ", and Noisefloor's space weather file is " + Math.round(age / 3600) + " hours old." : ".");
         }

@@ -1,5 +1,6 @@
 /* Noisefloor home: the daily briefing from /data/board.json (built at deploy by tools/board.py). Space weather, sun
-   outages, solar radio, alerts and the at-sea row are filled by dash.js. */
+   outages, solar radio, alerts and the at-sea row are filled by dash.js. Under each of the strongest events,
+   swx-hours.js writes the space weather measured in the event's own hours: context, never given as a reason. */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -94,8 +95,10 @@
         var where = e.where ? e.where.charAt(0).toUpperCase() + e.where.slice(1) : e.near ? (e.near_kind === "country" || e.near_kind === "sea" ? "In " + e.near + (e.near_ref ? ", " + e.near_ref : "") : "Near " + e.near) : Math.abs(e.lat).toFixed(1) + "°" + (e.lat >= 0 ? "N" : "S") + " " + Math.abs(e.lon).toFixed(1) + "°" + (e.lon >= 0 ? "E" : "W");
         return '<li><span class="tier"><i style="background: var(--ramp-' + k + ')"></i>' + tier + '</span><span class="where"><a href="' + mapHref(te.day, e.lat, e.lon) + '">' +
           esc(where) + '</a></span><span class="what">' + Math.round(e.peak) + "% of aircraft degraded</span>" +
-          '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC</span>" + (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") + "</li>";
+          '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC</span>" + (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") +
+          (window.SwxHours ? '<span class="note swx" data-swx-day="' + esc(te.day) + '" data-swx-h0="' + (+e.h0) + '" data-swx-h1="' + (+e.h1) + '" data-swx-short data-swx-nolink></span>' : "") + "</li>";
       }).join("") : '<li class="loading">No major or notable event that day.</li>');
+      if (window.SwxHours && evs.length) window.SwxHours.fillAll($("ev-list")).then(function () { var k = $("ev-swx"); if (k) k.hidden = false; });
       var more = [];
       if (all.length > 6) more.push(n(all.length - 6) + " more major or notable event" + (all.length === 7 ? "" : "s") + " on the map");
       if (te.bursts) more.push(n(te.bursts) + " minute-level burst" + (te.bursts === 1 ? "" : "s"));

@@ -603,6 +603,7 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .evl .what { flex: 0 1 auto; color: var(--ink-2); }
 .evl .when { flex: 0 0 auto; min-width: 8rem; text-align: right; font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-2); }
 .evl .note { flex-basis: 100%; font-size: var(--fs-sm); color: var(--mut); padding-left: 7.5rem; }
+.evl .note.swx { font-size: var(--fs-xs); }   /* the space weather measured in the event's hours (swx-hours.js) */
 .wk dt { font-size: var(--fs-sm); color: var(--mut); }
 .wk dd { margin: .125rem 0 .875rem; }
 .wk dd:last-child { margin-bottom: 0; }
