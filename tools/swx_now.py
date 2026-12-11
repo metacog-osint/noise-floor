@@ -808,6 +808,8 @@ def main(argv):
             print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
     geo = GEO.attach(cur, raw, now, opt.get("--raw"), opt.get("--save-raw"))     # conditions at geostationary orbit (key geo)
     GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")))   # aurora and geoelectric field (NOAA models)
+    import swx_geomag            # geomagnetic indices from other sources: the added key geomag; never stops the run
+    swx_geomag.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
     # other authorities' notices as issued (own key `notices`, own file notices.json); never stops this file
     notices = NOTICES.run(args[0], cur, now, "--upload" in opt, get) if not opt.get("--raw") else None
 
