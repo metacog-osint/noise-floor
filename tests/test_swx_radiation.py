@@ -222,6 +222,21 @@ with tempfile.TemporaryDirectory() as tmp:
     assert cur2["radiation"]["measured_neutron_monitors"]["stations"][0]["pct_1h"] == rad["measured_neutron_monitors"]["stations"][0]["pct_1h"]
     R.attach({"sources": None}, os.path.join(tmp, "nope"), NOW, getter=fake)         # a broken caller never raises
 
+# a host that never answers costs no more than the time allowed, and its files count as not read
+import time  # noqa: E402
+
+
+def hang(url, timeout=None):
+    if "iswa.gsfc.nasa.gov" in url:
+        time.sleep(30)
+    raise OSError("refused")
+
+
+t0 = time.monotonic()
+raw_h, err_h = R.collect(NOW, getter=hang, budget=2.5)
+assert time.monotonic() - t0 < 8 and not raw_h and err_h["rad_nairas.json"] == "no answer within the time for this part", err_h
+assert err_h["rad_OULU_1m.json"] == "refused"
+
 # every station listed names the registry row that covers it, and that row exists with use=ingest
 import csv  # noqa: E402
 reg = {r["id"]: r for r in csv.DictReader(open(os.path.join(ROOT, "registry", "sources.csv"), encoding="utf-8", newline=""))}

@@ -356,6 +356,11 @@ def collect(now, getter=get, raw_dir=None, save_dir=None, budget=BUDGET_S):
                 raw[name] = open(p, "rb").read()
         return raw, err
     t_end = time.monotonic() + budget
+    lock = threading.Lock()
+
+    def put(d, name, value):
+        with lock:
+            d[name] = value
 
     def left():
         return t_end - time.monotonic()
@@ -363,12 +368,12 @@ def collect(now, getter=get, raw_dir=None, save_dir=None, budget=BUDGET_S):
     def host(items):
         for name, url in items:
             if left() < 2:
-                err[name] = "not asked: the time for this part was spent"
+                put(err, name, "not asked: the time for this part was spent")
                 continue
             try:
-                raw[name] = getter(url, timeout=max(2, min(TIMEOUT_S, left())))
+                put(raw, name, getter(url, timeout=max(2, min(TIMEOUT_S, left()))))
             except Exception as e:  # noqa: BLE001
-                err[name] = str(e)[:200]
+                put(err, name, str(e)[:200])
 
     def nairas():
         try:
@@ -378,20 +383,26 @@ def collect(now, getter=get, raw_dir=None, save_dir=None, budget=BUDGET_S):
                 folder = f"{NAIRAS}{month.year}/{month.month:02d}/"
                 names = sorted(set(re.findall(r"\d{8}_\d{6}_MaxValues\.json", getter(folder, timeout=max(2, min(TIMEOUT_S, left()))).decode("utf-8", "replace"))))
                 if names:
-                    raw["rad_nairas.json"] = getter(folder + names[-1], timeout=max(2, min(TIMEOUT_S, left())))
-                    raw["rad_nairas.name"] = (folder + names[-1]).encode()
+                    data = getter(folder + names[-1], timeout=max(2, min(TIMEOUT_S, left())))
+                    with lock:
+                        raw["rad_nairas.name"] = (folder + names[-1]).encode()
+                        raw["rad_nairas.json"] = data
                     return
             raise RuntimeError("no MaxValues file listed")
         except Exception as e:  # noqa: BLE001
-            err["rad_nairas.json"] = str(e)[:200]
+            put(err, "rad_nairas.json", str(e)[:200])
     threads = [threading.Thread(target=host, args=(jobs["oulu"],), daemon=True),
                threading.Thread(target=host, args=(jobs["nest"],), daemon=True),
                threading.Thread(target=nairas, daemon=True)]
     for th in threads:
         th.start()
     for th in threads:
-        th.join(max(0.1, left() + TIMEOUT_S))
-    raw, err = dict(raw), dict(err)
+        th.join(max(0.1, left() + 3))            # a request still open after that is left behind and counts as not read
+    with lock:
+        raw, err = dict(raw), dict(err)
+    for name in [n for js in jobs.values() for n, _ in js] + ["rad_nairas.json"]:
+        if name not in raw and name not in err:
+            err[name] = "no answer within the time for this part"
     if save_dir:
         os.makedirs(save_dir, exist_ok=True)
         for name, data in raw.items():
