@@ -1,4 +1,4 @@
-<!--{"title": "Space weather · Noisefloor", "description": "Space weather now: NOAA's geomagnetic, radio blackout and radiation storm levels, modelled scintillation, solar radio output and particle flux, each with its usual level and what NOAA says that level does.", "nav": "space", "head": "<script defer src=\"/space.js\"></script><script defer src=\"/space-radiation.js\"></script>"}-->
+<!--{"title": "Space weather · Noisefloor", "description": "Space weather now: NOAA's geomagnetic, radio blackout and radiation storm levels, modelled scintillation, solar radio output and particle flux, each with its usual level and what NOAA says that level does.", "nav": "space", "head": "<script defer src=\"/space.js\"></script><script defer src=\"/space-parts.js\"></script><script defer src=\"/space-radiation.js\"></script>"}-->
 <div class="page-head">
   <div>
     <h1>Space weather</h1>
@@ -81,6 +81,7 @@
 <h2 id="howto-h">How to read this page</h2>
 <p>Space weather can disturb satellite navigation, HF radio and satellites. This page shows its level now, so a reader can tell a disturbed day from an ordinary one. It does not say that space weather caused anything measured elsewhere on this site.</p>
 <ul>
+  <li><strong>Parts of the page.</strong> The page opens on the levels now: each part shows its level, the usual level, the time of the reading and its effect line. The row of links at the top, or the link under a part, opens that part in full, with its forecasts, charts and tables. Each part has its own address, so a link to it can be shared.</li>
   <li><strong>Where the values come from.</strong> Your browser reads the levels, Kp, the X-ray flare class, proton and electron flux and the solar wind straight from <a href="https://www.swpc.noaa.gov/">NOAA's Space Weather Prediction Center</a> when the page opens, and again every five minutes. The charts, the forecasts and the effect lines come from a file Noisefloor builds from the same NOAA feeds each time the site is updated. Every value carries its own time, in UTC with your time zone beside it.</li>
   <li><strong>No current reading.</strong> If NOAA can't be read and Noisefloor's file is more than three hours old, the page says there is no current reading. It never shows an old value as a quiet one.</li>
   <li><strong>The levels are NOAA's.</strong> G (geomagnetic storms), R (radio blackouts) and S (solar radiation storms) are <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's Space Weather Scales</a>, each from 1 (minor) to 5 (extreme). Below level 1 the page writes "G0, below G1".</li>
