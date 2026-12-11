@@ -49,6 +49,12 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
+import swx_radiation as RAD  # noqa: E402
+import swx_ground as GROUND  # noqa: E402
+import swx_drag as DRAG  # noqa: E402
+import swx_hf as HF  # noqa: E402
+import swx_geo as GEO  # noqa: E402
+import swx_notices as NOTICES  # noqa: E402
 
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
@@ -792,13 +798,32 @@ def main(argv):
     history = load_history(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     icao = collect_icao(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     cur = build(raw, meta, now, nowcast, err, own_day_files(args[0]), history, icao)
+    RAD.attach(cur, args[1], now, opt.get("--raw"), opt.get("--save-raw"))     # radiation: neutron monitors, modelled dose
+    # drag drivers (tools/swx_drag.py): key "drag", its sources, and every 45-day and 27-day issue kept
+    drag = None if opt.get("--raw") else DRAG.collect(args[0], now, raw.get("outlook_27d"), "--upload" in opt)
+    DRAG.attach(cur, drag)
+    if not opt.get("--raw"):          # HF radio as modelled (D-RAP) and as observed (WSPR), kept apart: tools/swx_hf.py
+        try:
+            cur["hf"], hf_src = HF.block(now)
+            cur["sources"] += hf_src
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
+    geo = GEO.attach(cur, raw, now, opt.get("--raw"), opt.get("--save-raw"))     # conditions at geostationary orbit (key geo)
+    GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")))   # aurora and geoelectric field (NOAA models)
+    import swx_geomag            # geomagnetic indices from other sources: the added key geomag; never stops the run
+    swx_geomag.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
+    # other authorities' notices as issued (own key `notices`, own file notices.json); never stops this file
+    notices = NOTICES.run(args[0], cur, now, "--upload" in opt, get) if not opt.get("--raw") else None
 
     def icao_gnss(day):
         t0 = datetime.fromisoformat(day).replace(tzinfo=UTC)
         return any("GNSS" in ev["effect"] and ICAO.overlaps(ev, t0, t0 + timedelta(days=1), now) for ev in icao["events"])
-    out, send = write_site(args[0], args[1], cur, day_records(raw, now, cur), icao_gnss if icao and not icao["error"] else None)
+    out, send = write_site(args[0], args[1], cur, GEO.add_days(day_records(raw, now, cur), geo), icao_gnss if icao and not icao["error"] else None)
+    GEO.write(out, geo)
     if history:
         json.dump(history, open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
+    DRAG.patch_days(out, send, drag)
+    NOTICES.write(out, notices)
     if "--upload" in opt:
         upload_days(out, send)
     bad = [n for n, m in meta.items() if m["error"]]

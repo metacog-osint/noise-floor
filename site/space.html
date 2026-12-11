@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=23499f25e2">
+<link rel="stylesheet" href="/style.css?v=1935fd0271">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -27,7 +27,7 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<script defer src="/space.js?v=2e5f15f588"></script>
+<script defer src="/space.js?v=2e5f15f588"></script><script defer src="/space-radiation.js?v=4fd3ca1003"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -55,6 +55,13 @@
 <h2 id="notices-h">Alerts and advisories</h2>
 <p class="swx-what">Messages from NOAA's Space Weather Prediction Center, and space weather advisories written for aviation under ICAO, the UN's civil aviation body. An alert reports something NOAA has measured. A watch or a warning is NOAA's forecast.</p>
 <div id="notices-body"><p class="small">Loading…</p></div>
+</section>
+
+<section id="other-notices" aria-labelledby="other-notices-h">
+<h2 id="other-notices-h">Notices from other centres</h2>
+<p class="swx-what">What two more forecast centres have issued, in their own words. Space Weather Canada, part of Natural Resources Canada, issues watches and warnings of major geomagnetic storms for Canada. The SIDC, at the Royal Observatory of Belgium in Brussels, is Belgium's regional warning centre for space weather. A watch is the centre's forecast. Noisefloor adds no level of its own to a notice.</p>
+<div id="other-notices-body"><p class="small">Loading…</p></div>
+<script defer src="/space-notices.js?v=4219a61206"></script>
 </section>
 
 <section id="geomagnetic" aria-labelledby="geo-h">
@@ -88,6 +95,18 @@
 <dl class="swx-now" id="rad-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
 <div id="rad-more"></div>
 <div id="rad-charts"></div>
+<div id="rad-ground"></div>
+</section>
+
+<section id="hf-radio" aria-labelledby="hf-h">
+<h2 id="hf-h">HF radio</h2>
+<p class="swx-what">HF radio (shortwave, 3 to 30 MHz) reaches past the horizon by bending back from the ionosphere. On the way it crosses the ionosphere's lowest layer, the D region, which absorbs some of the signal, and absorbs far more after a solar flare or during a proton storm. This part shows HF two ways and keeps them apart: what a NOAA model computes, and what receivers reported hearing. Neither is scored against the other.</p>
+<h3 id="hf-model-h">Modelled: absorption computed by NOAA's D-RAP model</h3>
+<div id="hf-model"><p class="small">Loading…</p></div>
+<h3 id="hf-obs-h">Observed: station pairs heard on WSPR</h3>
+<p class="swx-what">WSPR is a low-power beacon mode: amateur stations transmit a short coded signal on a schedule, and receivers around the world report each one they decode. A pair here is one fixed transmitter heard by one fixed receiver on one band. The table counts how many of the pairs usually heard in this hour of the day were heard in the hour just ended.</p>
+<div id="hf-obs"><p class="small">Loading…</p></div>
+<script defer src="/space-hf.js?v=a9717ef653"></script>
 </section>
 
 <section id="howto" class="howto" aria-labelledby="howto-h">
@@ -101,6 +120,8 @@
   <li><strong>Effect lines.</strong> "What NOAA says this level does" quotes a line that Noisefloor writes by fixed rules from NOAA's scale descriptions, shortened. If NOAA's level has changed since the line was written, the page shows NOAA's own description of the new level, or the older line with its time. <a href="/methods#space-weather-effects">How the lines are produced</a>.</li>
   <li><strong>Usual level.</strong> Where Noisefloor's file carries a long-run usual level, the page shows it. Where it doesn't, the page works out a median from the days the file holds and says so, or gives NOAA's threshold instead.</li>
   <li><strong>Modelled and measured scintillation.</strong> The S4 nowcast is the output of a European Space Agency model, not a measurement. Limb S4 comes from the COSMIC-2 satellites, which track GPS signals that skim the edge of the atmosphere. ROTI comes from ground stations, and tracks how unevenly the ionosphere's electron content (TEC) is changing overhead. Both are measurements, of different things, so neither is read against S4 alert levels.</li>
+  <li><strong>Modelled and observed HF.</strong> D-RAP is a NOAA model: it computes absorption from the sun's X-rays and protons as satellites measure them, and has no radio receiver in it. The WSPR table is a count of what receivers reported hearing. A low count can come from absorption, from a band that closed for another reason, or from stations that were off the air, and the count alone cannot tell which. The page shows the two side by side and does not grade the model with the count. <a href="/methods#hf-observed">How the count is made</a>.</li>
+  <li><strong>Radiation at the ground and at flight altitudes.</strong> Two ground neutron monitors, Oulu in Finland and Dome C in Antarctica, measure cosmic rays. Each is shown as a percent of its own usual level; these are count rates, not doses. NAIRAS is a NASA model of the dose rate in the atmosphere, and its figure is a model output, shown for scale beside ICAO's radiation advisories. Neither is health advice or flight advice. <a href="/methods#space-weather-radiation">How the values and the two labels are produced</a>.</li>
   <li><strong>Charts.</strong> A named dashed line is one of NOAA's own thresholds: Kp 5 for G1, 10 pfu of protons for S1, and NOAA's electron alert level. Shading and bar colours only tell observed, estimated and forecast values apart; they are not alert levels. Each chart has its values in a table beneath it.</li>
   <li><strong>Limits.</strong> NOAA's scale descriptions say what a level can do in general. This page does not say what space weather did to any particular satellite, receiver or flight.</li>
   <li><strong>Credits.</strong> NOAA Space Weather Prediction Center data is a US Government work in the public domain. The scintillation nowcast carries the European Space Agency's credit beside it. The file behind this page is open for other sites to read: <a href="/data/swx/current.json">current.json</a>.</li>

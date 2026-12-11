@@ -39,9 +39,15 @@
   Cache-Control: public, max-age=31536000, immutable
 /space.js
   Cache-Control: public, max-age=31536000, immutable
+/space-radiation.js
+  Cache-Control: public, max-age=31536000, immutable
+/space-hf.js
+  Cache-Control: public, max-age=31536000, immutable
 /dash.js
   Cache-Control: public, max-age=31536000, immutable
 /board.js
+  Cache-Control: public, max-age=31536000, immutable
+/space-notices.js
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable

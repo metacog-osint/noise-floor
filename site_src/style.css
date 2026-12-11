@@ -413,6 +413,7 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .swx-two > div { min-width: 0; }
 .swx-two h3, #radio-more h3, #rad-more h3, #notices-body h3 { font-size: var(--fs-md); margin: 1rem 0 .1rem; }
 .swx-own p { margin: .3rem 0; }
+#rad-ground > h3 { font-size: var(--fs-md); margin: 1.75rem 0 .25rem; }
 .swx-list { list-style: none; padding: 0; margin: .5rem 0 .75rem; max-width: 50rem; }
 .swx-list li { margin: 0; padding: .5rem 0; border-top: 1px solid var(--line-2); }
 .swx-list li:first-child { border-top: 0; }
