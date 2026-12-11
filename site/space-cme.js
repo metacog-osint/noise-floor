@@ -109,7 +109,7 @@
   }
   function pastTable(rows) {
     var body = rows.map(function (r) {
-      var t = ms(r.fc.predicted_arrival), ft = ms((r.first || {}).predicted_arrival), fcCell, obsCell, diff = "";
+      var t = ms(r.fc.predicted_arrival), ft = ms((r.first || {}).predicted_arrival), fcCell, obsCell, diff = "", kp = kpText(r.fc.kp_range).replace(/^Kp /, "");
       if (t !== null) {
         fcCell = esc(when(t)) + (r.fc.spread_h ? '<br><span class="when">plus or minus ' + esc(r.fc.spread_h) + " hours</span>" : "") +
           (ft !== null && ft !== t ? '<br><span class="when">first run: ' + esc(whenShort(ft)) + "</span>" : "");
@@ -117,17 +117,20 @@
         fcCell = (ft !== null ? esc(when(ft)) + '<br><span class="when">from an earlier run; the newest run gives no arrival at Earth</span>' : "No arrival at Earth in the newest run");
       }
       if (r.obs && ms(r.obs.arrival) !== null) {
-        obsCell = "Shock observed " + (r.obs.link ? '<a href="' + esc(r.obs.link) + '">' + esc(when(ms(r.obs.arrival))) + "</a>" : esc(when(ms(r.obs.arrival))));
         diff = difference(t !== null ? r.obs.observed_minus_forecast_h : r.obs.observed_minus_first_forecast_h);
+        obsCell = "Shock observed " + (r.obs.link ? '<a href="' + esc(r.obs.link) + '">' + esc(when(ms(r.obs.arrival))) + "</a>" : esc(when(ms(r.obs.arrival)))) +
+          (diff ? '<br><span class="when">' + esc(diff) + "</span>" : "");
+      } else if (/^run names no CME/.test(r.status || "")) {
+        obsCell = "Not matched: the run record names no CME, so no shock record can be linked to it";
       } else if (r.status === "window passed") {
         obsCell = "No arrival listed when Noisefloor last read NASA's catalogue";
       } else {
         obsCell = "No arrival listed";
       }
-      return "<tr><td>" + fcCell + "</td><td>" + (esc(kpText(r.fc.kp_range)) || "–") + "</td><td>" + obsCell + "</td><td>" + (esc(diff) || "–") + "</td></tr>";
+      return "<tr><td>" + fcCell + "</td><td>" + (esc(kp) || "–") + "</td><td>" + obsCell + "</td></tr>";
     }).join("");
     return '<div class="tw swx-tw"><table data-tic-fold id="swx-cme-past"><thead><tr><th scope="col">Forecast arrival (NASA research model)</th><th scope="col">Forecast Kp</th>' +
-      '<th scope="col">Observed at Earth (NASA\'s catalogue)</th><th scope="col">Observed against forecast</th></tr></thead><tbody>' + body + "</tbody></table></div>";
+      '<th scope="col">Observed at Earth (NASA\'s catalogue)</th></tr></thead><tbody>' + body + "</tbody></table></div>";
   }
 
   function noaaRun(n) {
