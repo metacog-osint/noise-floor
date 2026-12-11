@@ -1,7 +1,8 @@
-/* space-hf.js: the HF radio part of the Space weather page. Two blocks that are never mixed: what NOAA's D-RAP model
-   computes (modelled), and what WSPR receivers reported hearing (observed). Both come from Noisefloor's space weather
-   file (/data/swx/current.json, key "hf"), which tools/swx_hf.py fills. A missing or old part reads "No current
-   reading", never as a quiet one. */
+/* space-hf.js: the HF radio part of the Space weather page. Blocks that are never mixed: what NOAA's D-RAP model
+   computes (modelled), and what receivers reported hearing (observed): WSPR pairs in the last hour, and the
+   NCDXF/IARU beacons over the last whole UTC day. All come from Noisefloor's space weather file
+   (/data/swx/current.json, key "hf"), which tools/swx_hf.py fills. A missing or old part reads "No current reading",
+   never as a quiet one. */
 (function () {
   "use strict";
   var FILE = "/data/swx/current.json";
@@ -78,16 +79,48 @@
       ' (<a href="https://wspr.live/">wspr.live</a>). Counts are by band and region only; no station is named.</p>';
   }
 
+  function day(s) { var d = new Date(s + "T00:00:00Z"); return isNaN(d) ? esc(s) : d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); }
+  function num(v) { return v === null || v === undefined ? "–" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 1 }); }
+
+  function beacons(F, old) {
+    var b = F && F.hf && F.hf.observed && F.hf.observed.beacons;
+    var src = source(F, "rbn-ncdxf");
+    if (old) return none("Noisefloor's file is more than three hours old.");
+    if (!b) return none("The beacon count could not be read at the last update" + (src && src.error ? " (the Reverse Beacon Network's day file did not arrive)." : "."));
+    if (b.stale) return none("The newest day of beacon counts held is " + day(b.day) + ", too old to show as the latest day.");
+    var names = b.regions || {};
+    var rows = (b.rows || []).slice().sort(function (x, y) { return y.hours_below - x.hours_below || y.heard - x.heard; }).map(function (r) {
+      var hrs = (r.below_hours || []).map(function (h) { return pad(h); }).join(", ") || "none";
+      var path = r.from === r.to ? "Within " + esc(names[r.from] || r.from) : esc(names[r.from] || r.from) + " to " + esc(names[r.to] || r.to);
+      return ["<strong>" + esc(r.band) + "</strong> " + path, r.hours_below + " of " + r.hours_read, num(r.heard) + " (" + num(r.usual) + ")", hrs];
+    });
+    return '<p class="swx-label"><strong>' + esc(b.label) + ".</strong></p>" +
+      '<dl class="swx-now"><div class="swx-fact"><dt>Day read</dt><dd><p class="v">' + day(b.day) + ' UTC</p><p>The newest whole UTC day, which ended ' + esc(when(b.day_end)) +
+      ". The network posts a day's file after the day ends, so this reading is a day old.</p></dd></div>" +
+      '<div class="swx-fact"><dt>Hours below their usual range</dt><dd><p class="v">' + num(b.hours_below) + " of " + num(b.hours_read) +
+      "</p><p>Hours read, over all bands and region pairs. Usual range: the same hour on each of the 14 days before.</p></dd></div>" +
+      '<div class="swx-fact"><dt>Receivers that decoded a beacon that day</dt><dd><p class="v">' + num(b.receivers) + "</p><p>" + num(b.decodes) + " decodes of the 18 beacons.</p></dd></div></dl>" +
+      (rows.length ? table(["Band and path, beacons to receivers", "Hours below usual range, of hours read", "Heard in the hours read (usual)",
+        "Hours that were below (UTC)"], rows, [1, 2]) +
+        '<p class="small">Heard: beacon transmissions decoded by at least one receiver in the receiving region, summed over the hours read; each beacon sends 20 an hour on each band. ' +
+        "Usual: the sum of each read hour's median over the 14 days before. An hour is named by the hour it began, so 09 is 09:00 to 10:00 UTC.</p>" : "") +
+      '<p class="small">' + esc(b.reading_note) + " " + esc(b.limits) + ' <a href="/methods#hf-beacons">How the count is made, and how it did on three large flares</a>. ' +
+      '<a href="/data/swx/hf-beacons.json">The day hour by hour</a>. ' + esc(b.credit) + ' (<a href="https://www.reversebeacon.net/raw_data/">Reverse Beacon Network</a>, ' +
+      '<a href="https://www.ncdxf.org/beacon/">NCDXF beacons</a>). Counts are by band and region only; no receiver is named.</p>';
+  }
+
   function render(F) {
     var t = F && F.generated ? Date.parse(F.generated) : NaN;
     var old = !F || isNaN(t) || (Date.now() - t) / 1000 > (F.valid_for_s || 10800);
     if (F && !F.hf && !old) {
       set("hf-model", none("The file does not carry the HF part yet."));
       set("hf-obs", none("The file does not carry the HF part yet."));
+      set("hf-beacons", none("The file does not carry the HF part yet."));
       return;
     }
     set("hf-model", model(F, old));
     set("hf-obs", observed(F, old));
+    set("hf-beacons", beacons(F, old));
   }
   function load() {
     fetch(FILE, { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(render);
