@@ -44,6 +44,12 @@
   try { var savedLayers = JSON.parse(localStorage.getItem("nf-map-layers") || "null"); if (savedLayers) layersOn = Object.assign(layersOn, savedLayers); } catch (e) { /* defaults */ }
   var mapEl = document.getElementById("map");
   if (!mapEl || !window.L || !window.h3) return;
+  var swx = window.NFMapSwx && window.NFMapSwx.attach ? window.NFMapSwx : null;   // map-swx.js: modelled S4 sectors, ICAO advisory areas, the day-night line
+  function swxTip(ev) {                                // these layers' rows for a point with no cell under it; none over the map's controls
+    var t = ev.originalEvent && ev.originalEvent.target, ll = ev.latlng;
+    var x = swx && !(t && t.closest && t.closest(".leaflet-control")) ? swx.lines(ll.lat, ll.lng) : [];
+    return x.length ? [["", where(ll.lat, ll.lng)]].concat(x) : null;
+  }
 
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function readColors() {
@@ -179,6 +185,7 @@
         land.forEach(function (ring) { if (onScreen(ring.mb)) trace(g, ring.m, true); });
         g.fill(); g.stroke();
       }
+      if (swx) swx.under(g);
       // one choice per view: a resolution-4 hex is about 45 km across (0.00112 of the equator), wider in Mercator nearer
       // the poles; under 6 pixels at the view's centre, every hex is drawn as a rectangle
       var useRects = 0.00112 / Math.max(0.2, Math.cos(m.getCenter().lat * Math.PI / 180)) * vw.k < 6;
@@ -252,6 +259,7 @@
           labels.push({ text: p[0], x: q.x + 5, y: q.y + 4, dot: q, at: { x: q.x, y: q.y, off: 5 }, cap: !!p[4], kind: "place" });
         });
       }
+      if (swx) swx.over(g, labels, obs);
       if (state.smapShow && state.smap) {                           // SMAP: busy regions (faint) and stand-out emitter cells
         g.save(); g.fillStyle = colors.smap; g.strokeStyle = colors.smap;
         g.globalAlpha = 0.12; g.beginPath();                        // one path: no seams between neighbouring regions
@@ -602,6 +610,7 @@
       var p2 = h3.cellToParent(h, 2), s6c = state.s6.cells.filter(function (c) { return c[0] === p2; })[0];
       if (s6c) lines.push(["Sentinel-6", "receiver signal drop, region score " + s6c[1].toFixed(2) + (state.s6.day !== state.day ? " (" + state.s6.day + ")" : "")]);
     }
+    if (swx) lines = lines.concat(swx.lines(ll[0], ll[1]));
     lines.push(["", "Click for this area's history"]);
     if (state.evShow && state.ev) {
       var r2 = h3.cellToParent(h, 2);
@@ -654,8 +663,8 @@
     }
     var h = h3.latLngToCell(ev.latlng.lat, ev.latlng.lng, 4);
     if (cells[h]) showTip(h, ev.containerPoint);
-    else if (lsCell(h3.cellToParent(h, 1))) renderTip(lsLines(h3.cellToParent(h, 1), true), ev.containerPoint);
-    else tip.hidden = true;
+    else if (lsCell(h3.cellToParent(h, 1))) renderTip(lsLines(h3.cellToParent(h, 1), true).concat(swx ? swx.lines(ev.latlng.lat, ev.latlng.lng) : []), ev.containerPoint);
+    else renderTip(swxTip(ev), ev.containerPoint);
   });
   map.on("mouseout", function () { if (!state.pinned) tip.hidden = true; });
   map.on("click", function (ev) {
@@ -678,7 +687,7 @@
     var r2c = h3.cellToParent(h, 2);
     state.spsFocus = state.spsShow && sentFrom(r2c).length ? r2c : null;   // with the share layer on, its aircraft's false positions too
     if (cells[h]) { state.pinned = true; state.focus = h; showTip(h, ev.containerPoint); layer.redraw(); openHistory(h); }
-    else { state.pinned = false; state.focus = null; state.spsFocus = null; tip.hidden = true; layer.redraw(); }
+    else { var sx = swxTip(ev); state.pinned = !!sx; state.focus = null; state.spsFocus = null; renderTip(sx, ev.containerPoint); layer.redraw(); }
   });
 
   // ---------- table twin: worst hexes for the selected day and measure
@@ -1053,6 +1062,7 @@
     el.textContent = "";
     if (state.measure === "spf") {
       spsLegend(el, null);
+      if (swx) swx.legend(el);
       document.getElementById("map-measure-note").textContent = "Spoofing view: the GPS-error colours are off. Each region about 300 km " +
         "across is shaded by the share of its aircraft-hours spent in active spoofing episodes" + (spsPooled() ? " over the 7 days to the day shown" : "") +
         ", counted where the aircraft really were. A bold dashed outline marks a region above its own usual level (at least twice its median " +
@@ -1068,6 +1078,7 @@
       s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); el.appendChild(s);
     });
     if (state.spsShow && spsRows()) spsLegend(el, "Spoofed share of aircraft-hours" + (spsPooled() ? ", 7 days" : "") + ":");
+    if (swx) swx.legend(el);
     var cap = document.getElementById("map-measure-note");
     cap.textContent = state.measure === "miss"
       ? "Aircraft in the cell today against its median over its previous 14 days (days without traffic count as zero; shown where that median is 10 or more). Strong jamming can stop aircraft sending a position at all, so they vanish instead of showing as degraded. Weekends, holidays, airspace closures and receiver outages also lower counts."
@@ -1172,7 +1183,7 @@
     var c = map.getCenter();
     return "#day=" + state.day + "&m=" + state.measure + (state.raw ? "&raw=1" : "") + (imagery.on ? "&img=esri" : "") + (radar.on ? "&rad=1" : "") +
            (state.spoofShow ? "&sp=1" : "") + (state.spsShow ? "&ss=1" : "") + (state.sps7 ? "&s7=1" : "") + (state.cygShow ? "&cy=1" : "") + (state.nisShow ? "&ni=1" : "") + (state.s6Show ? "&s6=1" : "") + (state.smapShow ? "&sm=1" : "") + (state.c2Show ? "&c2=1" : "") + (state.s1Show ? "&s1=1" : "") +
-           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
+           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (swx ? swx.hash() : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
   }
   function writeHash() { if (state.day) history.replaceState(null, "", hashFor()); }
 
@@ -1582,6 +1593,7 @@
           ". Source: NASA-ISRO NISAR (ASF DAAC), NASA open data.");
       }
     }
+    if (swx) parts = parts.concat(swx.notes());
     note.textContent = parts.join(" ");
   }
   function loadLayers(day) {
@@ -1599,6 +1611,7 @@
     if (state.lsShow) layerFor("limbs4", day).then(function (j) { if (state.day !== day) return; state.ls = j; layerNote(); layer.redraw(); });
     if (state.rtShow) layerFor("roti", day).then(function (j) { if (state.day !== day) return; state.rt = j; layerNote(); layer.redraw(); });
     if (state.smapShow) layerFor("smap", day).then(function (j) { if (state.day !== day) return; state.smap = j; layerNote(); layer.redraw(); });
+    if (swx) swx.load();
     layerNote();
   }
 
@@ -1815,6 +1828,7 @@
       imagery.want = hp.img === "esri"; radar.want = hp.rad === "1";
       state.spoofShow = hp.sp === "1"; state.spsShow = hp.ss === "1" || state.measure === "spf"; state.sps7 = hp.s7 === "1"; state.cygShow = hp.cy === "1"; state.nisShow = hp.ni === "1"; state.s6Show = hp.s6 === "1"; state.smapShow = hp.sm === "1"; state.c2Show = hp.c2 === "1"; state.s1Show = hp.s1 === "1";
       state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1";
+      if (swx) swx.fromHash(hp);
       var st = (hp.st || "").split(",").map(Number);
       state.stWant = st.length === 2 && st.every(function (x) { return isFinite(x); }) ? st : null;
       if (state.stWant) state.spoofShow = true;
@@ -1982,6 +1996,10 @@
         loadLayers(state.day); layer.redraw(); writeHash();
       });
     });
+    if (swx) swx.attach({ day: function () { return state.day; }, isLatest: function () { return !!state.day && state.day === latest; },
+                          changed: function () { layerNote(); renderLegend(); layer.redraw(); writeHash(); }, legend: renderLegend,
+                          mercArr: mercArr, trace: trace, cp: cp, view: function () { return vw; }, time: utcAndLocal, fmtDay: fmtDay,
+                          ll: function (x, y) { return map.containerPointToLatLng([x, y]); } });
     var s7 = document.getElementById("lyr-sps7");
     if (s7) {
       s7.checked = !!state.sps7;
