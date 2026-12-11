@@ -34,12 +34,103 @@ assert all(f["start"] >= "2026-12-10T23:00:00Z" for f in cur["indices"]["kp_fore
 assert cur["indices"]["ap"]["observed"] == {"day": "2026-12-09", "ap": 7} and len(cur["indices"]["ap"]["forecast"]) == 3
 assert cur["indices"]["outlook_27d"]["days"][0] == {"day": "2026-12-07", "f107": 135, "ap": 8, "kp_max": 3}
 assert cur["solar_wind"]["spacecraft"] == "SOLAR1" and cur["particles"]["satellite"] == "GOES-18"
-assert cur["alerts"] and set(cur["alerts"][0]) == {"id", "kind", "code", "issued", "headline", "source_url"}
+assert cur["alerts"] and set(cur["alerts"][0]) == {"id", "kind", "code", "issued", "headline", "source_url",
+                                                   "scale", "level", "valid_from", "valid_to"}
+assert cur["alerts"][0]["scale"] is None and cur["alerts"][0]["valid_from"] == "2026-12-06T07:05:00Z"   # the alert's Begin Time
 e = cur["effects"]
 assert e["stale"] is False and all(e[k]["level"] == "none" and e[k]["rules"] == [] for k in ("gnss", "hf", "satcom", "spacecraft"))
 assert not any(w in json.dumps(e).lower() for w in ("caused", "because of", "explains"))
 assert cur["sources"][0]["id"] == "noaa-swpc" and cur["sources"][0]["stale"] is False
 assert cur["sources"][1]["stale"] is True          # no ESA nowcast was passed in: never read as quiet
+
+# additions under nf-swx/1: G on every Kp row, the edges, R and S by 3-hour window, hourly GOES values, Ap by day
+assert all(r["g"] == X.g_level(r["kp"]) for r in kp + cur["indices"]["kp_forecast"])
+assert [e["kp_min"] for e in G["kp_edges"]] == [4.67, 5.67, 6.67, 7.67, 9.0]
+r3, s3 = cur["indices"]["r_3h"], cur["indices"]["s_3h"]
+assert r3 and all(set(r) == {"start", "max", "flux_max", "peak", "class_max"} and r["start"][11:13] in "00 03 06 09 12 15 18 21" for r in r3)
+assert max(r["max"] for r in r3) == 0 and max(r["max"] for r in s3) == 0 and "pfu_max" in s3[0]
+assert r3[-1]["start"] == "2026-12-11T00:00:00Z" and r3[-1]["class_max"].startswith("B")
+ser = cur["particles"]["series"]
+assert ser[-1]["start"] == "2026-12-11T01:00:00Z" and ser[-1]["electrons_2mev_max"] > 100 and ser[-1]["protons_10mev_max"] < 10
+assert cur["indices"]["ap"]["daily"][-1] == {"day": "2026-12-10", "ap": 6} and len(cur["indices"]["ap"]["daily"]) == 29
+assert cur["episodes"] == [] and cur["episodes_series"] == {"G": True, "R": True, "S": True} and "opens at the first sample" in cur["episodes_rule"]
+assert cur["scale_text"].endswith("/data/swx/scales.json") and "usual" not in cur
+assert not X._stale("ap_daily", raw, meta, NOW) and not X._stale("xrays", raw, meta, NOW)
+
+# episodes: one per stretch at or above level 1, from NOAA's series at their own cadence
+import swx_series as SER  # noqa: E402
+T = lambda s: datetime.fromisoformat(s).replace(tzinfo=timezone.utc)  # noqa: E731
+kps = [{"start": f"2026-12-0{d}T{h:02d}:00:00Z", "kp": k, "kind": kind} for d, h, k, kind in (
+    (8, 18, 3.0, "observed"), (8, 21, 4.67, "observed"), (9, 0, 7.0, "observed"), (9, 3, 5.33, "estimated"), (9, 6, 4.33, "estimated"),
+    (9, 9, 2.0, "estimated"), (9, 12, 8.67, "estimated"))]
+xr = [(T(f"2026-12-09T10:{m:02d}:00"), f) for m, f in ((0, 4e-6), (1, 1.0e-5), (2, 1.26e-4), (3, 6e-5), (4, 9.9e-6), (5, 2e-5), (6, 8e-6))]
+pr = [(T("2026-12-09T12:00:00"), 0.3), (T("2026-12-09T12:05:00"), 12.0), (T("2026-12-09T12:10:00"), 150.0), (T("2026-12-09T12:15:00"), 9.0),
+      (T("2026-12-09T13:00:00"), 11.0), (T("2026-12-09T13:05:00"), 4.0), (T("2026-12-09T18:00:00"), 30.0)]
+eps = {e["id"]: e for e in SER.episodes(kps, xr, pr)}
+g = eps["G-2026-12-08T21:00Z"]
+assert (g["start"], g["peak"], g["end"]) == ("2026-12-08T21:00:00Z", "2026-12-09T00:00:00Z", "2026-12-09T06:00:00Z")
+assert (g["level_max"], g["value_max"], g["estimated"], g["unit"]) == (3, 7.0, True, "Kp")
+g2 = eps["G-2026-12-09T12:00Z"]
+assert g2["end"] is None and g2["level_max"] == 4 and g2["estimated"] is True         # 9- is G4; the newest window is still up
+r1 = eps["R-2026-12-09T10:01Z"]
+assert (r1["peak"], r1["end"], r1["level_max"], r1["class_max"], r1["value_max"]) == ("2026-12-09T10:02:00Z", "2026-12-09T10:04:00Z", 3, "X1.2", 1.26e-4)
+assert eps["R-2026-12-09T10:05Z"]["level_max"] == 1 and eps["R-2026-12-09T10:05Z"]["end"] == "2026-12-09T10:06:00Z"   # R is never joined
+s1 = eps["S-2026-12-09T12:05Z"]
+assert (s1["end"], s1["level_max"], s1["value_max"], s1["peak"]) == ("2026-12-09T13:05:00Z", 2, 150.0, "2026-12-09T12:10:00Z")   # joined across 45 min
+assert eps["S-2026-12-09T18:00Z"]["end"] is None and len(eps) == 6 and "start_truncated" not in g
+assert SER.episodes([dict(kps[1])], [], [])[0]["start_truncated"] is True
+assert [SER.flare_class(f) for f in (1.26e-4, 9.96e-5, 1e-5, 5.5e-7, 2.19e-3)] == ["X1.2", "M9.9", "M1.0", "B5.5", "X21.9"]
+w = SER.three_hour(xr, X.R_FLUX, "flux_max", T("2026-12-09T12:00:00"))
+assert w == [{"start": "2026-12-09T09:00:00Z", "max": 3, "flux_max": 1.26e-4, "peak": "2026-12-09T10:02:00Z", "class_max": "X1.2"}]
+# a day record carries every episode that overlaps it
+c2 = X.build(raw, meta, NOW)
+c2["episodes"] = list(eps.values())
+d2 = X.day_records(raw, NOW, c2)
+assert {e["id"] for e in d2["2026-12-08"]["episodes"]} == {"G-2026-12-08T21:00Z"} and len(d2["2026-12-09"]["episodes"]) == 6
+assert d2["2026-12-10"]["episodes"] and all(e["end"] is None for e in d2["2026-12-10"]["episodes"]) and d2["2026-12-10"]["ap"] == 6
+assert d2["2026-12-09"]["rev"] == X.DAY_REV
+
+# what a NOAA message says about its own scale, level and validity
+ISS = T("2026-12-30T22:10:00")
+f = SER.alert_fields("Space Weather Message Code: WARK05\r\nSerial Number: 2053\r\nIssue Time: 2026 Dec 30 2210 UTC\r\n\r\n"
+                     "WARNING: Geomagnetic K-index of 5 expected\nValid From: 2026 Dec 30 2215 UTC\nValid To: 2026 Dec 31 0900 UTC\n"
+                     "Warning Condition: Onset\nNOAA Scale: G1 - Minor\n", ISS)
+assert f == {"scale": "G", "level": 1, "valid_from": "2026-12-30T22:15:00Z", "valid_to": "2026-12-31T09:00:00Z"}
+f = SER.alert_fields("EXTENDED WARNING: Proton 10MeV Integral Flux above 10pfu expected\nExtension to Serial Number: 600\n"
+                     "Valid From: 2026 Dec 29 0100 UTC\nNow Valid Until: 2026 Dec 31 1200 UTC\nWarning Condition: Persistence\n"
+                     "Predicted NOAA Scale: S1 - Minor\n", ISS)
+assert (f["scale"], f["level"], f["valid_to"]) == ("S", 1, "2026-12-31T12:00:00Z")
+f = SER.alert_fields("WATCH: Geomagnetic Storm Category G2 Predicted\n\nHighest Storm Level Predicted by Day:\n"
+                     "Dec 31:  None (Below G1)   Jan 01:  G2 (Moderate)   Jan 02:  G1 (Minor)\n\nTHIS SUPERSEDES ANY/ALL PRIOR WATCHES IN EFFECT\n", ISS)
+assert (f["scale"], f["level"], f["valid_from"], f["valid_to"]) == ("G", 2, "2027-01-01T00:00:00Z", "2027-01-03T00:00:00Z")
+assert f["by_day"] == [{"day": "2026-12-31", "level": 0}, {"day": "2027-01-01", "level": 2}, {"day": "2027-01-02", "level": 1}]
+f = SER.alert_fields("SUMMARY: X-ray Event exceeded X1\nBegin Time: 2026 Dec 30 2101 UTC\nMaximum Time: 2026 Dec 30 2110 UTC\n"
+                     "End Time: 2026 Dec 30 2120 UTC\nX-ray Class: X1.2\nNOAA Scale: R3 - Strong\n", ISS)
+assert f == {"scale": "R", "level": 3, "valid_from": "2026-12-30T21:01:00Z", "valid_to": "2026-12-30T21:20:00Z"}
+assert SER.alert_fields("ALERT: Type II Radio Emission\nBegin Time: 2026 Dec 30 2101 UTC\n", ISS)["scale"] is None
+
+# history (GFZ Potsdam's index file) and the usual levels from it
+rows = SER.parse_history(open(os.path.join(FIX, "history_sample.txt"), encoding="ascii").read())
+by = {r["day"]: r for r in rows}
+assert rows[0]["day"] == "2020-01-01" and len(rows) == 9 and by["2024-05-11"]["g_max"] == 5 and by["2024-05-11"]["kp_max"] == 9.0
+assert by["2024-05-10"]["definitive"] is True and by["2026-12-10"]["definitive"] is False and len(by["2024-05-10"]["kp"]) == 8
+assert by["2024-05-11"]["ap"] > 200 and by["2024-05-10"]["f107"] > 150
+u = SER.usual(rows)
+assert u["since"] == "2020-01-01" and u["kp"]["windows"] == 72 and 0 < u["kp"]["g1_days_pct"] <= 100 and u["f107"]["median"] > 60
+with tempfile.TemporaryDirectory() as t:
+    calls = []
+    def gfz(url, timeout=0):
+        calls.append(url)
+        return open(os.path.join(FIX, "history_sample.txt"), "rb").read()
+    X.SER.parse_history, keep = (lambda txt: rows * 120), X.SER.parse_history      # the reader refuses a short file
+    h = X.load_history(t, NOW, getter=gfz)
+    assert h["from"] == "2020-01-01" and h["source"]["licence"] == "CC BY 4.0" and len(calls) == 1
+    assert X.load_history(t, NOW, getter=gfz)["generated"] == h["generated"] and len(calls) == 1      # young enough: not fetched again
+    X.SER.parse_history = keep
+    assert X.load_history(t, NOW.replace(day=12), getter=gfz)["generated"] == h["generated"] and len(calls) == 2   # 9 days: refused, old copy kept
+    c3 = X.build(raw, meta, NOW, history=h)
+    assert c3["usual"]["kp"]["median"] is not None and c3["history"]["file"].endswith("/data/swx/history.json")
+    assert [s["id"] for s in c3["sources"]] == ["noaa-swpc", "esa-swe-scint", "gfz-kp"]
 
 # a storm: NOAA's file says G3 now, R2 in the last 24 hours, S2 now, and G4 forecast
 storm = copy.deepcopy(raw)
@@ -64,13 +155,22 @@ assert len(days["2026-12-09"]["kp"]) == 8 and days["2026-12-09"]["g_max"] == 0
 with tempfile.TemporaryDirectory() as t:
     rel, site = os.path.join(t, "rel"), os.path.join(t, "site")
     os.makedirs(rel)
-    json.dump({"day": "2026-12-09", "complete": True, "kp_max": 9.0, "g_max": 5, "marker": "release"},
+    json.dump({"day": "2026-12-09", "complete": True, "kp_max": 9.0, "g_max": 5, "marker": "release", "rev": X.DAY_REV},
               open(os.path.join(rel, "2026-12-09.swx.json"), "w"))
+    json.dump({"day": "2026-12-08", "complete": True, "kp_max": 9.0, "g_max": 5, "marker": "old rev"},       # rebuilt once
+              open(os.path.join(rel, "2026-12-08.swx.json"), "w"))
     json.dump({"day": "2026-11-01", "complete": True, "kp_max": 2.0, "g_max": 0}, open(os.path.join(rel, "2026-11-01.swx.json"), "w"))
     out, send = X.write_site(rel, site, cur, days)
     idx = json.load(open(os.path.join(out, "index.json")))
     assert idx["days"][0]["day"] == "2026-11-01" and "2026-12-09" not in send and "2026-12-11" in send
     assert json.load(open(os.path.join(out, "days", "2026-12-09.json")))["marker"] == "release"
+    d8 = json.load(open(os.path.join(out, "days", "2026-12-08.json")))
+    assert "marker" not in d8 and d8["rev"] == X.DAY_REV and "2026-12-08" in send and d8["episodes"] == [] and d8["ap"] == 5
+    assert {"ap", "f107"} <= set(idx["days"][-1])
+    sc = json.load(open(os.path.join(out, "scales.json"), encoding="utf-8"))
+    assert list(sc["levels"]) == [f"{a}{n}" for a in "GSR" for n in range(1, 6)] and sc["levels"]["G1"]["descriptor"] == "Minor"
+    assert sc["levels"]["R3"]["effects"][0] == {"label": "HF Radio:", "text": "Wide area blackout of HF radio communication, loss of radio "
+                                                 "contact for about an hour on sunlit side of Earth."}
     assert json.load(open(os.path.join(out, "current.json")))["contract"] == "nf-swx/1"
 
 # the ESA nowcast reader: derived sector values only, always labelled modelled
