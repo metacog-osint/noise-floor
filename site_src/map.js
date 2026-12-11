@@ -711,7 +711,19 @@
     var spf = state.measure === "spf";
     head.innerHTML = spf ? "<th>Region</th><th>Aircraft-hours</th><th>Spoofed</th><th>Share</th><th>Against usual</th><th></th>" : CELL_HEAD.row;
     if (th) th.textContent = spf ? "Regions with the most spoofing" + (spsPooled() ? ", 7 days" : " on this day") : CELL_HEAD.h;
-    if (spf) { body.textContent = ""; renderRegionTable(body); return; }
+    var sw = document.getElementById("map-table-swx"), sl = document.getElementById("map-table-swx-line");
+    if (sw) sw.hidden = true;
+    if (spf) {
+      body.textContent = ""; renderRegionTable(body);
+      if (sw && window.SwxHours && state.day && body.rows.length) {   // every row is the same UTC day (or the 7 days to it): one line for the table
+        var d1 = Date.parse(state.day + "T00:00:00Z") + 86400000, pooled = spsPooled();
+        ["data-swx-day", "data-swx-start", "data-swx-end"].forEach(function (a) { sl.removeAttribute(a); });
+        if (pooled) { sl.setAttribute("data-swx-start", new Date(d1 - 7 * 86400000).toISOString()); sl.setAttribute("data-swx-end", new Date(d1).toISOString()); }
+        else sl.setAttribute("data-swx-day", state.day);
+        window.SwxHours.fillAll(sw).then(function () { sw.hidden = state.measure !== "spf"; });
+      }
+      return;
+    }
     var rows = cellList.map(function (c) { return { c: c, e: evaluate(c.d) }; })
       .filter(function (x) { return x.e && x.e.share !== null && x.e.share > 0; })
       .sort(function (a, b) { return b.e.share - a.e.share || b.e.n - a.e.n; }).slice(0, 25);
@@ -802,6 +814,11 @@
     if (hs >= 0.5) { var b = document.createElement("strong"); b.textContent = txt; td.appendChild(b); td.title = "Mostly A350/A380 reports"; }
     else td.textContent = txt;
     return td;
+  }
+  function swxUnder(td, h0, h1) {    // under an event's time: the space weather measured in the same hours (swx-hours.js), context and never a reason
+    var s = document.createElement("span");
+    s.className = "note swx"; s.setAttribute("data-swx-day", state.day); s.setAttribute("data-swx-h0", h0); s.setAttribute("data-swx-h1", h1);
+    s.setAttribute("data-swx-short", ""); s.setAttribute("data-swx-nolink", ""); td.className = "swx-td"; td.appendChild(s);
   }
   function showButton(tr, e, label) {
     var td = document.createElement("td"), btn = document.createElement("button");
@@ -965,7 +982,7 @@
 
     rows.anom.forEach(function (e) {
       var tr = document.createElement("tr"), w = when(state.day, e.h0 * 60, e.h1 * 60 + 59);
-      cell(tr, TIER[e.tier]); cell(tr, w[1]); cell(tr, evWhere(e)).title = ll2(e.lat, e.lon);
+      cell(tr, TIER[e.tier]); swxUnder(cell(tr, w[1]), e.h0, e.h1); cell(tr, evWhere(e)).title = ll2(e.lat, e.lon);
       cell(tr, e.regions, "num"); cell(tr, e.peak.toFixed(0) + "%", "num"); cell(tr, "+" + e.excess.toFixed(0) + " pts", "num");
       heavyCell(tr, e.m === "jam" ? e.hs : null);
       cell(tr, e.test || "–", e.test ? "" : "mut");
@@ -979,13 +996,14 @@
 
     rows.burst.forEach(function (e) {
       var tr = document.createElement("tr"), w = when(state.day, mins(e.t0), mins(e.t1));
-      cell(tr, w[1]); cell(tr, evWhere(e)).title = ll2(e.lat, e.lon); cell(tr, e.peak, "num"); cell(tr, e.regions, "num");
+      swxUnder(cell(tr, w[1]), Math.floor(mins(e.t0) / 60), Math.floor(mins(e.t1) / 60)); cell(tr, evWhere(e)).title = ll2(e.lat, e.lon); cell(tr, e.peak, "num"); cell(tr, e.regions, "num");
       heavyCell(tr, e.hs);
       cell(tr, e.test || "–", e.test ? "" : "mut");
       showButton(tr, e, "burst at " + w[0]); burstBody.appendChild(tr);
     });
     document.getElementById("ev-burst-note").textContent = rows.burstAll.length ? "Ranked by peak aircraft." : "No bursts on this day.";
     moreButton("ev-burst-more", "burst", rows.burst.length, rows.burstAll.length, "bursts");
+    if (window.SwxHours) window.SwxHours.fillAll(document.getElementById("ev-body")).then(function () { document.getElementById("ev-swx").hidden = false; });
 
     if (!jam) {
       var sp = sbasSplit(ev.sbas), rk = Object.keys(sp.routine);

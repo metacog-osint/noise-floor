@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=6b110c3b57">
+<link rel="stylesheet" href="/style.css?v=05b03e3fac">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -27,7 +27,7 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<script defer src="/charts-swx.js?v=21826e15e4"></script><script defer src="/charts.js?v=f4fb5e8154"></script>
+<script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/charts-swx.js?v=21826e15e4"></script><script defer src="/charts.js?v=a277340482"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -56,7 +56,7 @@
   <div class="multiples" id="trend-grid"></div>
   <p class="small">Hollow dots mark days with under half an area's usual aircraft, when strong jamming may have taken aircraft off the map (<a href="#howto">why</a>).</p>
   <details class="table-view"><summary>Table</summary><div class="tw"><table data-tic-fold id="trend-table"></table></div></details>
-  <p class="small" id="trend-swx"><strong>Space weather on the same days.</strong> The two panels below are measurements for the same UTC days as the panels above, on the same date axis, so you can tell a disturbed day from an ordinary one. They are not given as the reason for any change in the share of aircraft with severe GPS error.</p>
+  <p class="small" id="trend-swx"><strong>Space weather on the same days.</strong> The two panels below are measurements for the same UTC days as the panels above, on the same date axis, so you can tell a disturbed day from an ordinary one. They are not given as the reason for any change in the share of aircraft with severe GPS error. One check, with its rule set in advance, compared the daily share on geomagnetic storm days with ordinary days: <a href="/validation#storm-days">the storm-day check on the Validation page</a>.</p>
   <div class="multiples" id="swx-grid">
     <div>
       <h4>Kp: each day's highest value</h4>
@@ -79,7 +79,8 @@
   <p class="sub">Active spoofing episodes each day (aircraft shown at positions they can't have flown), and how much area the spoofed aircraft really covered in each region. A new day each morning.</p>
   <div class="chart" id="spoof-total"></div>
   <div class="multiples" id="spoof-grid"></div>
-  <details class="table-view"><summary>Table</summary><div class="tw"><table data-tic-fold id="spoof-table"></table></div></details>
+  <details class="table-view"><summary>Table</summary><div class="tw"><table data-tic-fold id="spoof-table"></table></div>
+  <p class="small" id="spoof-swx" hidden><strong>Under each day:</strong> the space weather measured on the same UTC day, as context and not as a reason for the spoofing counted. Kp is the planetary index of geomagnetic activity; G, R and S are NOAA's levels for geomagnetic storms, radio blackouts and radiation storms (0 is below the scale); ICAO advisories are space weather advisories for aviation. Days before 5 Dec 2026 carry Kp only, from GFZ Potsdam. <a href="/methods#space-weather-same-hours">What these levels mean</a></p></details>
   <h4 class="card-h4">Places receivers were told they were</h4>
   <p class="small" id="spoof-levels"></p>
   <p class="small" id="spoof-new"></p>

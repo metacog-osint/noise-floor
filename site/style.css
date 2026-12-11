@@ -604,6 +604,9 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .evl .when { flex: 0 0 auto; min-width: 8rem; text-align: right; font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-2); }
 .evl .note { flex-basis: 100%; font-size: var(--fs-sm); color: var(--mut); padding-left: 7.5rem; }
 .evl .note.swx { font-size: var(--fs-xs); }   /* the space weather measured in the event's hours (swx-hours.js) */
+td.swx-td { min-width: 17rem; }                 /* the same line under a table row's time or day (Map events, Trends spoofing days) */
+td.swx-td .note.swx { display: block; width: 0; min-width: 100%; min-height: 1.4em; white-space: normal; font-size: var(--fs-xs); color: var(--mut); }   /* wraps in the cell's own width and never widens the column */
+@media (max-width: 34rem) { td.swx-td .note.swx { width: auto; min-width: 0; max-width: 15.5rem; } }   /* on a phone: within the part of the cell in view */
 .wk dt { font-size: var(--fs-sm); color: var(--mut); }
 .wk dd { margin: .125rem 0 .875rem; }
 .wk dd:last-child { margin-bottom: 0; }

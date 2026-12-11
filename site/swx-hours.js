@@ -33,7 +33,7 @@
 (function (root) {
   "use strict";
   var H3 = 10800000, DAY = 86400000, MAX_WINDOWS = 8 * 62;
-  var BASE = "/data/swx/", LINK = "/space#geomagnetic", LINK_TEXT = "What these levels mean";
+  var BASE = "/data/swx/", LINK = "/methods#space-weather-same-hours", LINK_TEXT = "What these levels mean";
   var WORD = ["", "minor", "moderate", "strong", "severe", "extreme"];       // NOAA's word for levels 1 to 5
   var G_KP = [4.67, 5.67, 6.67, 7.67, 9.0];        // NOAA's G level for a 3-hour Kp (the file's scales.G.kp_edges)
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
