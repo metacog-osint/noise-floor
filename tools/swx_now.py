@@ -49,6 +49,7 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
+import swx_ground as GROUND  # noqa: E402
 import swx_drag as DRAG  # noqa: E402
 import swx_hf as HF  # noqa: E402
 import swx_notices as NOTICES  # noqa: E402
@@ -804,6 +805,7 @@ def main(argv):
             cur["sources"] += hf_src
         except Exception as e:  # noqa: BLE001
             print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
+    GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")))   # aurora and geoelectric field (NOAA models)
     # other authorities' notices as issued (own key `notices`, own file notices.json); never stops this file
     notices = NOTICES.run(args[0], cur, now, "--upload" in opt, get) if not opt.get("--raw") else None
 
