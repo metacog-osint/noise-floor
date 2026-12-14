@@ -631,9 +631,9 @@ def write(site, board=None, now=None):
         raise ValueError("no board.json")
     feed = build(board, load(os.path.join(site, "data", "gnss", "days.json"), []) or [], now,
                  load(os.path.join(site, "data", "milair", "reading.json")))
-    try:                                # NOAA scale days and episodes, ICAO advisories (tools/swx_feed.py), appended;
-        import swx_feed                 # a failure only skips them
-        swx_feed.extend(feed, site)
+    try:                                # NOAA scale days and episodes, ICAO advisories (tools/swx_feed.py), appended,
+        import swx_feed                 # with their two lanes in the header's health; a failure only skips them
+        swx_feed.extend(feed, site, health=True)
     except Exception as e:
         print(f"::warning::space weather status items skipped: {type(e).__name__}: {str(e)[:200]}")
     problems = check(feed)

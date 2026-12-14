@@ -46,14 +46,15 @@ Rules.
   last_change: a day's reading is standing ("none"); an ended episode or advisory series is "ended" at its end; a
   series with no later advisory on file is "new" at its first advisory.
   Every item is checked against the feed contract here, and one that fails is left out, so these items can never
-  stop the feed. extend() only appends: it changes no other item, and nothing in the feed's header unless asked
-  (the history log, below). The header's credits therefore do not name these sources; each item's `sources`
-  carries the publisher, licence and credit.
+  stop the feed. extend() only appends: it changes no other item, and nothing in the feed's header except, when
+  asked, two entries in its `health` member (below). The header's credits therefore do not name these sources;
+  each item's `sources` carries the publisher, licence and credit.
   The feed's history log (tools/feed_history.py) ends an item that has left the feed only when the header's
-  `health` names the item's lane, its first source id, as read on that build. The header has no lane for these
-  sources, so the log records these items as new and as edited and keeps them open after they leave. lanes()
-  builds the two entries (`noaa-swpc`, `icao-swx-advisories`) and extend(..., health=True) adds them to the header,
-  after which a day, episode or advisory that leaves the feed is logged as ended; it is off unless asked for.
+  `health` names the item's lane, its first source id, as read on that build; an item whose lane the header does
+  not name stays open in the log for good. lanes() builds the two entries (`noaa-swpc`, `icao-swx-advisories`)
+  and extend(..., health=True) adds them to the header, which is how tools/feed_v2.py calls it: a day, episode or
+  advisory that leaves the feed is then logged as ended, and a build with no current space weather file says so
+  in the header (`stale` or `failing`) and ends nothing.
   An episode already under way at the start of NOAA's 7-day series (`start_truncated`) has no known start, and so
   no stable id: it gets no item.
 """

@@ -409,14 +409,37 @@ def written(site, now):
     return open(out, encoding="utf-8").read(), n
 
 
+LANES = ("noaa-swpc", "icao-swx-advisories")
+
+
+def head(text):
+    """A written feed's header without the two space weather lanes of its health member, as one string."""
+    d = {k: v for k, v in json.loads(text).items() if k != "features"}
+    d["health"] = {k: v for k, v in d["health"].items() if k not in LANES}
+    return json.dumps(d, separators=(",", ":"), ensure_ascii=False)
+
+
+def lane_states(text):
+    h = json.loads(text)["health"]
+    return {k: h[k]["state"] for k in LANES if k in h}
+
+
 def test_feed():
     swx = quiet()
     swx["current"]["episodes"] = episodes()
     swx["current"]["advisories"] = advisories()
     with tempfile.TemporaryDirectory() as site:
         os.makedirs(os.path.join(site, "data"))
-        plain, n0 = written(site, NOW)                                   # no space weather file: the feed as before
-        assert n0 == 1 and "noisefloor-swx-" not in plain
+        real = F.extend
+        try:                                                             # the feed as it is without the hook
+            F.extend = lambda *a, **k: 0
+            bare = written(site, NOW)[0]
+        finally:
+            F.extend = real
+        plain, n0 = written(site, NOW)                                   # no space weather file: the feed's own items,
+        assert n0 == 1 and "noisefloor-swx-" not in plain                # and the header says the two lanes were not read
+        assert head(plain) == head(bare) and lane_states(bare) == {} and json.loads(plain)["features"] == json.loads(bare)["features"]
+        assert lane_states(plain) == {"noaa-swpc": "failing", "icao-swx-advisories": "failing"}
         put(site, swx)
         text, n = written(site, NOW)
         feed, before = json.loads(text), json.loads(plain)
@@ -430,12 +453,11 @@ def test_feed():
             assert newest(feed["features"]) == newest(before["features"]) == T("2026-12-11T00:00:00Z")
         dump = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)  # noqa: E731
         assert dump(rest) == dump(before["features"]), "existing items must be byte-identical"
-        assert dump({k: v for k, v in feed.items() if k != "features"}) == dump({k: v for k, v in before.items() if k != "features"})
-        assert text.startswith(plain[:plain.rindex("]")]), "the file with the items starts with the file without them"
-        real = F.extend
+        assert head(text) == head(bare), "the header changes only by the two lanes in its health member"
+        assert lane_states(text) == {"noaa-swpc": "fresh", "icao-swx-advisories": "fresh"}
         try:                                                             # the same build with the hook switched off
             F.extend = lambda *a, **k: 0
-            assert written(site, NOW)[0] == plain
+            assert written(site, NOW)[0] == bare
         finally:
             F.extend = real
         assert written(site, NOW)[0] == text                             # and switched on again: the same file as before
@@ -454,18 +476,19 @@ def test_feed():
         for name in ("current.json", "index.json", "scales.json", os.path.join("days", "2026-12-11.json")):
             open(os.path.join(site, "data", "swx", name), "w", encoding="utf-8").write('{"contract": "nf-swx/1", "days": [')
         text, n = written(site, NOW)
-        assert n == 1 and text == plain, n
+        assert n == 1 and text == plain, n                               # as with no file at all: both lanes failing
         open(os.path.join(site, "data", "swx", "index.json"), "w", encoding="utf-8").write('{"contract":"nf-swx/1","days":[{"day":5},7,{"day":"2026-12-11"}]}')
         open(os.path.join(site, "data", "swx", "current.json"), "w", encoding="utf-8").write(
             '{"contract":"nf-swx/1","generated":"2026-12-11T19:28:43Z","valid_for_s":10800,"sources":[{"id":"noaa-swpc"}],'
             '"episodes":[7,{"scale":"G"},{"scale":"R","start":"2026-12-11T10:00:00Z","level_max":"2","end":null}],"advisories":[3,{"status":"ended"}]}')
-        text, n = written(site, NOW)
-        assert n == 1 and text == plain, n
+        text, n = written(site, NOW)                                     # a file of this contract with nothing usable in it
+        assert n == 1 and head(text) == head(bare) and json.loads(text)["features"] == json.loads(bare)["features"], n
+        assert lane_states(text) == {"noaa-swpc": "fresh", "icao-swx-advisories": "fresh"}, lane_states(text)
         real = F.build
         try:                                                             # even a failure inside the module only skips the items
             F.build = lambda *a, **k: 1 / 0
             text, n = written(site, NOW)
-            assert n == 1 and text == plain
+            assert n == 1 and text == bare
         finally:
             F.build = real
 
@@ -497,15 +520,18 @@ def test_history():
         assert ep["last_change"] == "ended" and ep["last_change_at"] == "2026-12-11T21:00:00Z" and ep["event_end"] == "2026-12-11T21:00:00Z"
         assert pb["noisefloor-swx-day-2026-12-11"]["last_change"] == "none"
         assert pb["noisefloor-swx-day-2026-12-10"]["summary"] == pa["noisefloor-swx-day-2026-12-10"]["summary"]   # a finished day stands
-        # the new day and the episode are new lines; the day already carried is not edited, and nothing is ended
+        # the new day and the episode are new lines; the day already carried is not edited; the day that has left the
+        # feed is ended, because the header names its lane as read
         assert {(x["change"], x["id"]) for x in second} == {("new", "noisefloor-swx-day-2026-12-11"),
-                                                            ("new", "noisefloor-swx-episode-g-20261211T1800Z")}, second
+                                                            ("new", "noisefloor-swx-episode-g-20261211T1800Z"),
+                                                            ("ended", "noisefloor-swx-day-2026-12-09")}, \
+            [(x["change"], x["id"]) for x in second]
         assert not feed_v2.check(b)
 
 
 def test_lanes():
-    """Off by default. With health=True the header gains the two lanes, and an item that has left the feed is ended
-    in the history log instead of staying open."""
+    """extend() leaves the header alone unless asked. With health=True, as the feed is written, the header gains the
+    two lanes, and an item that has left the feed is ended in the history log instead of staying open."""
     one = quiet()
     one["current"]["episodes"] = [e for e in episodes() if e["id"] == "G-2026-12-10T03:00Z"]
     two = quiet("2026-12-14T19:30:00Z")
