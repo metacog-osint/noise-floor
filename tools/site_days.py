@@ -63,6 +63,15 @@ def sbas_runs(sbas):
     return runs
 
 
+def peak_count(anomalies, e):
+    """Aircraft heard in the area and hour that set an event's peak share (the count that share is of), or None.
+    An aircraft that crossed two of the area's map cells in the hour counts twice, as it does in the share."""
+    cells = set(e.get("cells") or [])
+    return max((f["n"] for f in anomalies.get("anomalies") or []
+                if f.get("measure") == e["measure"] and f.get("region") in cells and f.get("n") is not None
+                and e["start_hour"] <= f["hour"] <= e["end_hour"] and f.get("share") == e["peak_share"]), default=None)
+
+
 def events(day, anomalies, bursts, sbas):
     """The map page's event file for a day, from pnt_analysis outputs: anomaly events (ranked as the analysis ranks
     them), burst events and SBAS flags. Aggregates and H3 res-2 region ids only."""
@@ -71,10 +80,11 @@ def events(day, anomalies, bursts, sbas):
            "burst_basis": (bursts.get("events") or [{}])[0].get("basis", ""), "anomalies": [], "bursts": [],
            "sbas": sbas_runs(sbas)}
     for e in anomalies.get("events") or []:
+        n = peak_count(anomalies, e)
         out["anomalies"].append({"m": MEASURE[e["measure"]], "tier": e["tier"], "h0": e["start_hour"], "h1": e["end_hour"],
                                  "regions": e["regions"], "rh": e["region_hours"], "peak": e["peak_share"],
                                  "excess": e["peak_excess"], "lat": e["lat"], "lon": e["lon"], "cells": e.get("cells", []),
-                                 "hs": e.get("heavy_share")})
+                                 "hs": e.get("heavy_share"), **({"n": n} if n else {})})
     for e in bursts.get("events") or []:
         out["bursts"].append({"t0": e["start"], "t1": e["end"], "peak": e["peak_aircraft"], "regions": e["regions"],
                               "lat": e["lat"], "lon": e["lon"], "cells": e.get("cells", []), "hs": e.get("heavy_share")})

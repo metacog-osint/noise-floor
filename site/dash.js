@@ -51,16 +51,20 @@
   }
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function dayText(d) { return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); }
+  function place(city) {                  // "Amman (Jordan)": a city carries its country, as on the rest of the page
+    var c = state.targets.cities.filter(function (x) { return x.name === city; })[0];
+    return city + (c && c.country ? " (" + c.country + ")" : "");
+  }
   function renderSun() {                  // one line: in outage now, the next 48 hours, or the next season
     var w = state.windows, now = Date.now(), box = $("sun-text");
     if (!w || !box) return;
     var active = w.filter(function (x) { return x.start.getTime() <= now && x.end.getTime() > now; });
     var next = w.filter(function (x) { return x.start.getTime() > now; });
-    var t = active.length ? active.length + " on the watch list in outage now (e.g. " + active[0].slot + " from " + active[0].city + ")" : "None in outage now";
+    var t = active.length ? active.length + " on the watch list in outage now (e.g. " + active[0].slot + " from " + place(active[0].city) + ")" : "None in outage now";
     if (next.length) t += "; " + next.length + " more in the next 48 hours.";
     else {
       var ns = nextSeason(state.targets);
-      t += ". " + (ns ? "Next season from " + dayText(ns.day) + " (" + ns.city + ")." : "None in the next 48 hours.");
+      t += ". " + (ns ? "Next season from " + dayText(ns.day) + " in " + place(ns.city) + "." : "None in the next 48 hours.");
     }
     box.textContent = t;
   }
@@ -223,8 +227,8 @@
       if (Date.parse(h.t) > end - 24 * 3600e3) { day += h.affected; ships += h.ships; wins += h.windows; }
     });
     var top = (g.areas || []).filter(function (a) { return a.at; })[0];
-    box.textContent = "In the last 24 hours of hourly captures (" + wins + " windows), " + day + " ship" + (day === 1 ? "" : "s") +
-      " of " + ships.toLocaleString("en-US") + " heard showed spoofed GNSS positions" + (top ? ", most " + top.name : "") + ".";
+    box.textContent = "In the last 24 hours (" + wins + " listening periods of about ten minutes), " + day + " ship" + (day === 1 ? "" : "s") +
+      " of " + ships.toLocaleString("en-US") + " heard showed false satellite-navigation positions" + (top ? ", most " + (top.label_where || top.name) : "") + ".";
   });
 
   // ---------- load
