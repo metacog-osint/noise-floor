@@ -11,6 +11,7 @@ Run as a plain script: python tests/test_archive_milair.py"""
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shlex
@@ -19,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -33,6 +35,7 @@ from test_milair import fixture_traces, tar_of  # noqa: E402
 WF = (ROOT / ".github" / "workflows" / "milair.yml").read_text(encoding="utf-8")
 PROGRAM, LANE, SRC = "noisefloor", "milair", "data/milair"
 FIRST, SECOND = "20261127T050000Z", "20261128T050000Z"
+THIRD = "20261126T050000Z"     # older than both, so the newest snapshot is the same whatever the test order
 DAYS = ["2026-11-09", "2026-11-10"]
 
 
@@ -87,17 +90,29 @@ def run_archive(argv: list[str], cwd: Path, store: Path, stamp: str = FIRST) -> 
         os.chdir(old)
 
 
-def job_run(root: Path, days: list[str], force: bool = False, traces=None) -> list[str]:
+def job_run(root: Path, days: list[str], force: bool = False, traces=None, public: dict[str, bytes] | None = None,
+            today: date | None = None) -> list[str]:
     """tools/milair_job.py's run() as the workflow starts it, in a copy rooted at root: synthetic archive parts,
-    the release reads and the public upload replaced. Returns the days it uploaded."""
+    the release reads and the public upload replaced. public: the day files already on the public release, by name.
+    Returns the days it uploaded."""
     raw = tar_of(traces or fixture_traces())
     uploaded = []
+    public = public or {}
+
+    def published_doc(day, folder):
+        name = f"{day}.milair.json"
+        if name not in public:
+            return None
+        (Path(folder) / name).write_bytes(public[name])
+        return json.loads(public[name])
+
     with mock.patch.object(M, "ROOT", str(root)), \
-            mock.patch.object(milair_job, "release_assets", lambda repo, tag: {}), \
+            mock.patch.object(milair_job, "release_assets", lambda repo, tag: {n: len(b) for n, b in public.items()}), \
+            mock.patch.object(milair_job, "published_doc", published_doc), \
             mock.patch.object(milair_job, "archive_parts", lambda day: [f"https://example.invalid/{day}.tar"]), \
             mock.patch.object(M, "url_opener", lambda url: (lambda: __import__("io").BytesIO(raw))), \
-            mock.patch.object(milair_job, "upload", lambda day, path: uploaded.append(day)):
-        made, _, _, failed = milair_job.run(days, force=force)
+            mock.patch.object(milair_job, "upload", lambda day, path, keep_old=None: uploaded.append(day)):
+        made, _, _, failed = milair_job.run(days, force=force, today=today)
     assert not failed, failed
     assert made == uploaded == days, (made, uploaded)
     return made
@@ -176,7 +191,9 @@ class TestEveryDayFileIsArchived(unittest.TestCase):
 
     def test_the_put_succeeded_into_this_months_release(self):
         self.assertEqual(self.rc, 0)
-        self.assertEqual([p.name for p in self.store.iterdir()], [f"{PROGRAM}-{LANE}-2026-11"])
+        # The release month is the real clock's, not the stamp's.
+        (tag,) = [p.name for p in self.store.iterdir()]
+        self.assertRegex(tag, rf"^{PROGRAM}-{LANE}-20\d\d-[01]\d$")
 
     def test_every_day_file_restores_byte_for_byte(self):
         with tempfile.TemporaryDirectory() as td:
@@ -202,6 +219,26 @@ class TestEveryDayFileIsArchived(unittest.TestCase):
             self.assertNotEqual(now[path.name], then[path.name])
         finally:
             shutil.rmtree(self.work / "run2", ignore_errors=True)
+
+    def test_an_automatic_remake_archives_the_public_copy_it_replaces(self):
+        day = DAYS[-1]
+        name = f"{day}.milair.json"
+        short = json.loads((self.run_root / SRC / name).read_text(encoding="utf-8"))
+        short["hours_present"] = 3
+        old = json.dumps(short).encode()
+        try:
+            # No --force: the published day covers 3 hours and is recent, so the run remakes it.
+            fresh = self.work / "run3"
+            fresh.mkdir()
+            job_run(fresh, [day], public={name: old}, today=date(2026, 11, 11))
+            self.assertEqual(run_archive(self.put, fresh, self.store, THIRD), 0)
+            with tempfile.TemporaryDirectory() as td:
+                got = self.restore(Path(td), self.snapshot(THIRD))
+            self.assertEqual(got, tree(fresh / SRC))
+            self.assertEqual(got[f"published/{name}"], hashlib.sha256(old).hexdigest())
+            self.assertNotEqual(got[name], got[f"published/{name}"])
+        finally:
+            shutil.rmtree(self.work / "run3", ignore_errors=True)
 
 
 def find_bash() -> str | None:
@@ -248,7 +285,8 @@ class TestArchiveStepShell(unittest.TestCase):
             return r.returncode, calls, r.stdout + r.stderr
 
     def test_no_day_file_archives_nothing_and_passes(self):
-        for files in ([], ["data/milair/.keep"], ["data/other/x.milair.json"]):
+        for files in ([], ["data/milair/.keep"], ["data/other/x.milair.json"],
+                      ["data/milair/published/2026-11-10.milair.json"]):
             rc, calls, out = self.case(files, "token")
             self.assertEqual((rc, calls), (0, []), files)
             self.assertIn("nothing was archived", out)

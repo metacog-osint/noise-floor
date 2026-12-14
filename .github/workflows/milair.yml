@@ -50,9 +50,10 @@ jobs:
       # Private archive: every day file this run made also goes to the PRIVATE repo metacog-osint/tic-archive
       # (tools/tic_archive.py, lane milair: release noisefloor-milair-YYYY-MM, one snapshot per run that made a file,
       # only new content uploaded, nothing replaced or deleted). The public release holds one copy of each day, which
-      # a forced remake replaces (--clobber); the archive keeps every version. data/ is not in git, so data/milair
-      # holds only the files this run wrote, a day whose public upload failed among them. A run that made no file
-      # archives nothing; a missing token or a failed put turns the run red.
+      # a remake replaces; the archive keeps every version. data/ is not in git, so data/milair holds only the files
+      # this run wrote (a day whose public upload failed among them) and, under published/, the public copies it
+      # checked or replaced. A run that made no file archives nothing; a missing token or a failed put turns the run
+      # red.
       - name: Private archive (day files made this run, to tic-archive)
         if: ${{ !cancelled() }}
         timeout-minutes: 10
