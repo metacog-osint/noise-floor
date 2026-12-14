@@ -20,7 +20,8 @@ jobs:
   deploy:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The job took 8 to 11 minutes on 14 Dec 2026; the private archive step may add 5.
+    timeout-minutes: 20
     concurrency:
       group: deploy-site
       cancel-in-progress: false

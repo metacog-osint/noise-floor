@@ -170,6 +170,8 @@ class TestSteps(unittest.TestCase):
                         continue
                     self.assertIn(n, own, f"{wf}: step {n!r} has no timeout-minutes")
                 self.assertLessEqual(sum(own.values()) + 5, int(limit), wf)
+            else:       # its builders have no limits of their own: leave them 15 minutes beside the archive step
+                self.assertGreaterEqual(int(limit) - own[WORKFLOWS[wf][1]], 15, wf)
             self.assertLessEqual(own[WORKFLOWS[wf][1]], 15, wf)
 
     def test_lane_names_are_unique_and_no_name_extends_another(self):
