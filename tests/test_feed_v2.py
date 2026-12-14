@@ -132,7 +132,7 @@ def event_place_unit_time():
 
 
 def same_titles_and_swx_names():
-    """Tom's yes, 18 Nov 2026 evening CST: two items that read the same take their UTC hours; limb S4 cells take the
+    """Approved 18 Nov 2026 evening CST: two items that read the same take their UTC hours; limb S4 cells take the
     board's words ("in Brazil, 350 km S of Marabá"); a ROTI station named by its country alone reads "in Gabon
     (station NKLG)"."""
     ev = {"tier": "notable", "peak": 12.0, "excess": 11.0, "h0": 6, "h1": 8, "lat": 20.3, "lon": 85.8,
@@ -203,7 +203,10 @@ def history_across_days():
         assert next(f for f in one["features"] if "event" in f["properties"]["id"])["properties"]["last_change"] == "none"
         two = feed_v2.build(board("2026-11-02"), [], now=datetime(2026, 11, 3, 6, tzinfo=timezone.utc))
         second = feed_history.apply(two, root, datetime(2026, 11, 3, 6, tzinfo=timezone.utc))
-        assert not second, [(x["change"], x.get("subject_id")) for x in second]    # same subjects: no lines at all
+        # same subjects: nothing new, changed or ended; each carries the new day as an edited line (kit 0.6.20)
+        assert {x["change"] for x in second} == {"edited"}, [(x["change"], x.get("subject_id")) for x in second]
+        assert len({x["subject_id"] for x in second}) == len(second) == len(first), second
+        assert all("id" in x["fields"] and "item" not in x for x in second), second
         new = next(f for f in two["features"] if "-new-" in f["properties"]["id"])["properties"]
         assert new["last_change"] == "new" and new["last_change_at"] == "2026-11-01T00:00:00Z", new["last_change_at"]
         assert not feed_v2.check(two)

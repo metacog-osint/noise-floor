@@ -44,7 +44,10 @@ docs/validation/spoofing-v06.md) adds three rules found with the Lima test:
              overlap one of the aircraft's ADS-B episodes. Victim location: the MLAT positions; no spoofed-to point.
 v0.6.1 (the default from 15 Nov 2026, adopted on its pre-registered checks; docs/validation/spoofing-v061.md): rule A
   (slow at cruise) applies to category A2 only at or above 36,000 ft (SLOW_HI_A2_FT), above the common turboprops'
-  ceilings, where a turboprop into a strong headwind made false alarms; --slow-hi-a2-ft 25000 gives v0.6.
+  ceilings, where a turboprop into a strong headwind made false alarms; --slow-hi-a2-ft 25000 gives v0.6's floor.
+v0.6.2 (the default from the 14 Dec 2026 data day; docs/spoofing-light-plan.md section 5): the carried-over position
+  error rule is on (CARRY_MAX_S, CARRY_TRUSTED_S): an episode shortly after the same aircraft's earlier one, with little
+  trusted time between, is post even with peers.
 Supporting indicators (tested, reported, not used to build episodes):
   geo        geometric minus baro altitude jumps by >= 1,000 ft within 60 s (geo_step), or sits at the ADS-B
              encoding limit, |diff| >= 3,100 ft (geo_sat); and per hex-hour, an aircraft whose median diff is >= 1,500 ft
@@ -126,8 +129,8 @@ VICTIM_SINGLE_S = 900                       # a single anchor (the other missing
 POST_MIN_KM, POST_GAP_S, PEER_HOURS = 300.0, 900.0, 1   # post-exposure and peer rules (see aggregate())
 # Carried-over error (pre-registered R3, docs/spoofing-light-plan.md section 5): an episode meeting the post rule is post
 # even with peers when the aircraft's nearest earlier episode ended at most CARRY_MAX_S before it and under
-# CARRY_TRUSTED_S of trusted ADS-B time lies between. 0 turns the rule off (the default: outputs as v0.6.1).
-CARRY_MAX_S, CARRY_TRUSTED_S = 0, 0
+# CARRY_TRUSTED_S of trusted ADS-B time lies between. v0.6.2, the default: 3 h and 30 min; 0 turns the rule off (outputs as v0.6.1).
+CARRY_MAX_S, CARRY_TRUSTED_S = 10800, 1800
 MLAT_DT_S, MLAT_KM = 30.0, 20.0
 KIN_DT_S, KIN_MIN_KM, KIN_KT, KIN_DEG, KIN_MIN_BAD = (25.0, 90.0), 0.5, 100.0, 45.0, 3
 GEO_STEP_FT, GEO_STEP_S, GEO_SAT_FT, GEO_PEER_FT, GEO_PEER_MIN = 1000, 60.0, 3100, 1500, 4
@@ -1158,6 +1161,14 @@ def rerun(day, cache_dir, out_dir, workers, over=None, label=None):
     return s
 
 
+def rules_version(a2_hi_ft):
+    """The summary's version under the v0.6 rules: 0.6.2 with the carried-over rule on, 0.6.1 with it off."""
+    base = "0.6.2" if CARRY_MAX_S else "0.6.1"
+    if a2_hi_ft == 36000:
+        return base
+    return "0.6" if a2_hi_ft == 25000 and not CARRY_MAX_S else f"{base}-a2-{a2_hi_ft}"
+
+
 def write_day(day, out_dir, recs, info, t0, t_read, workers, airspeed, v06, a2_hi_ft, cpu=None, parts=None):
     """Records -> the day's tables, events and summary in out_dir (shared by run() and rerun()). cpu: (this process's
     process_time() at t0, the pool workers' CPU seconds) for the summary's cpu_seconds; parts: rerun's timing split."""
@@ -1197,13 +1208,13 @@ def write_day(day, out_dir, recs, info, t0, t_read, workers, airspeed, v06, a2_h
     ml_unflagged_dis = sum(1 for r in nd if not r["episodes"] and r["mlat"][1] >= 2)
     secs = time.time() - t0
     summary = {
-        "day": day, "version": ({25000: "0.6", 36000: "0.6.1"}.get(a2_hi_ft, f"0.6.1-a2-{a2_hi_ft}")) if v06 else "0.5" if airspeed else VERSION,
+        "day": day, "version": rules_version(a2_hi_ft) if v06 else "0.5" if airspeed else VERSION,
         "inputs": info["inputs"], "input_bytes": info["input_bytes"], "input_sha256": info["input_sha256"],
         "seconds": round(secs, 1), "seconds_read": round(t_read, 1), "workers": workers,
         **({"cpu_seconds": round(time.process_time() - cpu[0] + cpu[1], 1)} if cpu else {}),
         **({"seconds_parts": parts} if parts else {}),
         **{k: info.get(k, 0) for k in ("files", "skipped", "parse_errors")},
-        "aircraft": len(recs), "fast_aircraft": sum(r["fast"] for r in recs), "duplicate_suspects": len(recs) - len(nd),
+        "aircraft": len(recs), "fast_aircraft": sum(r["fast"] for r in recs), "duplicate_suspects": sum(1 for r in recs if r.get("dup")),
         "aircraft_with_episodes": len(with_ep), "episodes": len(events),
         "episodes_by_kind": dict(Counter(k for e in events for k in e["kinds"])),
         "episodes_by_victim_how": dict(Counter(e["victim_how"] for e in events)),
@@ -1229,7 +1240,7 @@ def write_day(day, out_dir, recs, info, t0, t_read, workers, airspeed, v06, a2_h
         "source": "adsb.lol globe_history (ODbL 1.0)",
     }
     summary["method"]["FAST_CATS"] = sorted(FAST_CATS)
-    if CARRY_MAX_S:                                     # only with the carried-over rule on: off, the summary is v0.6.1's
+    if CARRY_MAX_S:                                     # only with the carried-over rule on: off, the summary has v0.6.1's keys
         summary["episodes_carried"] = sum(1 for e in events if e.get("carried"))
     summary["method"]["SLOW_HI_A2_FT"] = a2_hi_ft
     json.dump(summary, open(os.path.join(out_dir, f"{day}.summary.json"), "w"), indent=1, default=list)
@@ -1457,7 +1468,7 @@ def main():
                          "(docs/validation/spoofing-v06.md); --no-v06 gives v0.5")
     ap.add_argument("--slow-hi-a2-ft", type=int, default=None,
                     help="v0.6 rule A (slow at cruise) floor for category A2, ft; 0 turns it off for A2 "
-                         f"(default {SLOW_HI_A2_FT}, v0.6.1; 25000 gives v0.6; docs/validation/spoofing-v061.md)")
+                         f"(default {SLOW_HI_A2_FT}, v0.6.1; 25000 gives v0.6's floor; docs/validation/spoofing-v061.md)")
     ap.add_argument("--cache", help="run: also write the day cache here (<CACHE>/<day>/); rerun: read it from here")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE",
                     help="rerun: set a detector constant for this variant (repeatable), e.g. SLOW_HI_A2_FT=25000")

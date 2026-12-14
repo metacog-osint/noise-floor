@@ -1,4 +1,9 @@
-/* dash.js: the home-page briefing's live rows (sun outages, solar radio, alerts, at sea). Sun outages are predicted live in the browser (NFSun, sunoutage.js) for the
+/* dash.js: the home-page briefing's live rows (space weather, sun outages, solar radio, alerts, at sea). The space
+   weather row gives NOAA's G, R and S levels from /data/swx/current.json (tools/swx_now.py) while that file is current,
+   then NOAA's alerts, warnings and watches of the last 24 hours and the ICAO advisories in force when there are any
+   (swx-hours.js), or one effect line when there are none and a level is above "none". When the file is not current
+   the row says so and gives the levels straight from NOAA's scales file; an old file is never shown as a quiet reading.
+   Sun outages are predicted live in the browser (NFSun, sunoutage.js) for the
    public watch list (/data/sun/targets.json); NOAA SWPC's live solar radio data (US public domain, read directly from
    services.swpc.noaa.gov) is the observed side. Alerts fire when a predicted outage meets observed evidence, or when a
    strong radio burst is observed. Thresholds are provisional and stated on the page (docs/design/sun-outage.md).
@@ -46,16 +51,20 @@
   }
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function dayText(d) { return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); }
+  function place(city) {                  // "Amman (Jordan)": a city carries its country, as on the rest of the page
+    var c = state.targets.cities.filter(function (x) { return x.name === city; })[0];
+    return city + (c && c.country ? " (" + c.country + ")" : "");
+  }
   function renderSun() {                  // one line: in outage now, the next 48 hours, or the next season
     var w = state.windows, now = Date.now(), box = $("sun-text");
     if (!w || !box) return;
     var active = w.filter(function (x) { return x.start.getTime() <= now && x.end.getTime() > now; });
     var next = w.filter(function (x) { return x.start.getTime() > now; });
-    var t = active.length ? active.length + " on the watch list in outage now (e.g. " + active[0].slot + " from " + active[0].city + ")" : "None in outage now";
+    var t = active.length ? active.length + " on the watch list in outage now (e.g. " + active[0].slot + " from " + place(active[0].city) + ")" : "None in outage now";
     if (next.length) t += "; " + next.length + " more in the next 48 hours.";
     else {
       var ns = nextSeason(state.targets);
-      t += ". " + (ns ? "Next season from " + dayText(ns.day) + " (" + ns.city + ")." : "None in the next 48 hours.");
+      t += ". " + (ns ? "Next season from " + dayText(ns.day) + " in " + place(ns.city) + "." : "None in the next 48 hours.");
     }
     box.textContent = t;
   }
@@ -94,21 +103,18 @@
     }).filter(function (a) { return a.what && a.t >= since; }).sort(function (a, b) { return b.t - a.t; });
   }
   function renderSolar() {
-    var f = state.flux, box = $("dsolar-body"), line = $("radio-text");
+    var f = state.flux, box = $("dsolar-body");
     if (!box) return;
     if (!f) { box.innerHTML = '<p class="small">NOAA data not loaded yet, or NOAA is not answering.</p>'; return; }
     var h = '<table><thead><tr><th>Frequency</th><th class="num">Latest, sfu</th><th class="num">Against 30-day median</th></tr></thead><tbody>';
-    var worst = null;
     BANDS.forEach(function (b) {
       var x = f[b[0]]; if (!x) return;
       var cls = x.ratio >= HIGH ? "lvl lvl-high" : x.ratio >= ELEVATED ? "lvl lvl-elev" : "lvl";
       var word = x.ratio >= HIGH ? "high" : x.ratio >= ELEVATED ? "elevated" : "normal";
-      if (x.ratio && (!worst || x.ratio > worst.ratio)) worst = { ratio: x.ratio, word: word, label: x.label };
       h += "<tr><td>" + esc(x.label) + '</td><td class="num">' + Math.round(x.latest.v) + '</td><td class="num"><span class="' + cls + '">' +
            (x.ratio ? x.ratio.toFixed(2) + "×, " + word : "–") + "</span></td></tr>";
     });
     h += "</tbody></table>";
-    if (line) line.textContent = worst && worst.word !== "normal" ? "Solar radio " + worst.word + " at " + worst.label + "." : "Solar radio normal.";
     var b = state.bursts;
     if (b === null) h += '<p class="small">Radio bursts: loading…</p>';
     else if (!b.length) h += '<p class="small">No fixed-frequency radio bursts reported in the last 24 hours.</p>';
@@ -175,17 +181,54 @@
   }
   function renderAll() { renderSun(); renderSolar(); renderAlerts(); var u = $("dash-updated"); if (u) u.textContent = "Updated " + both(new Date()) + "."; }
 
+  // ---------- Space weather row: NOAA's levels now, and one effect line when any is above "none"
+  (function () {
+    var box = $("swx-row");
+    if (!box) return;
+    var WORD = ["", "minor", "moderate", "strong", "severe", "extreme"], KINDS = [["geomagnetic", "G"], ["radio blackout", "R"], ["radiation", "S"]];
+    var GROUP = { gnss: "Satellite navigation", hf: "HF radio", spacecraft: "Satellite operations", satcom: "Satellite links" };
+    function levels(n) {                  // n: {G, R, S} -> "geomagnetic G0, radio blackout R1 (minor), radiation S0"
+      var t = KINDS.map(function (k) { return k[0] + " " + k[1] + n[k[1]] + (n[k[1]] > 0 ? " (" + WORD[n[k[1]]] + ")" : ""); }).join(", ");
+      return t + (KINDS.every(function (k) { return n[k[1]] === 0; }) ? ", all below level 1" : "");
+    }
+    function int(v) { return v === null || v === undefined || v === "" || !isFinite(+v) ? null : +v; }
+    (window.SwxHours ? window.SwxHours.file("current.json") : get("/data/swx/current.json")).then(function (f) {
+      var sc = (f && f.scales) || {}, t = f ? Date.parse(f.generated) : NaN, n = {}, age = isFinite(t) ? (Date.now() - t) / 1000 : null;
+      var src = ((f && f.sources) || []).filter(function (s) { return s && s.id === "noaa-swpc"; })[0];
+      KINDS.forEach(function (k) { n[k[1]] = sc[k[1]] ? int(sc[k[1]].now) : null; });
+      var current = age !== null && age <= (int(f.valid_for_s) || 10800) && !(src && src.stale === true) && KINDS.every(function (k) { return n[k[1]] !== null; });
+      if (current) {
+        var e = f.effects || {}, at = Date.parse(sc.noaa_updated || f.generated);
+        var up = e.stale === true ? [] : ["gnss", "hf", "spacecraft", "satcom"].filter(function (k) { return e[k] && e[k].text && e[k].level && e[k].level !== "none"; });
+        var notes = window.SwxHours ? window.SwxHours.todayNotes(f, Date.now()) : "";     // NOAA's messages of the last 24 hours, ICAO advisories in force
+        box.textContent = "NOAA's storm levels at " + both(new Date(at)) + ": " + levels(n) + "." + (notes ? " " + notes : "") +
+          (!notes && up.length ? " " + GROUP[up[0]] + ": " + String(e[up[0]].text).split(" Forecast: ")[0] + (up.length > 1 ? " " + (up.length - 1) + " more on the Space page." : "") : "");
+        return;
+      }
+      return get(SWPC + "products/noaa-scales.json").then(function (s) {      // the file is old or missing: NOAA's own scales file, live
+        var now = s && s["0"], at = now && now.DateStamp ? utcMs(now.DateStamp + "T" + (now.TimeStamp || "00:00:00")) : NaN, m = {};
+        KINDS.forEach(function (k) { m[k[1]] = now && now[k[1]] ? int(now[k[1]].Scale) : null; });
+        if (isFinite(at) && Date.now() - at <= 90 * 60000 && KINDS.every(function (k) { return m[k[1]] !== null; })) {
+          box.textContent = "No current reading in Noisefloor's space weather file" + (age !== null && age > 10800 ? ", written " + Math.round(age / 3600) + " hours ago" : "") +
+            ". NOAA's storm levels now, read from NOAA at " + both(new Date()) + ": " + levels(m) + ".";
+        } else {
+          box.textContent = "No current reading: NOAA could not be read" + (age !== null ? ", and Noisefloor's space weather file is " + Math.round(age / 3600) + " hours old." : ".");
+        }
+      });
+    });
+  })();
+
   // ---------- Sea card
-  get("/data/vessels/gnss_at_sea.json").then(function (g) {
-    if (!g) return;
-    var top = (g.by_area || []).slice().sort(function (a, b) { return b.vessels - a.vessels; })[0];
+  get("/data/sea/sea.json").then(function (g) {
     var box = $("sea-text");
-    var w = g.window || {}, a = w.start ? new Date(w.start) : null, b = w.end ? new Date(w.end) : null;
-    var span = !a || !b ? "In the last collection" : dayText(a) === dayText(b) ? "On " + dayText(b)
-      : "On " + a.getUTCDate() + (a.getUTCMonth() === b.getUTCMonth() ? "" : " " + MON[a.getUTCMonth()]) + "–" + dayText(b);
-    var place = top ? String(top.area).replace(/(\d)-(\d)/g, "$1–$2").replace(/(\d+(?:\.\d+)?)E\b/g, "$1°E") : "";
-    if (box) box.textContent = span + " (the latest collection, refreshed by hand), " + g.affected_vessels +
-      " ships in Finnish waters showed GNSS interference" + (top ? ", most in " + place + " (" + top.vessels + ")" : "") + ".";
+    if (!g || !box) return;
+    var end = Date.parse(g.period.end), day = 0, ships = 0, wins = 0;
+    (g.by_hour || []).forEach(function (h) {
+      if (Date.parse(h.t) > end - 24 * 3600e3) { day += h.affected; ships += h.ships; wins += h.windows; }
+    });
+    var top = (g.areas || []).filter(function (a) { return a.at; })[0];
+    box.textContent = "In the last 24 hours (" + wins + " listening periods of about ten minutes), " + day + " ship" + (day === 1 ? "" : "s") +
+      " of " + ships.toLocaleString("en-US") + " heard showed false satellite-navigation positions" + (top ? ", most " + (top.label_where || top.name) : "") + ".";
   });
 
   // ---------- load

@@ -31,7 +31,7 @@ def test_jam_regions():
 
 def test_hotspots_and_summary():
     trend = {"days": [f"d{i}" for i in range(31)], "measure": "m", "regions": {
-        "A": {"box": [0, 1, 0, 1], "share": [10.0] * 30 + [22.0], "aircraft_hexes": [5] * 31},
+        "A": {"box": [0, 1, 0, 1], "share": [10.0] * 30 + [22.0], "aircraft_hexes": [60] * 31},
         "B": {"box": [0, 1, 0, 1], "share": [None] * 25 + [5.0] * 5 + [4.0]}}}
     h = B.hotspots(trend)
     a = h["areas"][0]
@@ -178,9 +178,9 @@ def test_brief_live_board():
                                 area("Strait of Hormuz / Gulf of Oman", 2.9, 2.0, 0.9), area("High latitude excl. Baltic/Russia", 0.1, 0.2, -0.1)]},
          "changes": {"new": near("Peshawar", "Las Vegas", "Ryazan", "Pskov", "Sakata"), "new_count": 5,
                      "below": near("Tel Aviv", "Doha", "Lviv", "Yerevan", "Tianjin", "Kushiro"), "below_count": 6}}
-    assert B.brief(b) == (M + "below its usual level over Kaliningrad and the southern Black Sea. "
-                          "GPS interference started in five areas this week, among them Peshawar and Las Vegas; "
-                          "it fell below jamming scale in six, including Tel Aviv."), B.brief(b)
+    assert B.brief(b) == ("GPS interference started in five areas this week, among them Peshawar and Las Vegas; "
+                          "it fell below jamming scale in six, including Tel Aviv. "
+                          + M + "below its usual level over Kaliningrad (Russia) and the southern Black Sea."), B.brief(b)
 
 
 def test_brief_watched_areas():
@@ -189,19 +189,18 @@ def test_brief_watched_areas():
     held = [area("Kaliningrad and approaches", 37.9, 41.7, -3.8), area("Southern Black Sea offshore Turkey", 37.6, 38.9, -1.2),
             area("Caucasus", 13.4, 13.9, -0.5), area("Cyprus–Levant", 1.6, 2.8, -1.2)]
     one = lambda areas: B.brief({"hotspots": {"areas": areas}})  # noqa: E731
-    assert one(held) == M + "near its usual level over Kaliningrad and the southern Black Sea."
-    assert one([area("Kaliningrad and approaches", 37.9, 41.7, -3.8)]) == M + "near its usual level over Kaliningrad."
+    assert one(held) == M + "near its usual level over Kaliningrad (Russia) and the southern Black Sea."
+    assert one([area("Kaliningrad and approaches", 37.9, 41.7, -3.8)]) == M + "near its usual level over Kaliningrad (Russia)."
     assert one([area("Caucasus", 20.0, 13.0, 7.0), area("Cyprus–Levant", 1.6, 2.8, -1.2)]) == \
         M + "above its usual level over the Caucasus."
     assert one([area("Caucasus", 18.9, 13.9, 5.0)]) == M + "above its usual level over the Caucasus."     # 5 points exactly counts
     assert one([area("Caucasus", 18.8, 13.9, 4.9)]) == M + "near its usual level over the Caucasus."
     assert one([area("Caucasus", 8.4, 13.4, -5.0)]) == M + "below its usual level over the Caucasus."
     mixed = [area("Kaliningrad and approaches", 48.0, 41.0, 7.0), area("Caucasus", 7.0, 13.0, -6.0), area("Foo", 30.0, 30.0, 0.0)]
-    assert one(mixed) == M + "above its usual level over Kaliningrad and below it over the Caucasus."    # held areas unnamed
+    assert one(mixed) == M + "above its usual level over Kaliningrad (Russia)."    # held and below-normal areas unnamed
     mixed2 = [area("Kaliningrad and approaches", 48.0, 41.0, 7.0), area("Strait of Hormuz / Gulf of Oman", 20.0, 9.0, 11.0),
               area("Caucasus", 7.0, 13.0, -6.0), area("Western Black Sea coast", 6.0, 12.0, -6.0), area("Unlisted", 5.5, 12.0, -6.5)]
-    assert one(mixed2) == (M + "above its usual level over Kaliningrad and the Strait of Hormuz, "
-                           "and below it over the Caucasus and the western Black Sea."), one(mixed2)
+    assert one(mixed2) == M + "above its usual level over Kaliningrad (Russia) and the Strait of Hormuz.", one(mixed2)
     assert one([area("Cyprus–Levant", 1.6, 2.8, -1.2), area("Strait of Hormuz / Gulf of Oman", 4.9, 2.0, 2.9)]) == ""   # below 5%
     assert one([area("Cyprus–Levant", 1.0, 6.5, -5.5)]) == M + "below its usual level over Cyprus and the Levant."     # usually 5%+
     assert one([area("Caucasus", None, 13.0, None), {"name": "Caucasus", "today": 9.0, "median30": None, "change": None}]) == ""
@@ -210,7 +209,7 @@ def test_brief_watched_areas():
 
 def test_brief_started_stopped():
     """Sentence 2: areas where GPS interference started this week (new), fell below jamming scale (below) or ended
-    (below, plus enough aircraft and a background-level share: suite review Mistake 2, Tom 16 Nov 2026)."""
+    (below, plus enough aircraft and a background-level share: suite review Mistake 2, 16 Nov 2026)."""
     near = BRIEF_NEAR
     two = lambda new, n, ended, m, below=(), k=0: B.brief({"changes": {  # noqa: E731
         "new": new, "new_count": n, "ended": ended, "ended_count": m, "below": list(below), "below_count": k}})
@@ -227,6 +226,25 @@ def test_brief_started_stopped():
     assert two(near(*"ABCDEFGH"), 12, [], 0, [], 10) ==         "GPS interference started in 12 areas this week, among them A and B; it fell below jamming scale in 10."
     assert two([], 0, [], 0) == "GPS interference has not started or fallen below jamming scale in any area this week."
     assert B.brief({"changes": {}}) == "" and B.brief({"changes": None}) == ""
+
+
+def test_brief_order():
+    """New or rising interference leads; a below-normal area is named only when nothing is above normal."""
+    area, near = BRIEF_AREA, BRIEF_NEAR
+    up, flat, down = area("Caucasus", 20.0, 13.0, 7.0), area("Caucasus", 13.0, 13.0, 0.0), area("Caucasus", 7.0, 13.0, -6.0)
+    say = lambda a, n: B.brief({"hotspots": {"areas": a},  # noqa: E731
+                                "changes": {"new": near("Doha") * n, "new_count": n, "below": near("Manama"), "below_count": 1}})
+    started = "GPS interference started in one area this week, near Doha; it fell below jamming scale in one, near Manama."
+    none = "GPS interference fell below jamming scale in one area, near Manama; it started in none this week."
+    above = M + "above its usual level over the Caucasus."
+    near_usual = M + "near its usual level over the Caucasus."
+    below = M + "below its usual level over the Caucasus."
+    assert say([up], 1) == f"{above} {started}"             # something above normal: the areas lead
+    assert say([up, area("Cyprus–Levant", 7.0, 13.0, -6.0)], 0) == f"{above} {none}"      # the below-normal area is left out
+    assert say([down], 1) == f"{started} {below}"           # nothing above: new interference leads
+    assert say([flat], 1) == f"{started} {near_usual}"
+    assert say([down], 0) == f"{below} {none}"              # nothing above or new: below-normal may lead
+    assert say([], 1) == started
 
 
 def test_ended_check():
@@ -271,7 +289,7 @@ def test_area_names():
         assert p.area(-10.0, -30.0, []) == ("the South Atlantic Ocean", None)          # mid-ocean: its sea
         p = _places(tmp, [["Doha", 25.29, 51.53, 2, 0], ["Yalta", 44.5, 34.17, 5, 0]])
         assert p.area(23.35, 51.33, ["82534ffffffffff"]) == ("Saudi Arabia", None)    # Doha is 217 km off; the land is Saudi
-        # a reference across the border names its country (Tom's yes, 18 Nov 2026 evening CST)
+        # a reference across the border names its country (18 Nov 2026 evening CST)
         assert p.area_kind(23.35, 51.33, ["82534ffffffffff"])[3] == "220 km S of Doha, Qatar"
         assert p.where(23.35, 51.33, ["82534ffffffffff"]) == "in Saudi Arabia, 220 km S of Doha, Qatar"
         assert p.area(43.0, 34.0, []) == ("the Black Sea", None)                      # open sea: its sea (18 Nov 2026)
@@ -280,7 +298,7 @@ def test_area_names():
 
 
 def test_area_point_first_and_seas():
-    """Tom's choice, 18 Nov 2026, on 17 Nov 2026's events: a point on land takes its own country; a point at sea takes
+    """Decided 18 Nov 2026, on 17 Nov 2026's events: a point on land takes its own country; a point at sea takes
     a country only when half its cells' sample points are land, else its Natural Earth sea; countries read as in a
     sentence; an event over 5+ countries says so."""
     import area_names as A
@@ -316,7 +334,7 @@ def test_area_point_first_and_seas():
 
 
 def test_area_reference():
-    """A country name carries "220 km S of Doha" (Tom's option B, 18 Nov 2026): the nearest listed place, preferring
+    """A country name carries "220 km S of Doha" (option B, 18 Nov 2026): the nearest listed place, preferring
     one in the named country unless a place elsewhere is closer by more than 1.5 times. A place name carries none."""
     tmp = tempfile.mkdtemp()
     try:
@@ -387,6 +405,120 @@ def main():
     for t in tests:
         t()
     print(f"test_board: ok ({len(tests)} tests)")
+
+
+def test_hotspots_small_sample():
+    trend = {"days": [f"d{i}" for i in range(31)], "measure": "m", "regions": {
+        "A": {"box": [0, 1, 0, 1], "share": [0.0] * 30 + [25.0], "aircraft_hexes": [60] * 30 + [4]},
+        "B": {"box": [0, 1, 0, 1], "share": [50.0] * 15 + [2.0] * 16, "aircraft_hexes": [3] * 15 + [50] * 16}}}
+    a, b = sorted(B.hotspots(trend)["areas"], key=lambda x: x["name"])
+    assert a["today"] is None and a["change"] is None, a                    # 1 bad of 4 is not "+25 points"
+    assert b["median30"] == 2.0 and b["change"] == 0.0, b                   # small-sample days leave the median
+
+
+def test_spoofed_to_zero_rule_matches_map():
+    """The card drops the same 0°, 0° points as the spoofed-to map (100 km of 0°, 0°), not a 0.9° box of its own."""
+    tmp = tempfile.mkdtemp()
+    try:
+        pts = [{"lat": 0.0, "lon": 0.0, "episodes": 9}, {"lat": 0.7, "lon": 0.7, "episodes": 8},     # 0 km; 110 km
+               {"lat": 0.5, "lon": 0.5, "episodes": 7}, {"lat": 31.7, "lon": 35.97, "episodes": 4},  # 79 km; a place
+               {"lat": None, "lon": None, "episodes": 3}]
+        json.dump({"day": "2026-12-08", "version": "0.6", "active": 5, "episodes": 8, "aircraft_with_episodes": 5,
+                   "victim_res2_top": [], "spoofed_to_top": pts}, open(os.path.join(tmp, "2026-12-08.spoof.json"), "w"))
+        s = B.spoofing(tmp, B.Places(tmp))
+        assert [p["episodes"] for p in s["spoofed_to"]] == [8, 4], s["spoofed_to"]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_skipped_builders_reach_problems():
+    tmp = tempfile.mkdtemp()
+    try:
+        p = os.path.join(tmp, "builder-problems.txt")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("sea\tShips at sea page data\nmilair\tMilitary air reading\nsea\tShips at sea page data\n")
+        sk = B.skipped_builders(p)
+        assert sk == [{"key": "sea", "name": "Ships at sea page data"}, {"key": "milair", "name": "Military air reading"}]
+        assert B.skipped_builders(os.path.join(tmp, "none.txt")) == [] and B.skipped_builders(None) == []
+        site = os.path.join(tmp, "site")
+        os.makedirs(os.path.join(site, "data"))
+        saved = B.easa_firs, B.scintillation
+        B.easa_firs = B.scintillation = lambda: None                  # no network in tests
+        b = B.build(tmp, site, now=datetime(2026, 12, 9, tzinfo=timezone.utc), skipped=sk)
+        assert [s["key"] for s in b["stale"]] == ["sea", "milair"]
+        assert "sea: Ships at sea page data not built at this deploy" in b["problems"]
+        assert "milair: Military air reading not built at this deploy" in b["problems"]
+        assert B.build(tmp, site, now=datetime(2026, 12, 9, tzinfo=timezone.utc))["stale"] == []
+        B.easa_firs, B.scintillation = saved
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_usual_levels():
+    """Headline numbers carry the median of the 30 days before the newest, from 7 days or more."""
+    assert B.usual([100] * 5 + [10, 20, 30] * 10 + [99]) == 20             # only the last 30 before the newest count
+    assert B.usual([1, 2, 3, 4, 5, 6, 99]) is None and B.usual([1, 2, 3, 4, 5, 6, 7, 99]) == 4
+    assert B.usual([0.5, None] * 7 + [0.6, 9], 2) == 0.5                    # missing days leave the median
+
+
+def test_loss_usual_level():
+    """The position-loss tile: the newest day's share beside the area's own median, thin days left out."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    tmp = tempfile.mkdtemp()
+    try:
+        for k in range(1, 13):
+            heard, lost = (100, 60 + k) if k < 12 else (200, 180)
+            if k == 3:
+                heard, lost = 10, 10                                         # too few aircraft to count
+            pq.write_table(pa.table({"lat": [54.8], "lon": [20.5], "heard": [heard], "mlat_only": [lost], "mlat_any": [heard]}),
+                           os.path.join(tmp, f"2026-12-{k:02d}.loss_daily.parquet"))
+        p = B.position_loss(tmp, {"regions": {"Kaliningrad and approaches": {"box": [54.0, 55.6, 19.0, 23.0]}}})
+        a = p["areas"][0]
+        assert p["day"] == "2026-12-12" and a["share"] == 90.0 and a["usual"] == 66.5, a      # 61, 62, 64 to 71
+        assert a["label"] == "Kaliningrad (Russia)"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_page_names():
+    """One way to name places on the Today page: a city with its country, a country or sea with a distance from a city."""
+    import re
+    import area_names as A
+    pl = B.Places(os.path.join(ROOT, "site"))
+    got = {k: pl.label(*v) for k, v in {"city": (30.62, 77.52, ["823d17fffffffff"]), "sea": (23.72, 62.11, ["824217fffffffff"]),
+                                        "land": (54.73, 43.05), "point": (25.22, 55.33)}.items()}
+    assert got["city"] == {"label": "Chandigarh (India)", "label_where": "near Chandigarh (India)"}, got
+    assert re.fullmatch(r"the Arabian Sea \(\d+ km [NSEW]+ of Muscat, Oman\)", got["sea"]["label"]), got
+    assert got["point"]["label"] == "Dubai (United Arab Emirates)", got
+    for g in got.values():
+        assert not re.search(r"\([A-Z]{2}\)", g["label"]) and "(" in g["label"], g      # country names, never codes
+    assert A.page_name([["Singapore", 1.35, 103.8, 1]], 1.36, 103.9) == ("Singapore", "near Singapore")     # not said twice
+    wide = [h3.latlng_to_cell(la, lo, 2) for la in (44, 47, 50) for lo in (8, 13, 18, 23)]
+    assert re.fullmatch(r"across \d+ countries, centred near \S+ \(\S+\)", pl.label(47.7, 16.82, wide, event=True)["label_where"])
+    assert B._brief_name({"near": "Chandigarh", "near_kind": "place", **got["city"]}) == "Chandigarh (India)"
+
+
+def test_event_aircraft_counts():
+    """An event's peak share comes with the aircraft count it is a share of (site_days.peak_count)."""
+    import site_days
+    e = {"measure": "gross", "start_hour": 3, "end_hour": 5, "peak_share": 57.2, "cells": ["r1", "r2"]}
+    f = {"measure": "gross", "region": "r1", "hour": 4, "share": 57.2, "n": 68}
+    other = [{**f, "hour": 9, "n": 900}, {**f, "region": "r9", "n": 901}, {**f, "measure": "capable_10m", "n": 902},
+             {**f, "share": 50.0, "n": 903}]
+    assert site_days.peak_count({"anomalies": [f] + other}, e) == 68
+    assert site_days.peak_count({"anomalies": other}, e) is None and site_days.peak_count({}, e) is None
+
+
+def test_today_page_wording():
+    """The Today page's terms are plain or explained on the page."""
+    js = open(os.path.join(ROOT, "site_src", "board.js"), encoding="utf-8").read()
+    html = open(os.path.join(ROOT, "site_src", "index.html"), encoding="utf-8").read()
+    for gone in ("stand-out emitter", "cells raised", "sensor families", "minute-level", "EASA weeks", "of aircraft degraded",
+                 "announced US GPS tests today", '"Heard only by multilateration"', "GNSS NOTAMs"):
+        assert gone not in js, gone
+    for said in ("<strong>Usual</strong>", "<strong>Jamming scale</strong>", "<strong>Spoofing</strong>", "<strong>Severe GPS error</strong>"):
+        assert said in html, said
 
 
 if __name__ == "__main__":
