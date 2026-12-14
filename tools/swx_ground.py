@@ -450,6 +450,22 @@ def aurora_block(red, hemi_rows, now, errors):
     return out
 
 
+def near(lat, lon):
+    """Words for a cell's place ("near Fort Smith, Canada"), by the rule the jamming areas use; None when it can't be
+    named. A town carries its country: the list gives names only, and some stand for two towns."""
+    try:
+        import area_names
+        with open(area_names.PLACES, encoding="utf-8") as f:
+            places = json.load(f).get("places", [])
+        words = area_names.where(places, lat, lon, point=True)
+        _, at, kind = area_names.area(places, lat, lon, point=True)
+        country = area_names.plain_country(area_names._place_country(at[0], at[1])) if words and kind == "place" and at else None
+        return f"{words}, {country}" if country else words
+    except Exception as e:  # noqa: BLE001  (a name is a convenience: the value stands without it)
+        print(f"swx_ground: no place name for {lat}, {lon}: {str(e)[:100]}")
+        return None
+
+
 def efield_block(now, latest, days, windows, stats, errors):
     models = {}
     since = iso(now - timedelta(hours=24))
@@ -458,12 +474,14 @@ def efield_block(now, latest, days, windows, stats, errors):
         rec = latest.get(k)
         if rec and now - ts(rec["map_time"]) <= EFIELD_STALE:
             m.update(rec, stale=False)
+            m["max"] = {**rec["max"], "near": near(rec["max"]["lat"], rec["max"]["lon"])}
         elif rec:
             errors.append(f"{spec['name']}: newest map is old ({rec['map_time']})")
         got = [(f"{d}T{s[0]}Z", s) for d in sorted(days) for s in (days[d]["geoelectric"]["models"].get(k) or {}).get("samples", [])]
         got = [(t, s) for t, s in got if t >= since]
         best = max(got, key=lambda x: x[1][1], default=None)
-        m["max_24h"] = {"mv_km": best[1][1], "lat": best[1][2], "lon": best[1][3], "map_time": best[0], "maps": len(got),
+        m["max_24h"] = {"mv_km": best[1][1], "lat": best[1][2], "lon": best[1][3], "near": near(best[1][2], best[1][3]),
+                        "map_time": best[0], "maps": len(got),
                         "p99_max_mv_km": max(s[4] for _, s in got)} if best else None
         models[k] = m
     return {"label": EFIELD_LABEL, "kind": "model", "unit": "mV/km", "credit": EFIELD_CREDIT, "caution": EFIELD_CAUTION,

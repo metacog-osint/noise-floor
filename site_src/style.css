@@ -397,6 +397,7 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 
 /* ---- space weather page (site_src/space.html, space.js) ---- */
 .swx-what { color: var(--ink-2); max-width: 50rem; margin: 0 0 .75rem; }
+.swx-credit { overflow-wrap: anywhere; }
 .swx-label { margin: .75rem 0 .15rem; max-width: 50rem; }
 .swx-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; margin: .75rem 0 1rem; }
 .swx-fact { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: .75rem 1rem .875rem; min-width: 0; }
@@ -429,12 +430,14 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .chart .swx-line.b { stroke: var(--series-2); }
 .chart .swx-line.fc { stroke: var(--series-base); stroke-dasharray: 5 4; }
 .chart .swx-dot { fill: var(--series-1); }
+.chart .swx-dot.b { fill: var(--series-2); }
 .chart .swx-refline { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 2 3; }
 .chart .swx-nowline { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 6 3; }
 .chart-legend i.swx-k-obs, .chart-tip i.swx-k-obs, .chart-legend i.swx-k-est, .chart-tip i.swx-k-est, .chart-legend i.swx-k-line, .chart-tip i.swx-k-line { background: var(--series-1); }
 .chart-legend i.swx-k-est, .chart-tip i.swx-k-est { opacity: .45; }
 .chart-legend i.swx-k-fc, .chart-tip i.swx-k-fc { background: var(--series-base); }
 .chart-legend i.swx-k-line2, .chart-tip i.swx-k-line2 { background: var(--series-2); }
+.chart-legend i.swx-k-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
 .chart-legend i.swx-k-band { background: var(--wash); outline: 1px solid var(--line); }
 .chart-legend i.swx-k-dash, .chart-tip i.swx-k-dash { height: 0; border-top: 2px dashed var(--series-base); border-radius: 0; }
 .chart-legend i.swx-k-ref { height: 0; border-top: 1px dashed var(--fg); border-radius: 0; }
