@@ -1,6 +1,7 @@
 /* sun.js: the sun-outage calculator page (/sun). Uses NFSun (sunoutage.js) and the public watch list in
    /data/sun/targets.json. Everything is computed in the browser; the URL hash keeps the settings so a result can be
-   shared: #lat=..&lon=..&sat=..&dish=..&band=..&from=YYYY-MM-DD&days=N */
+   shared: #lat=..&lon=..&sat=..&dish=..&band=..&from=YYYY-MM-DD&days=N (days=next: the next outage season from that
+   day, searched up to a year ahead; the page opens on it, so the first view is never an empty range) */
 (function () {
   "use strict";
   var form = document.getElementById("sun-form");
@@ -12,6 +13,9 @@
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function isoDay(d) { return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
   function hm(d) { return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); }
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function dayText(d) { return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); }      // "25 Feb 2027" (UTC day)
+  function isoText(s) { return dayText(new Date(s + "T00:00:00Z")); }
   function inZone(d, tz) {
     try { return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" }).format(d); }
     catch (e) { return ""; }
@@ -50,12 +54,12 @@
   function calculate() {
     var lat = +$("sun-lat").value, lon = +$("sun-lon").value, sat = +$("sun-satlon").value, th = thresh();
     if (![lat, lon, sat].every(isFinite)) return;
-    var from = $("sun-from").value || isoDay(new Date()), days = +$("sun-days").value || 90;
+    var from = $("sun-from").value || isoDay(new Date()), next = $("sun-days").value === "next", days = next ? 366 : +$("sun-days").value || 90;
     $("sun-busy").textContent = "Calculating…";
     setTimeout(function () {                                     // let the message paint first
-      var r = NFSun.windows(lat, lon, sat, from, days, th), city = cityAt(lat, lon);
+      var r = next ? NFSun.nextSeason(lat, lon, sat, from, th, days) : NFSun.windows(lat, lon, sat, from, days, th), city = cityAt(lat, lon);
       var tz = city ? city.tz : Intl.DateTimeFormat().resolvedOptions().timeZone;
-      last = { r: r, lat: lat, lon: lon, sat: sat, th: th, from: from, days: days, tz: tz, city: city };
+      last = { r: r, lat: lat, lon: lon, sat: sat, th: th, from: from, days: days, next: next, tz: tz, city: city };
       render(); writeHash();
       $("sun-busy").textContent = "";
     }, 20);
@@ -71,20 +75,24 @@
     }
     var low = r.elev < 5 ? " That is too low for most dishes." : "";
     if (!r.windows.length) {
+      var later = L.next ? null : NFSun.nextSeason(L.lat, L.lon, L.sat, L.from, L.th, 366).windows[0];
       $("sun-summary").textContent = "From " + where + ", the satellite at " + lonText(L.sat) + " is " + r.elev.toFixed(1) + "° above the horizon." + low +
-        " No sun outages between " + L.from + " and the following " + L.days + " days. Seasons fall around the equinoxes: try a longer period.";
+        (L.next ? " No sun outage in the year from " + isoText(L.from) + " for this receiver, satellite and dish."
+          : " No sun outages in the " + L.days + " days from " + isoText(L.from) + ". Seasons fall around the equinoxes." +
+            (later ? " The next one for this pair starts on " + dayText(later.peak) + ': choose "the next season" under For to see it.' : ""));
       $("sun-table-wrap").hidden = $("sun-dl-wrap").hidden = true;
       return;
     }
     var worst = r.windows.reduce(function (a, b) { return b.sep < a.sep ? b : a; }), now = Date.now();
     var next = r.windows.filter(function (w) { return w.end.getTime() > now; })[0];
     $("sun-summary").innerHTML = "From " + esc(where) + ", the satellite at " + esc(lonText(L.sat)) + " is " + r.elev.toFixed(1) + "° above the horizon." + esc(low) +
-      " <strong>" + r.windows.length + " outage day" + (r.windows.length === 1 ? "" : "s") + "</strong> in this period, worst on " + isoDay(worst.peak) +
+      (L.next ? " The next outage season runs from " + dayText(r.windows[0].peak) + " to " + dayText(r.windows[r.windows.length - 1].peak) + ":" : "") +
+      " <strong>" + r.windows.length + " outage day" + (r.windows.length === 1 ? "" : "s") + "</strong>" + (L.next ? "" : " in this period") + ", worst on " + dayText(worst.peak) +
       " (up to " + Math.round(worst.minutes) + " minutes, peak " + hm(worst.peak) + " UTC)." +
-      (next ? " Next: " + isoDay(next.start) + ", " + hm(next.start) + "–" + hm(next.end) + " UTC." : "");
+      (next ? " Next: " + dayText(next.start) + ", " + hm(next.start) + "–" + hm(next.end) + " UTC." : "");
     r.windows.forEach(function (w) {
       var tr = document.createElement("tr");
-      [isoDay(w.peak), hm(w.start), hm(w.peak), hm(w.end), Math.round(w.minutes), w.sep.toFixed(2), inZone(w.peak, L.tz), inZone(w.peak, CENTRAL)].forEach(function (v, i) {
+      [dayText(w.peak), hm(w.start), hm(w.peak), hm(w.end), Math.round(w.minutes), w.sep.toFixed(2), inZone(w.peak, L.tz), inZone(w.peak, CENTRAL)].forEach(function (v, i) {
         var td = document.createElement("td"); td.textContent = v; if (i === 4 || i === 5) td.className = "num"; tr.appendChild(td);
       });
       body.appendChild(tr);

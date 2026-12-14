@@ -35,10 +35,10 @@ STATUS = {  # key: (label, css class, one-line meaning)
     "parked": ("Parked", "st-parked", "set aside with its final state written down; revisited on a named trigger"),
 }
 ORBIT_GEO = "https://orbit.theintelligence.company/geo"
-TABS = [("home", "Today", ""), ("map", "Map", "map"), ("charts", "Trends", "charts"), ("sea", "Sea", "sea"), ("space", "Space", "sun")]
+TABS = [("home", "Today", ""), ("map", "Map", "map"), ("charts", "Trends", "charts"), ("sea", "Sea", "sea"), ("space", "Space", "space")]
 SECTIONS = {   # tab -> sub-pages shown in the section bar: (page key, label, href, one line for the About menu)
     # the GEO belt moved to Orbit on 18 Nov 2026 (Orbit owns objects in orbit; Noisefloor keeps sun outages)
-    "space": [("sun", "Sun outages", "sun", ""), ("orbit-geo", "GEO belt (Orbit)", ORBIT_GEO, "")],
+    "space": [("space", "Space weather", "space", ""), ("sun", "Sun outages", "sun", ""), ("orbit-geo", "GEO belt (Orbit)", ORBIT_GEO, "")],
     "about": [("guide", "Plain-language guide", "guide", "What the site shows, in everyday words"),
               ("methods", "Methods", "methods", "How each measure works and what it can't see"),
               ("validation", "Validation", "validation", "What was tested, including what failed"),
@@ -91,6 +91,7 @@ PAGE = """<!doctype html>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<noscript><p class="wrap">Some maps, charts and times on this page need JavaScript.</p></noscript>
 <header class="site">
 <div class="wrap site-top">
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
@@ -151,7 +152,7 @@ def read_page(name):
     return json.loads(m.group(1)), raw[m.end():]
 
 
-ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "sunoutage.js", "sun.js", "dash.js", "board.js")
+ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js")
 FONTS = os.path.join(SRC, "fonts")     # IBM Plex (SIL OFL 1.1, fonts/OFL.txt), served from this site so no visit contacts a font service
 ASSET_V = {}            # file -> short content hash; pages ask for /file?v=hash, so browsers can cache assets for a year
 
@@ -362,7 +363,7 @@ def main():
     fills.update(chart_fills())
     fills.update(events_fills())
     written = []
-    for name in ("index.html", "map.html", "sea.html", "sun.html", "charts.html", "guide.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html"):
+    for name in ("index.html", "map.html", "sea.html", "space.html", "sun.html", "charts.html", "guide.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html"):
         meta, body = read_page(name)
         for k, v in fills.items():
             body = body.replace(k, v)
@@ -396,7 +397,8 @@ def main():
     rules += [(f"/{f}", f"Cache-Control: {day}") for f in ("favicon.ico", "og-card.png")]
     rules += [(f"/data/{f}", f"Cache-Control: {day}") for f in ("land.json", "borders.json", "places.json")]
     rules += [(p, f"Cache-Control: {hour}") for p in ("/data/gnss/2*", "/data/events/*", "/data/history/*")]   # day files
-    rules += [("/data/vessels/*", f"Cache-Control: {hour}")]                  # Sea map data, refreshed by hand
+    rules += [("/data/sea/*", f"Cache-Control: {short}")]                     # Sea page data, every hour
+    rules += [("/data/swx/*", f"Cache-Control: {short}\n  Access-Control-Allow-Origin: *")]   # space weather (nf-swx/1): other sites' pages read it
     rules += [(f"/data/{f}", f"Cache-Control: {short}") for f in ("gnss/days.json", "trend.json", "charts.json",
                                                                   "events-monthly.json", "board.json",
                                                                   "today-map.svg", "today-map-dark.svg")]

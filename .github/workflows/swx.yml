@@ -1,0 +1,21 @@
+name: swx
+# The current space weather file (tools/swx_now.py, contract nf-swx/1): site/data/swx/current.json, days/ and index.json.
+# The file is read afresh from NOAA SWPC and this project's own stores at every deploy of the site, so this workflow
+# only starts a deploy (deploy-site.yml), which also keeps each unfinished day in release swx-data-YYYY-MM.
+# Starts: by hand, or by an outside clock through workflow_dispatch. Readers treat a file older than three hours as
+# "no current reading".
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: swx
+  cancel-in-progress: false
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy-site.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      actions: read

@@ -4,7 +4,7 @@ CLAUDE.local.md
 .env
 *.env
 
-# Written products stay out until Tom publishes them (then: git add -f products/<file>)
+# Written products stay out until the owner publishes them (then: git add -f products/<file>)
 products/
 
 # Python
@@ -33,3 +33,8 @@ site/data/nisar/
 site/data/limbs4/
 site/data/roti/
 site/data/milair/
+site/data/sea/
+# local agent notes, kept outside the repo
+/CLAUDE.md
+/HANDOFF.md
+/GEMINI.md

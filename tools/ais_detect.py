@@ -890,17 +890,24 @@ def d7_clusters(L, meta, suspect, depth_flag, rs_flag=None, bin_s=600, radius_m=
     return events, {"tight_groups_4plus_within_50m": tight_groups, "shared_fix_pairs_stationary": stationary_pairs}
 
 
-def d7_circles(L, meta, suspect, window_s=1800, min_turn_deg=720, max_radius_km=1.5, min_kn=3.0):
+def d7_circles(L, meta, suspect, window_s=1800, min_turn_deg=720, max_radius_km=1.5, min_kn=3.0, local=False):
     """Vessels whose track turns through >= 720 degrees within 30 min inside a small radius while moving.
     Mostly benign alone (fishing, SAR training, compass swinging); several vessels circling one centre at the same
-    time is the spoofing pattern."""
+    time is the spoofing pattern.
+    local=True works anywhere: each vessel gets its own flat plane (metres from its first position) and centres are
+    compared by great-circle distance, instead of the Finnish grid (which needs pyproj)."""
     single = []
     for m, s, e in vessel_slices(L["mmsi"]):
         ok = np.flatnonzero(~suspect[s:e]) + s
         if len(ok) < 10:
             continue
         lat, lon, t = L["lat"][ok], L["lon"][ok], L["time"][ok]
-        x, y = to_xy(lon, lat)
+        if local:
+            m_per_deg = 111_195.0
+            x = ((lon - lon[0] + 180) % 360 - 180) * m_per_deg * math.cos(math.radians(float(lat[0])))
+            y = (lat - lat[0]) * m_per_deg
+        else:
+            x, y = to_xy(lon, lat)
         dx, dy = np.diff(x), np.diff(y)
         step = np.hypot(dx, dy)
         keep = step > 20                       # ignore jitter
@@ -928,7 +935,9 @@ def d7_circles(L, meta, suspect, window_s=1800, min_turn_deg=720, max_radius_km=
                     hv = (hd < 360) & (cg < 360)
                     div = float((np.abs((cg[hv] - hd[hv] + 180) % 360 - 180) > 45).mean()) if hv.sum() >= 5 else None
                     single.append({"mmsi": m, "t0": int(tt2[j]), "t1": int(tt2[k]), "x": cx, "y": cy,
-                                   "lat": float(lat[sel].mean()), "lon": float(lon[sel].mean()),
+                                   "lat": float(lat[sel].mean()),
+                                   "lon": (float(lon[0] + ((lon[sel] - lon[0] + 180) % 360 - 180).mean() + 180) % 360 - 180
+                                           if local else float(lon[sel].mean())),
                                    "radius_km": rad, "turn_deg": float(cs[k + 1] - cs[j]), "sog": v, "div": div})
                     # skip ahead past this window
                     while k < len(tt2) and tt2[k] - tt2[j] <= window_s:
@@ -947,7 +956,8 @@ def d7_circles(L, meta, suspect, window_s=1800, min_turn_deg=720, max_radius_km=
     for i, a in enumerate(single):
         for j in range(i + 1, len(single)):
             b = single[j]
-            if a["t0"] - window_s <= b["t1"] and b["t0"] - window_s <= a["t1"] and math.hypot(a["x"] - b["x"], a["y"] - b["y"]) < 2000:
+            if a["t0"] - window_s <= b["t1"] and b["t0"] - window_s <= a["t1"] and (haversine_km(a["lat"], a["lon"], b["lat"], b["lon"]) * 1000 if local else
+                    math.hypot(a["x"] - b["x"], a["y"] - b["y"])) < 2000:
                 parent[find(i)] = find(j)
     groups = defaultdict(list)
     for i in range(len(single)):
@@ -957,7 +967,7 @@ def d7_circles(L, meta, suspect, window_s=1800, min_turn_deg=720, max_radius_km=
         ms = sorted({c["mmsi"] for c in g})
         multi = len(ms) > 1
         events.append({"rule": "D7-circle", "t0": iso(min(c["t0"] for c in g)), "t1": iso(max(c["t1"] for c in g)),
-                       "lat": round(float(np.mean([c["lat"] for c in g])), 5), "lon": round(float(np.mean([c["lon"] for c in g])), 5),
+                       "lat": round(float(np.mean([c["lat"] for c in g])), 5), "lon": round(float((g[0]["lon"] + np.mean([(c["lon"] - g[0]["lon"] + 180) % 360 - 180 for c in g]) + 180) % 360 - 180), 5),
                        "mmsi": ms,
                        "numbers": {"vessels": len(ms), "windows": len(g),
                                    "median_radius_km": round(float(np.median([c["radius_km"] for c in g])), 2),

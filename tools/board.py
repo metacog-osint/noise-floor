@@ -4,7 +4,7 @@
   python3 tools/board.py RELEASE_DIR [SITE]
 
 Reads what the deploy already has (SITE/data/gnss/*.json day maps and days.json, trend.json, events/<day>.json,
-events-monthly.json, vessels/gnss_at_sea.json, places.json; RELEASE_DIR/faa_gps_tests.json, <day>.loss_daily.parquet,
+events-monthly.json, sea/sea.json, places.json; RELEASE_DIR/faa_gps_tests.json, <day>.loss_daily.parquet,
 <day>.spoof.json, cygnss/<day>.cygnss.json, <day>.s6.json, <day>.smap.json), the public list of official notices (site_src/official_notices.json), and
 two live snapshots taken at build time: EASA's table of FIRs with GNSS interference reports, and ESA's ionospheric
 scintillation nowcast. Every section is built on its own: a source that fails leaves its section out and is named in
@@ -28,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = {"User-Agent": "noise-floor board (github.com/metacog-osint/noise-floor)"}
 JAM_MIN_AIRCRAFT, JAM_SCORE, REGION_HEXES = 5, 10.0, 3        # the map's colouring rule and the events level check
-# "Ended" needs more than falling below jamming scale (suite review 15 Nov 2026, Mistake 2; Tom's choice 16 Nov):
+# "Ended" needs more than falling below jamming scale (suite review 15 Nov 2026, Mistake 2; decided 16 Nov):
 # coverage on each of the last 7 days (aircraft-cells >= ENDED_MIN_AIRCRAFT and >= half the region's own median over
 # the 30 days before) and a pooled 7-day severe-error share at background level. In regions never at jamming scale,
 # 95% of 7-day windows with 500+ aircraft-cells a day pooled to 0.92% or less (live day maps 10 Oct-15 Nov 2026).
@@ -98,6 +98,14 @@ class Places:
         import area_names
         return area_names.where(self.pl, lat, lon, cells, event=event, point=point)
 
+    def label(self, lat, lon, cells=(), event=False, point=False):
+        """{"label", "label_where"} for the Today page: 'Doha (Qatar)' and 'near Doha (Qatar)'
+        (area_names.page_name)."""
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import area_names
+        name, words = area_names.page_name(self.pl, lat, lon, cells, event=event, point=point)
+        return {"label": name, "label_where": words}
+
 
 def _countries(rows):
     return bool(rows) and all(r.get("near_kind") in ("country", "sea") for r in rows)
@@ -109,15 +117,32 @@ def fetch(url, timeout=60):
 
 
 # ---------------------------------------------------------------- GNSS: hotspots and changes
+AREA_MIN_SAMPLE = 50     # aircraft-hexes a day before an area's share counts (tools/export_site_data.py)
+
+
+USUAL_DAYS, USUAL_MIN = 30, 7      # a headline number's usual level: the median of the 30 days before, from 7 or more
+
+
+def usual(values, nd=0):
+    """The median of the up to USUAL_DAYS values before the newest one, or None with fewer than USUAL_MIN of them."""
+    prior = [v for v in values[-USUAL_DAYS - 1:-1] if v is not None]
+    if len(prior) < USUAL_MIN:
+        return None
+    m = round(statistics.median(prior), nd)
+    return m if nd else int(m)
+
+
 def hotspots(trend):
     out = []
     days = trend["days"]
     for name, r in trend["regions"].items():
-        sh = r["share"]
+        n = r.get("aircraft_hexes")         # files made before the floor carry small-sample shares: mask them here
+        sh = [None if v is None or (n and i < len(n) and n[i] is not None and n[i] < AREA_MIN_SAMPLE) else v
+              for i, v in enumerate(r["share"])]
         today = sh[-1]
         prior = [v for v in sh[-31:-1] if v is not None]
         med = statistics.median(prior) if prior else None
-        out.append({"name": name, "box": r.get("box"), "today": today, "median30": None if med is None else round(med, 1),
+        out.append({"name": name, "label": SHORT.get(name, name), "box": r.get("box"), "today": today, "median30": None if med is None else round(med, 1),
                     "change": None if today is None or med is None else round(today - med, 1),
                     "series": sh[-30:], "aircraft_hexes": (r.get("aircraft_hexes") or [None])[-1]})
     out.sort(key=lambda x: -(x["today"] or 0))
@@ -184,7 +209,7 @@ def changes(site, days, places):
         la, lo = h3.cell_to_latlng(r)
         name, at, kind, ref = places.area_kind(la, lo, [r])
         return {"region": r, "lat": round(la, 2), "lon": round(lo, 2), "near": name, "near_at": at,
-                "near_kind": kind, "near_ref": ref, "where": places.where(la, lo, [r]), **extra}
+                "near_kind": kind, "near_ref": ref, "where": places.where(la, lo, [r]), **places.label(la, lo, [r]), **extra}
 
     new = [row(r, {"days_in_last7": sum(1 for d in last7 if r in per_day[d])}) for r in seen7 if r not in seen_before]
     ended, below = [], []
@@ -200,7 +225,11 @@ def changes(site, days, places):
     new.sort(key=lambda x: (-x["days_in_last7"], x["region"]))
     ended.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
     below.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
-    return {"day": ds[-1], "regions_today": len(today), "new": new[:8], "new_count": len(new),
+    # All map cells together: the share of aircraft with severe GPS error, worldwide, and its usual level.
+    world = [[sum(t[k] for t in totals[d].values()) for k in (0, 1)] for d in ds]
+    shares = [round(100 * bad / n, 2) if n else None for n, bad in world]
+    return {"day": ds[-1], "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
+            "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0]}, "new": new[:8], "new_count": len(new),
             "below": below[:8], "below_count": len(below), "ended": ended[:8], "ended_count": len(ended),
             "long_running": len(long_running), "long_running_days": len(span),
             "rule": f"an H3 res-2 region with {REGION_HEXES}+ hexes at jamming scale; new = in the last 7 days and none of "
@@ -222,6 +251,7 @@ def top_events(site, day, places):
                          "h1": e.get("h1"), "lat": e["lat"], "lon": e["lon"], "near": name, "near_at": at,
                          "near_kind": kind, "near_ref": ref,
                          "where": places.where(e["lat"], e["lon"], e.get("cells") or [], event=True),
+                         **places.label(e["lat"], e["lon"], e.get("cells") or [], event=True), "aircraft": e.get("n"),
                          "cells": e.get("cells") or [], "heavy_share": e.get("hs"), "test": e.get("test")})
     rows.sort(key=lambda r: r["tier"] != "major")    # majors first, each tier in the analysis's own order (stable)
     # Every major and notable event, not the first six: a cap of six fired exactly six event items a day, 31 Oct to
@@ -284,24 +314,46 @@ def easa_parse(s, url=EASA_URL):
 
 
 # ---------------------------------------------------------------- phase B: position loss and scintillation
-def position_loss(release, trend):
-    files = sorted(glob.glob(os.path.join(release, "*.loss_daily.parquet")))
-    if not files:
-        raise ValueError("no loss_daily files")
+LOSS_MIN_HEARD = 50      # aircraft heard in an area on a day before its share counts towards the usual level
+
+
+def loss_areas(path, boxes):
+    """One day's position loss by named area: rows of name, aircraft heard, heard only by MLAT, share and cells."""
     import pyarrow.parquet as pq
-    path = files[-1]
     t = pq.read_table(path, columns=["lat", "lon", "heard", "mlat_only", "mlat_any"]).to_pydict()
-    boxes = {n: r["box"] for n, r in trend["regions"].items()}
-    boxes.update(LOSS_BOXES)
     rows = []
     for name, (a0, a1, o0, o1) in boxes.items():
-        idx = [i for i in range(len(t["lat"])) if a0 <= t["lat"][i] <= a1 and o0 <= t["lon"][i] <= o1]
+        idx = [i for i, la in enumerate(t["lat"]) if a0 <= la <= a1 and o0 <= t["lon"][i] <= o1]
         heard = sum(t["heard"][i] for i in idx)
         mo = sum(t["mlat_only"][i] for i in idx)
         mlat_hexes = sum(1 for i in idx if t["mlat_any"][i] > 0)
         if heard:
-            rows.append({"name": name, "heard": heard, "mlat_only": mo, "share": round(100 * mo / heard, 1),
-                         "hexes": len(idx), "hexes_with_mlat": mlat_hexes})
+            rows.append({"name": name, "label": SHORT.get(name, name), "heard": heard, "mlat_only": mo,
+                         "share": round(100 * mo / heard, 1), "hexes": len(idx), "hexes_with_mlat": mlat_hexes})
+    return rows
+
+
+def position_loss(release, trend):
+    files = sorted(glob.glob(os.path.join(release, "*.loss_daily.parquet")))
+    if not files:
+        raise ValueError("no loss_daily files")
+    path = files[-1]
+    boxes = {n: r["box"] for n, r in trend["regions"].items()}
+    boxes.update(LOSS_BOXES)
+    rows = loss_areas(path, boxes)
+    first = (datetime.strptime(os.path.basename(path)[:10], "%Y-%m-%d") - timedelta(days=USUAL_DAYS)).strftime("%Y-%m-%d")
+    before = {}
+    for f in files[-USUAL_DAYS - 1:-1]:
+        if os.path.basename(f)[:10] < first:
+            continue
+        try:
+            for r in loss_areas(f, boxes):
+                if r["heard"] >= LOSS_MIN_HEARD:
+                    before.setdefault(r["name"], []).append(r["share"])
+        except Exception:                # one unreadable older day only thins the usual level
+            continue
+    for r in rows:
+        r["usual"] = usual(before.get(r["name"], []) + [None], 1)
     rows.sort(key=lambda r: -r["share"])
     return {"day": os.path.basename(path)[:10], "areas": rows, "definition": "aircraft heard by MLAT but sending no GNSS "
             "position, of all aircraft heard in the area (aircraft-hexes); a lower bound, and only where MLAT reaches"}
@@ -336,7 +388,7 @@ def spoofing(release, places):
     if not files:
         raise ValueError("no spoofing summaries yet")
     days = []
-    for f in files[-30:]:
+    for f in files[-USUAL_DAYS - 1:]:
         s = load(f)
         if s:
             days.append(s)
@@ -344,16 +396,22 @@ def spoofing(release, places):
     vic = []
     for r in (last.get("victim_res2_top") or [])[:6]:
         la, lo = r.get("lat"), r.get("lon")
-        vic.append({**r, "near": places.near(la, lo) if la is not None else None})
+        vic.append({**r, "near": places.near(la, lo) if la is not None else None,
+                    **(places.label(la, lo, [r["region"]] if r.get("region") else []) if la is not None else {})})
     out = {"day": last["day"], "version": last.get("version"), "active": last.get("active"),
+            "active_usual": usual([s.get("active") for s in days]),
             "episodes": last.get("episodes"), "aircraft": last.get("aircraft_with_episodes"), "victims": vic,
             "spoofed_to": [p for p in (last.get("spoofed_to_top") or [])        # 0°, 0° is a default, not a place
-                           if abs(p.get("lat") or 0) > 0.9 or abs(p.get("lon") or 0) > 0.9][:5],
-            "series": [{"day": s["day"], "active": s.get("active")} for s in days],
+                           if not _at_zero(p)][:5],
+            "series": [{"day": s["day"], "active": s.get("active")} for s in days[-30:]],
             "new_places": _new_places(release, places),
             "place_levels": _place_levels(release, places),
             "region_levels": _region_levels(files, places),
             "note": "Where receivers were, not where a transmitter is. Offset tracks with no jump are missed."}
+    for r in (out["region_levels"] or {}).get("above") or []:
+        r.update(places.label(r["lat"], r["lon"], [r["region"]]))
+    for r in (out["new_places"] or {}).get("new") or []:
+        r.update(places.label(r["lat"], r["lon"], point=True))
     out["line"] = spoof_line(out)
     return out
 
@@ -385,10 +443,10 @@ def spoof_line(sp):
     tot = rl.get("total") or {}
     if rl and tot.get("level"):
         n = rl.get("above_count") or 0
-        names = list(dict.fromkeys(a["near"] for a in rl.get("above") or [] if a.get("near")))[:3]
+        names = list(dict.fromkeys(a.get("label") or a["near"] for a in rl.get("above") or [] if a.get("near") or a.get("label")))[:3]
         if n:
             head = (f"Spoofing on {when} was above its usual level in {_num(n)} region{'' if n == 1 else 's'}"
-                    + (f", most near {_and(names)}" if names else ""))
+                    + (f", led by {_and(names)}" if names else ""))
             k = rl.get("above_in_tests") or 0
             if k:
                 head += (" (inside an announced US GPS test area)" if k == n else
@@ -399,6 +457,16 @@ def spoof_line(sp):
     if sp.get("active") is not None:
         return f"{sp['active']} active spoofing episodes on {when}; no usual level yet (too few earlier days)."
     return None
+
+
+def _at_zero(p):
+    """A point at 0°, 0°: the spoofed-to map's own test (tools/spoof_site.py is_zero(), within ZERO_KM), so the card
+    and the map drop the same points. A point with no position is dropped too, as before: there is nothing to show."""
+    if p.get("lat") is None or p.get("lon") is None:
+        return True
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import spoof_site
+    return spoof_site.is_zero(p)
 
 
 def _new_places(release, places):
@@ -467,14 +535,15 @@ def sentinel6(release, places, spacing_km=1500.0, top=3):
     s = load(files[-1])
     if s.get("peaks"):                         # named at source (tools/s6_daily.py, the NISAR lane's gazetteer)
         return {"day": s["day"], "raised_cells": s.get("raised_cells"), "judged_cells": s.get("judged_cells"),
-                "threshold": s.get("threshold"), "peaks": [{**p, "near": p.get("where")} for p in s["peaks"][:top]],
+                "threshold": s.get("threshold"), "peaks": [{**p, "near": p.get("where"), **places.label(p["lat"], p["lon"], point=True)} for p in s["peaks"][:top]],
                 "note": "Sentinel-6A's own GPS receiver: regions where it lost signal strength on all its links at once; "
                         "each cell draws on everything within 3,800 km, so these are regions, not transmitter sites."}
     peaks = []
     for c, score, _ in sorted(s.get("cells") or [], key=lambda r: -r[1]):
         la, lo = _latlng(c)
         if all(km((la, lo), (p["lat"], p["lon"])) >= spacing_km for p in peaks):
-            peaks.append({"lat": round(la, 2), "lon": round(lo, 2), "score": score, "near": places.near(la, lo, limit=500)})
+            peaks.append({"lat": round(la, 2), "lon": round(lo, 2), "score": score, "near": places.near(la, lo, limit=500),
+                          **places.label(la, lo, point=True)})
         if len(peaks) == top:
             break
     return {"day": s["day"], "raised_cells": s.get("raised_cells"), "judged_cells": s.get("judged_cells"),
@@ -489,12 +558,12 @@ def smap(release, places, spacing_km=500.0, top=3):
     if not files:
         raise ValueError("no SMAP files yet")
     s = load(files[-1])
-    strongest = [{**p, "near": p.get("where")} for p in (s.get("strongest") or [])[:top]]
+    strongest = [{**p, "near": p.get("where"), **places.label(p["lat"], p["lon"], point=True)} for p in (s.get("strongest") or [])[:top]]
     for c, share, contrast, looks in ([] if strongest else sorted(s.get("sources") or [], key=lambda r: (-r[2], -r[1], -r[3]))):
         la, lo = _latlng(c)
         if all(km((la, lo), (p["lat"], p["lon"])) >= spacing_km for p in strongest):
             strongest.append({"lat": round(la, 2), "lon": round(lo, 2), "share": share, "contrast": contrast,
-                              "near": places.near(la, lo, limit=500)})
+                              "near": places.near(la, lo, limit=500), **places.label(la, lo, point=True)})
         if len(strongest) == top:
             break
     return {"day": s["day"], "window": s.get("window"), "sources": len(s.get("sources") or []),
@@ -504,11 +573,11 @@ def smap(release, places, spacing_km=500.0, top=3):
 
 
 # ---------------------------------------------------------------- the board
-SHORT = {   # watched-area names as they read inside a sentence
-    "Kaliningrad and approaches": "Kaliningrad", "Southern Black Sea offshore Turkey": "the southern Black Sea",
+SHORT = {   # watched-area names as they read inside a sentence, and (with a capital) in the page's table
+    "Kaliningrad and approaches": "Kaliningrad (Russia)", "Suwałki–Ełk": "Suwałki and Ełk (Poland)", "Southern Black Sea offshore Turkey": "the southern Black Sea",
     "Caucasus": "the Caucasus", "Gulf of Finland / Estonia–Russia border": "the Gulf of Finland",
     "Western Black Sea coast": "the western Black Sea", "Cyprus–Levant": "Cyprus and the Levant",
-    "Strait of Hormuz / Gulf of Oman": "the Strait of Hormuz", "High latitude excl. Baltic/Russia": "high latitudes",
+    "Strait of Hormuz / Gulf of Oman": "the Strait of Hormuz", "High latitude excl. Baltic/Russia": "high latitudes (outside the Baltic and Russia)",
 }
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -532,8 +601,10 @@ def _num(n):
 
 
 def _brief_name(r):
-    """A named area in the brief: 'Saudi Arabia (330 km W of Abu Dhabi)' for a country or sea with a reference,
-    else the name (brackets keep the list of names readable)."""
+    """A named area in the brief: the board's label ('Chandigarh (India)', 'Saudi Arabia (330 km W of Abu Dhabi)',
+    area_names.page_name); a row made before labels falls back to its name and reference."""
+    if r.get("label"):
+        return r["label"]
     return (f"{r['near']} ({r['near_ref']})" if r.get("near_kind") in ("country", "sea") and r.get("near_ref")
             else r["near"])
 
@@ -551,6 +622,10 @@ def brief(b):
     """The home page's bottom line, by fixed rules (not written by a person), in up to two sentences. It is also the
     headline other sites quote, so it names what it measures for a reader who has never seen Noisefloor.
 
+    Order: new or rising interference comes first. The watched-area sentence (1) leads when an area is above its
+    usual level, or when no interference started this week; otherwise the interference sentence (2) leads. An area
+    below its usual level is named only when no area is above its own.
+
     1. The watched areas: today's share of aircraft with severe GPS error (NACp below 8: the aircraft reports its
        position could be off by 93 m or more) against its median over the 30 days before, "its usual level". Areas
        below 5% both today and usually are left out. A difference of 5 points or more is "above" or "below" (not
@@ -562,11 +637,12 @@ def brief(b):
        none of the last 7 "fell below jamming scale"; it "ended" only when it also passes ended_check() (enough
        aircraft on each of the last 7 days and a background-level severe-error share), because a region can drop
        under the 3-cell mark while degraded aircraft and graded events go on (suite review 15 Nov 2026, Mistake 2;
-       Tom replaced "has stopped" on 16 Nov). "Fell" appears only in "fell below jamming scale". Neither says "this
+       it replaced "has stopped" on 16 Nov). "Fell" appears only in "fell below jamming scale". Neither says "this
        week", since it may have happened before the week began. Up to two new areas and one area of each other kind
        are named by tools/area_names.py: a listed place within 150 km, else the country most of the area lies in
        ("in Turkey" when every name is a country, "near Doha" otherwise); a country carries its reference in
-       brackets, "Saudi Arabia (330 km W of Abu Dhabi)" (area_names.ref, Tom's choice 18 Nov 2026).
+       brackets, "Saudi Arabia (330 km W of Abu Dhabi)" (area_names.ref, 18 Nov 2026), and a city its country,
+       "Doha (Qatar)" (area_names.page_name, 14 Dec 2026).
     A section that is missing leaves its sentence out."""
     out = []
     areas = [a for a in ((b.get("hotspots") or {}).get("areas") or [])
@@ -575,14 +651,12 @@ def brief(b):
     name = lambda a: SHORT.get(a["name"], a["name"])  # noqa: E731
     up = [name(a) for a in big if a["change"] >= 5][:2]
     down = [name(a) for a in big if a["change"] <= -5][:2]
-    if up and down:
-        comma = "," if len(up) > 1 or len(down) > 1 else ""
-        out.append(f"{BRIEF_MEASURE}above its usual level over {_and(up)}{comma} and below it over {_and(down)}.")
-    elif up or down:
+    if up or down:
         out.append(f"{BRIEF_MEASURE}{'above' if up else 'below'} its usual level over {_and(up or down)}.")
     elif big:
         out.append(f"{BRIEF_MEASURE}near its usual level over {_and([name(a) for a in big[:2]])}.")
     c = b.get("changes")
+    started_first = not up and bool(c and c.get("new_count"))
     if c:
         rows = [r for r in c.get("new") or [] if r.get("near")][:2]
         new = [_brief_name(r) for r in rows]
@@ -604,6 +678,8 @@ def brief(b):
             out.append(f"GPS interference {tail}; it started in none this week.")
         else:
             out.append("GPS interference has not started or fallen below jamming scale in any area this week.")
+    if started_first:
+        out.insert(0, out.pop())
     return " ".join(out)
 
 
@@ -640,7 +716,22 @@ def summary_line(b):
     return "; ".join(parts) + "." if parts else ""
 
 
-def build(release, site, now=None):
+def skipped_builders(path):
+    """Deploy builders that failed before the board was made: lines of `key<TAB>name` that deploy-site.yml appends to
+    the file named by BUILDER_PROBLEMS. Returns [{"key", "name"}], one per key, in file order ([] with no file)."""
+    out, seen = [], set()
+    if not path or not os.path.exists(path):
+        return out
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            key, _, name = line.strip().partition("\t")
+            if key and key not in seen:
+                seen.add(key)
+                out.append({"key": key, "name": name.strip() or key})
+    return out
+
+
+def build(release, site, now=None, skipped=None):
     now = now or datetime.now(timezone.utc)
     places = Places(site)
     days = load(os.path.join(site, "data", "gnss", "days.json"), [])
@@ -653,6 +744,11 @@ def build(release, site, now=None):
             board[key] = fn(*args)
         except Exception as e:          # one failing source must not stop the board or the deploy
             board["problems"].append(f"{key}: {type(e).__name__}: {str(e)[:160]}")
+
+    # Deploy builders that failed: their pages keep no data from this build, so name each one and mark it stale.
+    board["stale"] = list(skipped or [])
+    for s in board["stale"]:
+        board["problems"].append(f"{s['key']}: {s['name']} not built at this deploy")
 
     if trend:
         section("hotspots", hotspots, trend)
@@ -677,11 +773,11 @@ def build(release, site, now=None):
                 "effect_verdict": m["effect_verdict"], "version": em.get("version"), "last_day": em.get("last_day")}
     if em and em.get("months"):
         section("events", events_card)
-    sea = load(os.path.join(site, "data", "vessels", "gnss_at_sea.json"))
+    sea = load(os.path.join(site, "data", "sea", "sea.json"))
     board["freshness"] = {
         "aircraft_day": days[-1]["day"] if days else None,
         "events_last_day": em.get("last_day") if em else None,
-        "ships_built": (sea or {}).get("generated"),
+        "ships_built": ((sea or {}).get("latest") or {}).get("start"),
         "scintillation_valid": (board.get("scintillation") or {}).get("valid_utc"),
         "easa_table": ((board.get("easa") or {}).get("tables") or [{}])[0].get("date"),
         "spoofing_day": (board.get("spoofing") or {}).get("day"),
@@ -702,7 +798,7 @@ def main():
         sys.exit(__doc__)
     release = sys.argv[1]
     site = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, "site")
-    b = build(release, site)
+    b = build(release, site, skipped=skipped_builders(os.environ.get("BUILDER_PROBLEMS")))
     out = os.path.join(site, "data", "board.json")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(b, f, separators=(",", ":"), ensure_ascii=False)

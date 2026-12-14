@@ -3,11 +3,14 @@ name: daily
 # release pnt-data-YYYY-MM (ODbL 1.0), then redeploy the site so the map shows the day.
 # --position-loss adds <day>.loss.parquet and <day>.loss_daily.parquet (docs/validation/position-loss.md); reanalyse runs
 # ignore it.
-# adsb.lol publishes day D at about 03:30 UTC on D+1. Each run checks the last 7 days and fills any gap.
+# adsb.lol publishes day D at about 03:30 UTC on D+1, but it has come as late as 15:27 (the 13 Dec day, on 14 Dec 2026).
+# Each run checks the last 7 days and fills any gap.
 # Starts: tic-dispatch (The Intelligence Company's dispatch Worker) starts this through workflow_dispatch at :25 past
 # 04-07 UTC (from 17 Nov 2026), because GitHub's own cron fires 4-9 hours late on this account (the 12:40 cron ran at
-# 12:10-14:19 on 7-16 Nov, the 05:40 one never on time). A start with no new day exits in a few minutes. The crons
-# below are the fallback. (The GEO steps left on 18 Nov 2026 with the GEO page, now Orbit's.)
+# 12:10-14:19 on 7-16 Nov, the 05:40 one never on time). A start with no new day exits in under a minute. From 08 to 16
+# UTC it looks again at :25 and starts this only while yesterday's <day>.map.json isn't on its release, and at 16:55 a
+# day still missing is reported to its Healthchecks alert. The crons below are the fallback. (The GEO steps left on
+# 18 Nov 2026 with the GEO page, now Orbit's.)
 on:
   schedule:
     - cron: "40 5 * * *"     # 05:40 UTC = 00:40 CDT / 23:40 CST
@@ -30,7 +33,7 @@ permissions:
   contents: write    # create the monthly data releases and upload assets
   actions: read      # the deploy job looks up the newest commit that passed CI
 concurrency:
-  group: daily
+  group: pnt-data-release   # shared by daily and backfill: both write the same release assets
   cancel-in-progress: false
 jobs:
   process:
@@ -40,8 +43,8 @@ jobs:
       changed: ${{ steps.run.outputs.changed }}
       tests_changed: ${{ steps.tests.outputs.tests_changed }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip

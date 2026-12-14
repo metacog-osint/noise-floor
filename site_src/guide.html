@@ -15,6 +15,7 @@
   <li><strong>Natural causes.</strong> Solar storms and disturbances in the upper atmosphere (scintillation) can degrade accuracy too, as can equipment faults or an outage of the correction services aircraft use.</li>
 </ul>
 <p>This site says <strong>GPS interference</strong> for all of these together, because it measures what happened to receivers, not what caused it.</p>
+<p>The <a href="/space">Space tab</a> shows today's space weather: how stormy Earth's magnetic field is, whether solar flares are disturbing shortwave radio, and how much radiation satellites are sitting in. Each comes with its usual level and with what NOAA, the US weather agency, says that level does, so a naturally disturbed day can be told from an ordinary one.</p>
 
 <h2 id="aircraft">How aircraft reveal it</h2>
 <p>Most airliners broadcast their position about twice a second (a system called ADS-B), together with a number saying how sure their navigation system is about that position. Volunteers around the world pick up these broadcasts with small receivers, and <a href="https://www.adsb.lol/">adsb.lol</a> shares them openly. When many aircraft in one place say they are unsure where they are, something is degrading satellite navigation there.</p>
@@ -58,6 +59,30 @@
   <li><strong>Sun outages</strong> happen twice a year, when the sun passes behind a satellite as seen from a dish and blinds it for a few minutes a day. They are natural and predictable, which is why the calculator exists: a loss inside a predicted window isn't evidence of interference.</li>
 </ul>
 
+<h2 id="space-weather">Space weather beside the interference</h2>
+<p>The sun and Earth's magnetic field can disturb satellite navigation and radio with no transmitter involved. Noisefloor shows what was measured there next to its interference measures, for the same hours or the same days. It does not say that one is the reason for the other.</p>
+<p><strong>The "same hours" line.</strong> Under an event on the home page and on the map, under the count of ships that lost position on the Sea page, and under each day of the spoofing table on Trends, a small line reads like this: "Space weather in the same hours: Kp up to 2.33 (G0), R0, S0; no ICAO GNSS advisory on file."</p>
+<ul>
+  <li><strong>Kp</strong> is a 0 to 9 index of how disturbed Earth's magnetic field was. The line gives the highest value in those hours.</li>
+  <li><strong>G, R and S</strong> are the levels that NOAA, the US weather agency, gives to geomagnetic storms, to radio blackouts after solar flares and to radiation storms. Each runs from 1 to 5, and 0 means below the scale.</li>
+  <li><strong>An ICAO GNSS advisory</strong> is a notice from one of the world's aviation space weather centres that space weather is affecting satellite navigation, or is forecast to, over a stated area.</li>
+</ul>
+<p>What the line is: a reading for the same hours, taken from files kept in 3-hour blocks. What it is not: a cause. A high Kp beside an event does not mean the storm produced the event, and a low Kp does not show that a transmitter did. When the files do not reach those hours, the line says that no reading is on file. It does not fill the gap with a low number. <a href="/methods#space-weather-same-hours">How the line is worked out</a></p>
+<p><strong>Three space weather layers on the map.</strong> They are under Map options → Space weather, and all three are off until you choose them.</p>
+<ul>
+  <li><strong>Modelled S4 nowcast.</strong> S4 is a number from 0 to about 1 for how strongly a satellite signal's strength flickers after it crosses the upper atmosphere (scintillation). This layer is the output of a European Space Agency computer model for the present hour, drawn as boxes. It is a model, not a measurement, and a nowcast is about the present, so it shows on the newest day only: on an earlier day the layer draws nothing and its note says why. A darker box is a higher modelled value. The steps of shading are a drawing choice, not alert levels.</li>
+  <li><strong>ICAO advisory areas.</strong> When an aviation space weather centre issues an advisory, it names an area, an effect (GNSS for satellite navigation, HF COM for shortwave radio, SATCOM for satellite links, or RADIATION) and a level (MOD for moderate, SEV for severe). The layer hatches that area and labels it in the centre's own codes. Most days have none. The list goes back 7 days; for an older day the map says its file does not reach that far, which is different from saying there was none.</li>
+  <li><strong>Day-night line.</strong> The edge between the sunlit and the dark half of the Earth, with the night side shaded: at the present time on the newest day, at 12:00 UTC on an earlier day. It is background for reading the other two layers, because some space weather effects belong to the sunlit side and others follow sunset. It is geometry, not the reason for anything on the map.</li>
+</ul>
+<p><strong>A ground S4 reading at one station.</strong> The <a href="/space#scintillation">Space page</a> lists S4 measured by ten receivers at low latitudes that share their data through INGV, Italy's geophysics institute. Each row reads "Measured S4 at" a named station, "one receiver". It gives the strongest one-minute flicker that receiver saw on any one satellite in its newest 15 minutes of records, and the highest in the 24 hours before.</p>
+<ul>
+  <li><strong>What it means:</strong> at that station, on that receiver's own lines of sight to the satellites, signals flickered that much.</li>
+  <li><strong>What it does not mean:</strong> anything about a region, a country or a place without a receiver. Scintillation comes in patches, and a receiver a few hundred kilometres away can see something different. One high minute can also be a reflection near the antenna rather than the upper atmosphere.</li>
+  <li><strong>No current reading</strong> means the station has stopped reporting. It is not a low reading.</li>
+</ul>
+<p>The measured readings and the modelled nowcast are different kinds of thing, and the site does not set one against the other. <a href="/methods#ground-s4">How the readings are made</a></p>
+<p><strong>Kp and F10.7 on Trends.</strong> Under the daily charts of GPS interference, <a href="/charts#trend-swx">Trends</a> has two panels on the same dates. Kp has one bar per day, as tall as the most disturbed three hours of that day; the dashed line at 5 is where NOAA's storm scale begins. F10.7 is the sun's radio output at a wavelength of 10.7 cm, a standard gauge of how active the sun is. They are there so you can tell whether a day was a disturbed one for space weather when you look at that day's interference figures. They are not drawn as the reason for any rise or fall in the charts above them. Lighter bars are preliminary values that the source may still revise. One formal check compared storm days with ordinary days; its result is on the <a href="/validation#storm-days">Validation page</a>.</p>
+
 <h2 id="events">Events and grades</h2>
 <p>When different sources see trouble in the same place and time, the site joins them into an <strong>event</strong> and grades the evidence, never the culprit:</p>
 <ul>
@@ -82,6 +107,10 @@
   <dt>Multilateration (MLAT)</dt><dd>Locating an aircraft by timing its broadcast at several ground receivers, without its own GPS.</dd>
   <dt>FIR</dt><dd>A flight information region: the block of airspace one air traffic authority manages.</dd>
   <dt>Kp</dt><dd>A 0–9 index of geomagnetic storm strength; 5 or more is a storm.</dd>
+  <dt>G, R and S</dt><dd>NOAA's levels for geomagnetic storms, radio blackouts and radiation storms, each from 1 to 5; 0 is below the scale.</dd>
+  <dt>F10.7</dt><dd>The sun's radio output at a wavelength of 10.7 cm, a daily gauge of solar activity.</dd>
   <dt>Scintillation</dt><dd>Rapid flicker of satellite signals caused by the upper atmosphere, strongest near the equator after sunset.</dd>
+  <dt>S4</dt><dd>An index of how strongly a satellite signal's strength flickers, from 0 (steady) to about 1. The site labels every S4 value as measured or modelled.</dd>
+  <dt>ICAO advisory</dt><dd>A space weather advisory for aviation from one of ICAO's centres, naming an effect, a level and an area.</dd>
   <dt>UTC</dt><dd>Universal time, the clock the data is kept in. The Time button shows your own time zone alongside.</dd>
 </dl>

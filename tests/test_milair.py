@@ -1,6 +1,7 @@
 """Military air lane (tools/milair.py, tools/milair_job.py, feed_v2.milair_items) on synthetic archive fixtures.
 Run as a plain script: python tests/test_milair.py"""
 import copy
+from collections import Counter
 import gzip
 import io
 import json
@@ -261,6 +262,37 @@ def test_building_feed():
     assert "baseline_ref" not in p and "expected" not in p["measure"] and "needs 12 earlier workdays" in p["summary"]
 
 
+def test_short_days():
+    docs = synthetic_docs(28, 4, 13)
+    assert M.complete(docs[DAY]) and M.hours_present({}) == 24              # files from before the field: complete
+    d0 = datetime(2026, 11, 10)
+    short = (d0 + timedelta(days=1)).strftime("%Y-%m-%d")
+    docs[short] = copy.deepcopy(docs[DAY])
+    docs[short].update(day=short, hours_present=6)
+    with tempfile.TemporaryDirectory() as tmp:
+        rel, site = os.path.join(tmp, "rel"), os.path.join(tmp, "site")
+        os.makedirs(rel)
+        for day, d in docs.items():
+            with open(os.path.join(rel, f"{day}.milair.json"), "w", encoding="utf-8") as f:
+                json.dump(d, f)
+        r = M.site(rel, site)
+        assert r["day"] == DAY and r["short_days_skipped"] == {short: 6}, r.get("day")
+    # a short day in the baseline is left out of it
+    docs = synthetic_docs(28, 4, 4)
+    first = min(docs)
+    docs[first]["hours_present"] = 5
+    assert M.reading(docs, DAY)["baseline_days"] == 27
+    # a day file records the hours it covers
+    doc = M.day_doc(DAY, [{"role": "tanker", "type": "K35R", "via": "adsblol",
+                           "cells": {(M.WORLD, 3): 1, (M.WORLD, 4): 1}}], Counter(traces=1, military=1), {}, REGIONS)
+    assert doc["hours_present"] == 2 and not M.complete(doc)
+    # the job remakes a published day that was short or whose archive grew
+    full = {"hours_present": 24, "source": {"parts": 2}}
+    assert not milair_job.needs_remake(full, ["a", "b"]) and not milair_job.needs_remake(None, ["a"])
+    assert milair_job.needs_remake(full, ["a", "b", "c"])
+    assert milair_job.needs_remake({"hours_present": 7, "source": {"parts": 2}}, ["a", "b"])
+
+
 def test_job_days():
     t = datetime(2026, 11, 18).date()
     assert milair_job.days_from([], t) == ["2026-11-15", "2026-11-16", "2026-11-17"]
@@ -290,6 +322,7 @@ def main():
     test_weekends()
     test_site_and_feed()
     test_building_feed()
+    test_short_days()
     test_job_days()
     test_live_probe()
     print("test_milair: ok")

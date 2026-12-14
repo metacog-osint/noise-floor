@@ -121,7 +121,7 @@ fresh run from the raw archive.
 (`data/spoof_cache/`, local). After that, a variant's held-out score is 18 reruns and `tools/spoof_heldout.py` on their
 output, with no raw archive. `tools/spoof_compare.py --cache-root` reads the Lima flights' traces from the caches
 (candidates only; a flight whose aircraft is not a candidate had no slow, near-stationary or jumping position at
-altitude, so it can't be placed or counted anyway). Whether to delete the raw archives once the caches exist is Tom's
+altitude, so it can't be placed or counted anyway). Whether to delete the raw archives once the caches exist is the owner's
 decision; the caches can't rebuild a day for settings outside the envelope.
 
 **Scoring a variant in one command (16 Nov 2026).** `python tools/spoof_variant.py --set NAME=VALUE ... --label L --out DIR
@@ -213,8 +213,13 @@ five regions above their usual level go to the COP feed (`noisefloor-spoof-regio
 14 Nov 2026, with 7 earlier days, 13 regions read above (largest rises near Tver, Doha and Tallinn), and all regions
 together read near usual (487 spoofed aircraft-hours against 442).
 
+**Detector version (v0.6.2).** From the 14 Dec 2026 data day the daily files are made with the carried-over position
+error rule on (section 5), and the region levels rest on it from that day. Earlier days stay at v0.6.1, so until 30
+v0.6.2 days exist a usual level mixes the two; in the shadow score v0.6.2 kept 96.8% of the active aircraft-hours in the
+spoofing groups.
+
 **Region floor (pre-registered 16 Nov 2026, before any scoring).** On 15 Nov 2026 the three regions read above stood
-on 9, 6 and 3 spoofed aircraft-hours, against usual levels of 1, 2.5 and 0. Tom agreed (16 Nov 2026) that a region
+on 9, 6 and 3 spoofed aircraft-hours, against usual levels of 1, 2.5 and 0. It was agreed (16 Nov 2026) that a region
 should read **above** only when it is at least twice its usual level **and 5 or more** spoofed aircraft-hours over it
 (was 3). The **below** rule, the places' rule (section 3 above) and the all-regions total keep 3. The test, written
 before it is run:
@@ -230,7 +235,7 @@ before it is run:
 - P2 (signal kept): the new rule keeps at least half of the old rule's readings in the spoofing groups.
 - P3 (persistence, at the 30-day run only): readings the new rule drops are above again the next day less often than
   readings it keeps.
-- Decision: the new rule goes live now. If P2 or P3 fails at the 30-day run, the result goes to Tom with the old rule
+- Decision: the new rule goes live now. If P2 or P3 fails at the 30-day run, the result goes to the owner with the old rule
   as the alternative; nothing is changed back without his call.
 
 First scoring (16 Nov 2026, after the commit above; 9 published days with `share2`, 7-15 Nov, so levels on 14 and 15
@@ -271,7 +276,7 @@ days, so the October days rest on fewer. Scored with the same code as above (`sp
   (14 Nov 16 → 11, 15 Nov 5 → 2).
 - Decision: the new rule (`REGION_MIN_OVER = 5`) stays, as pre-registered. The 7 Dec recheck is no longer needed for
   the verdict; run then, it is an out-of-sample check on the 21 days after this one.
-- **Announced tests, reported and not gating (Tom, 18 Nov 2026).** From now on, P1 and H6 also report how many
+- **Announced tests, reported and not gating (18 Nov 2026).** From now on, P1 and H6 also report how many
   control-box readings or episodes fall inside an announced US GPS test, and P1 with those set aside. The pass marks
   don't change.
   - **For P1:** a reading counts as inside when it is tagged by `spoof_site.region_tests()`.
@@ -287,6 +292,23 @@ days, so the October days rest on fewer. Scored with the same code as above (`sp
     - H6: 2 of the 122 held-out control-box episodes fall inside an announced test, both isolated. That is the same
       at v0.6.1 and under R3.
   - A match means "consistent with an announced test", not proof. Readings in c_europe still have no notice source.
+- **Out-of-sample recheck (7 Dec 2026).** The 21 published days after the verdict, 16 Nov-6 Dec 2026, scored with the
+  same code (`spoof_site.region_levels()`, `min_over=3` against `min_over=5`) on the files as published. Every one of
+  them has the full 30 earlier days of `share2` (46 or more exist). Below and near readings were the same under both
+  rules on all 21 days.
+  - Above readings: 314 under the old rule, 201 under the new one (113 dropped, each a rise of 3 to 4.5 spoofed
+    aircraft-hours: 71 elsewhere, 11 South Asia, 9 Baltic and W Russia, 9 Middle East, 7 control, 6 Black Sea).
+  - **P1 (noise): holds.** Control-box readings 10 → 3. Inside an announced US GPS test: 5 and 2, all in us_west and all
+    within White Sands test WSMRNM GPS 26-18 REV 1 (18-20 Nov). Set aside, they leave 5 and 1. Of the old rule's 5, 4 are in
+    c_europe (near 50.1° N, 9.9° E on 17 Nov and 6 Dec; near 47.5° N, 11.0° E on 30 Nov and 6 Dec), all 3 to 4
+    aircraft-hours and all dropped by the new rule. The fifth, the new rule's 1, is in us_east, the region centred near 33.1° N,
+    86.4° W in Alabama on 19 Nov (5 aircraft-hours against a usual of 0), with no matching FAA advisory.
+  - **P2 (signal kept): holds.** Readings in the spoofing groups 114 → 90 (79% kept; the test needs 50%).
+  - **P3 (persistence): holds in direction.** Dropped readings were above again the next day (old rule) 30 times in 109,
+    28%; kept readings 65 in 189, 34%. The gap is smaller than in the verdict run (27% against 40%), and on its own
+    it is not significant (for scale only: Fisher's exact test, odds ratio 0.72, p = 0.25). 6 Dec has no next day yet.
+  - The new rule (`REGION_MIN_OVER = 5`) stays. Files: releases `pnt-data-2026-10` to `-12` and `declared-data`
+    (`faa_gps_tests.json`).
 
 This needs no new processing: it reads the files the daily run already publishes. It answers the analyst's question
 (is spoofing happening, where, and more than usual?) in one line. The detector stays as the engine underneath. Like the
@@ -384,10 +406,10 @@ Reported, not gating:
 - C2 on the region-group active aircraft-hours in the shadow files.
 
 **Decision.**
-- Adoption needs both the held-out score and the shadow score to pass, and then Tom's call. If adopted, the default
+- Adoption needs both the held-out score and the shadow score to pass, and then the owner's call. If adopted, the default
   becomes `CARRY_MAX_S = 10800`, `CARRY_TRUSTED_S = 1800` (v0.6.2), and the region levels in section 3 rest on it from
   the day it goes live.
-- A failed gate goes to Tom with the numbers. Nothing changes in the published output until he decides.
+- A failed gate goes to the owner with the numbers. Nothing changes in the published output until a decision.
 
 **Limits known in advance.**
 - The rule sees one UTC day at a time. An exposure before 00:00 UTC is invisible to it. On 15 Oct 2026, two of the three
@@ -456,4 +478,27 @@ v0.6.1 → under R3, against the published usual level:
   - 7-12 Nov, in sample: control 157 of 298 kept (−47.3%), spoofing groups 97.7% kept. That is the description's R3
     figure exactly, which confirms that the code and the description apply the same rule.
 - **Next:** the shadow listing (`carry-r3`, 19 Nov-17 Dec 2026) starts once this reaches `main`. Adoption waits for at
-  least 14 shadow days and Tom's call.
+  least 14 shadow days and the owner's call.
+
+**Shadow score (14 daily days, 19 Nov-2 Dec 2026).**
+- **How it was run:** the 14 `<day>.spoof-shadow.json` files that list `carry-r3` were taken from releases
+  `pnt-data-2026-11` and `pnt-data-2026-12` and scored with `tools/spoof_shadow.py score <dir> --name carry-r3`.
+  Every file carries the pre-registered settings (`CARRY_MAX_S` 10,800, `CARRY_TRUSTED_S` 1,800).
+- **Gating, all pass:**
+
+  | Check | Result |
+  |---|---|
+  | H1 | 0.0008% (v0.6.1: 0.0015%) |
+  | H2 | Middle East 0.602%, Baltic and W Russia 0.958% |
+  | H3 | 960 of 1,257 |
+  | H6 | 97 control-box episodes (v0.6.1: 97) |
+  | H8 | 960 (v0.6.1: 960) |
+  | C1 | control-box active aircraft-hours 145 (v0.6.1: 257; −44%) |
+  | C2 | spoofing groups 9,204 of 9,513, 96.8% kept (Middle East 99.0%, Black Sea 96.5%, Baltic and W Russia 93.8%) |
+
+- **Reported:**
+  - No episode appeared or disappeared (9,376 in both), as the rule requires; 174 episodes moved from active to post.
+  - On 2 of the 14 days the default had no control-box active aircraft-hours; they count as "no change" in C1.
+- **Where this leaves R3:** both the held-out score and the shadow score pass. Adopting it as the default (v0.6.2) is
+  the owner's decision; the published output stays at v0.6.1 until then. The shadow listing runs to 17 Dec 2026.
+- **Adopted:** v0.6.2 is the default from the 14 Dec 2026 data day, and the `carry-r3` shadow listing ended with it.
