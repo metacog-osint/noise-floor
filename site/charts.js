@@ -2,6 +2,11 @@
    Lines get a crosshair tooltip; bars get per-mark tooltips. Values also appear in each chart's table view. */
 (function () {
   "use strict";
+  // The validation case charts moved to /validation; old /charts links to them follow.
+  if (/^\/charts(\.html)?$/.test(location.pathname) && /^#(egnos|storm|bay|hotspots|types|nisar)$/.test(location.hash)) {
+    location.replace("/validation" + location.hash);
+    return;
+  }
   var NS = "http://www.w3.org/2000/svg";
   var DATA = null, TREND = null;     // TREND: null while loading, false when this build has no daily data
 
