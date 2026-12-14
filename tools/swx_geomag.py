@@ -6,9 +6,10 @@ to sources, and writes data/swx/hp30-daily.json (one row per UTC day since 1 Oct
 
 Members of geomag, with their source ids (registry/sources.csv):
   hp30, hp60          gfz-hpo      GFZ Potsdam's half-hourly and hourly planetary indices (Hpo family), 7 days. CC BY 4.0.
-  dst_usgs            usgs-dst     USGS real-time Dst from four low-latitude observatories (element Dst4): newest
-                                   value, lowest of 24 hours, hourly mean and lowest for 7 days. The three-station
-                                   series (Dst3) is carried only as a cross-check. US public domain.
+  dst_usgs            usgs-dst     USGS real-time Dst from low-latitude observatories: newest value, lowest of 24
+                                   hours, hourly mean and lowest for 7 days. The four-station version (element Dst4) is
+                                   the reading; the three-station one (Dst3) takes its place while Dst4 is at fault
+                                   (tools/swx_dst.py), and version says which it is. US public domain.
   usgs_observatories  usgs-obs     For each of 14 USGS observatories: the range of the horizontal field over the newest
                                    60 minutes and its largest minute-to-minute change. Never the field level.
   zones_canada        nrcan-zones  Natural Resources Canada's activity level in its sub-auroral, auroral and polar
@@ -40,6 +41,8 @@ import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
+import swx_dst as DST
+
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
 REPO = "metacog-osint/noise-floor"
@@ -62,7 +65,9 @@ DAILY_NAME = "hp30-daily.json"        # kept in release swx-data-history; read a
 DAILY_FROM = "2025-10-01"
 DAILY_AGE = timedelta(hours=20)
 DAILY_MIN_SHARE = 0.9                 # a series with fewer of the expected days than this is refused
-DST_DISAGREE_NT = 15
+DST_DISAGREE_NT = DST.GAP_NT
+DST_NAME = "dst-offset.json"          # kept in release swx-data-history; written when an offset in one version starts or ends
+DST_STATIONS = {"Dst4": ["Honolulu", "San Juan", "Hermanus", "Kakioka"], "Dst3": ["Honolulu", "San Juan", "Guam"]}
 
 # The 14 USGS observatories (https://geomag.usgs.gov/ws/observatories/, read 11 Dec 2026): code, name, latitude, longitude.
 OBSERVATORIES = (("BRW", "Barrow", 71.322, -156.622), ("DED", "Deadhorse", 70.355, -148.793), ("CMO", "College", 64.874, -147.86),
@@ -110,12 +115,14 @@ MEMBERS = {
                 "60-minute steps instead of 3-hour ones.",
         "not": _HP_NOT, "source": "gfz-hpo"}},
     "dst_usgs": {"limit_min": 120, "needs": ("dst",), "base": {
-        "name": "USGS real-time Dst (four stations)",
-        "scope": "planetary: the ring current, seen from four low-latitude observatories (Honolulu, San Juan, Hermanus, Kakioka)",
+        "name": "USGS real-time Dst",
+        "scope": "planetary: the ring current, seen from four low-latitude observatories (Honolulu, San Juan, Hermanus, Kakioka), "
+                 "or from three (Honolulu, San Juan, Guam) while the four-station version is at fault",
         "cadence_s": 60, "provisional": True, "unit": "nT",
         "what": "The U.S. Geological Survey's real-time disturbance storm-time index: the average disturbance of the "
-                "horizontal magnetic field at four low-latitude observatories, a measure of the ring current around Earth. "
-                "One-minute values (the service's element Dst4, data type adjusted); the hourly means are made here.",
+                "horizontal magnetic field at low-latitude observatories, a measure of the ring current around Earth. "
+                "One-minute values (data type adjusted); the hourly means are made here. version says which of the "
+                "service's two series was read: Dst4 (four stations), or Dst3 (three) while Dst4 is at fault.",
         "not": "Not local disturbance at any place, not auroral activity and not a proxy for ionospheric scintillation. Not "
                "the definitive Dst and not the Dst of the World Data Center for Geomagnetism, Kyoto: this is USGS's own "
                "real-time series. A positive jump is a sudden commencement, the start of a disturbance, not a quiet reading.",
@@ -355,40 +362,108 @@ def hp_values(rows, step_s):
                       "series": {"start": iso(start), "step_s": step_s, "values": [_r(x, 3) for x in values]}}
 
 
-def dst_values(times, el):
-    d4 = [(t, v) for t, v in zip(times, el.get("Dst4") or []) if v is not None]
-    if not d4:
+def dst_values(times, el, kept=None):
+    """USGS's two Dst versions -> (time of the newest reading, values). swx_dst.review() says minute by minute which version
+    can be read. kept: an offset an earlier run found, {"version", "since", "step_nt"} (dst_offset())."""
+    d4, d3 = el.get("Dst4") or [], el.get("Dst3") or []
+    rows = [(t, d4[i] if i < len(d4) else None, d3[i] if i < len(d3) else None) for i, t in enumerate(times)]
+    rows = [r for r in rows if r[1] is not None or r[2] is not None]
+    if not any(r[1] is not None for r in rows) and not (kept and kept["version"] == "Dst4"):
         raise ValueError("no Dst4 values in the answer")
-    d3 = {t: v for t, v in zip(times, el.get("Dst3") or []) if v is not None}
-    newest, last = d4[-1]
-    low = min((r for r in d4 if r[0] > newest - timedelta(hours=24)), key=lambda r: r[1])
-    hours = {}
-    for t, v in d4:
-        hours.setdefault(t.replace(minute=0, second=0, microsecond=0), []).append(v)
+    seen = DST.review(rows, kept)
+    now, good, hours = seen["now"], [], {}
+    for row, fault in zip(seen["rows"], seen["fault"]):
+        v, version = DST.reading(row, fault)
+        if v is not None:
+            good.append((row[0], v, version))
+        hours.setdefault(row[0].replace(minute=0, second=0, microsecond=0), []).append((row, fault))
+    pairs = [r for r in seen["rows"] if r[1] is not None and r[2] is not None]
+    newest = pairs[-1][0] if now and now["version"] == "unknown" and pairs else (good[-1][0] if good else rows[-1][0])
+
+    def hour(cell):                         # an hour is read from one version throughout, never from both
+        faults = {f for _, f in cell or [] if f}
+        if not cell or "unknown" in faults or len(faults) > 1:
+            return [], None
+        fault = faults.pop() if faults else None
+        got = [DST.reading(r, fault) for r, _ in cell]
+        values = [v for v, _ in got if v is not None]
+        return values, next((v for _, v in got if v), None)
     start, cells = _grid(sorted(hours.items()), 3600)
-    full = [h for h, v in sorted(hours.items()) if len(v) >= 54]            # an hour with nine tenths of its minutes
-    pairs = [(v, d3[t]) for t, v in d4 if t > newest - timedelta(minutes=60) and t in d3]
-    check = {"name": "USGS real-time Dst from three stations (Honolulu, San Juan, Guam; element Dst3)",
-             "minutes": len(pairs), "disagree_at_nt": DST_DISAGREE_NT, "dst4_mean_nt": None, "dst3_mean_nt": None,
+    cells = [hour(c) for c in cells]
+    steps = [start + timedelta(hours=i) for i in range(len(cells))]
+    full = [(h, *c) for h, c in zip(steps, cells) if len(c[0]) >= 54]        # an hour with nine tenths of its minutes
+    end = max((r[0] for r in rows if r[1] is not None), default=rows[-1][0])
+    last = [r for r in pairs if r[0] > end - timedelta(minutes=60)]
+    check = {"name": "USGS real-time Dst from four stations (Honolulu, San Juan, Hermanus, Kakioka; element Dst4) against "
+                     "three (Honolulu, San Juan, Guam; element Dst3)",
+             "minutes": len(last), "disagree_at_nt": DST_DISAGREE_NT, "dst4_mean_nt": None, "dst3_mean_nt": None,
              "difference_nt": None, "disagree": None,
-             "note": "Carried only to check the four-station value, never as the reading: the means of both series over "
-                     "the minutes of the newest hour that have both. disagree is true when they differ by 15 nT or more, "
-                     "which means a station in one of the two sets is off; it does not say which series is right."}
-    if len(pairs) >= 10:
-        a, b = sum(p[0] for p in pairs) / len(pairs), sum(p[1] for p in pairs) / len(pairs)
+             "fault": now["version"] if now else None, "fault_since": iso(now["since"]) if now else None,
+             "fault_step_nt": _r(now["step_nt"]) if now else None, "spikes_left_out": len(seen["spikes"]),
+             "note": "The means are of both versions over the minutes of the newest hour that have both; disagree is true when "
+                     "they differ by 15 nT or more, which also happens for a few hours in a real disturbance and is not a "
+                     "fault by itself. fault names the version that jumped by 15 nT or more while the other did not "
+                     "(fault_since, fault_step_nt) and has not come back; the reading is then the other version. fault is "
+                     "unknown when the two have been apart for 12 hours and nothing says which moved; there is then no "
+                     "reading. spikes_left_out counts the minutes in this file's 7 days left out because one version alone "
+                     "jumped and came straight back."}
+    if len(last) >= 10:
+        a, b = sum(p[1] for p in last) / len(last), sum(p[2] for p in last) / len(last)
         check.update(dst4_mean_nt=_r(a), dst3_mean_nt=_r(b), difference_nt=_r(b - a), disagree=abs(b - a) >= DST_DISAGREE_NT)
+    values = {"version": None, "stations": None, "latest": None, "last_full_hour": None, "min_24h": None}
+    if now and now["version"] == "unknown":
+        values["no_reading"] = "USGS's two versions have been 15 nT or more apart for hours and nothing shows which one moved."
+    elif good:
+        version = good[-1][2]
+        low = min((r for r in good if r[0] > newest - timedelta(hours=24)), key=lambda r: r[1])
+        values.update(version=version, stations=DST_STATIONS[version], latest={"time": iso(newest), "nt": _r(good[-1][1])},
+                      min_24h={"nt": _r(low[1]), "time": iso(low[0]), "version": low[2]})
+        if full:
+            h, c, v = full[-1]
+            values["last_full_hour"] = {"start": iso(h), "mean_nt": _r(sum(c) / len(c)), "minutes": len(c), "version": v}
     return newest, {
-        "latest": {"time": iso(newest), "nt": _r(last)},
-        "last_full_hour": {"start": iso(full[-1]), "mean_nt": _r(sum(hours[full[-1]]) / len(hours[full[-1]])),
-                           "minutes": len(hours[full[-1]])} if full else None,
-        "min_24h": {"nt": _r(low[1]), "time": iso(low[0])},
+        **values,
         "hourly": {"start": iso(start), "step_s": 3600,
-                   "mean_nt": [_r(sum(c) / len(c)) if c else None for c in cells],
-                   "min_nt": [_r(min(c)) if c else None for c in cells],
-                   "minutes": [len(c) if c else 0 for c in cells],
-                   "note": "Each UTC hour's mean and lowest one-minute value, with how many minutes it has; the newest "
-                           "hour is still filling"},
+                   "mean_nt": [_r(sum(c) / len(c)) if c else None for c, _ in cells],
+                   "min_nt": [_r(min(c)) if c else None for c, _ in cells],
+                   "minutes": [len(c) for c, _ in cells],
+                   "version": [v for _, v in cells],
+                   "note": "Each UTC hour's mean and lowest one-minute value, with how many minutes it has and which version "
+                           "it was read from; the newest hour is still filling"},
         "cross_check": check}
+
+
+def dst_kept(release_dir):
+    """The offset an earlier run kept -> {"version", "since", "step_nt"} or None. An offset can outlast the 7 days read."""
+    try:
+        o = json.load(open(os.path.join(release_dir or "", DST_NAME), encoding="utf-8"))["offset"]
+        return {"version": o["version"], "since": ts(o["since"]), "step_nt": o["step_nt"]} if o["version"] in ("Dst4", "Dst3", "unknown") else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def keep_dst(release_dir, dst, now, upload=False):
+    """Keep this run's offset (or that there is none) beside the other release files; uploaded only when it changed."""
+    if not release_dir or dst.get("stale"):
+        return
+    c, path = dst["cross_check"], os.path.join(release_dir, DST_NAME)
+    offset = {"version": c["fault"], "since": c["fault_since"], "step_nt": c["fault_step_nt"]} if c["fault"] else None
+    try:
+        old = json.load(open(path, encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        old = {"offset": None, "uploaded": True}
+    if old.get("offset") == offset and old.get("uploaded", True):
+        return
+    os.makedirs(release_dir, exist_ok=True)
+    doc = {"contract": CONTRACT, "generated": iso(now), "offset": offset,
+           "note": "The version of USGS's real-time Dst that is offset from the other, since when and by how much "
+                   "(tools/swx_dst.py); null when neither is."}
+
+    def write(**more):
+        json.dump({**doc, **more}, open(path, "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
+    write()
+    if upload and not _upload(path):
+        write(uploaded=False)                # tried again at the next run
 
 
 def observatory_row(times, el):
@@ -521,9 +596,9 @@ def pcn_values(texts):
 
 
 # ---- the block
-def collect(now, getter=fetch, also=None, budget=BUDGET):
+def collect(now, getter=fetch, also=None, budget=BUDGET, dst_offset=None):
     """Read every source once -> (the geomag block, its entries for sources, {request name: bytes}). also: more requests
-    ({name: url}) to make in the same pass. A member whose source failed or is too old is stale and has no values."""
+    ({name: url}) to make in the same pass. dst_offset: dst_kept(). A member whose source failed or is too old is stale and has no values."""
     got, bad = fetch_many({**urls(now), **(also or {})}, getter, budget)
 
     def text(name):
@@ -531,7 +606,7 @@ def collect(now, getter=fetch, also=None, budget=BUDGET):
     builders = {
         "hp30": lambda: hp_values(parse_gfz(got["hp30"], "Hp30"), 1800),
         "hp60": lambda: hp_values(parse_gfz(got["hp60"], "Hp60"), 3600),
-        "dst_usgs": lambda: dst_values(*parse_usgs(got["dst"])),
+        "dst_usgs": lambda: dst_values(*parse_usgs(got["dst"]), dst_offset),
         "usgs_observatories": lambda: observatories_values(got, bad, now, timedelta(minutes=MEMBERS["usgs_observatories"]["limit_min"])),
         "zones_canada": lambda: zones_values(got["nrcan"]),
         "fmi_r": lambda: fmi_values(got["fmi_r"], got.get("fmi_rx"), bad.get("fmi_rx")),
@@ -635,8 +710,10 @@ def _upload(path):
                             "--notes", "Kp, Ap and F10.7 by UTC day from GFZ Potsdam's index file (CC BY 4.0), rebuilt daily.",
                             "--latest=false"], check=True, capture_output=True, timeout=60)
         subprocess.run(["gh", "release", "upload", tag, path, "-R", REPO, "--clobber"], check=True, capture_output=True, timeout=120)
+        return True
     except Exception as e:  # noqa: BLE001
         print(f"::warning::swx_geomag: {os.path.basename(path)} not uploaded: {e}")
+        return False
 
 
 def attach(cur, release_dir, site_dir, now, upload=False, raw=None, getter=None):
@@ -650,7 +727,8 @@ def attach(cur, release_dir, site_dir, now, upload=False, raw=None, getter=None)
                 return None
             getter = getter or file_getter(os.path.join(raw, "swx_geomag"))
         also = {"hp30_all": daily_url(now)} if daily_due(release_dir, now) else {}
-        block, sources, got = collect(now, getter or fetch, also)
+        block, sources, got = collect(now, getter or fetch, also, dst_offset=dst_kept(release_dir))
+        keep_dst(release_dir, block["dst_usgs"], now, upload)
         try:
             recent = parse_gfz(got["hp30"], "Hp30") if "hp30" in got else None
         except Exception:  # noqa: BLE001

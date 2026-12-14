@@ -69,7 +69,8 @@ def test_parts_drawn_from_the_file():
 
 def test_new_parts_keep_kinds_apart():
     more = read("space-more.js")
-    assert "x.disagree === true" in more and "No reading: two versions disagree" in more, "a disputed Dst is not shown as the reading"
+    assert 'x.fault === "unknown"' in more and "No reading: two versions disagree" in more, "a Dst with no known good version is not shown as a reading"
+    assert "x.fault_since" in more and "points to a fault at a station" in more, "the page says which version it reads and why"
     for label in ("Forecast, not a measurement", "Modelled, not a measurement", "Where aurora should be (modelled)", "(modelled)</h3>"):
         assert label in more, label
 
