@@ -1,5 +1,6 @@
 """ICAO space weather advisories (tools/swx_icao.py) and their place in the space weather file (tools/swx_now.py).
-The bulletins here are made up in the advisory format; none is a real advisory.
+The bulletins written out here are made up in the advisory format. The two files in tests/fixtures/swx_icao/ are real:
+ACFJ's HF COM advisories 2026/170 and 2026/171 of 5 Jul 2026, byte for byte as kept in release swx-advisories-2026-07.
 Run as a plain script: python tests/test_swx_icao.py"""
 import os
 import sys
@@ -53,6 +54,26 @@ o = I.parse(OLD)
 assert o["obs"]["groups"][0]["level"] == "MOD" and o["obs"]["groups"][0]["area"]["text"] == "60-90°N and 60-90°S, all longitudes above FL340"
 assert I.parse(TEST)["test"] is True and I.parse("FNXX01 KWNP 1\nnothing") is None
 assert I.parse(FCST)["fcst"]["6"]["groups"][0]["area"]["kind"] == "dayside"
+# the sunlit and dark halves in both wordings: DAYSIDE and NIGHTSIDE (since Amendment 82), DAYLIGHT SIDE (before it)
+assert [I.area(t)["kind"] for t in ("DAYSIDE", "NIGHTSIDE", "DAYLIGHT SIDE", "DAYLIGHT  SIDE", "NIGHT SIDE")] == ["dayside", "nightside", "dayside", "dayside", None]
+OLD_DAY = OLD.replace("SWX EFFECT: RADIATION MOD", "SWX EFFECT: HF COM MOD").replace("HNH HSH E180 - W180 ABV FL340", "DAYLIGHT SIDE")
+od = I.parse(OLD_DAY)["obs"]["groups"][0]                 # the older format: the level on the SWX EFFECT line, the area alone after the time
+assert (od["level"], od["area"]["kind"], od["area"]["raw"], od["area"]["text"]) == ("MOD", "dayside", "DAYLIGHT SIDE", "the dayside")
+assert I.area("EQN EQS E090 - E150")["kind"] == "bands"   # a remark's "STRONGER ON THE DAYSIDE" is not part of an area
+# two real bulletins (ACFJ, 5 Jul 2026): the advisory that gave the level and area, and the one that ended the event
+FX = os.path.join(ROOT, "tests", "fixtures", "swx_icao")
+real = [(n, open(os.path.join(FX, n), "rb").read().decode("utf-8")) for n in sorted(os.listdir(FX))]
+assert [n for n, _ in real] == ["fnxx01.ymmc_20260705T0025Z.txt", "fnxx02.ymmc_20260705T0236Z.txt"]
+r1 = I.parse(real[0][1])
+rg = r1["obs"]["groups"][0]
+assert (r1["centre"], r1["office"], r1["nr"], r1["effect"], r1["dtg"], r1["test"]) == ("ACFJ", "YMMC", "2026/170", "HF COM", "2026-07-05T00:24:00Z", False)
+assert (rg["level"], rg["area"]["raw"], rg["area"]["kind"], rg["area"]["lat"], rg["area"]["lon"]) == ("MOD", "HNH MNH EQN E120-W060", "bands", [0, 90], [120, -60])
+assert rg["area"]["text"] == "0-90°N, 120°E to 60°W" and r1["next"] == "2026-07-05T06:20:00Z"
+radv, rtests = I.collect(real)
+rev = I.events(radv, T("2026-07-05T03:00:00"))
+assert len(rev) == 1 and not rtests and rev[0]["advisories"] == ["2026/170", "2026/171"] and rev[0]["status"] == "ended"
+assert (rev[0]["level"], rev[0]["area_icao"], rev[0]["valid_from"], rev[0]["valid_to"]) == ("MOD", "HNH MNH EQN E120-W060", "2026-07-05T00:24:00Z", "2026-07-05T02:36:00Z")
+assert I.events(I.collect(real[:1])[0], T("2026-07-05T01:00:00"))[0]["status"] == "in force"
 
 # keeping every bulletin: a second read stores nothing twice; a page that is not an advisory is refused
 with tempfile.TemporaryDirectory() as t:
