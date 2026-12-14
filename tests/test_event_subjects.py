@@ -102,7 +102,7 @@ def other_keys_untouched():
 
 
 def history_lines_for_a_moving_event():
-    """Through the build and the history run: a move logs nothing, a gap reopens the subject, nothing churns."""
+    """Through the build and the history run: a move logs no new or ended line, a gap reopens the subject, nothing churns."""
     def board(day, lat, lon, cells):
         return {"freshness": {"aircraft_day": day},
                 "top_events": {"day": day, "events": [{"tier": "major", "peak": 40, "excess": 30, "h0": 1, "h1": 2,
@@ -118,7 +118,8 @@ def history_lines_for_a_moving_event():
             built = feed_v2.build(board(day, lat, lon, cells), [], now=now)
             logged.append(feed_history.apply(built, root, now))
         ev = [x for x in logged[1] if (x.get("subject_id") or "").startswith(es.PREFIX)]
-        assert not ev, [(x["change"], x.get("subject_id")) for x in ev]        # moved one cell: no new, no ended
+        # moved one cell: no new, no ended; the changed fields are one "edited" line under the same subject (kit 0.6.20)
+        assert [(x["change"], x["subject_id"]) for x in ev] == [("edited", es.PREFIX + A)], ev
         now = datetime(2026, 11, 4, 6, tzinfo=timezone.utc)                     # a day with no event: it ends
         quiet = feed_v2.build({"freshness": {"aircraft_day": "2026-11-03"}, "top_events": {"day": "2026-11-03", "events": []}},
                               [], now=now)
