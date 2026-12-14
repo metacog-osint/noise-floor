@@ -755,11 +755,11 @@
       effect("satcom", "Satellite links", "G", sc, null, null, true), effect("spacecraft", "Satellite operations", "GS", sc, elec, /^(spacecraft|satellite) operations/i, true)];
     if (av) rows.push(av);
     set("eff-body", '<div class="swx-eff">' + rows.map(function (r) { return "<div>" + r + "</div>"; }).join("") + "</div>" +
-      '<p class="small">What NOAA says these levels do' + (ok ? ": lines written by fixed rules from NOAA's scale descriptions, at " + esc(bothShort(ft)) : "") +
+      '<p class="small">What NOAA says these levels do' + (ok ? ", written " + esc(bothShort(ft)) : "") +
       '. <a href="' + METHOD + '">How these lines are written</a>.</p>');
   }
   function renderForce() {
-    var h = "", ft = fileTime(), go = '<p class="swx-go"><a href="#notices">Alerts and advisories in full →</a> <a href="#other-notices">Notices from other centres →</a></p>';
+    var h = "", ft = fileTime(), go = '<p class="swx-go"><a href="#notices">Each one in full →</a> <a href="#other-notices">Other centres →</a></p>';
     if (!F) {
       set("force-body", fileState === "loading" ? '<p class="small">Reading Noisefloor\'s file…</p>'
         : '<p>Noisefloor\'s file could not be loaded, so no alerts are listed here. NOAA lists its own at <a href="' + ALERTS_PAGE + '">Alerts, Watches and Warnings</a>.</p>');
@@ -780,10 +780,10 @@
     groups.sort(function (x, y) { return (y.t || 0) - (x.t || 0); });
     h += "<p><strong>NOAA: " + (al.length ? al.length + " message" + (al.length === 1 ? "" : "s") : "no message") + "</strong> issued in the 72 hours to " + esc(bothShort(ft)) + ".</p>";
     if (groups.length) {
-      h += '<ul class="swx-list">' + groups.slice(0, 4).map(function (g) {
-        return "<li><strong>" + esc(kindText(g.a.kind)) + "</strong>" + (g.t === null ? "" : ' <span class="when">' + (g.n > 1 ? "newest " : "") + "issued " + esc(bothShort(g.t)) + "</span>") +
-          "<br>" + esc(g.a.headline) + (g.n > 1 ? ' <span class="when">(' + g.n + " messages with this headline)</span>" : "") + "</li>";
-      }).join("") + "</ul>" + (groups.length > 4 ? '<p class="small">And ' + (groups.length - 4) + " more with other headlines.</p>" : "");
+      h += '<ul class="swx-list">' + groups.slice(0, 3).map(function (g) {
+        return "<li><strong>" + esc(kindText(g.a.kind)) + "</strong> " + esc(g.a.headline) + (g.t === null && g.n < 2 ? "" : '<br><span class="when">' +
+          (g.t === null ? "" : (g.n > 1 ? "newest " : "") + "issued " + esc(bothShort(g.t))) + (g.n > 1 ? (g.t === null ? "" : " · ") + g.n + " messages with this headline" : "") + "</span>") + "</li>";
+      }).join("") + "</ul>" + (groups.length > 3 ? '<p class="small">And ' + (groups.length - 3) + ' more with other headlines: <a href="#notices">all ' + al.length + " messages</a>.</p>" : "");
     }
     var adv = (F.advisories || []).filter(function (a) { return a; }), on = inForce();
     if (on.length) {

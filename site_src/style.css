@@ -454,7 +454,7 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .swx-card p, .swx-card li { margin: .25rem 0; max-width: 50rem; font-size: var(--fs-sm); }
 .swx-card p.small, .swx-card .when { color: var(--mut); }
 .swx-card .tw { margin: .375rem 0 .375rem; }
-.swx-card th, .swx-card td { padding: .4rem .625rem; }
+.swx-card th, .swx-card td { padding: .3rem .625rem; }
 .swx-card .swx-list { margin: .25rem 0 .375rem; }
 .swx-card .swx-list li { padding: .4rem 0; }
 .swx-card.swx-fc { border-style: dashed; border-color: var(--mut); }
@@ -509,7 +509,7 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .swx-part-back { display: none; margin: 1.5rem 0 0; font-size: var(--fs-sm); }
 .swx-one .swx-part-back { display: block; }
 .swx-parts-on .swx-part-off, .swx-one .swx-day, .swx-one .swx-index { display: none; }
-.swx-parts-on main > section { scroll-margin-top: calc(var(--tic-house-h, 0px) + 3.5rem); }
+.swx-parts-on main > section, .swx-one main > section [id] { scroll-margin-top: calc(var(--tic-house-h, 0px) + 3.5rem); }
 .swx-parts-on main > section > h2:focus { outline: none; }
 .swx-one main > section.howto { margin-top: 1rem; padding-top: 0; border-top: 0; }
 @media print {

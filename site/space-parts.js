@@ -94,6 +94,26 @@
       return e || null;
     }
 
+    // A section's tables and charts arrive after the page opens and push everything under them down. Until the
+    // reader scrolls, clicks or types (or 8 seconds pass), the place the address names is kept in view.
+    var held = null;
+    function hold(e) {
+      if (held) held();
+      if (!e || !window.ResizeObserver) return;
+      var names = ["wheel", "touchstart", "keydown", "mousedown"];
+      var ro = new ResizeObserver(function () { e.scrollIntoView(); });
+      var timer = setTimeout(stop, 8000);
+      function stop() {
+        ro.disconnect();
+        clearTimeout(timer);
+        names.forEach(function (n) { window.removeEventListener(n, stop, true); });
+        held = null;
+      }
+      names.forEach(function (n) { window.addEventListener(n, stop, true); });
+      ro.observe(main);
+      held = stop;
+    }
+
     var shown;                               // undefined before the first draw, then a section or null
     function apply(moved) {
       var e = target(), cur = partOf(e);
@@ -104,14 +124,18 @@
         s.classList.toggle("swx-part-off", s !== cur);
         if (s === cur) links[i].setAttribute("aria-current", "true"); else links[i].removeAttribute("aria-current");
       });
+      if (cur) {                             // on a narrow screen the row of links scrolls sideways: bring the open section's link into it
+        var on = links[secs.indexOf(cur)];
+        ul.scrollLeft = Math.max(0, on.offsetLeft - ul.offsetLeft - 16);
+      }
       if (changed && cur) {
         // charts drawn while their section was hidden had no width to measure: the pages' own scripts redraw on resize
         setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 0);
       }
       if (!moved) return;
-      if (cur) (e !== cur ? e : nav).scrollIntoView();
-      else if (e && e !== day) e.scrollIntoView();          // one of the four blocks, or something inside one
-      else window.scrollTo(0, 0);                           // #today, #now, or an address that names nothing here
+      var at = cur ? (e !== cur ? e : nav) : e && e !== day ? e : null;   // inside a section; a section; one of the four blocks
+      if (at) { at.scrollIntoView(); hold(at); }
+      else { hold(null); window.scrollTo(0, 0); }           // #today, #now, or an address that names nothing here
       if (cur && changed) { try { cur.querySelector("h2").focus({ preventScroll: true }); } catch (err) { /* older browsers */ } }
     }
 
