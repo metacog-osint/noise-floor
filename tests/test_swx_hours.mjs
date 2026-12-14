@@ -181,7 +181,7 @@ eq(r.coverage, "full", "no current file: the day file still answers"); eq(r.kp.m
 
 // 10. the line as HTML
 const h = S.html(r);
-ok(h.endsWith(' <a href="/space#geomagnetic">What these levels mean</a>') && h.includes("NOAA&#39;s G1"), "html: escaped sentence and the link", h);
+ok(h.endsWith(' <a href="/methods#space-weather-same-hours">What these levels mean</a>') && h.includes("NOAA&#39;s G1"), "html: escaped sentence and the link", h);
 eq(S.html(r, { short: true, link: false }), r.short.replace(/'/g, "&#39;"), "html: short, no link");
 
 // 11. the Today page's notes: NOAA's messages of the last 24 hours, ICAO advisories in force

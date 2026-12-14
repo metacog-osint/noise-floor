@@ -524,6 +524,12 @@
     });
     return svg;
   }
+  function swxDays(table) {            // fills the day rows' space weather lines once the table is open; a closed table asks for nothing
+    var det = table.closest("details"), cap = document.getElementById("spoof-swx");
+    function fill() { if (window.SwxHours && (!det || det.open)) window.SwxHours.fillAll(table).then(function () { if (cap) cap.hidden = false; }); }
+    if (det && !det.swxBound) { det.swxBound = true; det.addEventListener("toggle", fill); }
+    fill();
+  }
   function spoofSection() {
     var total = document.getElementById("spoof-total"); if (!total) return;
     var grid = document.getElementById("spoof-grid"), table = document.getElementById("spoof-table");
@@ -569,9 +575,15 @@
       [d.day, d.active, d.aircraft].concat(groups.map(function (g) { return (d.cells || {})[g] || 0; })).forEach(function (v, i) {
         var td = document.createElement("td"); td.textContent = v === null || v === undefined ? "–" : String(v); if (i) td.className = "num"; tr.appendChild(td);
       });
+      if (window.SwxHours) {             // under the day: the space weather measured on that UTC day (swx-hours.js), context and never a reason
+        var sp = document.createElement("span");
+        sp.className = "note swx"; sp.setAttribute("data-swx-day", d.day); sp.setAttribute("data-swx-short", ""); sp.setAttribute("data-swx-nolink", "");
+        tr.firstChild.className = "swx-td"; tr.firstChild.appendChild(sp);
+      }
       tb.appendChild(tr);
     });
     table.appendChild(tb);
+    swxDays(table);
 
     var T = SPOOF.targets || {}, rows = T.rows || [], N = SPOOF.new || {};
     if (!N.day) nw.textContent = "";
