@@ -183,7 +183,7 @@ def test_classify():
 
 def test_carried_over():
     """R3 (docs/spoofing-light-plan.md section 5): a post-rule episode with peers is post when the earlier episode ended
-    <= CARRY_MAX_S before and < CARRY_TRUSTED_S trusted time lies between; off (0) by default."""
+    <= CARRY_MAX_S before and < CARRY_TRUSTED_S trusted time lies between; on by default (v0.6.2)."""
     pt = lambda t: (t, 0.0, 0.0, 35000, 450, 90, None, 9, 8, 2, None)
     A = [pt(DAY0 + k * 60) for k in range(40)]                      # one position a minute for 40 minutes
     trusted = [k not in (20, 21) for k in range(40)]                # two untrusted positions at minutes 20 and 21
@@ -204,10 +204,12 @@ def test_carried_over():
         S.classify([c, f])
         return c["episodes"][1]["class"], c["episodes"][1].get("carried"), f["episodes"][0]["class"]
 
-    assert run(6900, 600) == ("active", None, "isolated")           # rule off: peers win, as v0.6.1
+    assert (S.CARRY_MAX_S, S.CARRY_TRUSTED_S) == (10800, 1800), "v0.6.2 default"
     old = S.CARRY_MAX_S, S.CARRY_TRUSTED_S
-    S.CARRY_MAX_S, S.CARRY_TRUSTED_S = 10800, 1800
     try:
+        S.CARRY_MAX_S, S.CARRY_TRUSTED_S = 0, 0
+        assert run(6900, 600) == ("active", None, "isolated")       # rule off: peers win, as v0.6.1
+        S.CARRY_MAX_S, S.CARRY_TRUSTED_S = old
         assert run(6900, 600) == ("post", True, "isolated")         # carried over: post; f (no non-post peer) unchanged
         assert run(6900, 1800) == ("active", None, "isolated")      # 30 trusted minutes between: a new exposure
         assert run(10801, 0) == ("active", None, "isolated")        # earlier episode more than 3 h before
@@ -418,7 +420,7 @@ def test_v06_day():
         traces = [trace("bbb009", lima_flight(t0)), sp] + [trace(f"bbb2{k:02d}", fly(t0 + k * 30, 50, 48.0 + 0.05 * k, 19.0)) for k in range(3)]
         build_day(raw, "2024-10-14", traces)
         s = S.run("2024-10-14", raw, out, 1, airspeed=True, v06=True)
-        assert s["version"] == "0.6.1" and s["episodes"] == 2 and s["episodes_by_kind"].get("speed") == 1, s["episodes_by_kind"]
+        assert s["version"] == "0.6.2" and s["episodes"] == 2 and s["episodes_by_kind"].get("speed") == 1, s["episodes_by_kind"]
         t4 = pq.read_table(os.path.join(out, "2024-10-14.hex4.parquet")).to_pylist()
         assert sum(r["spoofed_speed"] for r in t4) >= 1
         p, d, pt = SS.write(out, "2024-10-14", os.path.join(out, "pub"))
@@ -495,10 +497,10 @@ def test_cache_rerun_and_shadow():
             ev = json.load(gzip.open(os.path.join(tmp, d, "2024-10-14.events.json.gz"), "rt"))
             t4 = pq.read_table(os.path.join(tmp, d, "2024-10-14.hex4.parquet")).to_pylist()
             return sorted(json.dumps(e, sort_keys=True) for e in ev), t4
-        assert outs("full") == outs("re") and full["episodes"] == re["episodes"] == 1 and re["version"] == "0.6.1"
+        assert outs("full") == outs("re") and full["episodes"] == re["episodes"] == 1 and re["version"] == "0.6.2"
         v = S.rerun("2024-10-14", os.path.join(cache, "2024-10-14"), os.path.join(tmp, "v06"), 1,
                     {"SLOW_HI_A2_FT": 25000}, "v0.6")
-        assert v["episodes"] == 2 and v["version"] == "0.6+v0.6" and v["rerun"]["overrides"] == {"SLOW_HI_A2_FT": 25000}
+        assert v["episodes"] == 2 and v["version"] == "0.6.2-a2-25000+v0.6" and v["rerun"]["overrides"] == {"SLOW_HI_A2_FT": 25000}
         S._set_overrides({"SLOW_HI_A2_FT": 36000})                       # rerun sets module constants: put back
         f06 = S.run("2024-10-14", raw, os.path.join(tmp, "f06"), 1, airspeed=True, v06=True, a2_hi_ft=25000)
         assert outs("v06") == outs("f06") and f06["episodes"] == 2
