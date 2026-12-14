@@ -566,6 +566,10 @@ def brief(b):
     """The home page's bottom line, by fixed rules (not written by a person), in up to two sentences. It is also the
     headline other sites quote, so it names what it measures for a reader who has never seen Noisefloor.
 
+    Order: new or rising interference comes first. The watched-area sentence (1) leads when an area is above its
+    usual level, or when no interference started this week; otherwise the interference sentence (2) leads. An area
+    below its usual level is named only when no area is above its own.
+
     1. The watched areas: today's share of aircraft with severe GPS error (NACp below 8: the aircraft reports its
        position could be off by 93 m or more) against its median over the 30 days before, "its usual level". Areas
        below 5% both today and usually are left out. A difference of 5 points or more is "above" or "below" (not
@@ -590,14 +594,12 @@ def brief(b):
     name = lambda a: SHORT.get(a["name"], a["name"])  # noqa: E731
     up = [name(a) for a in big if a["change"] >= 5][:2]
     down = [name(a) for a in big if a["change"] <= -5][:2]
-    if up and down:
-        comma = "," if len(up) > 1 or len(down) > 1 else ""
-        out.append(f"{BRIEF_MEASURE}above its usual level over {_and(up)}{comma} and below it over {_and(down)}.")
-    elif up or down:
+    if up or down:
         out.append(f"{BRIEF_MEASURE}{'above' if up else 'below'} its usual level over {_and(up or down)}.")
     elif big:
         out.append(f"{BRIEF_MEASURE}near its usual level over {_and([name(a) for a in big[:2]])}.")
     c = b.get("changes")
+    started_first = not up and bool(c and c.get("new_count"))
     if c:
         rows = [r for r in c.get("new") or [] if r.get("near")][:2]
         new = [_brief_name(r) for r in rows]
@@ -619,6 +621,8 @@ def brief(b):
             out.append(f"GPS interference {tail}; it started in none this week.")
         else:
             out.append("GPS interference has not started or fallen below jamming scale in any area this week.")
+    if started_first:
+        out.insert(0, out.pop())
     return " ".join(out)
 
 
