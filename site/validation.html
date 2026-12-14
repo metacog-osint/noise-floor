@@ -5,18 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Validation · Noisefloor</title>
 <meta name="description" content="How Noisefloor&#x27;s methods were tested against known events, including what failed.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noisefloor">
 <meta property="og:title" content="Validation · Noisefloor">
 <meta property="og:description" content="How Noisefloor&#x27;s methods were tested against known events, including what failed.">
+<meta property="og:url" content="https://noisefloor.theintelligence.company/validation">
+<meta property="og:image" content="https://noisefloor.theintelligence.company/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Noisefloor, from The Intelligence Company: a daily, open picture of interference with satellite navigation and communications.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=e102732b8f">
+<link rel="stylesheet" href="/style.css?v=2f4bdc8cc8">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
-<script defer src="/tic-time.js?v=2e2e5f0829"></script>
-<link rel="stylesheet" href="/tic-nav.css?v=0be657c537">
-<script defer src="/tic-nav.js?v=5895f8d8ce" data-health="on"></script>
+<script defer src="/tic-time.js?v=d53ae85d65"></script>
+<link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
+<script defer src="/tic-nav.js?v=1b48bacbf0" data-health="on"></script>
 <link rel="stylesheet" href="/tic-fold.css?v=9125ae73fa">
 <link rel="stylesheet" href="/tic-shell.css?v=ab2084a6ce">
-<script defer src="/tic-fold.js?v=91cc1e96b4"></script>
+<script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
 
@@ -29,7 +37,7 @@
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
-<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/sun">Space</a></div><details class="menu current"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation" aria-current="page"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
+<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space">Space</a></div><details class="menu current"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation" aria-current="page"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
 <nav class="subnav" aria-label="About"><div class="wrap"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation" aria-current="page">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a></div></nav>
 </header>
 <main id="main">
@@ -89,7 +97,7 @@
   </tbody>
 </table></div>
 <p>Version 0.5 (the default from late Oct 2026) also lets indicated airspeed, from air data rather than GNSS, qualify an aircraft for these tests. A spoofer controls GNSS ground speed, so an aircraft spoofed for its whole visible flight was never tested before. Over 41 days it finds 13% more episodes, mostly at Russian points the published lists don't name; the controls stay at 0.002% and all five held-out checks still pass, though two of those 12 days were seen while designing the change.</p>
-<p>Spoofing and jamming are mostly separate: the Black Sea is mostly jammed, Egypt and Jordan mostly spoofed with clean accuracy values. Not on the public map yet: offset-track spoofing is missed, and a map layer needs Tom's go-ahead. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing.md">Full spoofing report</a></p>
+<p>Spoofing and jamming are mostly separate: the Black Sea is mostly jammed, Egypt and Jordan mostly spoofed with clean accuracy values. Not on the public map yet: offset-track spoofing is missed, and a map layer needs approval. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing.md">Full spoofing report</a></p>
 
 <h2 id="nisar">L-band emitters from NISAR</h2>
 <div class="tw"><table data-tic-fold>
@@ -232,6 +240,41 @@
 <h3>By verdict</h3>
 <div class="tw"><table data-tic-fold><thead><tr><th>Month (UTC)</th><th>Open</th><th>Benign natural</th><th>Planned</th><th>Deliberate suspected</th></tr></thead><tbody><tr><td>Oct 2025</td><td class="num">11,729</td><td class="num">57</td><td class="num">39</td><td class="num">36</td></tr><tr><td>Nov 2025</td><td class="num">12,590</td><td class="num">102</td><td class="num">44</td><td class="num">189</td></tr><tr><td>Dec 2025</td><td class="num">12,427</td><td class="num">62</td><td class="num">7</td><td class="num">103</td></tr><tr><td>Jan 2026</td><td class="num">12,799</td><td class="num">185</td><td class="num">25</td><td class="num">0</td></tr><tr><td>Feb 2026</td><td class="num">10,942</td><td class="num">52</td><td class="num">54</td><td class="num">228</td></tr><tr><td>Mar 2026</td><td class="num">13,364</td><td class="num">136</td><td class="num">80</td><td class="num">339</td></tr><tr><td>Apr 2026</td><td class="num">11,983</td><td class="num">85</td><td class="num">102</td><td class="num">143</td></tr><tr><td>May 2026</td><td class="num">12,237</td><td class="num">41</td><td class="num">53</td><td class="num">80</td></tr><tr><td>Jun 2026</td><td class="num">11,972</td><td class="num">19</td><td class="num">53</td><td class="num">68</td></tr><tr><td>Jul 2026</td><td class="num">12,519</td><td class="num">44</td><td class="num">47</td><td class="num">0</td></tr><tr><td>Aug 2026</td><td class="num">12,249</td><td class="num">45</td><td class="num">71</td><td class="num">0</td></tr><tr><td>Sep 2026</td><td class="num">12,410</td><td class="num">19</td><td class="num">74</td><td class="num">0</td></tr><tr><td>Oct 2026</td><td class="num">9,178</td><td class="num">58</td><td class="num">42</td><td class="num">136</td></tr><tr><td>Total</td><td class="num">156,399</td><td class="num">905</td><td class="num">691</td><td class="num">1,322</td></tr></tbody></table></div>
 <p class="small">Most effect events are 10 m-only departures from a region's own recent baseline, a weak signal; the method report splits them by measure. Data: <a href="/data/events-monthly.json">events-monthly.json</a>, derived from the <a href="https://www.adsb.lol/">adsb.lol</a> archive and published under ODbL 1.0 with attribution; also NASA CYGNSS, FAA flight advisories, the GFZ Potsdam Kp index (CC BY 4.0), ESA's scintillation nowcast: data provided by the European Space Agency (ESA) as part of its Space Safety Programme (S2P), © ESA 2026; and EASA's <a href="https://www.easa.europa.eu/en/domains/air-operations/global-navigation-satellite-system-outages-and-alterations">GNSS outages and alterations</a> FIR tables (source: EASA), placed with Natural Earth country outlines. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">Method and full results</a></p>
+
+<h2 id="sea">GNSS interference at sea from AIS: false-alarm rate</h2>
+<p>The <a href="/sea">Sea page</a> flags ships whose AIS positions show a spoofed GNSS receiver. To find how often it flags a ship that was most likely fine, the same tests ran on one whole day of US coastal AIS, where no GNSS interference is expected, cut into the same 10-minute windows the hourly capture uses. A ship heard in one window is one ship-window.</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr><td>Quiet water: US waters, 30 Jun 2026 (NOAA/BOEM MarineCadastre, CC0), 144 windows of 10 minutes</td><td>549 of 2,391,992 ship-windows flagged: 0.23 per 1,000 (95% range 0.21 to 0.25), from 101 of 25,181 ships. All were short jumps (at most 6.5 km) at about 30 knots, 98% by fishing boats, tugs, towing, dredging and similar vessels whose ship type sets a low speed limit: most likely fast boats under a slow ship type, not interference</td><td><span class="chip st-validated">Measured</span></td></tr>
+  </tbody>
+</table></div>
+<p>One day and one country; it measures false alarms, not missed ships. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/sea-baseline.md">Method and full results</a></p>
+
+<h2 id="srb">Solar radio bursts in GPS carrier-to-noise (failed its test)</h2>
+<p>A strong solar radio burst near GPS frequencies raises the noise in every GNSS antenna that can see the Sun. The carrier-to-noise ratio that receivers report (signal strength against noise) then falls at every sunlit station at once, and not at stations on the night side. A check looked for that pattern in the 30-second files of up to 51 fixed stations of the International GNSS Service. What it measures is receiver carrier-to-noise; the cause is inferred, so a detection would read "a drop consistent with a solar radio burst". The rule, the test days and three pass marks were committed before any station file was read. The test days are every day from 2003 on which NOAA's event list gives a burst of 10,000 solar flux units (SFU) or more at 1415 MHz, 19 in all, with a quiet day for each. Run on 11 Dec 2026:</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>Mark (set before the test)</th><th>Result</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr><td>Strong bursts are detected: at least 80% of the days with 50,000 SFU or more</td><td>6 of 8 days (75%). Detected: 6 and 13 Dec 2006, 15 Feb and 24 Sep 2011, 28 Aug 2022, 14 Dec 2023, with drops of 2.5 to 14 dB or most satellites lost. Missed: 9 Oct 2024, when NOAA lists 70,000 SFU and the sunlit stations fell by no more than 0.3 dB, and 11 Nov 2025, when they fell by 2.4 dB without meeting the rule</td><td><span class="chip st-failed">Fail</span></td></tr>
+    <tr><td>No false detections</td><td>None on 21 quiet days (474 of 504 hours could be checked) and none outside NOAA's listed bursts on the 21 days with one</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>The 17 stations a daily run would use, on their own</td><td>No false detection on 18 quiet days, but only 41% of those hours could be checked, and none of the 4 strong days from 2022 could be tested: these stations lie between 66° W and 121° E, so when a burst peaks too few of them are sunlit, or too few are in the dark</td><td><span class="chip st-planned">Pass, nothing tested</span></td></tr>
+  </tbody>
+</table></div>
+<p>The check failed its own test, so it is not shown anywhere else on this site or in any data file. Looked at afterwards, and no part of the test: on 11 Nov 2025 the drop lasted one 30-second sample and the rule asks for two; on 9 Oct 2024 the receivers recorded nothing on the L1 signal and about 1 dB on L2. Of the 11 weaker days (10,000 to 50,000 SFU), 3 were detected. A flux listed at 1415 MHz did not by itself say what receivers recorded at 1575 MHz. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/srb-cn0.md">Full record: the rule, the test and the result</a></p>
+
+<h2 id="storm-days">Geomagnetic storm days and the share of aircraft with severe GPS error (one check, rule set in advance)</h2>
+<p>NOAA's description of a G3 geomagnetic storm says that "intermittent satellite navigation and low-frequency radio navigation problems may occur" (<a href="https://www.swpc.noaa.gov/noaa-scales-explanation">NOAA Space Weather Scales</a>). One check asked whether Noisefloor's daily series were different on storm days. Storm days are UTC days that reached G3 ("strong") or above on NOAA's scale of geomagnetic storms, read from the Kp index of GFZ Potsdam: 12 days between 1 Oct 2025 and 10 Dec 2026, of which 11 could be used, in 7 separate storms. Each storm day was set against the same weekday in the four weeks before and after it, and the typical difference over the storms was compared with 10,000 placements of the same pattern on ordinary days. The series, the storm days, the comparison, the mark for "moved" (a typical difference of 0.1 percentage points or more, reached by no more than 2.5% of the placements) and the least number of storms for any verdict (7) were committed before any storm day was set against another day. Run on 11 Dec 2026:</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>Series (set before the run)</th><th>Result</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><td>Share of aircraft with severe GPS error (worse than 93 m), worldwide</td><td>0.009 points higher on storm days, on a usual level near 0.37%. Ordinary days differ by that much in 64% of placements. The check would have seen a shift of 0.043 points or more</td><td><span class="chip st-planned">Did not move</span></td></tr>
+    <tr><td>The same share at high latitude (60 to 72° N, 30° W to 20° E: Iceland, the Norwegian Sea, Norway and western Sweden)</td><td>0.18 points higher on storm days, against 0.04 to 0.40% on the weekdays around them; 1.3% of placements reach that. Five of the seven storms were above their ordinary days and two below, days within one storm differed from −0.37 to +1.01 points, and the two days with the highest Kp stood at +0.03 and −0.37</td><td><span class="chip st-partial">Moved, cause unknown</span></td></tr>
+    <tr><td>Position loss (the share of aircraft heard that sent no GNSS position), worldwide and at high latitude</td><td>Too few storm days to say: the daily files begin on 11 Oct 2026 and no day since has reached G3</td><td><span class="chip st-planned">Too few days</span></td></tr>
+    <tr><td>Every series, on days with an ICAO GNSS space weather advisory</td><td>Too few storm days to say: the record of advisories begins on 11 Dec 2026, after the last day of aircraft data in the check</td><td><span class="chip st-planned">Too few days</span></td></tr>
+  </tbody>
+</table></div>
+<p>This sets two things measured on the same days side by side. It does not say that storms cause, or do not cause, GPS errors in aircraft. The high-latitude difference is small in absolute terms: 18 aircraft-cells in 10,000 (an aircraft-cell is one aircraft in one map cell on one day), in an area where about 15 a day carry severe GPS error, so a few aircraft crossing it can make a difference of that size. The check cannot tell why the share was higher there. Different aircraft or routes on those days, a change in which aircraft the ground receivers heard, the behaviour of particular avionics, interference on the same days and chance would all have to be ruled out first, and none was tested. Seven storms was the least the rule allowed. The earlier test above found the 93 m measure flat on 12 Nov 2025, and this check agrees for that storm. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/swx-storm-days.md">Full record: the rule, the plan and the result</a></p>
 
 <h2 id="next">Validation still to come</h2>
 <ul>

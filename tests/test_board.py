@@ -31,7 +31,7 @@ def test_jam_regions():
 
 def test_hotspots_and_summary():
     trend = {"days": [f"d{i}" for i in range(31)], "measure": "m", "regions": {
-        "A": {"box": [0, 1, 0, 1], "share": [10.0] * 30 + [22.0], "aircraft_hexes": [5] * 31},
+        "A": {"box": [0, 1, 0, 1], "share": [10.0] * 30 + [22.0], "aircraft_hexes": [60] * 31},
         "B": {"box": [0, 1, 0, 1], "share": [None] * 25 + [5.0] * 5 + [4.0]}}}
     h = B.hotspots(trend)
     a = h["areas"][0]
@@ -210,7 +210,7 @@ def test_brief_watched_areas():
 
 def test_brief_started_stopped():
     """Sentence 2: areas where GPS interference started this week (new), fell below jamming scale (below) or ended
-    (below, plus enough aircraft and a background-level share: suite review Mistake 2, Tom 16 Nov 2026)."""
+    (below, plus enough aircraft and a background-level share: suite review Mistake 2, 16 Nov 2026)."""
     near = BRIEF_NEAR
     two = lambda new, n, ended, m, below=(), k=0: B.brief({"changes": {  # noqa: E731
         "new": new, "new_count": n, "ended": ended, "ended_count": m, "below": list(below), "below_count": k}})
@@ -271,7 +271,7 @@ def test_area_names():
         assert p.area(-10.0, -30.0, []) == ("the South Atlantic Ocean", None)          # mid-ocean: its sea
         p = _places(tmp, [["Doha", 25.29, 51.53, 2, 0], ["Yalta", 44.5, 34.17, 5, 0]])
         assert p.area(23.35, 51.33, ["82534ffffffffff"]) == ("Saudi Arabia", None)    # Doha is 217 km off; the land is Saudi
-        # a reference across the border names its country (Tom's yes, 18 Nov 2026 evening CST)
+        # a reference across the border names its country (18 Nov 2026 evening CST)
         assert p.area_kind(23.35, 51.33, ["82534ffffffffff"])[3] == "220 km S of Doha, Qatar"
         assert p.where(23.35, 51.33, ["82534ffffffffff"]) == "in Saudi Arabia, 220 km S of Doha, Qatar"
         assert p.area(43.0, 34.0, []) == ("the Black Sea", None)                      # open sea: its sea (18 Nov 2026)
@@ -280,7 +280,7 @@ def test_area_names():
 
 
 def test_area_point_first_and_seas():
-    """Tom's choice, 18 Nov 2026, on 17 Nov 2026's events: a point on land takes its own country; a point at sea takes
+    """Decided 18 Nov 2026, on 17 Nov 2026's events: a point on land takes its own country; a point at sea takes
     a country only when half its cells' sample points are land, else its Natural Earth sea; countries read as in a
     sentence; an event over 5+ countries says so."""
     import area_names as A
@@ -316,7 +316,7 @@ def test_area_point_first_and_seas():
 
 
 def test_area_reference():
-    """A country name carries "220 km S of Doha" (Tom's option B, 18 Nov 2026): the nearest listed place, preferring
+    """A country name carries "220 km S of Doha" (option B, 18 Nov 2026): the nearest listed place, preferring
     one in the named country unless a place elsewhere is closer by more than 1.5 times. A place name carries none."""
     tmp = tempfile.mkdtemp()
     try:
@@ -387,6 +387,53 @@ def main():
     for t in tests:
         t()
     print(f"test_board: ok ({len(tests)} tests)")
+
+
+def test_hotspots_small_sample():
+    trend = {"days": [f"d{i}" for i in range(31)], "measure": "m", "regions": {
+        "A": {"box": [0, 1, 0, 1], "share": [0.0] * 30 + [25.0], "aircraft_hexes": [60] * 30 + [4]},
+        "B": {"box": [0, 1, 0, 1], "share": [50.0] * 15 + [2.0] * 16, "aircraft_hexes": [3] * 15 + [50] * 16}}}
+    a, b = sorted(B.hotspots(trend)["areas"], key=lambda x: x["name"])
+    assert a["today"] is None and a["change"] is None, a                    # 1 bad of 4 is not "+25 points"
+    assert b["median30"] == 2.0 and b["change"] == 0.0, b                   # small-sample days leave the median
+
+
+def test_spoofed_to_zero_rule_matches_map():
+    """The card drops the same 0°, 0° points as the spoofed-to map (100 km of 0°, 0°), not a 0.9° box of its own."""
+    tmp = tempfile.mkdtemp()
+    try:
+        pts = [{"lat": 0.0, "lon": 0.0, "episodes": 9}, {"lat": 0.7, "lon": 0.7, "episodes": 8},     # 0 km; 110 km
+               {"lat": 0.5, "lon": 0.5, "episodes": 7}, {"lat": 31.7, "lon": 35.97, "episodes": 4},  # 79 km; a place
+               {"lat": None, "lon": None, "episodes": 3}]
+        json.dump({"day": "2026-12-08", "version": "0.6", "active": 5, "episodes": 8, "aircraft_with_episodes": 5,
+                   "victim_res2_top": [], "spoofed_to_top": pts}, open(os.path.join(tmp, "2026-12-08.spoof.json"), "w"))
+        s = B.spoofing(tmp, B.Places(tmp))
+        assert [p["episodes"] for p in s["spoofed_to"]] == [8, 4], s["spoofed_to"]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_skipped_builders_reach_problems():
+    tmp = tempfile.mkdtemp()
+    try:
+        p = os.path.join(tmp, "builder-problems.txt")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("sea\tShips at sea page data\nmilair\tMilitary air reading\nsea\tShips at sea page data\n")
+        sk = B.skipped_builders(p)
+        assert sk == [{"key": "sea", "name": "Ships at sea page data"}, {"key": "milair", "name": "Military air reading"}]
+        assert B.skipped_builders(os.path.join(tmp, "none.txt")) == [] and B.skipped_builders(None) == []
+        site = os.path.join(tmp, "site")
+        os.makedirs(os.path.join(site, "data"))
+        saved = B.easa_firs, B.scintillation
+        B.easa_firs = B.scintillation = lambda: None                  # no network in tests
+        b = B.build(tmp, site, now=datetime(2026, 12, 9, tzinfo=timezone.utc), skipped=sk)
+        assert [s["key"] for s in b["stale"]] == ["sea", "milair"]
+        assert "sea: Ships at sea page data not built at this deploy" in b["problems"]
+        assert "milair: Military air reading not built at this deploy" in b["problems"]
+        assert B.build(tmp, site, now=datetime(2026, 12, 9, tzinfo=timezone.utc))["stale"] == []
+        B.easa_firs, B.scintillation = saved
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

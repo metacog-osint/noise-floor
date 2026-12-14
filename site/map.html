@@ -5,21 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Map · Noisefloor</title>
 <meta name="description" content="Interactive world map of GNSS degradation from aircraft ADS-B reports, per H3 cell, updated daily.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noisefloor">
 <meta property="og:title" content="Map · Noisefloor">
 <meta property="og:description" content="Interactive world map of GNSS degradation from aircraft ADS-B reports, per H3 cell, updated daily.">
+<meta property="og:url" content="https://noisefloor.theintelligence.company/map">
+<meta property="og:image" content="https://noisefloor.theintelligence.company/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Noisefloor, from The Intelligence Company: a daily, open picture of interference with satellite navigation and communications.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=e102732b8f">
+<link rel="stylesheet" href="/style.css?v=2f4bdc8cc8">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
-<script defer src="/tic-time.js?v=2e2e5f0829"></script>
-<link rel="stylesheet" href="/tic-nav.css?v=0be657c537">
-<script defer src="/tic-nav.js?v=5895f8d8ce" data-health="on"></script>
+<script defer src="/tic-time.js?v=d53ae85d65"></script>
+<link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
+<script defer src="/tic-nav.js?v=1b48bacbf0" data-health="on"></script>
 <link rel="stylesheet" href="/tic-fold.css?v=9125ae73fa">
 <link rel="stylesheet" href="/tic-shell.css?v=ab2084a6ce">
-<script defer src="/tic-fold.js?v=91cc1e96b4"></script>
+<script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/map.js?v=87d075c2cc"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js" integrity="sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=" crossorigin="anonymous" referrerpolicy="no-referrer"></script><link rel="stylesheet" href="/map-swx.css?v=cd62fc385b"><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/map-swx.js?v=d35347499f"></script><script defer src="/map.js?v=bafa4745ba"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -29,7 +37,7 @@
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
-<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map" aria-current="page">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/sun">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
+<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map" aria-current="page">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
 </header>
 <main id="main" class="wide">
 <div class="page-head map-head">
@@ -96,6 +104,9 @@
       <details class="mp-fold"><summary>Space weather <span class="mp-n"></span></summary>
         <label><input type="checkbox" id="lyr-ls"> Ionospheric scintillation: limb S4 (COSMIC-2) <span class="lyr-key lyr-key-ls4" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-rt"> Ionospheric irregularities: ground ROTI (IGS stations) <span class="lyr-key lyr-key-roti" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-sn"> Modelled S4 nowcast by sector (ESA model, not a measurement) <span class="lyr-key lyr-key-s4m" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-ia"> ICAO space weather advisory areas <span class="lyr-key lyr-key-icao" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-dn"> Day-night line <span class="lyr-key lyr-key-night" aria-hidden="true"></span></label>
       </details>
       <p id="lyr-note" class="small"></p>
       <p id="map-img-note" class="img-note" aria-live="polite" hidden></p>
@@ -168,6 +179,7 @@
 <div class="tw"><table data-tic-fold id="ev-burst"><thead><tr><th>Time</th><th>Where</th><th>Peak aircraft</th><th>Regions</th><th title="Share of the burst's degraded aircraft that were A350s or A380s">A350/A380</th><th>Announced test</th><th></th></tr></thead><tbody></tbody></table></div>
 <p class="small"><span id="ev-burst-note"></span> <button type="button" class="linkish" id="ev-burst-more" hidden></button></p>
 </div>
+<p class="small" id="ev-swx" hidden><strong>Under each time:</strong> the space weather measured in the same hours, as context and not as a reason for the event. Kp is the planetary index of geomagnetic activity, kept by 3-hour window; G, R and S are NOAA's levels for geomagnetic storms, radio blackouts and radiation storms (0 is below the scale); ICAO advisories are space weather advisories for aviation. Hover a line for the windows it was read from. <a href="/methods#space-weather-same-hours">What these levels mean</a></p>
 <p class="small" id="ev-heavy-note"><strong>A350/A380:</strong> the share of an event's degraded aircraft that were A350s or A380s. These types flag their accuracy as poor far more readily than others and stay degraded longer, so an event resting mostly on them (shown in bold, 50% or more) is weaker evidence of interference on its own. Inside real jamming they are also among the best witnesses, because they keep reporting while other types go dark. Recorded from 25 Oct 2026; earlier days show "–". <a href="/methods#adsb">Method</a></p>
 </div>
 
@@ -188,6 +200,7 @@
 <p class="small">Top 25 by share, cells with 5 or more aircraft. "Show" centres the map on the cell. <a id="map-download" href="#">Download</a></p>
 <div class="tw"><table data-tic-fold id="map-table"><thead><tr><th>Where</th><th>Aircraft</th><th>Degraded</th><th>Share</th><th></th></tr></thead><tbody></tbody></table></div>
 <p class="small" id="map-table-note"></p>
+<p class="small" id="map-table-swx" hidden><span id="map-table-swx-line" data-swx-nolink></span> It is context for the table above, not a reason for the spoofing counted. Kp is the planetary index of geomagnetic activity; G, R and S are NOAA's levels for geomagnetic storms, radio blackouts and radiation storms (0 is below the scale); ICAO advisories are space weather advisories for aviation. <a href="/methods#space-weather-same-hours">What these levels mean</a></p>
 
 <section id="howto" class="howto" aria-labelledby="howto-h">
 <h2 id="howto-h">How to read this map</h2>
@@ -201,6 +214,9 @@
   <li><strong>Spoofing</strong> (the Spoofing button above the map, or Map options → Measure → Spoofing) turns off the GPS-error colours and shades each region about 300 km across by the share of its aircraft-hours spent in active spoofing episodes, counted where the aircraft really were. A bold dashed outline marks a region above its own usual level: at least twice its median over up to 30 earlier days, and 5 or more spoofed aircraft-hours over it. That compares the region with its own normal; it is not a warning. Crosses mark where receivers were told they were. Hover a region to see where its aircraft were shown; click it to draw lines there. "Pool the last 7 days" adds up the week, which settles single-day noise in regions with little traffic. The table under the map then lists the regions with the most spoofing.</li>
   <li><strong>Limb S4</strong> (Map options → Space weather): limb S4 measured along radio-occultation paths, which reads higher than a ground receiver's S4. The COSMIC-2 satellites compute S4, a scintillation index, every 10 seconds for GPS signals that pass edge-on through the ionosphere below them. Each cell, about 840 km across, shows its highest hourly 95th percentile that UTC day; hover for the hour, the local solar time and how many values it rests on. Along the ray the place is uncertain by up to about 2,000 km. The shading steps are display choices: limb S4 is never compared with the alert levels used for ground S4. A dashed outline means most of that hour's values came while UCAR's interference index was raised, so interference, not the ionosphere, may have raised them. About 45°S to 45°N; only some COSMIC-2 satellites deliver these files, and the note says which. Checked against INGV ground scintillation receivers on 25 held-out days (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/cosmic2-limb-s4.md">validation</a>, AUC 0.834). Full hourly files: the swx-data <a href="https://github.com/metacog-osint/noise-floor/releases">releases</a>, CC BY 4.0, from UCAR COSMIC-2 (CDAAC).</li>
   <li><strong>Ground ROTI</strong> (Map options → Space weather): ROTI, a measured TEC fluctuation index at fixed stations, in TECU per minute. It measures how fast the electron content along each GPS and Galileo path changes, a proxy for ionospheric irregularities; it is not an S4 value and is never read against S4 alert levels. Each dot is an IGS station with its highest hourly 95th percentile that day; the dashed ring shows roughly where its paths above 30° cross 350 km. Hover for the hour and the station's other high hours. Irregularities at these latitudes usually follow sunset, so check the local solar time. Checked against INGV ground scintillation receivers on 25 held-out days (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/ground-roti.md">validation</a>, AUC 0.887). Full hourly files: the swx-data releases, CC BY 4.0, from IGS station data via BKG (credit the IGS and the station operators).</li>
+  <li><strong>Modelled S4 nowcast</strong> (Map options → Space weather): a model output from ESA's Space Weather Service, not a measurement. Each box is a sector shaded by the highest S4 the model gives inside it for the stated hour; S4 is an index of how strongly a satellite signal's strength flickers after it crosses the ionosphere. It is drawn on the newest day only: a nowcast is for the present time, and Noisefloor keeps no sector values for earlier days, so on an earlier day the note says so and nothing is drawn. The shading steps are display choices, not alert levels.</li>
+  <li><strong>ICAO advisory areas</strong> (Map options → Space weather): the area each ICAO space weather centre named in an advisory in force on the day shown, hatched, with the effect (GNSS, HF COM, SATCOM or RADIATION) and level (MOD moderate, SEV severe) in the centre's own codes. Hover for the area as issued and its valid times. Most days have none, and the note then says what Noisefloor's file lists and when it was written.</li>
+  <li><strong>Day-night line</strong> (Map options → Space weather): where the centre of the sun is on the horizon at ground level, with the night side shaded: now on the newest day, at 12:00 UTC on an earlier day. Hover for the sun's height at a place and when it crosses the horizon there. It is background for reading the space weather layers, not the reason for anything on the map.</li>
   <li><strong>Play</strong> (▶ beside the strip) steps through the days one by one; any other control stops it.</li>
   <li><strong>Cells</strong> are H3 resolution 4, about 1,770 km² each. A cell is coloured only when 5 or more aircraft were in it that day; 3–4 show as low coverage, and 1–2 are left out.</li>
   <li><strong>Thin coverage</strong> (grey diagonal hatching, on by default under Layers) marks areas about 300 km across (H3 resolution 2) where fewer than 10 of their 49 cells had 3 or more aircraft that day. Few aircraft were heard there, so the area can look quieter than it is. Areas with no cells at all are left blank. The same flag is published each day as <code>&lt;day&gt;.coverage.json</code> with the day's data files in the GitHub releases.</li>

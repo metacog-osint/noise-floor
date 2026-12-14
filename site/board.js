@@ -1,5 +1,6 @@
-/* Noisefloor home: the daily briefing from /data/board.json (built at deploy by tools/board.py), plus live Kp from
-   NOAA SWPC (US public domain, CORS open). Sun outages, solar radio, alerts and the at-sea row are filled by dash.js. */
+/* Noisefloor home: the daily briefing from /data/board.json (built at deploy by tools/board.py). Space weather, sun
+   outages, solar radio, alerts and the at-sea row are filled by dash.js. Under each of the strongest events,
+   swx-hours.js writes the space weather measured in the event's own hours: context, never given as a reason. */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -94,8 +95,10 @@
         var where = e.where ? e.where.charAt(0).toUpperCase() + e.where.slice(1) : e.near ? (e.near_kind === "country" || e.near_kind === "sea" ? "In " + e.near + (e.near_ref ? ", " + e.near_ref : "") : "Near " + e.near) : Math.abs(e.lat).toFixed(1) + "°" + (e.lat >= 0 ? "N" : "S") + " " + Math.abs(e.lon).toFixed(1) + "°" + (e.lon >= 0 ? "E" : "W");
         return '<li><span class="tier"><i style="background: var(--ramp-' + k + ')"></i>' + tier + '</span><span class="where"><a href="' + mapHref(te.day, e.lat, e.lon) + '">' +
           esc(where) + '</a></span><span class="what">' + Math.round(e.peak) + "% of aircraft degraded</span>" +
-          '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC</span>" + (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") + "</li>";
+          '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC</span>" + (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") +
+          (window.SwxHours ? '<span class="note swx" data-swx-day="' + esc(te.day) + '" data-swx-h0="' + (+e.h0) + '" data-swx-h1="' + (+e.h1) + '" data-swx-short data-swx-nolink></span>' : "") + "</li>";
       }).join("") : '<li class="loading">No major or notable event that day.</li>');
+      if (window.SwxHours && evs.length) window.SwxHours.fillAll($("ev-list")).then(function () { var k = $("ev-swx"); if (k) k.hidden = false; });
       var more = [];
       if (all.length > 6) more.push(n(all.length - 6) + " more major or notable event" + (all.length === 7 ? "" : "s") + " on the map");
       if (te.bursts) more.push(n(te.bursts) + " minute-level burst" + (te.bursts === 1 ? "" : "s"));
@@ -105,18 +108,23 @@
 
     // this week
     if (c) {
-      var names = function (xs) {         // a country carries its reference: "Saudi Arabia (330 km W of Abu Dhabi)"
-        return xs.filter(function (r) { return r.near; }).map(function (r) {
+      // A country carries its reference: "Saudi Arabia (330 km W of Abu Dhabi)". The list holds at most eight areas
+      // and an area may have no named place, so the rest of the count is said: "…, and 1 more".
+      var names = function (xs, count) {
+        var named = xs.filter(function (r) { return r.near; }).map(function (r) {
           return r.near + ((r.near_kind === "country" || r.near_kind === "sea") && r.near_ref ? " (" + r.near_ref + ")" : "");
-        }).join(", ");
+        });
+        var rest = (count || 0) - named.length;
+        if (rest > 0) named.push(named.length ? "and " + n(rest) + " more" : n(rest) + " with no named place nearby");
+        return named.join(", ") || "None";
       };
-      set("wk", "<dt>Started (" + n(c.new_count) + ")</dt><dd>" + (esc(names(c.new || [])) || "None") + "</dd>" +
-        "<dt>Fell below jamming scale (" + n(c.below_count || 0) + ")</dt><dd>" + (esc(names(c.below || [])) || "None") + "</dd>" +
-        "<dt>Ended (" + n(c.ended_count) + ")</dt><dd>" + (esc(names(c.ended || [])) || "None") + "</dd>" +
+      set("wk", "<dt>Started (" + n(c.new_count) + ")</dt><dd>" + esc(names(c.new || [], c.new_count)) + "</dd>" +
+        "<dt>Fell below jamming scale (" + n(c.below_count || 0) + ")</dt><dd>" + esc(names(c.below || [], c.below_count)) + "</dd>" +
+        "<dt>Ended (" + n(c.ended_count) + ")</dt><dd>" + esc(names(c.ended || [], c.ended_count)) + "</dd>" +
         "<dt>Running " + n(c.long_running_days) + " days or more</dt><dd>" + n(c.long_running) + " areas</dd>");
     }
 
-    // across the spectrum (the rows are in the page; dash.js fills sun outages, solar radio and at sea)
+    // across the spectrum (the rows are in the page; dash.js fills space weather, sun outages, solar radio and at sea)
     var np = s && s.new_places, nw = (np && np.new) || [];
     var nwNames = []; nw.forEach(function (x) { if (x.near && nwNames.indexOf(x.near) < 0) nwNames.push(x.near); });
     set("r-spoof", s && s.line ? esc(s.line) + (nw.length ? " " + n(nw.length) + " new false position" + (nw.length > 1 ? "s" : "") +
@@ -137,28 +145,6 @@
       (placesM.length ? ", among them " + esc(placesM.join("; ")) : "") + ". Mostly radars; not GPS jammers." : "Not available in the last build.");
     if (sm && $("r-smap-link")) $("r-smap-link").href = "/map#day=" + sm.day + "&sm=1";
     set("r-loss", lo.length ? esc(lo.slice(0, 3).map(function (a) { return short(a.name) + " " + pct(a.share); }).join(", ")) : "Not available in the last build.");
-    // ESA's nowcast is a snapshot taken at build and sometimes stops updating: give its level only while it is under
-    // 3 hours old as the page is read (assumption NF-AS-4), and otherwise say how old the last one is.
-    var sc = b.scintillation, scAge = sc && sc.valid_utc ? (Date.now() - utc(sc.valid_utc).getTime()) / 36e5 : null;
-    set("scint-text", !sc ? "" : scAge != null && scAge >= -1 && scAge <= 3
-      ? "Scintillation " + esc(sc.level) + " (ESA nowcast, " + esc(both(sc.valid_utc)) + ")."
-      : "No current scintillation reading" + (scAge != null ? ": ESA's last nowcast here is " + Math.round(scAge) +
-        " hours old (" + esc(both(sc.valid_utc)) + ")." : "."));
-    // Limb S4 and ground ROTI (tools/swx_site.py): measurements with no usual level. Limb S4 gets no number here, so
-    // nobody reads it against ground S4 alert levels; ROTI is a TEC fluctuation index, never an S4 value.
-    var sw = b.swx || {}, lm = sw.limb, rt = sw.roti, sx = [];
-    if (lm && lm.top && lm.top.length) {
-      var lt = lm.top[0];
-      sx.push("Limb S4 measured along radio-occultation paths, which reads higher than a ground receiver's S4, was highest " +
-        (lt.near ? "near " + lt.near : "at " + Math.abs(lt.lat).toFixed(0) + "°" + (lt.lat >= 0 ? "N" : "S") + " " + Math.abs(lt.lon).toFixed(0) + "°" + (lt.lon >= 0 ? "E" : "W")) +
-        " (hour from " + both(lm.day + "T" + pad(lt.hour) + ":00Z") + ").");
-    }
-    if (rt && rt.stations && rt.stations.length && rt.stations[0].max_p95 != null) {
-      var rs = rt.stations[0];
-      sx.push("ROTI, a measured TEC fluctuation index at fixed stations, was highest at " + (rs.place || rs.id) + ": " +
-        rs.max_p95.toFixed(2) + " TECU/min (hour from " + both(rt.day + "T" + pad(rs.hour) + ":00Z") + ").");
-    }
-    set("swx-text", esc(sx.join(" ")));
     var d = b.declared || {}, bits = [];
     if (d.faa_tests) bits.push(n(d.faa_tests.today) + " US GPS tests today, " + n(d.faa_tests.next7) + " in the next 7 days");
     if (d.notams) bits.push(n(d.notams.groups) + " GNSS NOTAMs in force on " + dayShort(d.notams.day) + " (copies counted once)" +
@@ -176,22 +162,14 @@
     // latest data
     var f = b.freshness || {};
     var fr = [["Aircraft", f.aircraft_day && dayShort(f.aircraft_day)], ["Spoofing", f.spoofing_day && dayShort(f.spoofing_day)],
-      ["Ships (Finnish AIS)", dtShort(f.ships_built)],
+      ["Ships at sea (newest capture)", dtShort(f.ships_built)],
       ["Scintillation (ESA)", dtShort(f.scintillation_valid)], ["CYGNSS", f.cygnss_day && dayShort(f.cygnss_day)],
       ["Sentinel-6", f.s6_day && dayShort(f.s6_day)], ["Limb S4 (COSMIC-2)", f.limb_s4_day && dayShort(f.limb_s4_day)],
       ["ROTI (IGS stations)", f.roti_day && dayShort(f.roti_day)], ["SMAP (7 days to)", f.smap_day && dayShort(f.smap_day)],
       ["EASA table", f.easa_table && dayShort(f.easa_table)], ["This page", dtShort(f.board_built)]];
+    var stale = (b.stale || []).map(function (s) { return s.name; });     // deploy builders that failed (tools/board.py)
+    if (stale.length) fr.push(["Not rebuilt at the last update", stale.join("; ")]);
     set("fresh", fr.map(function (r) { return "<div><span>" + esc(r[0]) + "</span><span>" + (r[1] ? esc(r[1]) : "not yet") + "</span></div>"; }).join(""));
-  }
-
-  function renderKp(rows) {
-    var el = $("kp-text");
-    if (!el) return;
-    if (!rows || !rows.length) { el.textContent = "Geomagnetic Kp not available."; return; }
-    var last = rows[rows.length - 1], since = Date.now() - 24 * 3600000, max = 0;
-    rows.forEach(function (r) { var t = Date.parse(r.time_tag + "Z"); if (t >= since && r.Kp > max) max = r.Kp; });
-    var lvl = function (k) { return k >= 9 ? "G5 storm" : k >= 8 ? "G4 storm" : k >= 7 ? "G3 storm" : k >= 6 ? "G2 storm" : k >= 5 ? "G1 storm" : k >= 4 ? "active" : "quiet"; };
-    el.textContent = "Geomagnetic Kp " + Number(last.Kp).toFixed(1) + ", " + lvl(Number(last.Kp)) + (max >= 5 ? " (24-hour max " + max.toFixed(1) + ")" : "") + ".";
   }
 
   var img = document.querySelector("#map-thumb img");          // the thumbnail is built at deploy; hide the frame if it isn't there
@@ -200,9 +178,8 @@
     img.addEventListener("error", hide);
     if (img.complete && !img.naturalWidth) hide();
   }
-  Promise.all([get("/data/board.json"), get("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")]).then(function (r) {
-    if (r[0]) render(r[0]);
+  get("/data/board.json").then(function (b) {
+    if (b) render(b);
     else set("brief-h", "Today's briefing could not be loaded.");
-    renderKp(r[1]);
   });
 })();

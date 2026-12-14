@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""swx_site.py: the space weather files on the site, the home page and the feed (Tom approved 16 Nov 2026).
+"""swx_site.py: the space weather files on the site, the home page and the feed.
 
 Two day files from the swx-data-YYYY-MM releases:
 - <day>.cosmic2-limb-s4.json (tools/cosmic2_s4.py, docs/validation/cosmic2-limb-s4.md): limb S4 measured along
@@ -7,7 +7,7 @@ Two day files from the swx-data-YYYY-MM releases:
 - <day>.ground-roti.json (tools/ground_roti.py, docs/validation/ground-roti.md): ROTI, a measured TEC fluctuation
   index at fixed stations. Per IGS station and UTC hour, in TECU/min. A proxy for irregularities, never an S4 value.
 
-Label rule (CLAUDE.md, "Space weather files"): limb S4 is never compared with the ground S4 alert levels, and ROTI is
+Label rule: limb S4 is never compared with the ground S4 alert levels, and ROTI is
 never read against S4 alert levels; neither has an alert level here. Every number below is a measurement with no
 baseline, so the board card and the feed items built from it are routine observations: the day's highest values,
 not departures from a usual level.
@@ -133,7 +133,7 @@ def limb_card(d, places=None):
         ll = h3.cell_to_latlng(c[0])
         if any(_km(ll, (t["lat"], t["lon"])) < LIMB_SPACING_KM for t in top):
             continue
-        # Named on the jamming areas' rule (tools/area_names.py, Tom's yes 18 Nov 2026 evening CST): "near Recife",
+        # Named on the jamming areas' rule (tools/area_names.py, approved 18 Nov 2026 evening CST): "near Recife",
         # "in Brazil, 350 km S of Marabá", "in the South Atlantic Ocean"; a place's point only for a place name.
         name, at, kind, rf = places.area_kind(ll[0], ll[1], []) if places else (None, None, None, None)
         top.append({"cell": c[0], "lat": round(ll[0], 2), "lon": round(ll[1], 2), "p95": c[1], "hour": c[2],

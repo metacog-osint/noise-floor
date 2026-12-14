@@ -40,7 +40,7 @@ NORTH_TIER = (43.0, 55.0, -125.0, -65.0)      # validation case A (tools/validat
 BAY = (35.5, 38.5, -123.5, -119.5)            # validation case B
 # Areas on the charts page's daily trend: the validation areas plus ones added for the daily run. Kept apart from
 # SUBREGIONS, which the validation scripts treat as the known hotspots (changing it would change their results).
-# Strait of Hormuz / Gulf of Oman added 22 Oct 2026 (Tom): sized to the 7-21 Oct 2026 events; leaves out the
+# Strait of Hormuz / Gulf of Oman added 22 Oct 2026 : sized to the 7-21 Oct 2026 events; leaves out the
 # Dubai/Sharjah approaches and Muscat.
 DAILY_AREAS = {**{k: v for k, v in SUBREGIONS.items() if not k.startswith("High latitude")},
                "Strait of Hormuz / Gulf of Oman": (24.0, 27.0, 56.0, 60.0),
@@ -135,11 +135,15 @@ def bay():
     return [{"m": m, "t": f"{m // 60:02d}:{m % 60:02d}Z", "aircraft": per.get(m, 0)} for m in range(lo_m, hi_m + 1)]
 
 
+AREA_MIN_SAMPLE = 50     # aircraft-hexes in an area before its share is given (as pnt_analysis.ANOM_MIN_AIRCRAFT)
+
+
 def region_share(rows, box):
-    """Share of aircraft-hexes in a box worse than 93 m, live (post-exposure aircraft left out)."""
+    """Share of aircraft-hexes in a box worse than 93 m, live (post-exposure aircraft left out). None under
+    AREA_MIN_SAMPLE aircraft-hexes, where one aircraft moves the share by points."""
     sel = [r for r in rows if in_box(r, box)]
     ac, bad = sum(r["aircraft"] for r in sel), sum(r["bad_nacp_live"] for r in sel)
-    return {"share": round(100 * bad / ac, 1) if ac else None, "aircraft_hexes": ac, "bad_live": bad}
+    return {"share": round(100 * bad / ac, 1) if ac >= AREA_MIN_SAMPLE else None, "aircraft_hexes": ac, "bad_live": bad}
 
 
 def hotspots():

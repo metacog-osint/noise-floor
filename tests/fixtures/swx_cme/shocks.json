@@ -1,0 +1,40 @@
+[
+{
+"catalog": "M2M_CATALOG",
+"activityID": "2026-12-03T14:55:00-IPS-001",
+"location": "Earth",
+"eventTime": "2026-12-03T14:55Z",
+"instruments": [
+{
+"displayName": "SOLAR-1: MAG"
+},
+{
+"displayName": "ACE: SWEPAM"
+},
+{
+"displayName": "ACE: MAG"
+},
+{
+"displayName": "SOLAR-1: SWiPS"
+},
+{
+"displayName": "IMAP: MAG"
+},
+{
+"displayName": "IMAP: SWAPI"
+}
+],
+"linkedEvents": [
+{
+"activityID": "2026-11-30T05:36:00-CME-001"
+},
+{
+"activityID": "2026-11-30T10:08:00-CME-001"
+}
+],
+"sentNotifications": null,
+"link": "https://ccmc.gsfc.nasa.gov/DONKI/view/IPS/49915/-1",
+"submissionTime": "2026-12-04T19:19Z",
+"versionId": 2
+}
+]

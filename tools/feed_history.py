@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""feed_history.py: Noisefloor's feed history log, kept on the GitHub release `feed-history` (Tom's yes, 20 Nov 2026).
+"""feed_history.py: Noisefloor's feed history log, kept on the GitHub release `feed-history` (20 Nov 2026).
 
   python tools/feed_history.py pull DIR         download the log and state; a missing release is a first run
   python tools/feed_history.py run SITE DIR     log this build's changes and fill last_change in SITE/data/feed.geojson
@@ -122,7 +122,7 @@ def apply(feed, root, now):
     carry_events(feed, state, root, now)
     carry_stated(feed, state)
     previous_failures(feed, root)
-    lines = history.run(feed, root, now, feed.get("health"), fill=True)
+    lines = history.run(feed, root, now, feed.get("health"), fill=True, edits=True)   # edited lines: kit 0.6.20
     published = feed["generated_at"]
     for f in feed["features"]:
         p = f["properties"]
@@ -140,8 +140,8 @@ def run(site, root):
     if errors:
         raise RuntimeError(f"{len(errors)} contract errors after the fill, first: {errors[0]}")
     path.write_text(json.dumps(feed, separators=(",", ":"), ensure_ascii=False), encoding="utf-8", newline="\n")
-    n = {c: sum(1 for x in lines if x["change"] == c) for c in ("new", "changed", "ended")}
-    print(f"feed_history: {n['new']} new, {n['changed']} changed, {n['ended']} ended; "
+    n = {c: sum(1 for x in lines if x["change"] == c) for c in ("new", "changed", "edited", "ended")}
+    print(f"feed_history: {n['new']} new, {n['changed']} changed, {n['edited']} edited, {n['ended']} ended; "
           f"last_change on {sum(1 for f in feed['features'] if f['properties'].get('last_change'))} of {len(feed['features'])}")
     return 0
 
@@ -150,7 +150,7 @@ def push(root):
     names = remote_assets()
     if names is None:
         gh("release", "create", TAG, "-R", REPO, "--title", "Feed history (tic-history/1)", "--latest=false",
-           "--notes", "Noisefloor's feed history log: one line per new, changed or ended item, kept for good. "
+           "--notes", "Noisefloor's feed history log: one line per new, changed, edited or ended item, kept for good. "
                       "Licences as in the feed: ODbL 1.0 for items derived from adsb.lol, CC BY 4.0 for the rest.")
         names = []
     with tempfile.TemporaryDirectory() as tmp:          # an asset takes its file's name, so copy each to its flat name

@@ -4,7 +4,7 @@
   python3 tools/board.py RELEASE_DIR [SITE]
 
 Reads what the deploy already has (SITE/data/gnss/*.json day maps and days.json, trend.json, events/<day>.json,
-events-monthly.json, vessels/gnss_at_sea.json, places.json; RELEASE_DIR/faa_gps_tests.json, <day>.loss_daily.parquet,
+events-monthly.json, sea/sea.json, places.json; RELEASE_DIR/faa_gps_tests.json, <day>.loss_daily.parquet,
 <day>.spoof.json, cygnss/<day>.cygnss.json, <day>.s6.json, <day>.smap.json), the public list of official notices (site_src/official_notices.json), and
 two live snapshots taken at build time: EASA's table of FIRs with GNSS interference reports, and ESA's ionospheric
 scintillation nowcast. Every section is built on its own: a source that fails leaves its section out and is named in
@@ -28,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = {"User-Agent": "noise-floor board (github.com/metacog-osint/noise-floor)"}
 JAM_MIN_AIRCRAFT, JAM_SCORE, REGION_HEXES = 5, 10.0, 3        # the map's colouring rule and the events level check
-# "Ended" needs more than falling below jamming scale (suite review 15 Nov 2026, Mistake 2; Tom's choice 16 Nov):
+# "Ended" needs more than falling below jamming scale (suite review 15 Nov 2026, Mistake 2; decided 16 Nov):
 # coverage on each of the last 7 days (aircraft-cells >= ENDED_MIN_AIRCRAFT and >= half the region's own median over
 # the 30 days before) and a pooled 7-day severe-error share at background level. In regions never at jamming scale,
 # 95% of 7-day windows with 500+ aircraft-cells a day pooled to 0.92% or less (live day maps 10 Oct-15 Nov 2026).
@@ -109,11 +109,16 @@ def fetch(url, timeout=60):
 
 
 # ---------------------------------------------------------------- GNSS: hotspots and changes
+AREA_MIN_SAMPLE = 50     # aircraft-hexes a day before an area's share counts (tools/export_site_data.py)
+
+
 def hotspots(trend):
     out = []
     days = trend["days"]
     for name, r in trend["regions"].items():
-        sh = r["share"]
+        n = r.get("aircraft_hexes")         # files made before the floor carry small-sample shares: mask them here
+        sh = [None if v is None or (n and i < len(n) and n[i] is not None and n[i] < AREA_MIN_SAMPLE) else v
+              for i, v in enumerate(r["share"])]
         today = sh[-1]
         prior = [v for v in sh[-31:-1] if v is not None]
         med = statistics.median(prior) if prior else None
@@ -348,7 +353,7 @@ def spoofing(release, places):
     out = {"day": last["day"], "version": last.get("version"), "active": last.get("active"),
             "episodes": last.get("episodes"), "aircraft": last.get("aircraft_with_episodes"), "victims": vic,
             "spoofed_to": [p for p in (last.get("spoofed_to_top") or [])        # 0°, 0° is a default, not a place
-                           if abs(p.get("lat") or 0) > 0.9 or abs(p.get("lon") or 0) > 0.9][:5],
+                           if not _at_zero(p)][:5],
             "series": [{"day": s["day"], "active": s.get("active")} for s in days],
             "new_places": _new_places(release, places),
             "place_levels": _place_levels(release, places),
@@ -399,6 +404,16 @@ def spoof_line(sp):
     if sp.get("active") is not None:
         return f"{sp['active']} active spoofing episodes on {when}; no usual level yet (too few earlier days)."
     return None
+
+
+def _at_zero(p):
+    """A point at 0°, 0°: the spoofed-to map's own test (tools/spoof_site.py is_zero(), within ZERO_KM), so the card
+    and the map drop the same points. A point with no position is dropped too, as before: there is nothing to show."""
+    if p.get("lat") is None or p.get("lon") is None:
+        return True
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import spoof_site
+    return spoof_site.is_zero(p)
 
 
 def _new_places(release, places):
@@ -562,11 +577,11 @@ def brief(b):
        none of the last 7 "fell below jamming scale"; it "ended" only when it also passes ended_check() (enough
        aircraft on each of the last 7 days and a background-level severe-error share), because a region can drop
        under the 3-cell mark while degraded aircraft and graded events go on (suite review 15 Nov 2026, Mistake 2;
-       Tom replaced "has stopped" on 16 Nov). "Fell" appears only in "fell below jamming scale". Neither says "this
+       it replaced "has stopped" on 16 Nov). "Fell" appears only in "fell below jamming scale". Neither says "this
        week", since it may have happened before the week began. Up to two new areas and one area of each other kind
        are named by tools/area_names.py: a listed place within 150 km, else the country most of the area lies in
        ("in Turkey" when every name is a country, "near Doha" otherwise); a country carries its reference in
-       brackets, "Saudi Arabia (330 km W of Abu Dhabi)" (area_names.ref, Tom's choice 18 Nov 2026).
+       brackets, "Saudi Arabia (330 km W of Abu Dhabi)" (area_names.ref, 18 Nov 2026).
     A section that is missing leaves its sentence out."""
     out = []
     areas = [a for a in ((b.get("hotspots") or {}).get("areas") or [])
@@ -640,7 +655,22 @@ def summary_line(b):
     return "; ".join(parts) + "." if parts else ""
 
 
-def build(release, site, now=None):
+def skipped_builders(path):
+    """Deploy builders that failed before the board was made: lines of `key<TAB>name` that deploy-site.yml appends to
+    the file named by BUILDER_PROBLEMS. Returns [{"key", "name"}], one per key, in file order ([] with no file)."""
+    out, seen = [], set()
+    if not path or not os.path.exists(path):
+        return out
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            key, _, name = line.strip().partition("\t")
+            if key and key not in seen:
+                seen.add(key)
+                out.append({"key": key, "name": name.strip() or key})
+    return out
+
+
+def build(release, site, now=None, skipped=None):
     now = now or datetime.now(timezone.utc)
     places = Places(site)
     days = load(os.path.join(site, "data", "gnss", "days.json"), [])
@@ -653,6 +683,11 @@ def build(release, site, now=None):
             board[key] = fn(*args)
         except Exception as e:          # one failing source must not stop the board or the deploy
             board["problems"].append(f"{key}: {type(e).__name__}: {str(e)[:160]}")
+
+    # Deploy builders that failed: their pages keep no data from this build, so name each one and mark it stale.
+    board["stale"] = list(skipped or [])
+    for s in board["stale"]:
+        board["problems"].append(f"{s['key']}: {s['name']} not built at this deploy")
 
     if trend:
         section("hotspots", hotspots, trend)
@@ -677,11 +712,11 @@ def build(release, site, now=None):
                 "effect_verdict": m["effect_verdict"], "version": em.get("version"), "last_day": em.get("last_day")}
     if em and em.get("months"):
         section("events", events_card)
-    sea = load(os.path.join(site, "data", "vessels", "gnss_at_sea.json"))
+    sea = load(os.path.join(site, "data", "sea", "sea.json"))
     board["freshness"] = {
         "aircraft_day": days[-1]["day"] if days else None,
         "events_last_day": em.get("last_day") if em else None,
-        "ships_built": (sea or {}).get("generated"),
+        "ships_built": ((sea or {}).get("latest") or {}).get("start"),
         "scintillation_valid": (board.get("scintillation") or {}).get("valid_utc"),
         "easa_table": ((board.get("easa") or {}).get("tables") or [{}])[0].get("date"),
         "spoofing_day": (board.get("spoofing") or {}).get("day"),
@@ -702,7 +737,7 @@ def main():
         sys.exit(__doc__)
     release = sys.argv[1]
     site = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, "site")
-    b = build(release, site)
+    b = build(release, site, skipped=skipped_builders(os.environ.get("BUILDER_PROBLEMS")))
     out = os.path.join(site, "data", "board.json")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(b, f, separators=(",", ":"), ensure_ascii=False)
