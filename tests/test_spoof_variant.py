@@ -70,7 +70,7 @@ def test_variant_end_to_end():
         assert rep["label"] == "V1" and rep["overrides"] == {"SLOW_HI_A2_FT": 0} and rep["days"] == [DAY]
         row = rep["per_day"][0]
         assert row["day"] == DAY and row["cpu_seconds"] >= 0 and row["candidates"] == 2 and row["aircraft"] == 6, row
-        assert row["episodes"] == 1 and row["version"] == "0.6.1-a2-0+V1", row           # the slow A2 is off under V1
+        assert row["episodes"] == 1 and row["version"] == "0.6.2-a2-0+V1", row           # the slow A2 is off under V1
         assert set(row["parts"]) == {"records_load", "scoring", "shard_file_read"}
         t = rep["totals"]
         assert t["days"] == 1 and t["cpu_seconds"] >= 0 and t["candidates"] == 2 and t["episodes"] == 1 and t["wall_seconds"] >= 0, t
