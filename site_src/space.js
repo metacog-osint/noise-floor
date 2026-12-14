@@ -9,7 +9,10 @@
    An effect line is quoted from the file word for word, and only while NOAA's live levels are the ones it was written
    at. When they differ the page shows NOAA's own description of the live level (/data/swx/scales.json, when the site
    has it) or the file's line with its time. Shading and bar colours only tell observed, estimated and forecast apart;
-   the named dashed lines are NOAA's own thresholds. */
+   the named dashed lines are NOAA's own thresholds.
+   The page opens on four blocks drawn here (renderDay): what is observed now, NOAA's forecast with NASA's forecast
+   CME arrivals, the effect lines, and the alerts and advisories. Observed and forecast are separate blocks. The
+   sections below them hold each subject in full (space-parts.js shows one at a time). */
 (function () {
   "use strict";
   var top = document.getElementById("swx-top");
@@ -153,7 +156,7 @@
     });
     return out ? out + '<p class="small">Quoted from <a href="' + esc(WORDS.url || NOAA_SCALES) + '">NOAA\'s Space Weather Scales</a>.</p>' : "";
   }
-  function effect(key, name, letters, sc, elec, re) {
+  function effect(key, name, letters, sc, elec, re, brief) {
     var e = F && F.effects && F.effects[key], ft = fileTime(), head = "<strong>" + esc(name) + ".</strong> ";
     var more = ' <a href="' + METHOD + '">How these lines are written</a>.';
     var live = DEPS[key].split("").every(function (X) { return sc[X].src === "live"; });
@@ -162,16 +165,17 @@
       return "<p>" + head + "No current reading from Noisefloor's file.</p>" + w0;
     }
     var quote = '<span class="swx-quote">' + esc(e.text) + "</span>";
+    var fold = brief && e.level === "none" && !/Forecast: /.test(e.text) ? '<details class="swx-fold"><summary><strong>' + esc(name) + '</strong> <span class="when">none named</span></summary><p>' + quote + "</p></details>" : "";
     if (!live) {
       if (fileStale()) return "<p>" + head + "No current reading from Noisefloor's file: it was written " + esc(ago(ft)) + ", at " + esc(both(ft)) +
         ", and NOAA could not be read from your browser.</p>";
-      return "<p>" + head + quote + '</p><p class="small">From ' + esc(fileFull()) + "." + more + "</p>";
+      return fold || "<p>" + head + quote + "</p>" + (brief ? "" : '<p class="small">From ' + esc(fileFull()) + "." + more + "</p>");
     }
     var changed = DEPS[key].split("").filter(function (X) { return effLevel(sc[X]) !== fileEffLevel(X); });
     var eSide = key === "spacecraft" && elec && elec.src === "live" && F.particles && num(F.particles.electrons_2mev_pfu) !== null &&
       (elec.v >= elec.alert) !== (num(F.particles.electrons_2mev_pfu) >= elec.alert);
     if (!changed.length && !eSide) {
-      return "<p>" + head + quote + '</p><p class="small">Written ' + esc(both(ft)) + ". NOAA's levels read just now are the ones it was written at." + more + "</p>";
+      return fold || "<p>" + head + quote + "</p>" + (brief ? "" : '<p class="small">Written ' + esc(both(ft)) + ". NOAA's levels read just now are the ones it was written at." + more + "</p>");
     }
     var why = changed.map(function (X) {
       var n = effLevel(sc[X]);
@@ -180,7 +184,7 @@
     if (eSide) why.push("electron flux is now " + (elec.v >= elec.alert ? "over" : "under") + " NOAA's alert level");
     var w = noaaWords(letters, sc, re);
     return "<p>" + head + esc(why.join(". ").replace(/^e/, "E")) + ".</p>" + (w || "<p>Noisefloor's line as of " + esc(both(ft)) + ": " + quote + "</p>") +
-      '<p class="small">' + (w ? "Noisefloor's own line was written " + esc(both(ft)) + " at an earlier level, so it is not shown." : "It is not a current reading.") + more + "</p>";
+      '<p class="small">' + (w ? "Noisefloor's own line was written " + esc(both(ft)) + " at an earlier level, so it is not shown." : "It is not a current reading.") + (brief ? "" : more) + "</p>";
   }
 
   // ---------- charts (SVG; colours come from the stylesheet's tokens, so light and dark follow the page)
@@ -465,9 +469,13 @@
   }
   function pc(v) { return v === null ? "–" : v + "%"; }
 
+  function kpLast(rows) {                  // the newest 3-hour Kp that is not a forecast, and whether it is a current reading
+    var seen = rows.filter(function (r) { return r.kind !== "forecast"; }), last = seen[seen.length - 1] || null;
+    return { seen: seen, last: last, current: !!(last && Date.now() - (last.t + H3) < 6 * 3600000 && ((N && N.kp) || !fileStale())) };
+  }
+
   function renderGeo(sc, rows) {
-    var g = sc.G, seen = rows.filter(function (r) { return r.kind !== "forecast"; }), last = seen[seen.length - 1];
-    var lastCurrent = last && Date.now() - (last.t + H3) < 6 * 3600000 && ((N && N.kp) || !fileStale());
+    var g = sc.G, k0 = kpLast(rows), seen = k0.seen, last = k0.last, lastCurrent = k0.current;
     var u = F && F.usual && F.usual.kp, med = median(seen.map(function (r) { return r.kp; })), usual;
     if (u && num(u.median) !== null) {
       usual = fact("Usual level", "Median Kp " + esc(u.median), [(num(u.p90) !== null ? "Nine in ten 3-hour windows are at or below Kp " + esc(u.p90) + ". " : "") +
@@ -609,6 +617,15 @@
     if (/alert/.test(k)) return (/continued/.test(k) ? "Alert, continued" : "Alert") + " (measured)";
     return "Message";
   }
+  function advItem(a) {                    // one ICAO advisory, in the advisory's own codes
+    var tm0 = function (v) { return ms(v) === null ? "" : esc(bothShort(ms(v))); };
+    var head = [a.effect, a.level].filter(Boolean).map(esc).join(", ") || "Advisory", bits = [];
+    if (a.status) bits.push("Status: " + esc(a.status));
+    if (a.area) bits.push("Area: " + esc(a.area));
+    if (tm0(a.valid_from) || tm0(a.valid_to)) bits.push("Valid " + (tm0(a.valid_from) || "–") + " to " + (tm0(a.valid_to) || "–"));
+    if (a.centre) bits.push("Centre: " + esc(a.centre));
+    return "<li><strong>" + head + "</strong>" + (tm0(a.issued) ? ' <span class="when">issued ' + tm0(a.issued) + "</span>" : "") + (bits.length ? "<br>" + bits.join(". ") + "." : "") + "</li>";
+  }
   function renderNotices() {
     if (!F) { set("notices-body", '<p>Noisefloor\'s file could not be loaded, so no alerts are listed here. NOAA lists its own at <a href="https://www.swpc.noaa.gov/products/alerts-watches-and-warnings">Alerts, Watches and Warnings</a>.</p>'); return; }
     var ft = fileTime(), al = (F.alerts || []).filter(function (a) { return a && a.headline; }), h = "";
@@ -623,21 +640,13 @@
     var adv = (F.advisories || []).filter(function (a) { return a; });
     h += "<h3>ICAO space weather advisories</h3>";
     if (adv.length) {
-      var tm0 = function (v) { return ms(v) === null ? "" : esc(bothShort(ms(v))); };
-      h += '<ul class="swx-list" data-tic-fold id="swx-advisories">' + adv.map(function (a) {
-        var head = [a.effect, a.level].filter(Boolean).map(esc).join(", ") || "Advisory", bits = [];
-        if (a.status) bits.push("Status: " + esc(a.status));
-        if (a.area) bits.push("Area: " + esc(a.area));
-        if (tm0(a.valid_from) || tm0(a.valid_to)) bits.push("Valid " + (tm0(a.valid_from) || "–") + " to " + (tm0(a.valid_to) || "–"));
-        if (a.centre) bits.push("Centre: " + esc(a.centre));
-        return "<li><strong>" + head + "</strong>" + (tm0(a.issued) ? ' <span class="when">issued ' + tm0(a.issued) + "</span>" : "") + (bits.length ? "<br>" + bits.join(". ") + "." : "") + "</li>";
-      }).join("") + '</ul><p class="small">As listed in ' + esc(fileNote()) + ". Effect, level and area are given in the advisory's own codes.</p>";
+      h += '<ul class="swx-list" data-tic-fold id="swx-advisories">' + adv.map(advItem).join("") + '</ul><p class="small">As listed in ' + esc(fileNote()) + ". Effect, level and area are given in the advisory's own codes.</p>";
     } else if (F.advisories_state) h += "<p>Advisories are not collected yet, so none can be shown here. That is not the same as none in force.</p>";
     else h += "<p>Noisefloor's file, written " + esc(ago(ft)) + ", lists no advisory.</p>";
     var ep = (F.episodes || []).filter(function (e) { return e && e.scale; });
     if (ep.length) {
       var tm = function (v) { return ms(v) === null ? "–" : esc(bothShort(ms(v))); };
-      h += '<div class="swx-part-only">' + "<h3>Recent episodes on NOAA's scales</h3>" + '<ul class="swx-list" data-tic-fold id="swx-episodes">' + ep.map(function (e) {
+      h += "<div><h3>Recent episodes on NOAA's scales</h3>" + '<ul class="swx-list" data-tic-fold id="swx-episodes">' + ep.map(function (e) {
         var lv = num(e.level_max), X = String(e.scale).charAt(0), bits = ["Began " + tm(e.start)];
         if (ms(e.peak) !== null) bits.push("Peak " + tm(e.peak));
         bits.push(e.end ? "Ended " + tm(e.end) : "Not ended when the file was written");
@@ -648,22 +657,162 @@
     set("notices-body", h);
   }
 
-  // ---------- the line at the top, and the whole page
+  // ---------- the day's four parts at the top of the page: observed now, forecast, effects, alerts and advisories
+  var ALERTS_PAGE = "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings";
+  function valShort(label, p, fmt) {       // a reading under a level: "Label: value at time"; the source is named when it is not NOAA, live
+    if (p.v === null) return esc(label) + ": no reading.";
+    var when = p.t !== null ? " at " + esc(bothShort(p.t)) : "";
+    if (p.src === "old") return esc(label) + ": no current reading. Last value " + fmt(p.v) + when + ".";
+    return esc(label) + ": <strong>" + fmt(p.v) + "</strong>" + when + (p.src === "file" ? ", from Noisefloor's file" : "") + ".";
+  }
+  function tile(X, name, p, lines, href) {
+    var lv = p.src === "old" || p.v === null ? null : p.v;
+    return '<div class="swx-tile"><dt><a href="' + href + '">' + esc(name) + ' →</a></dt><dd><p class="v">' +
+      (lv === null ? "No current reading" : '<span class="swx-lvl">' + X + lv + "</span> " + esc(lv > 0 ? NAMES[lv] || "" : "below " + X + "1")) + "</p>" +
+      [lastLevel(X, p)].concat(lines).filter(Boolean).map(function (t) { return "<p>" + t + "</p>"; }).join("") + "</dd></div>";
+  }
+  function renderObserved(sc, rows) {
+    var k = kpLast(rows), fr = (F && F.scales && F.scales.R) || {}, lf = N && N.flare && N.flare[0], p = (F && F.particles) || {}, lp = latestRow(N && N.protons, ">=10 MeV");
+    var cls = pick(lf && lf.current_class ? lf.current_class : null, lf ? ms(lf.time_tag) : null, fr.flare || null, ms(fr.flare_time));
+    var prot = pick(lp ? num(lp.flux) : null, lp ? ms(lp.time_tag) : null, num(p.protons_10mev_pfu), ms(p.protons_time));
+    var high = ["G", "R", "S"].filter(function (X) { return sc[X].src !== "old" && sc[X].v !== null && sc[X].max24 !== null; }).map(function (X) { return scaleText(X, sc[X].max24); });
+    set("obs-body",
+      tile("G", "Geomagnetic storms (G)", sc.G, [k.last ? "Kp " + (k.current ? "<strong>" + fx(k.last.kp, 2) + "</strong>" : fx(k.last.kp, 2)) + " (" + KIND[k.last.kind][1] + ") for the 3 hours to " +
+        esc(bothShort(k.last.t + H3)) + "." + (k.current ? "" : " No newer 3-hour value could be read.") : ""], "#geomagnetic") +
+      tile("R", "Radio blackouts (R)", sc.R, [cls.v !== null ? valShort("X-ray flare class now", cls, esc) : ""], "#solar-radio") +
+      tile("S", "Solar radiation storms (S)", sc.S, [prot.v !== null ? valShort("Protons at 10 MeV and above", prot, function (v) { return flux(v) + " pfu"; }) : ""], "#radiation"));
+    set("obs-high", high.length ? "Highest level in the last 24 hours: " + esc(high.join(" · ")) + "." : "");
+  }
+  function forecastDays() {                // NOAA's 3 forecast days: live scales file first, the file's copy otherwise
+    var days = [], by = {}, fileFc = function (X) { return F && !fileStale() ? (((F.scales || {})[X] || {}).forecast || []).filter(function (d) { return d && d.day; }) : []; };
+    var kp = {}; fileFc("G").forEach(function (d) { kp[d.day] = num(d.kp_max); });
+    if (N && N.scales && liveScaleTime() !== null && Date.now() - liveScaleTime() <= FRESH_MIN * 60000) {
+      ["1", "2", "3"].forEach(function (key) {
+        var d = N.scales[key];
+        if (d && d.DateStamp && (d.G || d.R || d.S)) days.push({ day: d.DateStamp, g: d.G ? num(d.G.Scale) : null, r12: d.R ? num(d.R.MinorProb) : null, r3: d.R ? num(d.R.MajorProb) : null, s1: d.S ? num(d.S.Prob) : null });
+      });
+      if (days.length) { days.forEach(function (d) { d.kp = kp[d.day] === undefined ? null : kp[d.day]; }); return { days: days, src: "read from NOAA SWPC just now" }; }
+    }
+    function row(day) { return by[day] || (by[day] = { day: day, g: null, kp: null, r12: null, r3: null, s1: null }); }
+    fileFc("G").forEach(function (d) { var r = row(d.day); r.g = num(d.max); r.kp = num(d.kp_max); });
+    fileFc("R").forEach(function (d) { var r = row(d.day); r.r12 = num(d.p_r1_r2); r.r3 = num(d.p_r3_plus); });
+    fileFc("S").forEach(function (d) { row(d.day).s1 = num(d.p_s1_plus); });
+    return { days: Object.keys(by).sort().map(function (key) { return by[key]; }), src: "from " + fileNote() };
+  }
+  function renderForecast() {
+    var fc = forecastDays(), h = "<h3>NOAA's 3-day forecast</h3>";
+    if (fc.days.length) {
+      var line = function (label, fn) {
+        return '<tr><th scope="row">' + esc(label) + "</th>" + fc.days.map(function (d) { return '<td class="num">' + fn(d) + "</td>"; }).join("") + "</tr>";
+      };
+      h += '<div class="tw swx-tw"><table class="swx-days"><thead><tr><th scope="col">Day (UTC)</th>' + fc.days.map(function (d) { return '<th class="num" scope="col">' + esc(isoDayText(d.day)) + "</th>"; }).join("") +
+        "</tr></thead><tbody>" + line("Largest G level", function (d) { return d.g === null ? "–" : "G" + d.g; }) +
+        (fc.days.some(function (d) { return d.kp !== null; }) ? line("Largest Kp", function (d) { return d.kp === null ? "–" : fx(d.kp, 2); }) : "") +
+        line("R1 or R2", function (d) { return pc(d.r12); }) + line("R3 or higher", function (d) { return pc(d.r3); }) +
+        line("S1 or higher", function (d) { return pc(d.s1); }) + "</tbody></table></div>" +
+        '<p class="small">NOAA\'s forecast for each UTC day, ' + esc(fc.src) + ". A percentage is the chance of that level on that day.</p>";
+    } else {
+      h += "<p>" + (liveState === "loading" || fileState === "loading" ? "Reading NOAA SWPC and Noisefloor's file…" : "No current reading: NOAA's 3-day forecast could not be read from NOAA or from Noisefloor's file.") + "</p>";
+    }
+    var B = F && F.cme_forecasts, now = Date.now(), gen = fileTime();
+    h += '<h3>Forecast CME arrivals at Earth</h3><p class="small">Forecast, NASA research model. Not an observation.</p>';
+    if (!B) {
+      h += "<p>" + (fileState === "loading" ? "Reading Noisefloor's file…" : (F ? "Noisefloor's file has no CME forecast part at this update" : "Noisefloor's file could not be loaded") +
+        ", so no forecast is listed here. This is not a statement that none exists.") + "</p>";
+    } else if (ms(B.read) === null) {
+      h += "<p>NASA's catalogue was not read at the last update of this page, so the page can't say whether a CME arrival is forecast.</p>";
+    } else {
+      var fresh = gen !== null && now - gen <= (num(F.valid_for_s) || 10800) * 1000;
+      var open = (B.open || []).filter(function (f) { var late = f ? ms(f.latest) : null; return f && !f.observed && (late === null || now <= late); });
+      if (!fresh) h += "<p>Noisefloor last read NASA's catalogue at " + esc(both(ms(B.read))) + ". A newer model run may exist.</p>";
+      if (open.length) {
+        h += '<ul class="swx-list">' + open.map(function (f) {
+          var t = ms(f.predicted_arrival), kr = f.kp_range;
+          return "<li><strong>" + (t === null ? "No arrival at Earth in the newest run" : esc(both(t))) + "</strong>" +
+            (t !== null && num(f.spread_h) !== null ? ", plus or minus " + esc(f.spread_h) + " hours" : "") + "." +
+            (kr && num(kr.min) !== null ? " Forecast strength if it arrives: Kp " + esc(kr.min === kr.max ? kr.min : kr.min + " to " + kr.max) + "." : "") + "</li>";
+        }).join("") + "</ul>";
+      } else {
+        h += "<p>No forecast of a CME arrival at Earth is open in NASA's catalogue" + (fresh ? ", read at " + esc(both(ms(B.read))) : " as last read") +
+          ". That is a statement about one model's runs, not a forecast of quiet conditions.</p>";
+      }
+    }
+    h += '<p class="swx-go"><a href="#cme-forecasts">Forecast CME arrivals in full →</a></p>';
+    set("fc-body", h);
+  }
+  function inForce() { return ((F && !fileStale() && F.advisories) || []).filter(function (a) { return a && (a.in_force === true || a.status === "in force"); }); }
+  function aviation(sc) {                  // shown only when an ICAO advisory is in force or NOAA's S level names aircraft
+    var adv = inForce(), w = effLevel(sc.S) >= 1 ? noaaWords("S", sc, /aircraft/i) : "", kinds = [];
+    if (!adv.length && !w) return "";
+    adv.forEach(function (a) { if (a.effect && kinds.indexOf(a.effect) < 0) kinds.push(a.effect); });
+    return "<p><strong>Aviation.</strong> " + (adv.length ? adv.length + " ICAO space weather " + (adv.length === 1 ? "advisory is" : "advisories are") + " in force" +
+      (kinds.length ? ", for " + esc(kinds.join(", ")) : "") + ': <a href="#notices">the advisories</a>.' : "") + "</p>" + w +
+      '<p class="swx-go"><a href="#radiation">Radiation, at the ground and at flight altitudes →</a></p>';
+  }
+  function renderEffects(sc, elec) {
+    var ft = fileTime(), ok = F && F.effects && F.effects.stale !== true && ft !== null, av = aviation(sc);
+    var rows = [effect("gnss", "Satellite navigation", "GSR", sc, null, /navigation/i, true), effect("hf", "HF radio (shortwave, 3 to 30 MHz)", "R", sc, null, null, true),
+      effect("satcom", "Satellite links", "G", sc, null, null, true), effect("spacecraft", "Satellite operations", "GS", sc, elec, /^(spacecraft|satellite) operations/i, true)];
+    if (av) rows.push(av);
+    set("eff-body", '<div class="swx-eff">' + rows.map(function (r) { return "<div>" + r + "</div>"; }).join("") + "</div>" +
+      '<p class="small">What NOAA says these levels do' + (ok ? ", written " + esc(bothShort(ft)) : "") +
+      '. <a href="' + METHOD + '">How these lines are written</a>.</p>');
+  }
+  function renderForce() {
+    var h = "", ft = fileTime(), go = '<p class="swx-go"><a href="#notices">Each one in full →</a> <a href="#other-notices">Other centres →</a></p>';
+    if (!F) {
+      set("force-body", fileState === "loading" ? '<p class="small">Reading Noisefloor\'s file…</p>'
+        : '<p>Noisefloor\'s file could not be loaded, so no alerts are listed here. NOAA lists its own at <a href="' + ALERTS_PAGE + '">Alerts, Watches and Warnings</a>.</p>');
+      return;
+    }
+    if (fileStale()) {
+      set("force-body", "<p><strong>No current reading.</strong> Noisefloor's file was written " + esc(ago(ft)) + ", at " + esc(both(ft)) +
+        '. NOAA lists its own messages at <a href="' + ALERTS_PAGE + '">Alerts, Watches and Warnings</a>.</p>' + go);
+      return;
+    }
+    var al = (F.alerts || []).filter(function (a) { return a && a.headline; }), by = {}, groups = [];
+    al.forEach(function (a) {                // messages with one headline are one row, under the newest
+      var key = String(a.headline), t = ms(a.issued), g = by[key];
+      if (!g) { g = by[key] = { a: a, t: t, n: 0 }; groups.push(g); }
+      g.n++;
+      if (t !== null && (g.t === null || t > g.t)) { g.t = t; g.a = a; }
+    });
+    groups.sort(function (x, y) { return (y.t || 0) - (x.t || 0); });
+    h += "<p><strong>NOAA: " + (al.length ? al.length + " message" + (al.length === 1 ? "" : "s") : "no message") + "</strong> issued in the 72 hours to " + esc(bothShort(ft)) + ".</p>";
+    if (groups.length) {
+      h += '<ul class="swx-list">' + groups.slice(0, 3).map(function (g) {
+        return "<li><strong>" + esc(kindText(g.a.kind)) + "</strong> " + esc(g.a.headline) + (g.t === null && g.n < 2 ? "" : '<br><span class="when">' +
+          (g.t === null ? "" : (g.n > 1 ? "newest " : "") + "issued " + esc(bothShort(g.t))) + (g.n > 1 ? (g.t === null ? "" : " · ") + g.n + " messages with this headline" : "") + "</span>") + "</li>";
+      }).join("") + "</ul>" + (groups.length > 3 ? '<p class="small">And ' + (groups.length - 3) + ' more with other headlines: <a href="#notices">all ' + al.length + " messages</a>.</p>" : "");
+    }
+    var adv = (F.advisories || []).filter(function (a) { return a; }), on = inForce();
+    if (on.length) {
+      h += "<p><strong>ICAO: " + on.length + " advisor" + (on.length === 1 ? "y" : "ies") + "</strong> in force.</p>" + '<ul class="swx-list">' + on.slice(0, 3).map(advItem).join("") + "</ul>" +
+        (on.length > 3 ? '<p class="small">And ' + (on.length - 3) + " more.</p>" : "");
+    } else if (!adv.length && F.advisories_state) {
+      h += "<p><strong>ICAO:</strong> advisories are not collected yet, so none can be shown here. That is not the same as none in force.</p>";
+    } else {
+      h += "<p><strong>ICAO:</strong> " + (adv.length ? "none of the " + adv.length + " advisor" + (adv.length === 1 ? "y" : "ies") + " in Noisefloor's file is in force." : "Noisefloor's file lists no advisory.") + "</p>";
+    }
+    set("force-body", h + go);
+  }
+  function renderDay(sc, rows, elec) { renderObserved(sc, rows); renderForecast(); renderEffects(sc, elec); renderForce(); }
+
+  // ---------- the line under the levels, and the whole page
   function renderTop(sc) {
     var ft = fileTime(), lv = ["G", "R", "S"].map(function (X) { return sc[X]; }), live = lv.every(function (p) { return p.src === "live"; });
     var any = lv.some(function (p) { return p.v !== null && p.src !== "old"; }), h;
-    var levels = ["G", "R", "S"].map(function (X) { return sc[X].v === null || sc[X].src === "old" ? X + ": no current reading" : scaleText(X, sc[X].v); }).join(" · ");
     if (!any) {
       h = "<strong>No current reading.</strong> " + (liveState === "loading" || fileState === "loading" ? "Reading NOAA SWPC and Noisefloor's file…"
         : "NOAA could not be read from your browser" + (ft === null ? ", and Noisefloor's file could not be loaded." : ", and Noisefloor's file was written " + esc(ago(ft)) + ", at " + esc(both(ft)) + ". That is too long ago to count as current.") +
           " This is not a quiet reading.");
     } else {
-      h = "<strong>NOAA's levels now: " + esc(levels) + ".</strong> " + (live ? "Read from NOAA SWPC just now; NOAA's own update time is " + esc(both(lv[0].t)) + "."
-        : liveState === "loading" ? "From " + esc(fileFull()) + ". Reading NOAA…"
+      h = (live ? "Read from NOAA SWPC just now. NOAA's own update time is " + esc(both(lv[0].t)) + "."
+        : liveState === "loading" ? "NOAA's levels, from " + esc(fileFull()) + ". Reading NOAA…"
         : "NOAA could not be read from your browser just now. These levels are from " + esc(fileFull()) + ".");
       if (live) h += ft === null ? " Noisefloor's file could not be loaded, so the charts, forecasts and effect lines are missing."
         : fileStale() ? " Noisefloor's file was written " + esc(ago(ft)) + ", at " + esc(both(ft)) + ". That is too long ago to count as a current reading, so it supplies the charts only."
-        : " Charts and effect lines are from " + esc(fileFull()) + ".";
+        : "";
     }
     set("swx-top", h);
   }
@@ -677,7 +826,7 @@
     var elec = pick(le ? num(le.flux) : null, le ? ms(le.time_tag) : null, num(p.electrons_2mev_pfu), ms(p.electrons_time));
     elec.alert = num(p.electrons_alert_pfu) || 1000;        // NOAA's alert level for electrons at 2 MeV and above
     elec.sat = le ? le.satellite : null;
-    renderTop(sc); renderGeo(sc, rows); renderScint(sc); renderRadio(sc); renderRad(sc, elec);
+    renderTop(sc); renderDay(sc, rows, elec); renderGeo(sc, rows); renderScint(sc); renderRadio(sc); renderRad(sc, elec);
     var gen = F ? String(F.generated) : fileState;
     if (gen !== lastGen) { lastGen = gen; renderNotices(); }
     drawCharts(rows);
