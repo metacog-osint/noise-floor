@@ -16,6 +16,7 @@ HTML = read("space.html")
 BLOCKS = ["observed", "forecast", "effects", "in-force"]
 # section ids, and ids inside sections, that links on this site or elsewhere point at
 ANCHORS = ["notices", "other-notices", "geomagnetic", "cme-forecasts", "scintillation", "solar-radio", "radiation", "hf-radio", "howto",
+           "regional-geomagnetic", "aurora", "geostationary", "drag",
            "hf-model-h", "hf-obs-h", "hf-beacons-h", "swx-top", "geo-now", "scint-now", "radio-now", "rad-now", "notices-body", "cme-body"]
 
 
@@ -51,6 +52,26 @@ def test_addresses_are_kept():
     parts = read("space-parts.js")
     assert 'nav.id = "now"' in parts, "#now, the first view's older address"
     assert '"/sun"' in parts, "the Sun outages page is in the list of parts"
+
+
+
+def test_parts_drawn_from_the_file():
+    more, page = read("space-more.js"), read("space.js")
+    shared = re.search(r"window\.SpacePage = \{(.*?)\};", page, re.S).group(1)
+    for name in sorted(set(re.findall(r"\bP\.([A-Za-z]+)", more))):
+        assert re.search(r"\b%s:" % name, shared), "space-more.js uses P.%s, which space.js does not share" % name
+    for body in ("reg-body", "aur-body", "gso-body", "drag-body"):
+        assert 'id="%s"' % body in HTML and '"%s"' % body in more, body
+    methods = read("methods.html")
+    for a in re.findall(r'"/methods#([a-z0-9-]+)"', more):
+        assert 'id="%s"' % a in methods, "space-more.js links to /methods#%s" % a
+
+
+def test_new_parts_keep_kinds_apart():
+    more = read("space-more.js")
+    assert "x.disagree === true" in more and "No reading: two versions disagree" in more, "a disputed Dst is not shown as the reading"
+    for label in ("Forecast, not a measurement", "Modelled, not a measurement", "Where aurora should be (modelled)", "(modelled)</h3>"):
+        assert label in more, label
 
 
 if __name__ == "__main__":

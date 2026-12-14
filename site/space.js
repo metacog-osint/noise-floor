@@ -219,7 +219,7 @@
   }
   /* One chart. o: aria, t0, t1 (ms), y0, y1, log, yTicks [{v, label}], yTitle, xTitle, xTicks [{t, label}], vlines [t],
      bands [{t0, t1}], refs [{v, label}] (named lines, labelled in the right margin), now (ms),
-     bars [{t0, t1, v, k}], lines [{k, pts [{t, v}], gap}], items [{t, v, title, rows}] for the pointer and the keyboard. */
+     bars [{t0, t1, v, k}], lines [{k, pts [{t, v}], gap, dots, r}], items [{t, v, title, rows}] for the pointer and the keyboard. */
   function chart(box, o) {
     var old = box.querySelector("svg"); if (old) old.remove();
     var W = Math.max(280, box.clientWidth || 640), H = o.h || 240, m = { l: 40, r: o.refs && o.refs.length ? 46 : 14, t: 24, b: 48 };
@@ -262,7 +262,7 @@
         prev = p.t;
       });
       sv("path", { d: d, class: "swx-line " + ln.k }, svg);
-      if (ln.dots) ln.pts.forEach(function (p) { if (p.v !== null) sv("circle", { cx: X(p.t).toFixed(1), cy: Y(p.v).toFixed(1), r: 2, class: "swx-dot " + ln.k }, svg); });
+      if (ln.dots) ln.pts.forEach(function (p) { if (p.v !== null) sv("circle", { cx: X(p.t).toFixed(1), cy: Y(p.v).toFixed(1), r: ln.r || 2, class: "swx-dot " + ln.k }, svg); });
     });
     (o.refs || []).forEach(function (r) {
       if (r.v < o.y0 || r.v > o.y1) return;
@@ -831,6 +831,10 @@
     if (gen !== lastGen) { lastGen = gen; renderNotices(); }
     drawCharts(rows);
   }
+
+  // shared with space-more.js, which draws the sections that only read the file
+  window.SpacePage = { esc: esc, num: num, ms: ms, both: both, bothShort: bothShort, ago: ago, isoDayText: isoDayText, flux: flux, get: get, table: table, fact: fact,
+    chart: chart, card: card, fillCard: fillCard, dayTicks: dayTicks, midnights: midnights, DAY: DAY };
 
   // ---------- load
   function loadFile() {

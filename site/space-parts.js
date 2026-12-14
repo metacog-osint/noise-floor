@@ -14,8 +14,8 @@
  */
 (function () {
   "use strict";
-  var LABELS = { "notices": "Alerts", "other-notices": "Other centres", "geomagnetic": "Geomagnetic", "cme-forecasts": "CME forecasts", "scintillation": "Scintillation",
-    "solar-radio": "Solar radio and flares", "radiation": "Radiation", "hf-radio": "HF radio", "howto": "How to read" };
+  var LABELS = { "notices": "Alerts", "other-notices": "Other centres", "geomagnetic": "Geomagnetic", "regional-geomagnetic": "By region", "aurora": "Aurora and ground field", "cme-forecasts": "CME forecasts", "scintillation": "Scintillation",
+    "solar-radio": "Solar radio and flares", "radiation": "Radiation", "geostationary": "Geostationary orbit", "drag": "Satellite drag", "hf-radio": "HF radio", "howto": "How to read" };
   // pages of their own that belong in the list
   var ELSEWHERE = [{ href: "/sun", name: "Sun outages", text: "When the sun sits behind a geostationary satellite and blinds the dishes pointed at it. On its own page." }];
 

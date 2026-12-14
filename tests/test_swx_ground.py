@@ -164,7 +164,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert e["sampling"]["storm"] is True and e["sampling"]["windows"] == [{"start": "2026-12-11T00:00:00Z", "end": "2026-12-11T09:00:00Z"}]
     assert e["sampling"]["maps_this_run"] == 3 and e["sampling"]["maps_left"] == 0
     assert not any("20261210T235830" in u for u in srv.calls) and len(srv.calls) == 4 + 2 + 3
-    assert m1["max_24h"] == {"mv_km": 300.0, "lat": 60.0, "lon": -110.5, "map_time": "2026-12-11T03:55:30Z", "maps": 4,
+    assert m1["max"]["near"] == G.near(35.5, -84.5) and "near" not in rec["max"]      # the place in words, in the file only
+    assert m1["max_24h"] == {"mv_km": 300.0, "lat": 60.0, "lon": -110.5, "near": G.near(60.0, -110.5), "map_time": "2026-12-11T03:55:30Z", "maps": 4,
                              "p99_max_mv_km": 300.0}
     # the same G episode id as the file's episodes list; an R episode gets no entry
     assert [x["id"] for x in e["episodes"]] == [x["id"] for x in a["episodes"]] == ["G-2026-12-11T03:00Z"]

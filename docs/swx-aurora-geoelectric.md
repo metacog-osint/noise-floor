@@ -41,7 +41,7 @@ as "no current reading", never as quiet; show each block's `label` with any valu
   `method`, `stale`, `map_time` (from the map's file name), `observatories`, `cells`, `extent`, `max` (`mv_km`, `lat`,
   `lon`, `ex_north`, `ey_east`, `quality_flag`, `nearest_observatory_km`), `p99_mv_km`, `median_mv_km`,
   `quality_flags`, `grid` (`lat_edges`, `lon_edges`, `max_mv_km` by 5-degree block, null where the model has no cell)
-  and `max_24h` (highest cell and highest 99th percentile among the maps read in the last 24 hours, with `maps`).
+  and `max_24h` (highest cell and highest 99th percentile among the maps read in the last 24 hours, with `maps`). Both highest cells carry `near`, the place in words ("near Fort Smith, Canada"), null when it can't be named.
 - There is no value outside the two models' coverage. A null block is outside the model, not a zero. Draw nothing
   beyond the blocks that carry a value.
 - `max` is one cell of one map and can be an artefact of an observatory's data, which NOAA does not correct in real
