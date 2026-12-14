@@ -60,16 +60,23 @@
     var what = "Dst falls below zero when a storm strengthens the ring of current around Earth. It is averaged from stations at low latitudes and says nothing about any one place.";
     if (!live(d)) return fact(name, NONE, [what]);
     var x = d.cross_check || {}, h = d.last_full_hour || {}, full = num(h.mean_nt) !== null;
-    if (x.disagree === true) {
+    var apart = num(x.difference_nt) !== null ? Math.round(Math.abs(x.difference_nt)) : null;
+    // a file written before fault was added says only that the two disagree
+    if (x.fault === "unknown" || (x.disagree === true && x.fault === undefined)) {
       return fact(name, "No reading: two versions disagree", [
         "USGS works Dst out twice. Over the newest hour, to " + at(d.time) + ", the version from four stations averages " + signed(x.dst4_mean_nt) +
           " nT and the version from three stations " + signed(x.dst3_mean_nt) + " nT.",
-        "A gap of " + esc(x.disagree_at_nt) + " nT or more means a station in one of the two sets is off. The comparison cannot say which version is right, so this page gives neither as the reading.", what]);
+        "They have been " + esc(x.disagree_at_nt) + " nT or more apart for hours and nothing shows which one moved, so this page gives neither as the reading.", what]);
     }
+    var other = x.fault ? "Read from USGS's version with " + (x.fault === "Dst4" ? "three" : "four") + " stations. The version with " + (x.fault === "Dst4" ? "four" : "three") +
+        " jumped by " + signed(x.fault_step_nt) + " nT at " + at(x.fault_since) + " while this one did not, which points to a fault at a station, so it is left out until it comes back."
+      : x.disagree === false ? "USGS's second version, from three stations, is within " + esc(x.disagree_at_nt) + " nT."
+      : x.disagree === true ? "USGS's second version, from three stations, is " + esc(apart) + " nT away. The two can drift apart for a few hours in a disturbance."
+      : "Not checked this time against USGS's second version.";
     return fact(name, signed(full ? h.mean_nt : (d.latest || {}).nt) + " nT", [
       full ? "Mean of the hour from " + at(h.start) + "." : "Newest minute, " + at(d.time) + ".",
       d.min_24h ? "Lowest minute in the last 24 hours: " + signed(d.min_24h.nt) + " nT at " + at(d.min_24h.time) + "." : "",
-      x.disagree === false ? "USGS's second version, from three stations, is within " + esc(x.disagree_at_nt) + " nT." : "Not checked this time against USGS's second version.", what]);
+      other, what]);
   }
   function regional() {
     var g = F && F.geomag;
