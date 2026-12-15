@@ -87,8 +87,9 @@ SEA_NAME_KM = 50     # a ship's area takes a listed place only this close, else 
                      # at 150 km the Solent read "near London" and the Scheldt mouth "near Brussels" (3 Dec 2026)
 
 
-def namer(site):
-    """(lat, lon) -> words such as 'in the Gulf of Finland, 40 km SE of Kotka' (the board's naming rule)."""
+def namer(site, label=False):
+    """(lat, lon) -> words such as 'in the Gulf of Finland, 40 km SE of Kotka' (the board's naming rule); with
+    label=True the Today page's, 'in the Gulf of Finland (40 km SE of Kotka, Finland)'."""
     try:
         import area_names
         pl = (json.load(open(os.path.join(site, "data", "places.json"), encoding="utf-8")) or {}).get("places", [])
@@ -101,7 +102,8 @@ def namer(site):
         k = (round(lat, 1), round(lon, 1))
         if k not in cache:
             try:
-                w = area_names.where(pl, k[0], k[1], point=True, limit=SEA_NAME_KM)
+                w = (area_names.where(pl, k[0], k[1], point=True, limit=SEA_NAME_KM) if not label else
+                     area_names.page_name(pl, k[0], k[1], point=True, limit=SEA_NAME_KM)[1])
             except Exception:
                 w = None
             cache[k] = w
@@ -162,7 +164,7 @@ def build(docs, site):
     windows = sorted((w for d in docs for w in d.get("windows", [])), key=lambda w: w["start"])
     if not windows:
         return None
-    name = namer(site)
+    name, full_name = namer(site), namer(site, label=True)
     hours = defaultdict(lambda: {"windows": 0, "ships": 0, "affected": 0, "lost": 0, "minutes": 0.0})
     days = defaultdict(lambda: {"windows": 0, "ships": 0, "affected": 0, "lost": 0, "minutes": 0.0})
     cells = defaultdict(lambda: [0, 0])
@@ -221,8 +223,9 @@ def build(docs, site):
     area_rows = []
     for k, a in sorted(areas.items(), key=lambda kv: -kv[1]["instances"]):
         n = a["instances"]
-        area_rows.append({"name": k, "instances": n, "days": len(a["days"]), "first": a["first"], "last": a["last"],
-                          "at": [round(a["lat"] / n, 2), round(a["lon"] / n, 2)] if not k.startswith("No trusted") else None})
+        spot = [round(a["lat"] / n, 2), round(a["lon"] / n, 2)] if not k.startswith("No trusted") else None
+        area_rows.append({"name": k, "label_where": full_name(*spot) if spot else None, "instances": n, "days": len(a["days"]),
+                          "first": a["first"], "last": a["last"], "at": spot})
     return {
         "version": VERSION,
         "generated": iso(datetime.now(timezone.utc)),

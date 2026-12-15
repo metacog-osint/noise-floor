@@ -27,7 +27,14 @@
     var local = window.TicTime && window.TicTime.zone() !== "UTC" ? " (" + window.TicTime.format(d, { date: false }) + ")" : "";
     return w + ", " + z + local;
   }
-  function short(name) { return String(name).split(" / ")[0].replace(" and approaches", "").replace("Southern Black Sea offshore Turkey", "Southern Black Sea"); }
+  function cap(s) { s = String(s).replace(/^the /, ""); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function area(a) { return a.label || a.name; }        // a watched area as it reads in a sentence (tools/board.py SHORT)
+  function pct2(x) { return x == null ? "–" : Number(x).toFixed(x < 1 ? 2 : 1) + "%"; }     // small shares, where 0.4% hides the change
+  function labels(rows, key) {                          // each place once, in the page's one way of naming (area_names.page_name)
+    var out = [];
+    rows.forEach(function (r) { var t = r[key || "label"] || r.near; if (t && out.indexOf(t) < 0) out.push(t); });
+    return out;
+  }
   function mapHref(day, lat, lon, z) { return "/map#day=" + esc(day) + "&m=jam&v=" + Number(lat).toFixed(2) + "," + Number(lon).toFixed(2) + "," + (z || 6); }
   function ramp(v) { return v >= 25 ? 4 : v >= 10 ? 3 : v >= 5 ? 2 : v >= 2 ? 1 : 0; }
   function spark(series) {                 // 30 values, nulls left as gaps
@@ -56,19 +63,16 @@
     set("brief-h", '<span class="tic-reading-k">Today\u2019s reading</span>' + esc(b.brief || b.summary || "Today's numbers are below."));
     set("brief-meta", "Updated " + esc(both(b.built_utc)) + " from aircraft, satellite and official sources.");
 
-    // four numbers
+    // four numbers, each beside its usual level: the median of the 30 days before (tools/board.py usual)
     var st = [];
-    if (c) st.push([n(c.regions_today), "areas with GPS interference", c.new_count + " started this week, " + (c.ended_count ? n(c.ended_count) + " ended, " : "") + n(c.below_count || 0) + " fell below jamming scale"]);
+    if (c) st.push([n(c.regions_today), "areas with GPS interference", n(c.regions_usual), c.new_count + " started this week, " + (c.ended_count ? n(c.ended_count) + " ended, " : "") + n(c.below_count || 0) + " fell below jamming scale"]);
     var s = b.spoofing;
-    if (s && s.active != null) st.push([n(s.active), "active spoofing episodes", n(s.aircraft) + " aircraft" + (s.victims && s.victims[0] && s.victims[0].near ? "; most near " + s.victims[0].near : "")]);
+    var v0 = s && s.victims && s.victims[0], vw = v0 && (v0.label_where || (v0.near && "near " + v0.near));
+    if (s && s.active != null) st.push([n(s.active), "times an aircraft was shown a false GPS position (spoofing)", n(s.active_usual), n(s.aircraft) + " aircraft affected" + (vw ? "; most often " + vw : "")]);
+    if (c && c.world && c.world.share != null) st.push([pct2(c.world.share), "of aircraft worldwide had severe GPS error", pct2(c.world.usual), "Position could be off by 93 m or more"]);
     var lo = ((b.loss && b.loss.areas) || []).filter(function (a) { return !a.hexes || a.hexes_with_mlat / a.hexes >= 0.5; });
-    if (lo.length) st.push([pct(lo[0].share), "of aircraft over " + short(lo[0].name) + " sent no GPS position", "Heard only by multilateration"]);
-    var ft = b.declared && b.declared.faa_tests;
-    if (ft) {
-      var places = []; (ft.list || []).filter(function (t) { return t.today; }).forEach(function (t) { var p = t.place.replace(/, [A-Z]{2}$| [A-Z]{2}$/, ""); if (places.indexOf(p) < 0) places.push(p); });
-      st.push([n(ft.today), "announced US GPS tests today", places.length ? places.join(", ") : "None scheduled today"]);
-    }
-    set("stats", st.map(function (x) { return '<div class="stat"><b>' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span><small>" + esc(x[2]) + "</small></div>"; }).join(""));
+    if (lo.length) st.push([pct(lo[0].share), "of aircraft over " + area(lo[0]) + " sent no GPS position", pct(lo[0].usual), "Placed only by timing their signals at ground receivers (multilateration)"]);
+    set("stats", st.map(function (x) { return '<div class="stat"><b>' + esc(x[0]) + "</b><span>" + esc(x[1]) + '</span><small class="usual">Usual: ' + (x[2] === "–" ? "not known yet" : esc(x[2])) + "</small><small>" + esc(x[3]) + "</small></div>"; }).join(""));
 
     // map, table and events
     if (day) {
@@ -79,7 +83,7 @@
     if (h) {
       set("wa-body", h.areas.map(function (a) {
         var lat = a.box ? (a.box[0] + a.box[1]) / 2 : 0, lon = a.box ? (a.box[2] + a.box[3]) / 2 : 0;
-        return '<tr><td><a href="' + mapHref(h.day, lat, lon, 5) + '">' + esc(a.name.replace(" / ", " and ").replace(" excl. ", " outside ")) + "</a></td>" +
+        return '<tr><td><a href="' + mapHref(h.day, lat, lon, 5) + '">' + esc(cap(area(a))) + "</a></td>" +
           '<td class="num"><span class="val">' + (a.today != null ? bar(a.today) : "") + "<span>" + pct(a.today) + "</span></span></td>" +
           '<td class="num sec">' + pct(a.median30) + '</td><td class="num sec">' + signed(a.change) + "</td><td>" + spark(a.series || []) + "</td></tr>";
       }).join(""));
@@ -92,28 +96,27 @@
       var evs = all.slice(0, 6);           // majors first, then by peak; the rest are on the map
       set("ev-list", evs.length ? evs.map(function (e) {
         var tier = e.tier === "major" ? "Major" : e.tier === "notable" ? "Notable" : "Minor", k = e.tier === "major" ? 3 : 1;
-        var where = e.where ? e.where.charAt(0).toUpperCase() + e.where.slice(1) : e.near ? (e.near_kind === "country" || e.near_kind === "sea" ? "In " + e.near + (e.near_ref ? ", " + e.near_ref : "") : "Near " + e.near) : Math.abs(e.lat).toFixed(1) + "°" + (e.lat >= 0 ? "N" : "S") + " " + Math.abs(e.lon).toFixed(1) + "°" + (e.lon >= 0 ? "E" : "W");
+        var bad = e.aircraft ? Math.round(e.peak * e.aircraft / 100) : null;       // the count the peak share stands for
+        var where = e.label_where ? e.label_where.charAt(0).toUpperCase() + e.label_where.slice(1) : e.where ? e.where.charAt(0).toUpperCase() + e.where.slice(1) : e.near ? (e.near_kind === "country" || e.near_kind === "sea" ? "In " + e.near + (e.near_ref ? ", " + e.near_ref : "") : "Near " + e.near) : Math.abs(e.lat).toFixed(1) + "°" + (e.lat >= 0 ? "N" : "S") + " " + Math.abs(e.lon).toFixed(1) + "°" + (e.lon >= 0 ? "E" : "W");
         return '<li><span class="tier"><i style="background: var(--ramp-' + k + ')"></i>' + tier + '</span><span class="where"><a href="' + mapHref(te.day, e.lat, e.lon) + '">' +
-          esc(where) + '</a></span><span class="what">' + Math.round(e.peak) + "% of aircraft degraded</span>" +
+          esc(where) + '</a></span><span class="what">' + Math.round(e.peak) + "% of aircraft" + (bad != null ? " (" + n(bad) + " of " + n(e.aircraft) + ")" : "") + "</span>" +
           '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC</span>" + (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") +
           (window.SwxHours ? '<span class="note swx" data-swx-day="' + esc(te.day) + '" data-swx-h0="' + (+e.h0) + '" data-swx-h1="' + (+e.h1) + '" data-swx-short data-swx-nolink></span>' : "") + "</li>";
       }).join("") : '<li class="loading">No major or notable event that day.</li>');
       if (window.SwxHours && evs.length) window.SwxHours.fillAll($("ev-list")).then(function () { var k = $("ev-swx"); if (k) k.hidden = false; });
       var more = [];
       if (all.length > 6) more.push(n(all.length - 6) + " more major or notable event" + (all.length === 7 ? "" : "s") + " on the map");
-      if (te.bursts) more.push(n(te.bursts) + " minute-level burst" + (te.bursts === 1 ? "" : "s"));
+      if (te.bursts) more.push(n(te.bursts) + " short burst" + (te.bursts === 1 ? "" : "s") + " of interference, minutes long");
       if (te.tests) more.push(n(te.tests) + " announced US test" + (te.tests === 1 ? "" : "s") + " in force");
       set("ev-more", more.length ? "Also that day: " + esc(more.join("; ")) + "." : "");
     }
 
     // this week
     if (c) {
-      // A country carries its reference: "Saudi Arabia (330 km W of Abu Dhabi)". The list holds at most eight areas
-      // and an area may have no named place, so the rest of the count is said: "…, and 1 more".
+      // The list holds at most eight areas and an area may have no named place, so the rest of the count is said:
+      // "…, and 1 more".
       var names = function (xs, count) {
-        var named = xs.filter(function (r) { return r.near; }).map(function (r) {
-          return r.near + ((r.near_kind === "country" || r.near_kind === "sea") && r.near_ref ? " (" + r.near_ref + ")" : "");
-        });
+        var named = xs.filter(function (r) { return r.label || r.near; }).map(function (r) { return r.label || r.near; });
         var rest = (count || 0) - named.length;
         if (rest > 0) named.push(named.length ? "and " + n(rest) + " more" : n(rest) + " with no named place nearby");
         return named.join(", ") || "None";
@@ -126,47 +129,47 @@
 
     // across the spectrum (the rows are in the page; dash.js fills space weather, sun outages, solar radio and at sea)
     var np = s && s.new_places, nw = (np && np.new) || [];
-    var nwNames = []; nw.forEach(function (x) { if (x.near && nwNames.indexOf(x.near) < 0) nwNames.push(x.near); });
+    var nwNames = labels(nw, "label_where");
     set("r-spoof", s && s.line ? esc(s.line) + (nw.length ? " " + n(nw.length) + " new false position" + (nw.length > 1 ? "s" : "") +
-        (nwNames.length ? ", most near " + esc(nwNames.slice(0, 3).join(", ")) : "") + "." : "")
-      : s && s.active != null ? n(s.active) + " active episodes" + ((s.victims || []).length ? "; aircraft mostly near " +
-      esc(s.victims.slice(0, 3).map(function (v) { return v.near; }).filter(Boolean).join(", ")) : "") +
+        (nwNames.length ? ", " + esc(nwNames.slice(0, 3).join(", ")) : "") + "." : "")
+      : s && s.active != null ? n(s.active) + " active episodes" + ((s.victims || []).length ? "; most aircraft at " +
+      esc(labels(s.victims.slice(0, 3)).join(", ")) : "") +
       (nw.length ? ". New false position" + (nw.length > 1 ? "s" : "") + " " + dayShort(np.day) + ": " + esc(nw.slice(0, 3).map(function (x) {
-        return (x.near ? "near " + x.near : "unnamed") + " (" + n(x.aircraft) + " aircraft" + (x.km_from_aircraft >= 1000 ? ", " + n(x.km_from_aircraft) + " km from them" : "") + ")";
+        return (x.label_where || (x.near ? "near " + x.near : "unnamed")) + " (" + n(x.aircraft) + " aircraft" + (x.km_from_aircraft >= 1000 ? ", " + n(x.km_from_aircraft) + " km from them" : "") + ")";
       }).join("; ")) + (nw.length > 3 ? " and " + (nw.length - 3) + " more" : "") : "") : "Not available in the last build.");
     var sday = s && ((s.region_levels && s.region_levels.day) || s.day);
     if (sday && $("r-spoof-link")) $("r-spoof-link").href = "/map#day=" + sday + "&m=spf&ss=1&sp=1";
-    var s6 = b.sentinel6, places6 = s6 ? (s6.peaks || []).map(function (p) { return p.near; }).filter(Boolean) : [];
-    set("r-s6", s6 ? dayShort(s6.day) + ": " + n(s6.raised_cells) + " cells raised" + (places6.length ? "; strongest: " + esc(places6.join("; ")) : "") +
-      ". Regions, not transmitter sites." : "Not available in the last build.");
+    var s6 = b.sentinel6, places6 = s6 ? labels(s6.peaks || []) : [];
+    set("r-s6", s6 ? dayShort(s6.day) + ": " + "signs of interference in " + n(s6.raised_cells) + (s6.judged_cells ? " of " + n(s6.judged_cells) : "") + " map cells" + (places6.length ? "; strongest: " + esc(places6.join("; ")) : "") +
+      ". Each reading covers a wide region, not a transmitter site." : "Not available in the last build.");
     if (s6 && $("r-s6-link")) $("r-s6-link").href = "/map#day=" + s6.day + "&s6=1";
-    var sm = b.smap, placesM = sm ? (sm.strongest || []).map(function (p) { return p.near; }).filter(Boolean) : [];
-    set("r-smap", sm ? "7 days to " + dayShort(sm.day) + ": " + n(sm.sources) + " stand-out emitter cells" +
+    var sm = b.smap, placesM = sm ? labels(sm.strongest || []) : [];
+    set("r-smap", sm ? "7 days to " + dayShort(sm.day) + ": " + n(sm.sources) + " map cells where one radio source stands out" +
       (placesM.length ? ", among them " + esc(placesM.join("; ")) : "") + ". Mostly radars; not GPS jammers." : "Not available in the last build.");
     if (sm && $("r-smap-link")) $("r-smap-link").href = "/map#day=" + sm.day + "&sm=1";
-    set("r-loss", lo.length ? esc(lo.slice(0, 3).map(function (a) { return short(a.name) + " " + pct(a.share); }).join(", ")) : "Not available in the last build.");
+    set("r-loss", lo.length ? esc(lo.slice(0, 3).map(function (a) { return cap(area(a)) + " " + pct(a.share) + (a.usual != null ? ", usually " + pct(a.usual) : ""); }).join("; ")) + "." : "Not available in the last build.");
     var d = b.declared || {}, bits = [];
     if (d.faa_tests) bits.push(n(d.faa_tests.today) + " US GPS tests today, " + n(d.faa_tests.next7) + " in the next 7 days");
-    if (d.notams) bits.push(n(d.notams.groups) + " GNSS NOTAMs in force on " + dayShort(d.notams.day) + " (copies counted once)" +
+    if (d.notams) bits.push(n(d.notams.groups) + " satellite-navigation warnings to pilots (NOTAMs) in force on " + dayShort(d.notams.day) + " (copies counted once)" +
       (d.notams.counts && d.notams.counts.interference ? ", " + n(d.notams.counts.interference) + " about interference reported or expected" : ""));
-    if (d.notices && d.notices.length) bits.push(n(d.notices.length) + " official GNSS warning" + (d.notices.length === 1 ? "" : "s") + " in force");
+    if (d.notices && d.notices.length) bits.push(n(d.notices.length) + " official warning" + (d.notices.length === 1 ? "" : "s") + " to ships and aircraft in force");
     var ea = b.easa && b.easa.tables && b.easa.tables[0];
-    if (ea) bits.push("EASA lists spoofing in " + ea.firs.filter(function (r) { return r.spoofing; }).length + " regions (" + dayShort(ea.date) + ")");
+    if (ea) bits.push("The EU's aviation safety agency (EASA) lists spoofing in " + ea.firs.filter(function (r) { return r.spoofing; }).length + " airspace regions (" + dayShort(ea.date) + ")");
     set("r-notices", bits.length ? esc(bits.join(". ")) + "." : "Not available in the last build.");
     var ev = b.events;
     if (ev) {
       set("r-events-h", "Graded events, " + MON[+ev.month.slice(5, 7) - 1] + " " + ev.month.slice(0, 4));
-      set("r-events", n(ev.effect_support["Multiple sources"]) + " seen by two sensor families; " + n(ev.effect_verdict.deliberate_suspected) + " deliberate suspected (EASA weeks)");
+      set("r-events", n(ev.effect_support["Multiple sources"]) + " seen by two kinds of sensor; " + n(ev.effect_verdict.deliberate_suspected) + " suspected deliberate, because an official notice or EASA's weekly list covers the airspace");
     } else set("r-events", "Not available in the last build.");
 
     // latest data
     var f = b.freshness || {};
     var fr = [["Aircraft", f.aircraft_day && dayShort(f.aircraft_day)], ["Spoofing", f.spoofing_day && dayShort(f.spoofing_day)],
       ["Ships at sea (newest capture)", dtShort(f.ships_built)],
-      ["Scintillation (ESA)", dtShort(f.scintillation_valid)], ["CYGNSS", f.cygnss_day && dayShort(f.cygnss_day)],
-      ["Sentinel-6", f.s6_day && dayShort(f.s6_day)], ["Limb S4 (COSMIC-2)", f.limb_s4_day && dayShort(f.limb_s4_day)],
-      ["ROTI (IGS stations)", f.roti_day && dayShort(f.roti_day)], ["SMAP (7 days to)", f.smap_day && dayShort(f.smap_day)],
-      ["EASA table", f.easa_table && dayShort(f.easa_table)], ["This page", dtShort(f.board_built)]];
+      ["Signal flicker in the upper atmosphere (scintillation, ESA)", dtShort(f.scintillation_valid)], ["Raised radio noise (CYGNSS)", f.cygnss_day && dayShort(f.cygnss_day)],
+      ["GPS interference from orbit (Sentinel-6)", f.s6_day && dayShort(f.s6_day)], ["Signal flicker measured from orbit (limb S4, COSMIC-2)", f.limb_s4_day && dayShort(f.limb_s4_day)],
+      ["Upper-atmosphere turbulence at ground stations (ROTI)", f.roti_day && dayShort(f.roti_day)], ["L-band radars from orbit (SMAP), 7 days to", f.smap_day && dayShort(f.smap_day)],
+      ["EASA's list of affected airspace", f.easa_table && dayShort(f.easa_table)], ["This page", dtShort(f.board_built)]];
     var stale = (b.stale || []).map(function (s) { return s.name; });     // deploy builders that failed (tools/board.py)
     if (stale.length) fr.push(["Not rebuilt at the last update", stale.join("; ")]);
     set("fresh", fr.map(function (r) { return "<div><span>" + esc(r[0]) + "</span><span>" + (r[1] ? esc(r[1]) : "not yet") + "</span></div>"; }).join(""));

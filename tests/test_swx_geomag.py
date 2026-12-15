@@ -62,18 +62,24 @@ assert [v for _, v in rows] == [9.667, None, None]                  # in time or
 t, v = G.hp_values(rows + [(G.ts("2026-12-11T02:00:00Z"), 10.333)], 1800)
 assert v["series"]["values"] == [9.667, None, None, None, 10.333] and v["max_24h"]["value"] == 10.333     # open-ended above 9
 
-# USGS Dst: the four-station series is the value; the three-station one only checks it
+# USGS Dst. The saved minutes lie inside the offset that began at 13:21 UTC 10 Dec 2026: on their own they cannot say which
+# version moved, so there is no reading; with the offset an earlier run kept, the three-station version is read.
 dst = block["dst_usgs"]
+assert dst["stale"] is False and dst["latest"] is dst["min_24h"] is dst["last_full_hour"] is dst["version"] is dst["stations"] is None
+assert "nothing shows which one moved" in dst["no_reading"] and dst["cross_check"]["fault"] == "unknown" and dst["hourly"]["mean_nt"] == [None] * 5
+KEPT = {"version": "Dst4", "since": G.ts("2026-12-10T13:21:00Z"), "step_nt": -39.3}
+dst = G.collect(NOW, saved, dst_offset=KEPT)[0]["dst_usgs"]
 d = json.load(open(os.path.join(FIX, "usgs_dst.json")))
-v4 = [(t, x) for t, x in zip(d["times"], d["values"][0]["values"]) if x is not None]
-assert d["values"][0]["metadata"]["element"] == "Dst4" and dst["latest"] == {"time": "2026-12-11T03:59:00Z", "nt": round(v4[-1][1], 1)}
-assert dst["min_24h"] == {"nt": round(min(x for _, x in v4), 1), "time": "2026-12-11T01:31:00Z"} and dst["min_24h"]["nt"] == -44.1
-h3 = [x for t, x in v4 if t.startswith("2026-12-11T03")]
-assert dst["last_full_hour"] == {"start": "2026-12-11T03:00:00Z", "mean_nt": round(sum(h3) / 60, 1), "minutes": 60}
-assert dst["hourly"]["start"] == "2026-12-11T00:00:00Z" and dst["hourly"]["minutes"] == [3, 60, 60, 60] and dst["hourly"]["min_nt"][1] == -44.1
+v3 = [(t, x) for t, x in zip(d["times"], d["values"][1]["values"]) if x is not None]
+assert d["values"][1]["metadata"]["element"] == "Dst3" and dst["latest"] == {"time": v3[-1][0][:19] + "Z", "nt": round(v3[-1][1], 1)}
+assert dst["version"] == "Dst3" and dst["stations"] == ["Honolulu", "San Juan", "Guam"] and "no_reading" not in dst
+assert dst["min_24h"]["nt"] == round(min(x for _, x in v3), 1) > -15 and dst["min_24h"]["version"] == "Dst3"
+h3 = [x for t, x in v3 if t.startswith("2026-12-11T03")]
+assert dst["last_full_hour"] == {"start": "2026-12-11T03:00:00Z", "mean_nt": round(sum(h3) / len(h3), 1), "minutes": len(h3), "version": "Dst3"}
+assert dst["hourly"]["start"] == "2026-12-11T00:00:00Z" and set(dst["hourly"]["version"]) == {"Dst3"} and min(dst["hourly"]["min_nt"]) > -15
 cc = dst["cross_check"]
 assert (cc["dst4_mean_nt"], cc["dst3_mean_nt"], cc["difference_nt"], cc["disagree"], cc["minutes"]) == (-39.1, 0.6, 39.7, True, 60)
-assert "dst3" not in json.dumps({k: v for k, v in dst.items() if k != "cross_check"}).lower()          # never outside the check
+assert (cc["fault"], cc["fault_since"], cc["fault_step_nt"]) == ("Dst4", "2026-12-10T13:21:00Z", -39.3)
 assert all(w in dst["not"] for w in ("auroral", "scintillation", "sudden commencement", "Not local"))
 T0 = datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc)
 mins = [T0 + timedelta(minutes=i) for i in range(90)]
@@ -81,6 +87,14 @@ _, agree = G.dst_values(mins, {"Dst4": [-20.0] * 90, "Dst3": [-30.0] * 80 + [Non
 assert agree["cross_check"]["disagree"] is False and agree["cross_check"]["difference_nt"] == -10.0 and agree["cross_check"]["minutes"] == 50
 _, alone = G.dst_values(mins, {"Dst4": [-20.0] * 90, "Dst3": [None] * 90})
 assert alone["cross_check"]["disagree"] is None and alone["cross_check"]["dst3_mean_nt"] is None and alone["latest"]["nt"] == -20.0
+assert agree["version"] == "Dst4" and agree["stations"][-1] == "Kakioka" and agree["cross_check"]["fault"] is None
+# a one-minute spike in Dst4 alone never becomes the lowest value; an hour in which the offset begins is read from Dst3 throughout
+spiky = [-20.0] * 90
+spiky[40] = -3284.0
+_, sp = G.dst_values(mins, {"Dst4": spiky, "Dst3": [-18.0] * 90})
+assert sp["min_24h"]["nt"] == -20.0 and sp["hourly"]["min_nt"] == [-20.0, -20.0] and sp["cross_check"]["spikes_left_out"] == 1
+_, off = G.dst_values(mins, {"Dst4": [5.0] * 70 + [-34.0] * 20, "Dst3": [4.0] * 90})
+assert off["version"] == "Dst3" and off["hourly"]["version"] == ["Dst4", "Dst3"] and off["hourly"]["mean_nt"] == [5.0, 4.0] and off["min_24h"]["nt"] == 4.0
 
 # observatories: a range and a largest change over the newest hour, never the level; a missing one is stale by itself
 obs = block["usgs_observatories"]
@@ -235,7 +249,20 @@ with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(said):
     # with swx_now's --raw folder: read from its swx_geomag/ folder, or left out when there is none
     cur4 = {"sources": []}
     assert G.attach(cur4, rel, site, NOW, raw=os.path.join(ROOT, "tests", "fixtures", "swx_now")) is None and cur4 == {"sources": []}
-    assert G.attach(cur4, rel, site, NOW, raw=os.path.join(ROOT, "tests", "fixtures"))["dst_usgs"]["latest"]["nt"] == -39.3
+    # an offset is kept beside the release files, read again at the next run, and written only when it changes
+    def offset():
+        return json.load(open(os.path.join(rel, G.DST_NAME), encoding="utf-8"))["offset"]
+    assert offset()["version"] == "unknown"
+    sent, real = [], G._upload
+    G._upload = lambda path: sent.append(os.path.basename(path)) or len(sent) > 1
+    mine = {"cross_check": {"fault": "Dst4", "fault_since": "2026-12-10T13:21:00Z", "fault_step_nt": -39.3}}
+    for _ in range(3):                                                # the first upload fails and is tried again once
+        G.keep_dst(rel, mine, NOW, upload=True)
+    G.keep_dst(rel, {"stale": True}, NOW, upload=True)
+    G._upload = real
+    assert sent == ["dst-offset.json"] * 2 and offset() == {"version": "Dst4", "since": "2026-12-10T13:21:00Z", "step_nt": -39.3}
+    assert G.attach(cur4, rel, site, NOW, raw=os.path.join(ROOT, "tests", "fixtures"))["dst_usgs"]["version"] == "Dst3"
+    assert offset()["version"] == "Dst4" and G.dst_kept(rel) == KEPT and G.dst_kept(None) is None
     # nothing here can stop the run
     assert G.attach(None, rel, site, NOW, getter=saved) is None
     assert G.attach({"sources": []}, os.path.join(t, "none"), os.path.join(t, "s2"), NOW, getter=down)["pcn"]["stale"] is True

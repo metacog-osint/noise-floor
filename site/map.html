@@ -27,7 +27,7 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js" integrity="sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=" crossorigin="anonymous" referrerpolicy="no-referrer"></script><link rel="stylesheet" href="/map-swx.css?v=cd62fc385b"><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/map-swx.js?v=d35347499f"></script><script defer src="/map.js?v=bafa4745ba"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js" integrity="sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=" crossorigin="anonymous" referrerpolicy="no-referrer"></script><link rel="stylesheet" href="/map-swx.css?v=cd62fc385b"><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/map-swx.js?v=d35347499f"></script><script defer src="/map-export.js?v=b766ee1df7"></script><script defer src="/map.js?v=a23ca00712"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -137,6 +137,11 @@
   <div class="small" id="hist-img"></div>
 </section>
 <div class="legend-row"><div id="map-legend" class="map-legend" aria-label="Legend"></div></div>
+<p class="small map-export" id="map-export">Export this view:
+  <button type="button" class="linkish" id="mx-geojson">GeoJSON</button> ·
+  <button type="button" class="linkish" id="mx-csv">CSV</button> ·
+  <button type="button" class="linkish" id="mx-png">PNG picture</button>
+  <span id="mx-msg" class="mut" aria-live="polite"></span></p>
 <p class="small" id="map-measure-note"></p>
 <p class="small map-line"><span id="map-day-note" class="tagnote"></span> <span id="map-stats"></span></p>
 <div class="timeline" id="timeline">
@@ -218,6 +223,7 @@
   <li><strong>Modelled S4 nowcast</strong> (Map options → Space weather): a model output from ESA's Space Weather Service, not a measurement. Each box is a sector shaded by the highest S4 the model gives inside it for the stated hour; S4 is an index of how strongly a satellite signal's strength flickers after it crosses the ionosphere. It is drawn on the newest day only: a nowcast is for the present time, and Noisefloor keeps no sector values for earlier days, so on an earlier day the note says so and nothing is drawn. The shading steps are display choices, not alert levels.</li>
   <li><strong>ICAO advisory areas</strong> (Map options → Space weather): the area each ICAO space weather centre named in an advisory in force on the day shown, hatched, with the effect (GNSS, HF COM, SATCOM or RADIATION) and level (MOD moderate, SEV severe) in the centre's own codes. Hover for the area as issued and its valid times. Most days have none, and the note then says what Noisefloor's file lists and when it was written.</li>
   <li><strong>Day-night line</strong> (Map options → Space weather): where the centre of the sun is on the horizon at ground level, with the night side shaded: now on the newest day, at 12:00 UTC on an earlier day. Hover for the sun's height at a place and when it crosses the horizon there. It is background for reading the space weather layers, not the reason for anything on the map.</li>
+  <li><strong>Export this view</strong> (under the legend) saves the cells in the current map view for the day and measure shown, as GeoJSON, CSV or a PNG picture. Only coloured cells are included: cells under the aircraft floor are left out, so these files are a lower bound, not an alert. The picture draws cells, thin coverage, coasts and borders, without imagery or other layers. Data under ODbL 1.0, derived from adsb.lol.</li>
   <li><strong>Play</strong> (▶ beside the strip) steps through the days one by one; any other control stops it.</li>
   <li><strong>Cells</strong> are H3 resolution 4, about 1,770 km² each. A cell is coloured only when 5 or more aircraft were in it that day; 3–4 show as low coverage, and 1–2 are left out.</li>
   <li><strong>Thin coverage</strong> (grey diagonal hatching, on by default under Layers) marks areas about 300 km across (H3 resolution 2) where fewer than 10 of their 49 cells had 3 or more aircraft that day. Few aircraft were heard there, so the area can look quieter than it is. Areas with no cells at all are left blank. The same flag is published each day as <code>&lt;day&gt;.coverage.json</code> with the day's data files in the GitHub releases.</li>

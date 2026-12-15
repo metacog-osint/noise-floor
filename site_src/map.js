@@ -195,37 +195,8 @@
         var e = evaluate(cl.d); if (!e) return;
         byCls[e.cls].push(cl);
       });
-      [["low", colors.low], ["quiet", colors.quiet], [0, colors.ramp[0]], [1, colors.ramp[1]], [2, colors.ramp[2]], [3, colors.ramp[3]]]
-        .forEach(function (pair) {
-          g.fillStyle = pair[1]; g.beginPath();
-          // over imagery: quiet and low-coverage hexes faint, the interference classes still strong
-          g.globalAlpha = !underImagery() ? 1 : pair[0] === "low" || pair[0] === "quiet" ? 0.22 : 0.72;
-          var small = [];
-          byCls[pair[0]].forEach(function (cl) {
-            if (useRects) small.push(cl);              // hexes a few pixels across: rectangles look the same
-            else trace(g, cl.s.m, true);
-          });
-          g.fill();
-          small.forEach(function (cl) {                // filling thousands of tiny polygons is slow; rectangles aren't
-            var bx = cl.s.mb, x0 = Math.floor(bx[0] * vw.k + vw.ox), y0 = Math.floor(bx[1] * vw.k + vw.oy);
-            g.fillRect(x0, y0, Math.max(1, Math.ceil(bx[2] * vw.k + vw.ox) - x0), Math.max(1, Math.ceil(bx[3] * vw.k + vw.oy) - y0));   // whole pixels: no seams
-          });
-        });
-      g.globalAlpha = 1;
-      if (layersOn.thin && state.thin && state.measure !== "spf") {   // thin coverage: diagonal hatching over the area
-        if (!thinPattern) {                                          // one pattern, anchored to the canvas: no seams
-          var pc = document.createElement("canvas"); pc.width = pc.height = 8;
-          var pg = pc.getContext("2d"); pg.strokeStyle = colors.thin; pg.lineWidth = 1;
-          pg.beginPath(); pg.moveTo(0, 8); pg.lineTo(8, 0); pg.moveTo(-2, 2); pg.lineTo(2, -2); pg.moveTo(6, 10); pg.lineTo(10, 6); pg.stroke();
-          thinPattern = g.createPattern(pc, "repeat");
-        }
-        g.save(); g.fillStyle = thinPattern; g.globalAlpha = m.getZoom() < 3.5 ? 0.3 : 0.45; g.beginPath();   // light: a caveat, not data
-        Object.keys(state.thin).forEach(function (r) {
-          var sh = shapeOf(r);
-          if (!sh.wrap && onScreen(sh.mb)) trace(g, sh.m, true);
-        });
-        g.fill(); g.restore();
-      }
+      drawCells(g, byCls, useRects);
+      if (layersOn.thin && state.thin && state.measure !== "spf") drawThin(g, m.getZoom());
       if (state.focus && cells[state.focus]) {
         g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath();
         trace(g, cells[state.focus].s.m, true); g.stroke();
@@ -550,7 +521,122 @@
       }
     }
   });
+  function drawCells(g, byCls, useRects) {
+    [["low", colors.low], ["quiet", colors.quiet], [0, colors.ramp[0]], [1, colors.ramp[1]], [2, colors.ramp[2]], [3, colors.ramp[3]]]
+      .forEach(function (pair) {
+        g.fillStyle = pair[1]; g.beginPath();
+        // over imagery: quiet and low-coverage hexes faint, the interference classes still strong
+        g.globalAlpha = !underImagery() ? 1 : pair[0] === "low" || pair[0] === "quiet" ? 0.22 : 0.72;
+        var small = [];
+        byCls[pair[0]].forEach(function (cl) {
+          if (useRects) small.push(cl);              // hexes a few pixels across: rectangles look the same
+          else trace(g, cl.s.m, true);
+        });
+        g.fill();
+        small.forEach(function (cl) {                // filling thousands of tiny polygons is slow; rectangles aren't
+          var bx = cl.s.mb, x0 = Math.floor(bx[0] * vw.k + vw.ox), y0 = Math.floor(bx[1] * vw.k + vw.oy);
+          g.fillRect(x0, y0, Math.max(1, Math.ceil(bx[2] * vw.k + vw.ox) - x0), Math.max(1, Math.ceil(bx[3] * vw.k + vw.oy) - y0));   // whole pixels: no seams
+        });
+      });
+    g.globalAlpha = 1;
+  }
+  function hatch(g) {                                  // one pattern, anchored to the canvas: no seams
+    if (!thinPattern) {
+      var pc = document.createElement("canvas"); pc.width = pc.height = 8;
+      var pg = pc.getContext("2d"); pg.strokeStyle = colors.thin; pg.lineWidth = 1;
+      pg.beginPath(); pg.moveTo(0, 8); pg.lineTo(8, 0); pg.moveTo(-2, 2); pg.lineTo(2, -2); pg.moveTo(6, 10); pg.lineTo(10, 6); pg.stroke();
+      thinPattern = g.createPattern(pc, "repeat");
+    }
+    return thinPattern;
+  }
+  function drawThin(g, zoom) {                         // thin coverage: diagonal hatching over the area
+    g.save(); g.fillStyle = hatch(g); g.globalAlpha = zoom < 3.5 ? 0.3 : 0.45; g.beginPath();   // light: a caveat, not data
+    Object.keys(state.thin).forEach(function (r) {
+      var sh = shapeOf(r);
+      if (!sh.wrap && onScreen(sh.mb)) trace(g, sh.m, true);
+    });
+    g.fill(); g.restore();
+  }
   var layer = new Canvas();
+
+  // ---------- export the current view (map-export.js)
+  function exportRows() {
+    var X = window.NFExport, b = map.getBounds(), rows = [];
+    cellList.forEach(function (cl) {
+      var ll = h3.cellToLatLng(cl.h);
+      if (!b.contains(ll)) return;
+      var r = X.row(state.measure, cl.h, ll, evaluate(cl.d));
+      if (r) rows.push(r);
+    });
+    return rows.sort(function (p, q) { return p.h3 < q.h3 ? -1 : p.h3 > q.h3 ? 1 : 0; });
+  }
+  function exportMeta() {
+    var raw = state.measure === "jam" && state.raw;
+    return { day: state.day, measure: state.measure,
+             label: MEASURES[state.measure].label + (raw ? ", counting aircraft still degraded from earlier" : ""),
+             note: state.measure === "miss"
+               ? "Not an alert. Only cells with a usual count of " + MISS_MIN + " or more aircraft. Weekends, holidays, airspace closures and receiver outages also lower counts."
+               : "A lower bound, not an alert: cells with fewer than 5 aircraft are left out, and aircraft that stop sending a position are not counted." };
+  }
+  function exportPicture(meta) {
+    var m = map, size = m.getSize(), shown = { low: [], quiet: [], 0: [], 1: [], 2: [], 3: [] };
+    var thin = layersOn.thin && state.thin;
+    var items = [["quiet", MEASURES[state.measure].classes[0]]]
+      .concat(MEASURES[state.measure].classes.slice(1).map(function (t, i) { return [i, t]; }))
+      .map(function (it) { return { colour: it[0] === "quiet" ? colors.quiet : colors.ramp[it[0]], text: it[1] }; });
+    if (thin) items.push({ colour: colors.land, text: "Thin coverage (few aircraft heard)", pattern: function (g) { thinPattern = null; var p = hatch(g); thinPattern = null; return p; } });
+    return window.NFExport.picture({
+      width: size.x, height: size.y, title: "Noisefloor: " + meta.label, sub: fmtDay(meta.day) + " (UTC day) · cells about 45 km across",
+      legend: items, note: meta.note + " Automatic measurement from aircraft position reports; it shows effects, not who caused them.",
+      colours: { bg: css("--bg") || "#fff", fg: css("--fg") || "#000", mut: css("--mut") || "#555" },
+      drawMap: function (g) {
+        setView(m); thinPattern = null;
+        g.fillStyle = colors.ocean; g.fillRect(0, 0, size.x, size.y);
+        g.fillStyle = colors.land; g.strokeStyle = colors.coast; g.lineWidth = 0.6; g.beginPath();
+        land.forEach(function (ring) { if (onScreen(ring.mb)) trace(g, ring.m, true); });
+        g.fill(); g.stroke();
+        cellList.forEach(function (cl) {
+          if (!onScreen(cl.s.mb)) return;
+          var e = evaluate(cl.d);
+          if (e && e.cls !== "low") shown[e.cls].push(cl);
+        });
+        var img = imagery.on, rad = radar.on;              // the picture has no imagery under it: full-strength cells
+        imagery.on = radar.on = false;
+        drawCells(g, shown, 0.00112 / Math.max(0.2, Math.cos(m.getCenter().lat * Math.PI / 180)) * vw.k < 6);
+        imagery.on = img; radar.on = rad;
+        if (thin) drawThin(g, m.getZoom());
+        g.lineWidth = 0.9; g.strokeStyle = colors.border;
+        [0, 1].forEach(function (cls) {
+          g.setLineDash(cls ? [3, 3] : []); g.beginPath();
+          borders.forEach(function (l) { if (l.cls === cls && onScreen(l.mb)) trace(g, l.m, false); });
+          g.stroke();
+        });
+        g.setLineDash([]); thinPattern = null;
+      }
+    });
+  }
+  function runExport(kind) {
+    var X = window.NFExport, msg = document.getElementById("mx-msg");
+    if (!X || state.measure === "spf") return;
+    if (state.cellsDay !== state.day) { msg.textContent = "The day is still loading; try again in a moment."; return; }
+    var meta = exportMeta(), name = X.fileName(meta, kind);
+    if (kind === "png") {
+      exportPicture(meta).toBlob(function (blob) {
+        if (!blob) { msg.textContent = "This browser could not make the picture."; return; }
+        X.save(name, blob); msg.textContent = "Saved " + name + ".";
+      }, "image/png");
+      return;
+    }
+    var rows = exportRows();
+    if (!rows.length) { msg.textContent = "No cells to export in this view."; return; }
+    var text = kind === "csv" ? X.csv(meta, rows) : X.geojson(meta, rows, function (h) { return h3.cellToBoundary(h, true); });
+    X.save(name, new Blob([text], { type: kind === "csv" ? "text/csv" : "application/geo+json" }));
+    msg.textContent = "Saved " + name + " (" + rows.length.toLocaleString() + " cells).";
+  }
+  ["geojson", "csv", "png"].forEach(function (kind) {
+    var b = document.getElementById("mx-" + kind);
+    if (b) b.addEventListener("click", function () { runExport(kind); });
+  });
 
   // ---------- tooltip / readout
   var tip = document.getElementById("map-tip");
@@ -1078,6 +1164,8 @@
     var m = MEASURES[state.measure], el = document.getElementById("map-legend");
     panelSummary();
     el.textContent = "";
+    var mx = document.getElementById("map-export");
+    if (mx) { mx.hidden = state.measure === "spf"; document.getElementById("mx-msg").textContent = ""; }
     if (state.measure === "spf") {
       spsLegend(el, null);
       if (swx) swx.legend(el);
@@ -1651,7 +1739,7 @@
     mapEl.classList.add("loading");
     return fetchDay(day).then(function (j) {
       if (state.day !== day) return;                  // a later choice won
-      cells = {}; cellList = [];
+      cells = {}; cellList = []; state.cellsDay = day;
       j.cells.forEach(function (d) {
         var sh = shapeOf(d[0]);
         if (sh.wrap) return;
