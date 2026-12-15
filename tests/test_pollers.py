@@ -284,8 +284,50 @@ def test_chayka_scoring_and_flags():
         assert all(v["flag"] is None for v in C.summarize(rows, top + timedelta(hours=1)).values())
         # Anthorn dark but the Chayka tracks on: Anthorn's own problem, the receiver is fine
         for r in rows[-3:]:
-            r.update({C.TRACK_IDS[i]: "1" for i in C.WATCH_IDX})
+            r.update({t: "1" for t in C.NEAR_IDS})
         assert C.control_on(rows) is False and C.receiver_ok(rows) is True
+    finally:
+        shutil.rmtree(d)
+
+
+def test_chayka_both_layouts():
+    if not C:
+        return
+    assert [t[0] for t in C.layout(1408)].count("Korla") == 1 and len(C.layout(1408)) == 44
+    assert len(C.layout(1344)) == 42 and "Korla" not in [t[0] for t in C.layout(1344)]
+    try:
+        C.layout(1376)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("an unknown width was read")
+
+
+def test_chayka_chain_outages():
+    if not C:
+        return
+    def rows(hours, on):
+        start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        out = []
+        for i in range(hours * 12):
+            t = start + timedelta(minutes=5 * i)
+            r = {"utc": t.strftime("%Y-%m-%dT%H:%MZ")}
+            r.update({x: "0" for x in C.ALL_IDS})
+            r.update({x: "1" for x in on(i // 12)})
+            out.append(r)
+        return out
+    east = ["Xuancheng 8390M", "Pohang 9930M", "Anthorn 6731M"]
+    got = C.outages(rows(96, lambda h: east if h < 24 or h >= 72 else east[1:]))
+    assert got == [("8390", "off", "2026-12-02T00:00Z", "Pohang 9930M / Kwang Ju 9930W / Pucheng 6000M received"),
+                   ("8390", "on", "2026-12-04T00:00Z", "Pohang 9930M / Kwang Ju 9930W / Pucheng 6000M received")], got
+    # the same silence with the path controls dark too says nothing; nor does a night-long fade
+    assert [e for e in C.outages(rows(96, lambda h: east if h < 24 else east[2:])) if e[0] == "8390"] == []
+    assert C.outages(rows(96, lambda h: east if h % 24 < 6 else east[1:])) == []
+    d = tempfile.mkdtemp()
+    try:
+        p = os.path.join(d, "events.csv")
+        r = rows(96, lambda h: east if h < 24 else east[1:])
+        assert len(C.log_events(p, r, NOW)) == 1 and C.log_events(p, r, NOW) == []
     finally:
         shutil.rmtree(d)
 
