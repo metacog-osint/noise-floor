@@ -34,6 +34,7 @@ site/data/limbs4/
 site/data/roti/
 site/data/milair/
 site/data/sea/
+site/data/hours/
 # local agent notes, kept outside the repo
 /CLAUDE.md
 /HANDOFF.md

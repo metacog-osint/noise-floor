@@ -110,6 +110,12 @@
     <span class="tl-day small" id="tl-day" aria-live="polite"></span>
     <span class="small mut">Click a bar to open that day.</span>
   </div>
+  <div class="tl-row tl-hours" id="tl-hours" hidden>
+    <label class="small"><input type="checkbox" id="hr-on"> Replay by hour</label>
+    <input type="range" id="hr-slider" min="0" max="23" step="1" value="0" disabled aria-label="Hour of the selected day (UTC)">
+    <span class="small mut">Replay of a finished day, not live.</span>
+    <span class="tl-day small" id="hr-read" aria-live="polite"></span>
+  </div>
 </div>
 
 <section id="events" aria-labelledby="ev-h">
@@ -183,6 +189,7 @@
   <li><strong>Day-night line</strong> (Map options → Space weather): where the centre of the sun is on the horizon at ground level, with the night side shaded: now on the newest day, at 12:00 UTC on an earlier day. Hover for the sun's height at a place and when it crosses the horizon there. It is background for reading the space weather layers, not the reason for anything on the map.</li>
   <li><strong>Export this view</strong> (under the legend) saves the cells in the current map view for the day and measure shown, as GeoJSON, CSV or a PNG picture. Only coloured cells are included: cells under the aircraft floor are left out, so these files are a lower bound, not an alert. The picture draws cells, thin coverage, coasts and borders, without imagery or other layers. Data under ODbL 1.0, derived from adsb.lol.</li>
   <li><strong>Play</strong> (▶ beside the strip) steps through the days one by one; any other control stops it.</li>
+  <li><strong>Replay by hour</strong> (under the strip) steps through the selected UTC day one hour at a time. It is offered on the last 30 days that had a major event or a burst event, and it is a replay of a finished day, not live. Each position shows the hour containing the time named, with times in your own time zone (Time button) beside UTC. A cell shows when at least one aircraft in it had severe GPS error (worse than 93 m) that hour; it is coloured by its share when 5 or more aircraft were in it, and hatched, not coloured, below that. Cells where no aircraft had severe GPS error that hour are left out. The line under the slider gives the hour's aircraft and those with severe GPS error, each counted once in every area of about 300 km it flew through. Only the 93 m measure is replayed: choosing another measure returns to the whole day. A lower bound, never an alert.</li>
   <li><strong>Cells</strong> are H3 resolution 4, about 1,770 km² each. A cell is coloured only when 5 or more aircraft were in it that day; 3–4 show as low coverage, and 1–2 are left out.</li>
   <li><strong>Thin coverage</strong> (grey diagonal hatching, on by default under Layers) marks areas about 300 km across (H3 resolution 2) where fewer than 10 of their 49 cells had 3 or more aircraft that day. Few aircraft were heard there, so the area can look quieter than it is. Areas with no cells at all are left blank. The same flag is published each day as <code>&lt;day&gt;.coverage.json</code> with the day's data files in the GitHub releases.</li>
   <li><strong>Share</strong> follows the formula GPSJam publishes: one bad aircraft is subtracted, so a single faulty receiver never colours a cell.</li>
