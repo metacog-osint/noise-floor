@@ -28,7 +28,7 @@
   }
   function emeasure() { return state.measure === "acc" ? "acc" : "jam"; }    // events and the strip follow 93 m for chg
   var state = { day: null, measure: "jam", raw: false, ev: null, evShow: true, ntShow: false, nt: null, evAll: { anom: false, burst: false }, evFocus: null,
-                iu: -1, iun: -1, playing: false, hist: null, hour: -1, hourWant: -1, hourData: null };
+                iu: -1, iun: -1, playing: false, hist: null, hour: -1, hourWant: -1, hourData: null, sel: null, selSum: null };
   var EV_ROWS = { anom: 15, burst: 10 };
   var TIER = { major: "Major", notable: "Notable", minor: "Minor" };
   // Hour replay (/data/hours/<day>.json, tools/site_hours.py): the day's cells are kept in dayCells/dayCellList while
@@ -650,6 +650,135 @@
     if (b) b.addEventListener("click", function () { runExport(kind); });
   });
 
+  // ---------- select an area: a box and a counts-only summary of the day inside it (map-select.js)
+  var selRect = null, selDraw = { on: false, start: null, rect: null, just: false };
+  function selCells() {                                // the day's cells (not the replayed hour's), 93 m live
+    return dayCellList.map(function (cl) {
+      if (!cl.ll) cl.ll = h3.cellToLatLng(cl.h);
+      return { h: cl.h, lat: cl.ll[0], lon: cl.ll[1], n: cl.d[1], bad: cl.d[2] };
+    });
+  }
+  function selShape() {
+    if (selRect) { map.removeLayer(selRect); selRect = null; }
+    if (!state.sel) return;
+    var b = state.sel;
+    selRect = L.rectangle([[b.s, b.w], [b.n, b.e]], { interactive: false, fill: false, color: css("--fg") || "#000", weight: 1.5, dashArray: "5 4" }).addTo(map);
+  }
+  function selText(el, list) {
+    el.textContent = "";
+    list.forEach(function (l) {
+      var dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = l[0]; dd.textContent = l[1]; el.appendChild(dt); el.appendChild(dd);
+    });
+  }
+  function selEventText(list) {
+    if (!list.length) return "None";
+    var seen = {}, names = [];                         // one name per place, with how many events it had
+    list.forEach(function (e) { var w = evWhere(e); if (!seen[w]) { seen[w] = 0; names.push(w); } seen[w]++; });
+    var shown = names.slice(0, 3).map(function (w) { return seen[w] > 1 ? w + " (" + seen[w] + ")" : w; });
+    return list.length + ": " + shown.join("; ") + (names.length > 3 ? "; and " + (names.length - 3) + " more places" : "");
+  }
+  function renderSel() {
+    var S = window.NFSelect, sec = document.getElementById("sel");
+    if (!sec || !S) return;
+    sec.hidden = !state.sel;
+    if (!state.sel) return;
+    var b = state.sel, day = state.day, list = document.getElementById("sel-list");
+    document.getElementById("sel-sub").textContent = fmtDay(day) + " (UTC day) · box from " + ll2(b.s, b.w) + " to " + ll2(b.n, b.e) +
+      " · severe GPS error (worse than 93 m), whichever measure the map shows";
+    document.getElementById("sel-note").textContent = S.NOTE;
+    document.getElementById("sel-msg").textContent = "";
+    if (state.cellsDay !== day) { selText(list, [["Cells", "Loading…"]]); return; }
+    var s = S.summarise(b, selCells()), out = S.lines(s);
+    state.selSum = s;
+    if (s.cells) {
+      var parents = {};
+      s.rows.forEach(function (c) { parents[h3.cellToParent(c.h, 2)] = true; });
+      var ev = state.ev;
+      if (ev) {
+        out.push(["Anomaly events (93 m)", selEventText(S.touching(ev.anomalies.filter(function (e) { return e.m === "jam"; }), parents))]);
+        out.push(["Bursts", selEventText(S.touching(ev.bursts, parents))]);
+      } else out.push(["Events", state.evLoading ? "Loading…" : "No event file for this day"]);
+      var hourLine = ["Peak hour", "Not published for this day: hour files cover recent days with a major event or a burst"];
+      if (hasHours(day)) {
+        hourLine[1] = "Loading…";
+        var inside = {};
+        s.rows.forEach(function (c) { inside[c.h] = true; });
+        fetchHours(day).then(function (j) {
+          if (state.day !== day || state.sel !== b) return;
+          var p = S.peakHour(j.hours, function (h) { return !!inside[h]; });
+          hourLine[1] = p ? "Hour containing " + when(day, p.hour * 60, p.hour * 60 + 59)[1] + ": " + p.bad.toLocaleString("en-US") +
+            " aircraft-cell visits with severe GPS error (cell-hours with " + S.FLOOR + " or more aircraft)" : "No hour with severe GPS error in a cell-hour with " + S.FLOOR + " or more aircraft";
+          selText(list, out);
+        }, function () { hourLine[1] = "The hour file did not load"; selText(list, out); });
+      }
+      out.push(hourLine);
+    }
+    selText(list, out);
+  }
+  function setSel(bx) {
+    state.sel = bx && window.NFSelect && window.NFSelect.valid(bx) ? bx : null; state.selSum = null;
+    selShape(); renderSel(); writeHash();
+    if (state.sel) document.getElementById("sel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function selHint(t) { var el = document.getElementById("sel-hint"); if (el) el.textContent = t; }
+  function stopDraw() {
+    selDraw.on = false; selDraw.start = null; map.dragging.enable(); mapEl.classList.remove("nf-drawing");
+    if (selDraw.rect) { map.removeLayer(selDraw.rect); selDraw.rect = null; }
+    var btn = document.getElementById("sel-draw"); if (btn) btn.setAttribute("aria-pressed", "false");
+  }
+  function startDraw() {
+    selDraw.on = true; map.dragging.disable(); mapEl.classList.add("nf-drawing"); state.pinned = false; tip.hidden = true;
+    document.getElementById("sel-draw").setAttribute("aria-pressed", "true");
+    selHint("Press and drag on the map to draw a box; Esc cancels.");
+  }
+  map.on("mousedown", function (ev) {
+    if (!selDraw.on) return;
+    selDraw.start = ev.latlng;
+    selDraw.rect = L.rectangle([ev.latlng, ev.latlng], { interactive: false, fill: false, color: css("--fg") || "#000", weight: 1, dashArray: "3 3" }).addTo(map);
+  });
+  map.on("mousemove", function (ev) { if (selDraw.on && selDraw.start && selDraw.rect) selDraw.rect.setBounds([selDraw.start, ev.latlng]); });
+  map.on("mouseup", function (ev) {
+    if (!selDraw.on || !selDraw.start) return;
+    var a = selDraw.start, p0 = map.latLngToContainerPoint(a), p1 = ev.containerPoint;
+    stopDraw(); selDraw.just = true; setTimeout(function () { selDraw.just = false; }, 0);
+    if (Math.abs(p0.x - p1.x) < 6 || Math.abs(p0.y - p1.y) < 6) { selHint("The box was too small; try again."); return; }
+    selHint("");
+    setSel(window.NFSelect.box([a.lat, a.lng], [ev.latlng.lat, ev.latlng.lng]));
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && selDraw.on) { stopDraw(); selHint(""); } });
+  (function () {
+    var d = document.getElementById("sel-draw"), v = document.getElementById("sel-view"), c = document.getElementById("sel-clear");
+    if (d) d.addEventListener("click", function () { if (selDraw.on) { stopDraw(); selHint(""); } else startDraw(); });
+    if (v) v.addEventListener("click", function () {
+      var bb = map.getBounds(); selHint("");
+      setSel(window.NFSelect.box([bb.getSouth(), bb.getWest()], [bb.getNorth(), bb.getEast()]));
+    });
+    if (c) c.addEventListener("click", function () { setSel(null); });
+    ["csv", "geojson"].forEach(function (kind) {
+      var btn = document.getElementById("sel-" + kind);
+      if (btn) btn.addEventListener("click", function () { selExport(kind); });
+    });
+  })();
+  function selExport(kind) {
+    var X = window.NFExport, S = window.NFSelect, msg = document.getElementById("sel-msg"), s = state.selSum;
+    if (!X || !S || !state.sel) return;
+    if (!s || state.cellsDay !== state.day) { msg.textContent = "The day is still loading; try again in a moment."; return; }
+    if (!s.rows.length) { msg.textContent = "No cells to download in this box."; return; }
+    var b = state.sel;
+    var meta = { day: state.day, measure: "jam",
+                 label: "Severe GPS error (worse than 93 m), cells in the box " + b.s + " to " + b.n + " latitude, " + b.w + " to " + b.e + " longitude",
+                 cells: "H3 resolution 4 with " + S.FLOOR + " or more aircraft and the centre in the box; lat and lon are the cell centre",
+                 note: S.NOTE };
+    var rows = s.rows.map(function (c) {
+      return X.row("jam", c.h, [c.lat, c.lon], { cls: 0, share: 100 * Math.max(c.bad - 1, 0) / c.n, n: c.n, bad: c.bad });
+    });
+    var text = kind === "csv" ? X.csv(meta, rows) : X.geojson(meta, rows, function (h) { return h3.cellToBoundary(h, true); });
+    var name = S.fileName(state.day, kind);
+    X.save(name, new Blob([text], { type: kind === "csv" ? "text/csv" : "application/geo+json" }));
+    msg.textContent = "Saved " + name + " (" + rows.length.toLocaleString() + " cells).";
+  }
+
   // ---------- tooltip / readout
   var tip = document.getElementById("map-tip");
   function describeHour(h) {                          // hour replay: one cell in one hour
@@ -781,6 +910,7 @@
   });
   map.on("mouseout", function () { if (!state.pinned) tip.hidden = true; });
   map.on("click", function (ev) {
+    if (selDraw.on || selDraw.just) return;            // the end of a drawn box, not a click on a cell
     var v = nisAt(ev.containerPoint);
     if (v) { state.pinned = true; state.focus = null; state.nisFocus = v.s.id; renderTip(describeSite(v), ev.containerPoint); layer.redraw(); return; }
     state.nisFocus = null;
@@ -1327,7 +1457,7 @@
     var c = map.getCenter();
     return "#day=" + state.day + "&m=" + state.measure + (state.raw ? "&raw=1" : "") + (imagery.on ? "&img=esri" : "") + (radar.on ? "&rad=1" : "") +
            (state.spoofShow ? "&sp=1" : "") + (state.spsShow ? "&ss=1" : "") + (state.sps7 ? "&s7=1" : "") + (state.cygShow ? "&cy=1" : "") + (state.nisShow ? "&ni=1" : "") + (state.s6Show ? "&s6=1" : "") + (state.smapShow ? "&sm=1" : "") + (state.c2Show ? "&c2=1" : "") + (state.s1Show ? "&s1=1" : "") +
-           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.hour >= 0 ? "&hr=" + state.hour : "") + (swx ? swx.hash() : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
+           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.hour >= 0 ? "&hr=" + state.hour : "") + (state.sel && window.NFSelect ? "&sel=" + window.NFSelect.toHash(state.sel) : "") + (swx ? swx.hash() : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
   }
   function writeHash() { if (state.day) history.replaceState(null, "", hashFor()); }
 
@@ -1821,7 +1951,7 @@
       .then(function (nt) { if (state.day !== day) return; state.nt = nt; renderNotams(); if (state.ntShow) layer.redraw(); });
     syncTimeline();
     fetch("/data/events/" + day + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-      .then(function (ev) { if (state.day !== day) return; state.ev = ev; state.evLoading = false; renderEvents(); renderNotams(); layer.redraw(); });
+      .then(function (ev) { if (state.day !== day) return; state.ev = ev; state.evLoading = false; renderEvents(); renderNotams(); layer.redraw(); renderSel(); });
     renderEvents();
     mapEl.classList.add("loading");
     return fetchDay(day).then(function (j) {
@@ -1845,7 +1975,7 @@
       document.querySelector('input[name="measure"][value="miss"]').disabled = state.iun < 0;
       mapEl.classList.remove("loading");
       layer.redraw(); renderStats(); renderTable(); writeHash(); if (state.hist) drawHistory();
-      hourUI(); applyHourWant();
+      hourUI(); applyHourWant(); renderSel();
       setTimeout(function () { prefetchAround(day); }, 300);
     });
   }
@@ -1974,7 +2104,7 @@
   }).catch(function () { /* the map works without labels */ });
 
   fetch("/data/hours/index.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-    .then(function (j) { hourIdx = { days: (j && j.days) || [] }; hourUI(); applyHourWant(); });
+    .then(function (j) { hourIdx = { days: (j && j.days) || [] }; hourUI(); applyHourWant(); renderSel(); });
   (function () {                                      // the Replay-by-hour switch and slider under the strip
     var on = document.getElementById("hr-on"), sl = document.getElementById("hr-slider"), t = null;
     if (!on || !sl) return;
@@ -2039,9 +2169,11 @@
       var st = (hp.st || "").split(",").map(Number);
       state.stWant = st.length === 2 && st.every(function (x) { return isFinite(x); }) ? st : null;
       if (state.stWant) state.spoofShow = true;
+      state.selWant = window.NFSelect && hp.sel ? window.NFSelect.fromHash(hp.sel) : null;
       return d;
     }
     var day = fromHash();
+    if (state.selWant) { state.sel = state.selWant; selShape(); }
     window.addEventListener("hashchange", function () {
       if (location.hash === hashFor()) return;         // our own replaceState
       var d = fromHash(); renderLegend();
@@ -2050,6 +2182,7 @@
       if (d !== state.day) loadDay(d);
       else {
         refresh();
+        if ((state.selWant && window.NFSelect.toHash(state.selWant)) !== (state.sel && window.NFSelect.toHash(state.sel))) setSel(state.selWant);
         if (state.hourWant !== state.hour) { if (state.hourWant < 0) setHour(-1); else applyHourWant(); }
         if (state.stWant) { if (state.spoof) { focusTarget(); layer.redraw(); } else loadLayers(d); }   // a new st= on the same day
       }
