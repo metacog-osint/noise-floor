@@ -237,7 +237,7 @@ def test_region_levels_pool_and_sent():
     import feed_v2
     sp = {"day": ds[-1], "active": 9, "region_levels": dict(r, above=[dict(r["above"][0], near="Doha")])}
     line = board.spoof_line(sp)
-    assert line == "Spoofing on 10 Nov 2026 was above its usual level in one region, led by Doha; all regions " \
+    assert line == "Spoofing on 10 Nov 2026 was above its usual level in one region, furthest above it in Doha; all regions " \
                    "together were above their usual level.", line
     assert board.spoof_line({"day": ds[-1], "active": 9}) .startswith("9 active spoofing episodes on 10 Nov 2026")
     quiet_day = dict(r, above=[], above_count=0, total=dict(r["total"], level="near"))
@@ -288,9 +288,9 @@ def test_region_announced_tests():
     named = [dict(by[nm], near="Albuquerque"), dict(by[quiet], near="Budapest")]
     sp = {"day": d0, "active": 13, "region_levels": dict(r, above=named)}
     line = board.spoof_line(sp)
-    assert "in two regions, led by Albuquerque and Budapest (one of them inside an announced US GPS test area);"         in line, line
+    assert "in two regions, furthest above it in Albuquerque and Budapest (one of them inside an announced US GPS test area);"         in line, line
     one = dict(r, above=named[:1], above_count=1, above_in_tests=1)
-    assert "led by Albuquerque (inside an announced US GPS test area);" in board.spoof_line({"region_levels": one})
+    assert "furthest above it in Albuquerque (inside an announced US GPS test area);" in board.spoof_line({"region_levels": one})
     f = feed_v2.build({"freshness": {"aircraft_day": d0}, "spoofing": sp, "summary": "", "brief": ""}, [])
     items = {x["properties"]["title"]: x["properties"] for x in f["features"]
              if x["properties"]["id"].startswith("noisefloor-spoof-region-above-")}
