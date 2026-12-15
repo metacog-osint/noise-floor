@@ -54,7 +54,7 @@ Daily trigger pollers, ported from the earlier emso-watch trigger board on 22 Oc
 | USCG NAVCEN planned GPS tests (PDF schedule) and GPS user reports | `navcen-gps-tests`, `navcen-reports` | ingest |
 | UKMTO warnings and advisories | `ukmto` (OGL); JMIC notes are linked only (`jmic-notes`) | ingest |
 | KingOfSat removals at watched GEO slots | `kingofsat` | private watch: hourly at most, never the robots-disallowed paths |
-| Chayka / Loran status from the DL0AO image (`chayka.py`) | `df6nm-dl0ao` | private watch: a status line, not a trigger, until the Chayka-vs-GNSS study shows abs(rho) >= 0.3 with n >= 60 |
+| Chayka / Loran status from the DL0AO image (`chayka.py`): Russian, Chinese, Far East and Korean chains, day-long outages logged to `events.csv` | `df6nm-dl0ao` | private watch: a status line, not a trigger, until the Chayka-vs-GNSS study shows abs(rho) >= 0.3 with n >= 60 |
 | Sun-transit windows for watched receiver/GEO pairs, next 48 h | computed (`tools/sun_transit.py`) | private |
 
 **Setup.** The watch lists (KingOfSat slots and channels, sun-transit pairs, watch countries) live in `private/watch/pollers.json`, which is gitignored. A source whose list is missing reports SKIP; the others still run. `chayka.py` needs Pillow (`requirements-dev.txt`) and uses `collectors/ca_extra.pem` because `vlf.u01.de` serves an incomplete certificate chain.
