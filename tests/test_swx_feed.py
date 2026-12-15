@@ -19,6 +19,7 @@ import swx_feed as F  # noqa: E402
 import swx_icao as I  # noqa: E402
 import swx_now as X  # noqa: E402
 import swx_series as SER  # noqa: E402
+from kitlint import lint_filled  # noqa: E402
 from tic_doctrine import contract, lint, registers  # noqa: E402
 
 T = lambda s: datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)  # noqa: E731
@@ -465,7 +466,7 @@ def test_feed():
                    for f in mine)
         clean(mine)
         assert not feed_v2.check(feed)
-        rep = lint.lint_files([os.path.join(site, "data", "feed.geojson")], os.path.join(ROOT, "doctrine"))
+        rep = lint_filled(os.path.join(site, "data", "feed.geojson"))
         assert lint.print_report(rep), "the kit's tradecraft linter must pass"
         assert rep["items"] == 5 and not any("noisefloor-swx-" in x or "subject_id shared" in x
                                               for v in rep["standards"].values() for x in v["examples"]), rep["standards"]

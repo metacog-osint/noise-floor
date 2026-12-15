@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "doctrine", "kit", "python"))
 import feed_v2  # noqa: E402
 import milair as M  # noqa: E402
 import milair_job  # noqa: E402
+from kitlint import lint_filled  # noqa: E402
 from tic_doctrine import lint  # noqa: E402
 
 DAY = "2026-11-10"
@@ -232,7 +233,7 @@ def test_site_and_feed():
         assert geom["type"] == "Polygon" and geom["coordinates"][0][0] == [47.5, 23.5]
         with open(os.path.join(tmp, "feed.geojson"), "w", encoding="utf-8") as f:
             json.dump(feed, f)
-        rep = lint.lint_files([os.path.join(tmp, "feed.geojson")], os.path.join(ROOT, "doctrine"))
+        rep = lint_filled(os.path.join(tmp, "feed.geojson"))
         assert lint.print_report(rep), "the kit's tradecraft linter must pass"
         # late and stale: health says so; past a week the items are withheld
         late = feed_v2.build(board, [], now=now + timedelta(days=3), milair=rd)
