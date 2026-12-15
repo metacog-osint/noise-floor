@@ -446,7 +446,7 @@ def spoof_line(sp):
         names = list(dict.fromkeys(a.get("label") or a["near"] for a in rl.get("above") or [] if a.get("near") or a.get("label")))[:3]
         if n:
             head = (f"Spoofing on {when} was above its usual level in {_num(n)} region{'' if n == 1 else 's'}"
-                    + (f", led by {_and(names)}" if names else ""))
+                    + (f", furthest above it in {_and(names)}" if names else ""))
             k = rl.get("above_in_tests") or 0
             if k:
                 head += (" (inside an announced US GPS test area)" if k == n else

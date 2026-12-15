@@ -14,9 +14,6 @@
   function pad(x) { return (x < 10 ? "0" : "") + x; }
   function utc(s) { return new Date(/Z$/.test(s) ? s.replace(" ", "T") : s.replace(" ", "T") + "Z"); }
   function dayShort(d) { return +d.slice(8, 10) + " " + MON[+d.slice(5, 7) - 1]; }       // "2026-10-26" -> "26 Oct"
-  function dtShort(s) {                    // "2026-10-26T20:03..." or "2026-10-27 09:00Z" -> "26 Oct 20:03"
-    return s ? dayShort(s.slice(0, 10)) + (s.length > 10 ? " " + s.slice(11, 16) : "") : null;
-  }
   function dateline(d) {                   // "Monday 26 October 2026"
     try { return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(utc(d + "T12:00")).replace(",", ""); }
     catch (e) { return d; }
@@ -24,9 +21,28 @@
   function both(s) {                       // "Tue 27 Oct, 11:07 UTC (6:07 AM CDT)"
     var d = utc(s), z = pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + " UTC";
     var w = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()];
-    var local = window.TicTime && window.TicTime.zone() !== "UTC" ? " (" + window.TicTime.format(d, { date: false }) + ")" : "";
-    return w + ", " + z + local;
+    return w + ", " + z + local(d);
   }
+  function tz() { return window.TicTime && window.TicTime.zone() !== "UTC" ? window.TicTime.zone() : null; }
+  function localDay(d, z) {                // "2026-12-06": the calendar day in zone z
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
+    catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function local(d) {                      // " (8:00 PM CST)", or " (Sun, Dec 6, 8:00 PM CST)" when the local day is not the UTC day
+    var z = tz();
+    if (!z) return "";
+    var other = localDay(d, z) !== d.toISOString().slice(0, 10);
+    return " (" + window.TicTime.format(d, other ? { weekday: true } : { date: false }) + ")";
+  }
+  function localHours(day, h0, h1) {       // the UTC hours h0:00 to h1:59 of a UTC day, in the viewer's zone
+    var z = tz();
+    if (!z) return "";
+    var a = utc(day + "T" + pad(h0) + ":00"), b = utc(day + "T" + pad(h1) + ":59");
+    var other = localDay(a, z) !== day;
+    return " (" + window.TicTime.format(a, other ? { weekday: true, zoneName: false } : { date: false, zoneName: false }) + "–" +
+      window.TicTime.format(b, localDay(b, z) !== localDay(a, z) ? { weekday: true } : { date: false }) + ")";
+  }
+  function stamp(s) { return s ? both(s) : null; }      // a time in "Latest data": UTC and the viewer's zone
   function cap(s) { s = String(s).replace(/^the /, ""); return s.charAt(0).toUpperCase() + s.slice(1); }
   function area(a) { return a.label || a.name; }        // a watched area as it reads in a sentence (tools/board.py SHORT)
   function pct2(x) { return x == null ? "–" : Number(x).toFixed(x < 1 ? 2 : 1) + "%"; }     // small shares, where 0.4% hides the change
@@ -68,7 +84,7 @@
     if (c) st.push([n(c.regions_today), "areas with GPS interference", n(c.regions_usual), c.new_count + " started this week, " + (c.ended_count ? n(c.ended_count) + " ended, " : "") + n(c.below_count || 0) + " fell below jamming scale"]);
     var s = b.spoofing;
     var v0 = s && s.victims && s.victims[0], vw = v0 && (v0.label_where || (v0.near && "near " + v0.near));
-    if (s && s.active != null) st.push([n(s.active), "times an aircraft was shown a false GPS position (spoofing)", n(s.active_usual), n(s.aircraft) + " aircraft affected" + (vw ? "; most often " + vw : "")]);
+    if (s && s.active != null) st.push([n(s.active), "times an aircraft was shown a false GPS position (spoofing)", n(s.active_usual), n(s.aircraft) + " aircraft affected" + (vw ? "; the most episodes " + vw + ", where the aircraft were" : "")]);
     if (c && c.world && c.world.share != null) st.push([pct2(c.world.share), "of aircraft worldwide had severe GPS error", pct2(c.world.usual), "Position could be off by 93 m or more"]);
     var lo = ((b.loss && b.loss.areas) || []).filter(function (a) { return !a.hexes || a.hexes_with_mlat / a.hexes >= 0.5; });
     if (lo.length) st.push([pct(lo[0].share), "of aircraft over " + area(lo[0]) + " sent no GPS position", pct(lo[0].usual), "Placed only by timing their signals at ground receivers (multilateration)"]);
@@ -100,7 +116,7 @@
         var where = e.label_where ? e.label_where.charAt(0).toUpperCase() + e.label_where.slice(1) : e.where ? e.where.charAt(0).toUpperCase() + e.where.slice(1) : e.near ? (e.near_kind === "country" || e.near_kind === "sea" ? "In " + e.near + (e.near_ref ? ", " + e.near_ref : "") : "Near " + e.near) : Math.abs(e.lat).toFixed(1) + "°" + (e.lat >= 0 ? "N" : "S") + " " + Math.abs(e.lon).toFixed(1) + "°" + (e.lon >= 0 ? "E" : "W");
         return '<li><span class="tier"><i style="background: var(--ramp-' + k + ')"></i>' + tier + '</span><span class="where"><a href="' + mapHref(te.day, e.lat, e.lon) + '">' +
           esc(where) + '</a></span><span class="what">' + Math.round(e.peak) + "% of aircraft" + (bad != null ? " (" + n(bad) + " of " + n(e.aircraft) + ")" : "") + "</span>" +
-          '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC</span>" + (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") +
+          '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC" + esc(localHours(te.day, e.h0, e.h1)) + "</span>" + (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") +
           (window.SwxHours ? '<span class="note swx" data-swx-day="' + esc(te.day) + '" data-swx-h0="' + (+e.h0) + '" data-swx-h1="' + (+e.h1) + '" data-swx-short data-swx-nolink></span>' : "") + "</li>";
       }).join("") : '<li class="loading">No major or notable event that day.</li>');
       if (window.SwxHours && evs.length) window.SwxHours.fillAll($("ev-list")).then(function () { var k = $("ev-swx"); if (k) k.hidden = false; });
@@ -132,7 +148,7 @@
     var nwNames = labels(nw, "label_where");
     set("r-spoof", s && s.line ? esc(s.line) + (nw.length ? " " + n(nw.length) + " new false position" + (nw.length > 1 ? "s" : "") +
         (nwNames.length ? ", " + esc(nwNames.slice(0, 3).join(", ")) : "") + "." : "")
-      : s && s.active != null ? n(s.active) + " active episodes" + ((s.victims || []).length ? "; most aircraft at " +
+      : s && s.active != null ? n(s.active) + " active episodes" + ((s.victims || []).length ? "; most aircraft were at " +
       esc(labels(s.victims.slice(0, 3)).join(", ")) : "") +
       (nw.length ? ". New false position" + (nw.length > 1 ? "s" : "") + " " + dayShort(np.day) + ": " + esc(nw.slice(0, 3).map(function (x) {
         return (x.label_where || (x.near ? "near " + x.near : "unnamed")) + " (" + n(x.aircraft) + " aircraft" + (x.km_from_aircraft >= 1000 ? ", " + n(x.km_from_aircraft) + " km from them" : "") + ")";
@@ -165,11 +181,11 @@
     // latest data
     var f = b.freshness || {};
     var fr = [["Aircraft", f.aircraft_day && dayShort(f.aircraft_day)], ["Spoofing", f.spoofing_day && dayShort(f.spoofing_day)],
-      ["Ships at sea (newest capture)", dtShort(f.ships_built)],
-      ["Signal flicker in the upper atmosphere (scintillation, ESA)", dtShort(f.scintillation_valid)], ["Raised radio noise (CYGNSS)", f.cygnss_day && dayShort(f.cygnss_day)],
+      ["Ships at sea (newest capture)", stamp(f.ships_built)],
+      ["Signal flicker in the upper atmosphere (scintillation, ESA)", stamp(f.scintillation_valid)], ["Raised radio noise (CYGNSS)", f.cygnss_day && dayShort(f.cygnss_day)],
       ["GPS interference from orbit (Sentinel-6)", f.s6_day && dayShort(f.s6_day)], ["Signal flicker measured from orbit (limb S4, COSMIC-2)", f.limb_s4_day && dayShort(f.limb_s4_day)],
       ["Upper-atmosphere turbulence at ground stations (ROTI)", f.roti_day && dayShort(f.roti_day)], ["L-band radars from orbit (SMAP), 7 days to", f.smap_day && dayShort(f.smap_day)],
-      ["EASA's list of affected airspace", f.easa_table && dayShort(f.easa_table)], ["This page", dtShort(f.board_built)]];
+      ["EASA's list of affected airspace", f.easa_table && dayShort(f.easa_table)], ["This page", stamp(f.board_built)]];
     var stale = (b.stale || []).map(function (s) { return s.name; });     // deploy builders that failed (tools/board.py)
     if (stale.length) fr.push(["Not rebuilt at the last update", stale.join("; ")]);
     set("fresh", fr.map(function (r) { return "<div><span>" + esc(r[0]) + "</span><span>" + (r[1] ? esc(r[1]) : "not yet") + "</span></div>"; }).join(""));
@@ -182,6 +198,7 @@
     if (img.complete && !img.naturalWidth) hide();
   }
   get("/data/board.json").then(function (b) {
+    if (b && window.TicTime && window.TicTime.onChange) window.TicTime.onChange(function () { render(b); });   // the time setting changed
     if (b) render(b);
     else set("brief-h", "Today's briefing could not be loaded.");
   });
