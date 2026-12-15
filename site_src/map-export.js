@@ -31,7 +31,7 @@
   function csv(meta, rows) {
     var cols = columns(meta.measure);
     var head = ["# " + CREDIT, "# Licence: " + LICENSE, "# Source: " + SITE, "# Day (UTC): " + meta.day,
-                "# Measure: " + meta.label, "# Cells: H3 resolution 4 in the map view; lat and lon are the cell centre",
+                "# Measure: " + meta.label, "# Cells: " + (meta.cells || "H3 resolution 4 in the map view; lat and lon are the cell centre"),
                 "# " + meta.note];
     return head.concat([cols.join(",")], rows.map(function (r) {
       return cols.map(function (c) { return r[c] === null || r[c] === undefined ? "" : r[c]; }).join(",");
