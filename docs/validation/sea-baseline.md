@@ -178,7 +178,7 @@ unchanged, and silence-only groups still don't count as jamming-consistent.
 Finland or inland Russia. An area-level count (ships reporting no fix, by area and hour) might serve as a separate
 cue there. That is not tested here: one day, one feed, 12 ships.
 
-**Collected from 7 Dec 2026.** The hourly Sea job now polls Digitraffic's REST locations during its window (`--rest-min 10`) and adds `nofix` to each window record: the poll count and, for the Gulf of Finland, its eastern part and elsewhere (the areas above), rows, rows flagged 62 or 63 (by second), ships and flagged ships. Counts only, no identities. On the 4 Dec collection it gives the table's figures exactly. The cue is to be compared with Noisefloor's ADS-B severe share for the same region once three or more days are on the release.
+**Collected from 7 Dec 2026.** The hourly Sea job now polls Digitraffic's REST locations during its window (`--rest-min 10`) and adds `nofix` to each window record: the poll count (one or two polls a window, so each window is a thin sample; `rest_tried` and `rest_failures` tell a failed poll from a quiet window) and, for the Gulf of Finland, its eastern part and elsewhere (the areas above), rows, rows flagged 62 or 63 (by second), ships and flagged ships. Counts only, no identities. The REST call returns each ship's latest known position, of any age: the poll's `t_ext_ms` is not used, so a ship that last reported second 62 or 63 hours or days ago counts in every window until it reports again. The counts are "ships whose latest position report carried no GNSS fix", not ships reporting no fix during the window. On the 4 Dec collection it gives the table's figures exactly. The cue is to be compared with Noisefloor's ADS-B severe share for the same region once three or more days are on the release.
 
 ### Area-level count tested, 8 to 14 Dec 2026
 
@@ -210,6 +210,7 @@ Aircraft counts are distinct aircraft per region-hour, summed over hours and reg
   burst.
 - **Quiet water was not always quiet.** "Elsewhere" had flagged rows on 5 of the 7 days (17 to 71 a day). The 4 Dec
   day had none. Counts carry no positions, so where those rows were is not known.
+- **Latest position, any age.** The count includes ships whose newest report is old (see above), which may add to the steady background. The test did not measure how old the flagged rows were.
 - **No quiet day to compare.** The eastern Gulf's ADS-B severe share was 17 to 25% every day. These 7 days have no
   day without jamming against which the count could rise.
 

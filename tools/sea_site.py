@@ -5,7 +5,7 @@
 
 Reads RELEASE_DIR/<day>.sea.json (tools/sea_job.py) for the newest DAYS days and writes one file with:
   latest     the newest capture window: when, ships heard, ships affected, each feed's status
-  by_hour    per UTC hour: capture windows, ships heard, ships with spoofed positions, ships that lost position
+  by_hour    per UTC hour: capture windows, ships heard, ships with false positions, ships that lost position
   by_day     the same per UTC day
   areas      where affected ships were (their last trusted position), named with tools/area_names.py
   shown_to   where their receivers put them, rounded to 0.1 degree, named the same way
