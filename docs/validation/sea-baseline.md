@@ -180,6 +180,45 @@ cue there. That is not tested here: one day, one feed, 12 ships.
 
 **Collected from 7 Dec 2026.** The hourly Sea job now polls Digitraffic's REST locations during its window (`--rest-min 10`) and adds `nofix` to each window record: the poll count and, for the Gulf of Finland, its eastern part and elsewhere (the areas above), rows, rows flagged 62 or 63 (by second), ships and flagged ships. Counts only, no identities. On the 4 Dec collection it gives the table's figures exactly. The cue is to be compared with Noisefloor's ADS-B severe share for the same region once three or more days are on the release.
 
+### Area-level count tested, 8 to 14 Dec 2026
+
+Seven whole UTC days of the hourly job's `nofix` counts (25 or 26 windows a day, 2 REST polls per window, release
+`sea-data-2026-12`) against Noisefloor's ADS-B severe share for the same days (`<day>.region_hourly.parquet` on
+`pnt-data-2026-12`: live gross-bad aircraft over aircraft, summed over the H3 res-2 regions that cover the area). The
+eastern Gulf (59 to 61°N, 26 to 31°E) falls in four res-2 regions (`821107f…`, `821117f…`, `821127f…`, `821137f…`); the
+whole Gulf (22 to 31°E) adds `82088ff…` and `82089ff…`.
+
+| Day (UTC) | Eastern Gulf rows flagged | Flagged ships per window (mean) | Whole Gulf rows flagged | Elsewhere rows flagged | ADS-B severe share, eastern Gulf | ADS-B severe share, whole Gulf |
+|---|---|---|---|---|---|---|
+| 8 Dec | 305 of 11,461 (2.66%) | 6.2 | 396 of 25,899 (1.53%) | 0 of 18,833 | 96 of 453 (21.2%) | 164 of 1,331 (12.3%) |
+| 9 Dec | 341 of 9,765 (3.49%) | 6.8 | 414 of 23,635 (1.75%) | 50 of 21,359 | 84 of 483 (17.4%) | 164 of 1,339 (12.2%) |
+| 10 Dec | 220 of 10,772 (2.04%) | 4.5 | 220 of 24,432 (0.90%) | 71 of 21,362 | 83 of 417 (19.9%) | 149 of 1,313 (11.3%) |
+| 11 Dec | 249 of 10,352 (2.41%) | 5.2 | 249 of 22,476 (1.11%) | 17 of 17,319 | 87 of 433 (20.1%) | 163 of 1,264 (12.9%) |
+| 12 Dec | 232 of 10,131 (2.29%) | 4.6 | 232 of 22,306 (1.04%) | 38 of 17,181 | 91 of 426 (21.4%) | 175 of 1,186 (14.8%) |
+| 13 Dec | 289 of 9,694 (2.98%) | 5.9 | 289 of 21,232 (1.36%) | 0 of 16,222 | 126 of 512 (24.6%) | 221 of 1,329 (16.6%) |
+| 14 Dec | 350 of 10,228 (3.42%) | 6.9 | 350 of 22,529 (1.55%) | 25 of 17,158 | 98 of 471 (20.8%) | 177 of 1,327 (13.3%) |
+
+Aircraft counts are distinct aircraft per region-hour, summed over hours and regions.
+
+- **By day** the eastern Gulf flag rate and its ADS-B severe share do not move together: Spearman -0.11, Pearson -0.15
+  over the 7 days. The day with the highest severe share (13 Dec, 24.6%) had a middling flag rate; the day with the
+  lowest (9 Dec, 17.4%) had the highest.
+- **By hour** (hours with 10 or more aircraft in the eastern Gulf, 130 hours) the pooled Spearman is 0.13 for the flag
+  rate and 0.13 for flagged ships per window. Within single days it ran from -0.30 to 0.46. The positive days may only
+  share a time-of-day pattern with air traffic; this test does not separate that.
+- **Every window** in the eastern Gulf had 1 to 9 flagged ships. The count never fell to zero, and it never rose as a
+  burst.
+- **Quiet water was not always quiet.** "Elsewhere" had flagged rows on 5 of the 7 days (17 to 71 a day). The 4 Dec
+  day had none. Counts carry no positions, so where those rows were is not known.
+- **No quiet day to compare.** The eastern Gulf's ADS-B severe share was 17 to 25% every day. These 7 days have no
+  day without jamming against which the count could rise.
+
+**Cue: rejected.** In the eastern Gulf of Finland the number of ships reporting no fix stays at a steady background
+(2 to 3.5% of rows, about 5 to 7 ships at a time). It does not follow the ADS-B severe share by day or clearly by hour,
+so it shows that a few ships there report no fix, not when or how strongly the area is jammed. The Sea page gets no
+area-level no-fix cue, and the Sea rules and their version are unchanged. The hourly job keeps writing `nofix` (counts
+only). A day with low ADS-B severe share in the region would let the test be run again.
+
 ## What this does not show
 
 - **S3 gaps and S4 on thinned data.** MarineCadastre's points are thinned: each ship's median report interval was
