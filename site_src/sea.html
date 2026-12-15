@@ -87,3 +87,16 @@
 </ul>
 <p class="small" id="sea-note">Data: <span id="sea-credits"></span> Noisefloor derived the counts, areas and rounded positions on this page from each feed's AIS messages (changes made: messages tested for impossible speeds and positions, then counted per ship and capture window); no messages are republished. Derived tables are offered under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL 1.0)</a>, as Open Waters' licence asks. False-alarm baseline: U.S. Coast Guard Nationwide AIS via NOAA Office for Coastal Management and BOEM <a href="https://marinecadastre.gov/ais/">MarineCadastre</a> (CC0 1.0). Land and borders: Natural Earth (public domain). Method: <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sea_ais.py">detector</a>, <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sea_job.py">hourly capture</a>, <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sea_baseline.py">false-alarm baseline</a>, <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/ais-baltic.md">AIS validation notes</a>.</p>
 </section>
+
+<p class="small terms-caveat">Everything here is measured from public data and is a reading, not a verdict; each place is compared with its own usual level. <a href="/methods">How it works</a></p>
+<details class="more-detail terms-block" id="terms">
+  <summary>Terms on this page</summary>
+  <ul class="small">
+  <li><strong>AIS.</strong> Automatic Identification System: the position and speed ships broadcast about themselves.</li>
+  <li><strong>GNSS interference.</strong> Anything that stops a receiver getting a correct position. A ship failing a test reads as interference likely, not confirmed.</li>
+  <li><strong>Where it was and where it was shown.</strong> The ship&#x27;s reported position can differ from where it really was when a receiver is spoofed.</li>
+  <li><strong>MMSI, IMO number.</strong> The ship&#x27;s radio ID and its permanent ship number. They are used only as search keys here.</li>
+  <li><strong>False-alarm baseline.</strong> How often ships fail the same tests with no known interference, from US Coast Guard records.</li>
+  <li><strong>ODbL, CC0.</strong> Open data licences: ODbL needs attribution; CC0 is public domain.</li>
+  </ul>
+</details>
