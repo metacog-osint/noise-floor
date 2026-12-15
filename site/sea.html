@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sea · Noisefloor</title>
-<meta name="description" content="GNSS interference at sea: where ships&#x27; AIS positions show spoofed or jammed receivers, where the ships were and where they were shown, by hour and day, from open AIS feeds captured every hour.">
+<meta name="description" content="GNSS interference at sea: where ships&#x27; AIS positions fail tests for GNSS interference, where the ships were and where they were shown, by hour and day, from open AIS feeds captured every hour.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Noisefloor">
 <meta property="og:title" content="Sea · Noisefloor">
-<meta property="og:description" content="GNSS interference at sea: where ships&#x27; AIS positions show spoofed or jammed receivers, where the ships were and where they were shown, by hour and day, from open AIS feeds captured every hour.">
+<meta property="og:description" content="GNSS interference at sea: where ships&#x27; AIS positions fail tests for GNSS interference, where the ships were and where they were shown, by hour and day, from open AIS feeds captured every hour.">
 <meta property="og:url" content="https://noisefloor.theintelligence.company/sea">
 <meta property="og:image" content="https://noisefloor.theintelligence.company/og-card.png">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/sea.js?v=73ca6bb74b"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/sea.js?v=c0098faad0"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -44,7 +44,7 @@
 <div class="page-head">
   <div>
     <h1>GNSS interference at sea</h1>
-    <p class="page-sub">Ships whose own AIS reports show a spoofed GNSS receiver: positions they could not have reached, speeds they cannot make, or places far inland. Where each ship was, where its receiver put it, and how many ships each hour. From open AIS feeds, about 10 minutes of each every hour. No ship identities here: for the vessels themselves, see <a href="https://wake.theintelligence.company/">Wake</a>.</p>
+    <p class="page-sub">Ships whose own AIS reports fail tests for GNSS interference: positions they could not have reached, speeds they cannot make, or places far inland. A ship that fails them reads as GNSS interference likely, not confirmed. Where each ship was, where its receiver put it, and how many ships each hour. From open AIS feeds, about 10 minutes of each every hour. No ship identities here: for the vessels themselves, see <a href="https://wake.theintelligence.company/">Wake</a>.</p>
     <p class="page-sub"><strong id="sea-asof">Loading…</strong></p>
   </div>
   <a class="howto-link" href="#howto">How to read this page ↓</a>
@@ -76,18 +76,18 @@
   </div>
 </div>
 <div class="legend-row"><div class="map-legend" aria-label="Legend">
-  <span><i class="sea-key k-shown" aria-hidden="true"></i> Where a spoofed receiver put a ship (centre of its false positions)</span>
+  <span><i class="sea-key k-shown" aria-hidden="true"></i> Where a ship's reports put it (centre of its false positions)</span>
   <span><i class="sea-key k-were" aria-hidden="true"></i> Where the ship last reported a trusted position, joined by a dashed line</span>
   <span><i class="sea-key k-cov" aria-hidden="true"></i> Ships heard, by area (grey; off by default)</span>
 </div></div>
 
 <section aria-labelledby="hours-h">
-<h2 id="hours-h">Ships with spoofed positions, by hour</h2>
+<h2 id="hours-h">Ships with false positions, by hour</h2>
 <p class="small">Each bar is one UTC hour's capture windows: ships whose reports failed the tests below. A gap is an hour with no capture, not a quiet hour. Hover or focus a bar for the numbers.</p>
-<div id="sea-chart" class="sea-chart" role="img" aria-label="Bar chart of ships with spoofed positions per hour"></div>
+<div id="sea-chart" class="sea-chart" role="img" aria-label="Bar chart of ships with false positions per hour"></div>
 <p class="small" id="sea-lost" aria-live="polite"></p>
-<details class="table-view"><summary>By hour as a table</summary><div class="tw"><table data-tic-fold id="sea-hours"><thead><tr><th>Hour (UTC)</th><th>Your time</th><th>Minutes captured</th><th>Ships heard</th><th>Ships with spoofed positions</th><th>Ships that lost position</th></tr></thead><tbody></tbody></table></div></details>
-<details class="table-view"><summary>By day</summary><div class="tw"><table data-tic-fold id="sea-days"><thead><tr><th>Day (UTC)</th><th>Capture windows</th><th>Minutes captured</th><th>Ships heard (sum over windows)</th><th>Ships with spoofed positions</th><th>Ships that lost position</th></tr></thead><tbody></tbody></table></div></details>
+<details class="table-view"><summary>By hour as a table</summary><div class="tw"><table data-tic-fold id="sea-hours"><thead><tr><th>Hour (UTC)</th><th>Your time</th><th>Minutes captured</th><th>Ships heard</th><th>Ships with false positions</th><th>Ships that lost position</th></tr></thead><tbody></tbody></table></div></details>
+<details class="table-view"><summary>By day</summary><div class="tw"><table data-tic-fold id="sea-days"><thead><tr><th>Day (UTC)</th><th>Capture windows</th><th>Minutes captured</th><th>Ships heard (sum over windows)</th><th>Ships with false positions</th><th>Ships that lost position</th></tr></thead><tbody></tbody></table></div></details>
 </section>
 
 <section aria-labelledby="areas-h">
@@ -108,19 +108,19 @@
 <section aria-labelledby="feeds-h">
 <h2 id="feeds-h">Feeds</h2>
 <p class="small">The newest capture window, feed by feed. A feed that did not answer shows as such; its area is not quiet, only unheard.</p>
-<div class="tw"><table data-tic-fold id="sea-feeds"><thead><tr><th>Feed</th><th>Coverage</th><th>Newest window</th><th>Ships heard</th><th>With spoofed positions</th><th>Windows with data (14 days)</th><th>Licence</th></tr></thead><tbody></tbody></table></div>
+<div class="tw"><table data-tic-fold id="sea-feeds"><thead><tr><th>Feed</th><th>Coverage</th><th>Newest window</th><th>Ships heard</th><th>With false positions</th><th>Windows with data (14 days)</th><th>Licence</th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <section id="howto" class="howto" aria-labelledby="howto-h">
 <h2 id="howto-h">How to read this page</h2>
-<p><strong>What it shows.</strong> A ship's AIS transponder broadcasts the position its own GNSS receiver gives it. When that receiver is spoofed, the ship reports places it is not: often an airport or a point far inland, sometimes a circle or a jump of tens of kilometres. This page counts those ships and maps where they were and where they were shown. It does not say who caused the interference or why, and it names no ship.</p>
+<p><strong>What it shows.</strong> A ship's AIS transponder broadcasts the position its own GNSS receiver gives it. When that receiver is spoofed, the ship reports places it is not: often an airport or a point far inland, sometimes a circle or a jump of tens of kilometres. This page counts the ships whose reports fail the tests below and maps where they were and where they were shown. Their reading is GNSS interference likely: a faulty transponder or receiver can fail the same tests. It does not say who caused the interference or why, and it names no ship.</p>
 <ul>
   <li><strong>The tests</strong> (the same as the AIS validation notes): a position that needs an impossible speed from the ship's last trusted one (one and a half times the top speed of its kind of ship, and at least 10 knots more); a reported speed over ground above that limit (AIS speed comes from the GNSS receiver); or a position 20 km or more inland, for a ship that was also at sea or also failed a speed test (river and canal traffic is inland all along and fails neither). A ship counts only when most of its failed reports carry an impossible speed, or a course detached from its heading: two ships sharing one identity give two plausible tracks and are left out. A faulty transponder can still pass as interference, so one ship alone means little; many ships shown at the same place mean a lot.</li>
   <li><strong>Near coasts and borders.</strong> The land test only flags positions 20 km or more inland, so ships in harbours and estuaries are not flagged. A receiver spoofed to a nearby port, or across a border near the coast, shows only if it also fails a speed test or makes an impossible jump.</li>
-  <li><strong>Where the ship was</strong> is its last trusted position before the false ones (or the first after), rounded to 0.1 degree. When the receiver was spoofed for the whole capture there is none, and the area is given as the feed that heard it.</li>
+  <li><strong>Where the ship was</strong> is its last trusted position before the false ones (or the first after), rounded to 0.1 degree. When every report in the capture was false there is none, and the area is given as the feed that heard it.</li>
   <li><strong>Where it was shown</strong> is the centre of its false positions, rounded to 0.01 degree.</li>
   <li><strong>False-alarm rate.</strong> The tests were run on a whole day of US coastal AIS from NOAA and BOEM's MarineCadastre, cut into the same 10-minute windows, in waters where no GNSS interference is expected. Each ship heard in a window is one "ship-window". Whatever the tests flagged there was most likely a faulty transponder or a data error, so the share flagged is the false-alarm rate: about how many ships per 1,000 ship-windows the page would show even with no interference. A count well above that rate in an area is the signal. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/sea-baseline.md">Method and results</a>.</li>
-  <li><strong>Lost position</strong> counts ships that reported "position not available" after giving a valid one in the same capture, a sign of jamming or a receiver fault. It is shown apart from spoofing.</li>
+  <li><strong>Lost position</strong> counts ships that reported "position not available" after giving a valid one in the same capture, a sign of jamming or a receiver fault. It is shown apart from false positions.</li>
   <li><strong>Space weather in the same hours.</strong> The line under the hourly chart counts the ships that lost position in the period chosen at the top, then gives the space weather measured in those hours: the largest Kp (the planetary index of geomagnetic activity, in 3-hour steps), NOAA's levels for geomagnetic storms (G), radio blackouts (R) and radiation storms (S), where 0 is below the scale, and any ICAO space weather advisory for GNSS. It is context measured at the same time. A receiver can lose its fix for many reasons, and this page does not say which.</li>
   <li><strong>Capture.</strong> Every hour, a scheduled job listens to each feed for about 10 minutes. Ships are counted per window, so a ship heard in three windows counts three times in the day's sums. GitHub starts scheduled jobs late at busy times, so some hours have no window; the table says how many minutes each hour has.</li>
   <li><strong>Coverage</strong> is wherever the feeds have receivers: Finland's and Norway's shore stations and Norwegian satellites, volunteers' receivers (Open Waters, read over the areas where this site's aircraft map shows GPS interference), and aisstream.io's worldwide network, read directly and as relayed by Open Waters, until the service closes on 31 Dec 2026. From then on it shows as "closed 31 Dec 2026" in the feeds table, not as a failure, and its earlier windows stay on the page with their credit. Open Waters also relays other networks; only messages whose licence this page's source register allows are counted (volunteer receptions under CC0, the ODbL aggregate and aisstream.io's rows), and the feeds table gives the number left out, such as AISHub's. Open ocean far from shore is mostly unheard.</li>

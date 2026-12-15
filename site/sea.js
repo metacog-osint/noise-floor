@@ -103,7 +103,7 @@
     (data.cells || []).forEach(function (c) {
       var r = Math.max(2, Math.min(14, Math.sqrt(c[2]) * 1.2));
       layers.cov.addLayer(L.circleMarker([c[0], c[1]], { renderer: canvas, radius: r, stroke: false, fillColor: colors.cov,
-        fillOpacity: 0.35 }).bindTooltip(n(c[2]) + " ships heard" + (c[3] ? ", " + n(c[3]) + " with spoofed positions" : "") +
+        fillOpacity: 0.35 }).bindTooltip(n(c[2]) + " ships heard" + (c[3] ? ", " + n(c[3]) + " with false positions" : "") +
         " (summed over the capture windows)"));
     });
     applyLayers();
@@ -137,7 +137,7 @@
       var i = Math.round((Date.parse(x.t) - t0) / H), bh = Math.max(x.affected ? 2 : 0.8, (x.affected / max) * (Ht - 10));
       out.push('<rect x="' + (28 + i * bw).toFixed(1) + '" y="' + (Ht - bh).toFixed(1) + '" width="' + Math.max(1, bw - 0.6).toFixed(1) +
         '" height="' + bh.toFixed(1) + '" fill="' + (x.affected ? colors.shown : colors.cov) + '" tabindex="0"><title>' +
-        esc(utc(x.t) + ": " + x.affected + " ships with spoofed positions of " + x.ships + " heard, " + x.minutes + " min captured") + "</title></rect>");
+        esc(utc(x.t) + ": " + x.affected + " ships with false positions of " + x.ships + " heard, " + x.minutes + " min captured") + "</title></rect>");
     });
     out.push('<text x="0" y="10" font-size="10" fill="' + colors.fg + '">' + max + "</text>");
     out.push('<text x="0" y="' + Ht + '" font-size="10" fill="' + colors.fg + '">0</text>');
@@ -154,7 +154,7 @@
         esc(x.were ? (x.were_name || ll(x.were)) : "no trusted position") + "</td><td>" + esc(x.shown_name || ll(x.shown)) + "</td><td>" +
         (x.km !== null && x.km !== undefined ? n(Math.round(x.km)) + " km" : "–") + "</td><td>" +
         (x.max_sog ? x.max_sog + " kn" : "–") + "</td><td>" + esc(heardBy(x.sources || [])) + "</td></tr>";
-    }).join(""), "No ships with spoofed positions in this period.", 8);
+    }).join(""), "No ships with false positions in this period.", 8);
     var shownN = $("sea-shown");
     if (shownN) shownN.textContent = rows.length + " instance" + (rows.length === 1 ? "" : "s") + " in this period.";
     fill("sea-areas", (data.areas || []).map(function (a) {
@@ -208,7 +208,7 @@
       " since " + utcDay(p.start) + ". Refreshed every hour.";
     var s = $("sea-summary");
     if (s) s.textContent = "In the newest window (" + Math.round(l.minutes || 0) + " minutes), the feeds heard " + n(l.ships) + " ships; " +
-      n(l.affected) + (l.affected === 1 ? " showed" : " showed") + " spoofed positions" +
+      n(l.affected) + " showed false positions" +
       (l.position_lost ? " and " + n(l.position_lost) + " lost their position" : "") + ".";
     var b = data.baseline, bl = $("sea-baseline");
     if (bl && b && b.ship_windows) {

@@ -155,7 +155,7 @@ def draft(end):
     if sea:
         top = (sea.get("areas") or [{}])[0]
         days = sea.get("by_day") or []
-        lines += [f"{sum(d.get('affected', 0) for d in days)} ship-windows with spoofed positions over {len(days)} days "
+        lines += [f"{sum(d.get('affected', 0) for d in days)} ship-windows with false positions (GNSS interference likely) over {len(days)} days "
                   f"({(sea.get('period') or {}).get('windows')} capture windows to {str((sea.get('latest') or {}).get('start'))[:16]} UTC)"
                   + (f", most where ships were {top.get('name')} ({top.get('instances')})" if top.get("name") else "") + ".", ""]
 
