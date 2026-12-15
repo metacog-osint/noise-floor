@@ -161,7 +161,7 @@ def same_titles_and_swx_names():
 def rev21_fields():
     """Contract revision 2.1 (feed-contract step 4.4): dateless subjects, event times, seas, place basis, lanes, health."""
     feed = feed_v2.build(BOARD, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
-    assert feed["contract_rev"] == "2.1" and feed["kit"] and not feed_v2.check(feed)
+    assert feed["contract_rev"] == "2.2" and feed["kit"] and not feed_v2.check(feed)
     by = {f["properties"]["id"]: f["properties"] for f in feed["features"]}
     for i, p in by.items():
         assert p["subject_id"].startswith("noisefloor:") and "2026" not in p["subject_id"], (i, p["subject_id"])

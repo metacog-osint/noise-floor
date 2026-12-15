@@ -423,7 +423,7 @@ def build(board, days, now=None, milair=None):
     tell_apart(feats)
 
     return rev21.finish({
-        "type": "FeatureCollection", "contract": CONTRACT, "contract_rev": "2.1",
+        "type": "FeatureCollection", "contract": CONTRACT, "contract_rev": "2.2",
         "kit": tic_doctrine.__version__, "program": "noisefloor", "generated_at": published,
         "data_as_of": as_of, "method_version": METHOD,
         "licence": "ODbL 1.0 for items derived from adsb.lol; CC BY 4.0 for the space weather items (limb S4 from UCAR "
