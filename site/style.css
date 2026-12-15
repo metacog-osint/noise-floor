@@ -326,6 +326,10 @@ dl.gloss dd { margin: .125rem 0 0; }
 .tl-btn { font: inherit; font-size: var(--fs-lg); line-height: 1; width: 2.25rem; height: 2.25rem; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); color: var(--fg); cursor: pointer; }
 .tl-btn:disabled { opacity: .4; cursor: default; }
 .tl-day { font-size: var(--fs-sm); min-width: 11rem; }
+.tl-hours { flex-wrap: wrap; margin-top: .3rem; }
+.tl-hours[hidden] { display: none; }
+.sw-under { background: repeating-linear-gradient(135deg, var(--map-thin) 0 1px, transparent 1px 4px); outline: 1px solid var(--map-thin); }
+.tl-hours #hr-read { flex-basis: 100%; min-width: 0; }
 .tl-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-s); padding: .2rem .5rem; font-size: var(--fs-sm); white-space: nowrap; box-shadow: 0 2px 8px var(--shadow); }
 #events h3 { margin: 1.25rem 0 .3rem; font-size: var(--fs-md); }
 #events td { white-space: nowrap; }
