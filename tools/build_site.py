@@ -86,6 +86,9 @@ PAGE = """<!doctype html>
 <script defer src="/tic-fold.js"></script>
 <script defer src="/site.js"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
+<link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
 {head}
 <script defer src="/tic-init.js"></script>
 </head>
@@ -403,13 +406,14 @@ def main():
                                                                   "events-monthly.json", "board.json",
                                                                   "today-map.svg", "today-map-dark.svg")]
     rules += [("/feed.xml", f"Cache-Control: {short}")]
+    rules += [("/feeds/*", f"Cache-Control: {short}")]                        # written at deploy (site_feeds.py)
     open(os.path.join(OUT, "_headers"), "w", newline="\n").write("".join(f"{p}\n  {h}\n" for p, h in rules))
     for name in written:                      # a duplicate id once broke the charts page (two elements, one anchor)
         ids = re.findall(r'\sid="([^"]+)"', open(os.path.join(OUT, name), encoding="utf-8").read())
         dup = sorted({i for i in ids if ids.count(i) > 1})
         if dup:
             sys.exit(f"{name}: duplicate ids {dup}")
-    expected = set(written) | set(ASSETS) | {"robots.txt", "favicon.ico", "og-card.png", "_headers", "data", "fonts", "feed.xml"}   # feed.xml: written at deploy (site_days.py)
+    expected = set(written) | set(ASSETS) | {"robots.txt", "favicon.ico", "og-card.png", "_headers", "data", "fonts", "feed.xml", "feeds"}   # written at deploy: feed.xml (site_days.py), feeds/ (site_feeds.py)
     stray = sorted(set(os.listdir(OUT)) - expected)
     if stray:
         sys.exit(f"unexpected files in site/: {stray} (remove them, or add them to the build)")
