@@ -36,20 +36,7 @@
 </section>
 </div>
 
-<section id="notices" aria-labelledby="notices-h" data-part-summary="Every NOAA message of the last 72 hours and each ICAO advisory, in full.">
-<h2 id="notices-h">Alerts and advisories</h2>
-<p class="swx-what">Messages from NOAA's Space Weather Prediction Center, and space weather advisories written for aviation under ICAO, the UN's civil aviation body. An alert reports something NOAA has measured. A watch or a warning is NOAA's forecast.</p>
-<div id="notices-body"><p class="small">Loading…</p></div>
-</section>
-
-<section id="other-notices" aria-labelledby="other-notices-h" data-part-summary="What Space Weather Canada and the SIDC in Belgium have issued, in their own words.">
-<h2 id="other-notices-h">Notices from other centres</h2>
-<p class="swx-what">What two more forecast centres have issued, in their own words. Space Weather Canada, part of Natural Resources Canada, issues watches and warnings of major geomagnetic storms for Canada. The SIDC, at the Royal Observatory of Belgium in Brussels, is Belgium's regional warning centre for space weather. A watch is the centre's forecast. Noisefloor adds no level of its own to a notice.</p>
-<div id="other-notices-body"><p class="small">Loading…</p></div>
-<script defer src="/space-notices.js"></script>
-</section>
-
-<section id="geomagnetic" aria-labelledby="geo-h" data-part-summary="Kp by 3-hour window, the usual level, NOAA's 3-day forecast and 27-day outlook, and the solar wind.">
+<section id="geomagnetic" data-part-group="storms" aria-labelledby="geo-h" data-part-summary="Kp by 3-hour window, the usual level, NOAA's 3-day forecast and 27-day outlook, and the solar wind.">
 <h2 id="geo-h">Geomagnetic activity</h2>
 <p class="swx-what">How disturbed Earth's magnetic field is. Kp is an index of that disturbance from 0 to 9, given for each 3-hour window. NOAA's G scale for geomagnetic storms runs from G1 (minor) to G5 (extreme) and begins at Kp 5.</p>
 <dl class="swx-now" id="geo-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
@@ -57,27 +44,20 @@
 <div id="geo-charts"></div>
 </section>
 
-<section id="regional-geomagnetic" aria-labelledby="reg-h" data-part-summary="Measured faster or nearer than Kp: Hp30, Canada's zones, Finland's stations, the polar cap and USGS observatories.">
+<section id="regional-geomagnetic" data-part-group="storms" aria-labelledby="reg-h" data-part-summary="Measured faster or nearer than Kp: Hp30, Canada's zones, Finland's stations, the polar cap and USGS observatories.">
 <h2 id="reg-h">Geomagnetic activity by region</h2>
 <p class="swx-what">Kp is one number for the whole planet every three hours, and a disturbance can be strong in one region and weak in another. These are measured values from five other institutes: some come faster than Kp, some cover one region or one station. None of them is NOAA's G scale, and they do not compare with each other.</p>
 <div id="reg-body"><p class="small">Loading…</p></div>
 <script defer src="/space-more.js"></script>
 </section>
 
-<section id="aurora" aria-labelledby="aur-h" data-part-summary="Two NOAA models: where aurora should be, and the electric field at the ground in the US and southern Canada.">
+<section id="aurora" data-part-group="storms" aria-labelledby="aur-h" data-part-summary="Two NOAA models: where aurora should be, and the electric field at the ground in the US and southern Canada.">
 <h2 id="aur-h">Aurora and the electric field at the ground</h2>
 <p class="swx-what">What a geomagnetic disturbance does in the upper atmosphere and at the ground, as two NOAA models work it out. Both are model outputs. Neither is an observation, and neither is a warning.</p>
 <div id="aur-body"><p class="small">Loading…</p></div>
 </section>
 
-<section id="cme-forecasts" aria-labelledby="cme-h" data-part-summary="NASA's research model runs of when a CME's shock will reach Earth, beside what was observed.">
-<h2 id="cme-h">Forecast CME arrivals</h2>
-<p class="swx-what">A coronal mass ejection (CME) is a cloud of charged gas and magnetic field thrown off the sun. One aimed at Earth takes about one to four days to cross, and the shock at its front can start a geomagnetic storm when it arrives. This part lists model forecasts of when that shock will reach Earth. Every arrival time here is a forecast from a NASA research model. It is not a measurement and it is not an official forecast: NOAA's official forecast is in its watches, under <a href="#notices">Alerts and advisories</a>.</p>
-<div id="cme-body"><p class="small">Loading…</p></div>
-<script defer src="/space-cme.js"></script>
-</section>
-
-<section id="scintillation" aria-labelledby="scint-h" data-part-summary="Flicker in satellite signals: a modelled S4 nowcast, with limb S4, ROTI and S4 measured at ground stations kept apart.">
+<section id="scintillation" data-part-group="gnss" aria-labelledby="scint-h" data-part-summary="Flicker in satellite signals: a modelled S4 nowcast, with limb S4, ROTI and S4 measured at ground stations kept apart.">
 <h2 id="scint-h">Scintillation</h2>
 <p class="swx-what">Scintillation is rapid flicker in a satellite signal after it crosses disturbed patches of the ionosphere, the electrically charged upper atmosphere. S4 is an index of how strongly the signal's strength flickers, from 0 (steady) to about 1.</p>
 <div id="scint-label"></div>
@@ -88,36 +68,7 @@
 <script defer src="/space-ground-s4.js"></script>
 </section>
 
-<section id="solar-radio" aria-labelledby="radio-h" data-part-summary="The flare class now, F10.7 over 30 days and NOAA's forecast of radio blackouts.">
-<h2 id="radio-h">Solar radio and flares</h2>
-<p class="swx-what">A solar flare is a burst of X-rays from the sun. Flares are classed A, B, C, M and X by their peak X-ray brightness, each letter ten times the one before. NOAA's R scale for radio blackouts runs from R1 (minor) to R5 (extreme) and begins at an M1 flare. F10.7 is the sun's radio output at a wavelength of 10.7 cm, measured each day in solar flux units (sfu), and is a common gauge of solar activity.</p>
-<dl class="swx-now" id="radio-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
-<div id="radio-more"></div>
-<div id="radio-charts"></div>
-</section>
-
-<section id="radiation" aria-labelledby="rad-h" data-part-summary="Proton and electron flux at geostationary orbit, cosmic rays at the ground, and a modelled dose rate at flight altitudes.">
-<h2 id="rad-h">Radiation</h2>
-<p class="swx-what">Energetic particles from the sun and in Earth's radiation belts, measured by NOAA's GOES weather satellites in geostationary orbit. Flux is given in pfu (particle flux units: particles per square centimetre per second per steradian). NOAA's S scale for solar radiation storms runs from S1 (minor) to S5 (extreme) and begins when protons with energies of 10 MeV and above reach 10 pfu. NOAA issues an alert when electrons at 2 MeV and above pass its alert level.</p>
-<dl class="swx-now" id="rad-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
-<div id="rad-more"></div>
-<div id="rad-charts"></div>
-<div id="rad-ground"></div>
-</section>
-
-<section id="geostationary" aria-labelledby="gso-h" data-part-summary="The magnetic field and high-energy electrons at NOAA's two GOES satellites, with one forecast and one model kept apart.">
-<h2 id="gso-h">At geostationary orbit</h2>
-<p class="swx-what">Satellites in geostationary orbit, 35,786 km above the equator, stay over one longitude. NOAA's two GOES satellites measure the conditions there, each at its own longitude. What they measure, what NOAA forecasts and what a model works out are kept apart below.</p>
-<div id="gso-body"><p class="small">Loading…</p></div>
-</section>
-
-<section id="drag" aria-labelledby="drag-h" data-part-summary="What swells the thin air that slows low satellites: the sun's F10.7 and daily Ap, with NOAA's 45-day forecast.">
-<h2 id="drag-h">What drives satellite drag</h2>
-<p class="swx-what">Satellites in low orbits are slowed by the last traces of the atmosphere. Extreme ultraviolet light from the sun and geomagnetic storms both heat that air, so it swells upward and the drag grows. F10.7, the sun's radio output at 10.7 cm, stands in for the ultraviolet light. Ap is the daily index of geomagnetic activity.</p>
-<div id="drag-body"><p class="small">Loading…</p></div>
-</section>
-
-<section id="hf-radio" aria-labelledby="hf-h" data-part-summary="Shortwave two ways, kept apart: absorption as NOAA's model computes it, and what receivers reported hearing.">
+<section id="hf-radio" data-part-group="hf" aria-labelledby="hf-h" data-part-summary="Shortwave two ways, kept apart: absorption as NOAA's model computes it, and what receivers reported hearing.">
 <h2 id="hf-h">HF radio</h2>
 <p class="swx-what">HF radio (shortwave, 3 to 30 MHz) reaches past the horizon by bending back from the ionosphere. On the way it crosses the ionosphere's lowest layer, the D region, which absorbs some of the signal, and absorbs far more after a solar flare or during a proton storm. This part shows HF two ways and keeps them apart: what a NOAA model computes, and what receivers reported hearing. Neither is scored against the other.</p>
 <h3 id="hf-model-h">Modelled: absorption computed by NOAA's D-RAP model</h3>
@@ -131,11 +82,60 @@
 <script defer src="/space-hf.js"></script>
 </section>
 
-<section id="howto" class="howto" aria-labelledby="howto-h" data-part-summary="Where the values come from, what observed, estimated, modelled and forecast mean here, and the limits.">
+<section id="solar-radio" data-part-group="hf" aria-labelledby="radio-h" data-part-summary="The flare class now, F10.7 over 30 days and NOAA's forecast of radio blackouts.">
+<h2 id="radio-h">Solar radio and flares</h2>
+<p class="swx-what">A solar flare is a burst of X-rays from the sun. Flares are classed A, B, C, M and X by their peak X-ray brightness, each letter ten times the one before. NOAA's R scale for radio blackouts runs from R1 (minor) to R5 (extreme) and begins at an M1 flare. F10.7 is the sun's radio output at a wavelength of 10.7 cm, measured each day in solar flux units (sfu), and is a common gauge of solar activity.</p>
+<dl class="swx-now" id="radio-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
+<div id="radio-more"></div>
+<div id="radio-charts"></div>
+</section>
+
+<section id="geostationary" data-part-group="satellites" aria-labelledby="gso-h" data-part-summary="The magnetic field and high-energy electrons at NOAA's two GOES satellites, with one forecast and one model kept apart.">
+<h2 id="gso-h">At geostationary orbit</h2>
+<p class="swx-what">Satellites in geostationary orbit, 35,786 km above the equator, stay over one longitude. NOAA's two GOES satellites measure the conditions there, each at its own longitude. What they measure, what NOAA forecasts and what a model works out are kept apart below.</p>
+<div id="gso-body"><p class="small">Loading…</p></div>
+</section>
+
+<section id="drag" data-part-group="satellites" aria-labelledby="drag-h" data-part-summary="What swells the thin air that slows low satellites: the sun's F10.7 and daily Ap, with NOAA's 45-day forecast.">
+<h2 id="drag-h">What drives satellite drag</h2>
+<p class="swx-what">Satellites in low orbits are slowed by the last traces of the atmosphere. Extreme ultraviolet light from the sun and geomagnetic storms both heat that air, so it swells upward and the drag grows. F10.7, the sun's radio output at 10.7 cm, stands in for the ultraviolet light. Ap is the daily index of geomagnetic activity.</p>
+<div id="drag-body"><p class="small">Loading…</p></div>
+</section>
+
+<section id="radiation" data-part-group="aviation" aria-labelledby="rad-h" data-part-summary="Proton and electron flux at geostationary orbit, cosmic rays at the ground, and a modelled dose rate at flight altitudes.">
+<h2 id="rad-h">Radiation</h2>
+<p class="swx-what">Energetic particles from the sun and in Earth's radiation belts, measured by NOAA's GOES weather satellites in geostationary orbit. Flux is given in pfu (particle flux units: particles per square centimetre per second per steradian). NOAA's S scale for solar radiation storms runs from S1 (minor) to S5 (extreme) and begins when protons with energies of 10 MeV and above reach 10 pfu. NOAA issues an alert when electrons at 2 MeV and above pass its alert level.</p>
+<dl class="swx-now" id="rad-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
+<div id="rad-more"></div>
+<div id="rad-charts"></div>
+<div id="rad-ground"></div>
+</section>
+
+<section id="notices" data-part-group="forecasts" aria-labelledby="notices-h" data-part-summary="Every NOAA message of the last 72 hours and each ICAO advisory, in full.">
+<h2 id="notices-h">Alerts and advisories</h2>
+<p class="swx-what">Messages from NOAA's Space Weather Prediction Center, and space weather advisories written for aviation under ICAO, the UN's civil aviation body. An alert reports something NOAA has measured. A watch or a warning is NOAA's forecast.</p>
+<div id="notices-body"><p class="small">Loading…</p></div>
+</section>
+
+<section id="other-notices" data-part-group="forecasts" aria-labelledby="other-notices-h" data-part-summary="What Space Weather Canada and the SIDC in Belgium have issued, in their own words.">
+<h2 id="other-notices-h">Notices from other centres</h2>
+<p class="swx-what">What two more forecast centres have issued, in their own words. Space Weather Canada, part of Natural Resources Canada, issues watches and warnings of major geomagnetic storms for Canada. The SIDC, at the Royal Observatory of Belgium in Brussels, is Belgium's regional warning centre for space weather. A watch is the centre's forecast. Noisefloor adds no level of its own to a notice.</p>
+<div id="other-notices-body"><p class="small">Loading…</p></div>
+<script defer src="/space-notices.js"></script>
+</section>
+
+<section id="cme-forecasts" data-part-group="forecasts" aria-labelledby="cme-h" data-part-summary="NASA's research model runs of when a CME's shock will reach Earth, beside what was observed.">
+<h2 id="cme-h">Forecast CME arrivals</h2>
+<p class="swx-what">A coronal mass ejection (CME) is a cloud of charged gas and magnetic field thrown off the sun. One aimed at Earth takes about one to four days to cross, and the shock at its front can start a geomagnetic storm when it arrives. This part lists model forecasts of when that shock will reach Earth. Every arrival time here is a forecast from a NASA research model. It is not a measurement and it is not an official forecast: NOAA's official forecast is in its watches, under <a href="#notices">Alerts and advisories</a>.</p>
+<div id="cme-body"><p class="small">Loading…</p></div>
+<script defer src="/space-cme.js"></script>
+</section>
+
+<section id="howto" data-part-group="reading" class="howto" aria-labelledby="howto-h" data-part-summary="Where the values come from, what observed, estimated, modelled and forecast mean here, and the limits.">
 <h2 id="howto-h">How to read this page</h2>
 <p>Space weather can disturb satellite navigation, HF radio and satellites. This page shows its level now, so a reader can tell a disturbed day from an ordinary one. It does not say that space weather caused anything measured elsewhere on this site.</p>
 <ul>
-  <li><strong>Parts of the page.</strong> The page opens on four things: what is observed now, NOAA's forecast, the effect lines, and the alerts and advisories. Under them is a list of the parts. A link in that list opens one part in full, with its explanation, charts and tables. Each part has its own address, so a link to it can be shared.</li>
+  <li><strong>Parts of the page.</strong> The page opens on four things: what is observed now, NOAA's forecast, the effect lines, and the alerts and advisories. Each effect line has one measured reading under it when there is a current one, and a link to the part that holds the rest. Under the four is a list of the parts, grouped by what they affect: storms in Earth's magnetic field, satellite navigation, HF radio, satellites in orbit, aviation, then alerts, notices and forecasts, and history. A link in that list opens one part in full, with its explanation, charts and tables. Each part has its own address, so a link to it can be shared.</li>
   <li><strong>Where the values come from.</strong> Your browser reads the levels, Kp, the X-ray flare class, proton and electron flux and the solar wind straight from <a href="https://www.swpc.noaa.gov/">NOAA's Space Weather Prediction Center</a> when the page opens, and again every five minutes. The charts, the forecasts and the effect lines come from a file Noisefloor builds from the same NOAA feeds each time the site is updated. Every value carries its own time, in UTC with your time zone beside it.</li>
   <li><strong>No current reading.</strong> If NOAA can't be read and Noisefloor's file is more than three hours old, the page says there is no current reading. It never shows an old value as a quiet one.</li>
   <li><strong>The levels are NOAA's.</strong> G (geomagnetic storms), R (radio blackouts) and S (solar radiation storms) are <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's Space Weather Scales</a>, each from 1 (minor) to 5 (extreme). Below level 1 the page writes "G0, below G1".</li>

@@ -18,6 +18,7 @@
   ];
   // kind: the /data/<kind>/index.json the layer is drawn from (map.js layerFor): its day is checked against the day shown.
   var LAYERS = [
+    { box: "lyr-hot", group: "stand", kind: "hotspots", line: "Numbered places that moved furthest from their own usual level, with the reasons in words. Ranked measurements, not a warning.", keys: "notable top places today ranking new rising" },
     { box: "lyr-events", group: "stand", line: "Areas and hours where severe GPS error rose well above that area's own recent level. Dashed circles are announced US GPS tests.", keys: "anomaly burst events test faa" },
     { box: "lyr-spoof", group: "spoof", kind: "spoof", line: "Crosses where aircraft receivers were told a false position. Not transmitter sites.", keys: "false position targets" },
     { box: "lyr-sps", group: "spoof", kind: "spoof", line: "Share of aircraft time spent being spoofed, by area about 300 km across, counted where the aircraft really were.", keys: "share regions" },
@@ -45,8 +46,8 @@
   var BASE = LAYERS.filter(function (l) { return l.group === "base"; }).map(function (l) { return l.box; });
   // Views set the measure and every layer outside the base map; the base map stays as the reader left it.
   var VIEWS = [
-    { id: "start", label: "Start here", measure: "jam", on: ["lyr-events"] },
-    { id: "gps", label: "GPS interference", measure: "jam", on: ["lyr-events", "lyr-notams", "lyr-sd"] },
+    { id: "start", label: "Start here", measure: "jam", on: ["lyr-hot", "lyr-events"] },
+    { id: "gps", label: "GPS interference", measure: "jam", on: ["lyr-hot", "lyr-events", "lyr-notams", "lyr-sd"] },
     { id: "spoof", label: "Spoofing", measure: "spf", on: ["lyr-spoof", "lyr-sps"] },
     { id: "swx", label: "Space weather", measure: "acc", on: ["lyr-ls", "lyr-rt", "lyr-sn", "lyr-ia", "lyr-dn"] },
     { id: "orbit", label: "Seen from orbit", measure: "jam", on: ["lyr-cyg", "lyr-c2", "lyr-s6", "lyr-smap", "lyr-s1", "lyr-nis"] },
@@ -214,6 +215,22 @@
     setTimeout(syncView, 0);
   }
 
+  // The key's rows for the layers that are on (outside the base map): each layer's own swatch from the panel and its
+  // name, in panel order. map.js adds them under the cell colours, so the key shows only what the map shows.
+  function keyRows(doc) {
+    var out = [];
+    LAYERS.forEach(function (l) {
+      if (l.group === "base") return;
+      var b = doc.getElementById(l.box), lab = b && b.closest("label");
+      if (!b || !b.checked || !lab || lab.hidden) return;
+      var sw = lab.querySelector(".lyr-key");
+      if (!sw) return;
+      var name = "";
+      lab.childNodes.forEach(function (n) { if (n.nodeType === 3) name += n.textContent; });
+      out.push({ box: l.box, swatch: sw.cloneNode(true), name: name.replace(/\s+/g, " ").trim() });
+    });
+    return out;
+  }
   // map.js calls this after each day loads: pickFn(kind) is the day of the file it draws for that kind, or null.
   function fresh(pickFn, day, knownFn) {
     if (typeof document === "undefined") return;
@@ -224,7 +241,7 @@
   }
 
   var api = { GROUPS: GROUPS, LAYERS: LAYERS, VIEWS: VIEWS, problems: problems, plan: plan, matchView: matchView,
-              matches: matches, freshText: freshText, layer: layer, view: view, build: build, fresh: fresh };
+              matches: matches, freshText: freshText, layer: layer, view: view, build: build, fresh: fresh, keyRows: keyRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else {
     root.NFLayers = api;

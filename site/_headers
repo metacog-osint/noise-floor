@@ -39,6 +39,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /map-layers.js
   Cache-Control: public, max-age=31536000, immutable
+/map-hot.js
+  Cache-Control: public, max-age=31536000, immutable
 /sunoutage.js
   Cache-Control: public, max-age=31536000, immutable
 /sun.js

@@ -8,7 +8,8 @@
  *
  * Every section stays in the page, so each keeps its own address and a link can be shared. A section added to
  * space.html later becomes a part by itself: it needs an id and an <h2>; data-part-label gives a shorter name for
- * the row of links and data-part-summary the line in the list. #now, the first view's older address, still opens
+ * the row of links and data-part-summary the line in the list; data-part-group puts its row under one of GROUPS, the
+ * questions a reader comes with, in the order a reader asks them. #now, the first view's older address, still opens
  * the first view. Without script, and in print, every section shows whole under the four blocks.
  * No HTML strings; nothing is stored.
  */
@@ -16,8 +17,13 @@
   "use strict";
   var LABELS = { "notices": "Alerts", "other-notices": "Other centres", "geomagnetic": "Geomagnetic", "regional-geomagnetic": "By region", "aurora": "Aurora and ground field", "cme-forecasts": "CME forecasts", "scintillation": "Scintillation",
     "solar-radio": "Solar radio and flares", "radiation": "Radiation", "geostationary": "Geostationary orbit", "drag": "Satellite drag", "hf-radio": "HF radio", "howto": "How to read" };
-  // pages of their own that belong in the list
-  var ELSEWHERE = [{ href: "/sun", name: "Sun outages", text: "When the sun sits behind a geostationary satellite and blinds the dishes pointed at it. On its own page." }];
+  // the list's groups, in order: what a reader wants to know, not where the data comes from
+  var GROUPS = [["storms", "Storms in Earth's magnetic field"], ["gnss", "Satellite navigation (GPS and other GNSS)"], ["hf", "HF radio (shortwave)"],
+    ["satellites", "Satellites in orbit"], ["aviation", "Aviation and radiation"], ["forecasts", "Alerts, notices and forecasts"], ["reading", "History and how to read the page"]];
+  // pages of their own that belong in the list, each under its group
+  var ELSEWHERE = [{ group: "satellites", href: "/sun", name: "Sun outages", text: "When the sun sits behind a geostationary satellite and blinds the dishes pointed at it. On its own page." },
+    { group: "reading", href: "/charts#trend-swx", name: "Kp and F10.7 since 2020", text: "Every day's highest Kp and the sun's radio flux, beside the GPS interference trends. On the Trends page." },
+    { group: "reading", href: "/data#site-files", name: "Files and downloads", text: "Every space weather file this page reads, one per UTC day, with its terms." }];
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -39,8 +45,23 @@
     var ih = el("h2", "", "Each part in full");
     ih.id = "parts-h";
     index.appendChild(ih);
-    var rows = el("div", "swx-rows");
-    function row(href, name, text) {
+    var groups = el("div", "swx-groups"), boxes = {};
+    function box(g) {                        // a group's heading and rows, made on first use; an unknown group goes last
+      var key = boxes[g] ? g : GROUPS.some(function (x) { return x[0] === g; }) ? g : "other";
+      if (!boxes[key]) {
+        var d = el("div", "swx-group"), name = (GROUPS.filter(function (x) { return x[0] === key; })[0] || [key, "More"])[1];
+        var h = el("h3", "", name);
+        h.id = "parts-" + key;
+        d.setAttribute("role", "group");
+        d.setAttribute("aria-labelledby", h.id);
+        d.appendChild(h);
+        d.appendChild(el("div", "swx-rows"));
+        boxes[key] = d;
+      }
+      return boxes[key].lastChild;
+    }
+    function row(href, name, text, g) {
+      var rows = box(g);
       var a = el("a"), body = el("span");
       a.href = href;
       body.appendChild(el("b", "", name));
@@ -51,9 +72,10 @@
       a.appendChild(go);
       rows.appendChild(a);
     }
-    secs.forEach(function (s) { row("#" + s.id, s.querySelector("h2").textContent.trim(), s.getAttribute("data-part-summary") || ""); });
-    ELSEWHERE.forEach(function (x) { row(x.href, x.name, x.text); });
-    index.appendChild(rows);
+    secs.forEach(function (s) { row("#" + s.id, s.querySelector("h2").textContent.trim(), s.getAttribute("data-part-summary") || "", s.getAttribute("data-part-group") || "other"); });
+    ELSEWHERE.forEach(function (x) { row(x.href, x.name, x.text, x.group); });
+    GROUPS.map(function (x) { return x[0]; }).concat(["other"]).forEach(function (g) { if (boxes[g]) groups.appendChild(boxes[g]); });
+    index.appendChild(groups);
     main.insertBefore(index, secs[0]);
 
     // the row of links above a section shown in full

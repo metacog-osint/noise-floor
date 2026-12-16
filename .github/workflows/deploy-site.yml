@@ -85,6 +85,8 @@ jobs:
           # space weather now and by day (contract nf-swx/1): read afresh at every deploy; unfinished days go to swx-data-YYYY-MM
           python3 tools/swx_now.py "$RUNNER_TEMP/release-files" site --upload || skip swx "Space weather"
           python3 tools/spoof_site.py "$RUNNER_TEMP/release-files" site || skip spoofing "Spoofing places and history"
+          # the map's notable places, one file a day (after the day maps, events, spoofing, satellite and NOTAM files)
+          python3 tools/hotspots.py "$RUNNER_TEMP/release-files" site || skip hotspots "Notable places"
           python3 tools/map_thumb.py site || skip thumb "Home map thumbnail"
           python3 tools/board.py "$RUNNER_TEMP/release-files" site || echo "::warning::status board skipped; the home page shows its loading text"
       # The feed's history log (release feed-history, contract rev 2.1): fills last_change. A failure leaves the feed as
