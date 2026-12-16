@@ -46,6 +46,22 @@ def test_every_section_has_a_summary_line():
         assert 20 <= len(m.group(1)) <= 160 and m.group(1).endswith("."), (sid, m.group(1))
 
 
+def test_sections_grouped_by_what_a_reader_asks():
+    parts = read("space-parts.js")
+    groups = re.findall(r'\["([a-z]+)", "[^"]+"\]', parts[parts.index("var GROUPS"):parts.index("var ELSEWHERE")])
+    assert groups[:2] == ["storms", "gnss"] and groups[-1] == "reading", groups
+    secs = re.findall(r'<section id="([a-z0-9-]+)"([^>]*)>', HTML)
+    order = []
+    for sid, attrs in secs:
+        m = re.search(r'data-part-group="([a-z]+)"', attrs)
+        assert m and m.group(1) in groups, "section %s needs a data-part-group from GROUPS in space-parts.js" % sid
+        order.append(groups.index(m.group(1)))
+    assert order == sorted(order), "sections sit in the page in the order of their groups, so print and the row of links match the list"
+    assert secs[-1][0] == "howto", "explanations stay in one section at the end"
+    for g in re.findall(r'group: "([a-z]+)"', parts):
+        assert g in groups, g
+
+
 def test_addresses_are_kept():
     for a in ANCHORS:
         assert re.search(r'id="%s"' % re.escape(a), HTML), "id %s is linked to and must stay in the page" % a

@@ -509,6 +509,8 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .swx-eff > div { padding: .4rem 0; border-top: 1px solid var(--line-2); }
 .swx-eff > div:first-child { border-top: 0; padding-top: 0; }
 .swx-eff ul { margin: .25rem 0; padding-left: 1.25rem; }
+.swx-eff .swx-read { margin: .125rem 0 0; color: var(--ink-2); }
+.swx-eff .swx-go { margin-top: .125rem; }
 .swx-eff + .small { margin-top: .25rem; padding-top: .5rem; border-top: 1px solid var(--line-2); }
 
 /* the page in parts (space-parts.js): the list under the four blocks, then one section in full with a row of links */
@@ -522,6 +524,11 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .swx-rows b { display: block; font-weight: 600; }
 .swx-rows em { display: block; font-style: normal; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.4; }
 .swx-rows a:hover b { color: var(--acc); }
+.swx-groups { column-count: 2; column-gap: 2rem; margin-top: .75rem; }
+.swx-group { break-inside: avoid; margin: 0 0 1.25rem; }
+@media (max-width: 900px) { .swx-groups { column-count: 1; } }
+.swx-group h3 { margin: 0 0 .25rem; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); text-transform: none; }
+.swx-group .swx-rows { grid-template-columns: minmax(0, 1fr); }
 .swx-arrow { flex: none; color: var(--mut); }
 .swx-parts { display: none; position: sticky; top: var(--tic-house-h, 0px); z-index: 5; background: var(--bg); margin: 1rem 0 .25rem; padding: .5rem 0; border-bottom: 1px solid var(--line-2); scroll-margin-top: var(--tic-house-h, 0px); }
 .swx-one .swx-parts { display: block; }
