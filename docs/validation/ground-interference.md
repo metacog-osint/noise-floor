@@ -77,7 +77,7 @@ L1, so they should not look like `l1-only`. Checked on the stations and nights w
 | Cape Verde `CPVG00CPV` | 5-15 Dec (11) | 3.11 (6 Dec, 22 UTC) | none (at most 5 bins a day) |
 | Saba `SABY00BES` | 5 Dec | 3.66 (01 UTC) | none |
 
-**Baltic and Black Sea controls.** RESULTS_BALTIC
+**Baltic, Black Sea and Eastern Mediterranean controls.** Metsähovi `METG00FIN`, Riga `RIGA00LVA` and Visby `VIS000SWE` on 21 and 22 Nov, days of high aircraft GPS interference over the Baltic: no episode. The emitters there are 90-300 km from these stations, beyond a ground antenna's line of sight. On 15 Dec, Bucharest `BUCU00ROU`, Nicosia `NICO00CYP`, Zelenchukskaya `ZECK00RUS` and Svetloe `SVTL00RUS`: no episode; Istanbul `ISTA00TUR`: 5 `all-bands` bins, no episode. Poltava `POLV00UKR` on 15 Dec: `all-bands` 00:25-06:35 UTC with no satellite tracked on either band, a station outage, which the rule lists apart and does not count as interference.
 
 ## 3. What this shows and what it does not
 
