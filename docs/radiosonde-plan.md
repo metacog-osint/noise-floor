@@ -26,7 +26,7 @@ same way they read `cygnss-data`, `cosmic2-data` and `sea-data` today, and not c
 | Source | What it gives | Coverage | Access and terms | Verdict |
 |---|---|---|---|---|
 | **SondeHub** (amateur receiver network; open API and an archive on AWS) | Every decoded frame: serial, type, time, position, altitude, velocities, satellite count for most types, battery, and per-receiver SNR/RSSI and frequency | Dense in Europe including the Baltic, Australia/NZ, the US and Japan. Thin to absent in most of the Middle East and Africa (to measure, step S0) | To verify: licence, and whether the archive allows anonymous listing (anonymous S3 listing was refused from the cloud session on 16 Dec; the API host isn't on that session's allowlist, while GitHub Actions has open internet) | **Main source for the fix-loss and jump tests** where it has coverage |
-| **WMO high-resolution BUFR soundings** (via an open redistributor, to find; UWyo shows some) | One point per second or two: pressure, temperature, humidity, wind and, for GNSS sondes, the position of every level | All reporting stations, Middle East included | To find an open, licensed route (step S3) | **Main source for the Middle East**, the area the EMSO deck covers |
+| **WMO high-resolution BUFR soundings** (via an open redistributor, to find; UWyo shows some) | One point per second or two: pressure, temperature, humidity, wind and, for GNSS sondes, the position of every level | All reporting stations, Middle East included | To find an open, licensed route (step S3) | **Main source for the Middle East**, the area most readers want |
 | **Standard TEMP / IGRA2** | Mandatory and significant levels, with winds | Global, decades of history | NOAA open data; host to check from Actions | **Wind-loss proxy:** a GNSS sonde that can't fix can't measure wind, so missing winds mark lost fixes. Good for baselines and for history |
 | **RS41 raw GNSS blocks** (per-satellite PRN and signal quality, raw pseudorange and Doppler) | Per-satellite C/N0, close to a direct jamming measure; raw observables for spoofing checks | Only where we or a partner decode the RF ourselves; SondeHub doesn't carry these fields | Own receiver (radiosonde_auto_rx or the rs1729 decoders); local collector like `collectors/ism_local.py` | **Later (step S5):** the strongest signal, but it needs receivers near the areas of interest |
 | **Radar-tracked stations** (Russian AVK/Vektor-type, some legacy Chinese) | Positions from ground radar, independent of GNSS | Russia, parts of Central Asia and China | Only through BUFR or TEMP, if the position is carried | **Context only:** a GNSS-free reference where it overlaps |
@@ -35,7 +35,7 @@ same way they read `cygnss-data`, `cosmic2-data` and `sea-data` today, and not c
 
 ### S0: Coverage and a known-answer case (decide before building the lane)
 
-- Count the SondeHub flights per day in each pntsa region box (`pntsa/config/pntsa.yaml` regions) and in the Baltic,
+- Count the SondeHub flights per day in each region box downstream readers use and in the Baltic,
   over 30 days. Write it to `docs/validation/radiosonde-coverage.md`.
 - Replay the cases the aircraft map already knows, the same way as `docs/validation/`:
   - southern Baltic days with high position loss (Łeba, Legionowo, Kaunas, Harku, Visby and Jokioinen are the
