@@ -27,7 +27,10 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js" integrity="sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=" crossorigin="anonymous" referrerpolicy="no-referrer"></script><link rel="stylesheet" href="/map-swx.css?v=cd62fc385b"><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/map-swx.js?v=d35347499f"></script><script defer src="/map-export.js?v=4e552e7037"></script><script defer src="/map-select.js?v=89cf1c254d"></script><script defer src="/map.js?v=d36f92a888"></script>
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
+<link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js" integrity="sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=" crossorigin="anonymous" referrerpolicy="no-referrer"></script><link rel="stylesheet" href="/map-swx.css?v=cd62fc385b"><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/map-swx.js?v=d35347499f"></script><script defer src="/map-export.js?v=4e552e7037"></script><script defer src="/map-select.js?v=89cf1c254d"></script><script defer src="/map.js?v=2753d43d1f"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -265,7 +268,7 @@
 <details class="more-detail terms-block" id="terms">
   <summary>Terms on this page</summary>
   <ul class="small">
-  <li><strong>GNSS / GPS.</strong> Global navigation satellite systems; GPS is the US one. Interference here means anything that stops a receiver getting a correct position.</li>
+  <li><strong>GNSS / GPS.</strong> Global navigation satellite systems; GPS is the US one. Interference here means anything that stops a receiver getting a correct position. The satellites themselves are on Orbit's map: <a href="https://orbit.theintelligence.company/?con=gps#sat-map">GPS</a>, <a href="https://orbit.theintelligence.company/?con=glonass#sat-map">GLONASS</a>, <a href="https://orbit.theintelligence.company/?con=galileo#sat-map">Galileo</a>, <a href="https://orbit.theintelligence.company/?con=beidou#sat-map">BeiDou</a>.</li>
   <li><strong>ADS-B.</strong> The signal aircraft broadcast with their own position and a self-reported quality. Cells are drawn from it.</li>
   <li><strong>Severe GPS error.</strong> An aircraft reported that its position could be off by 93 m or more.</li>
   <li><strong>Cell.</strong> A hexagonal patch of the map about 20 km across; shares are counted per cell and hour.</li>
@@ -284,7 +287,7 @@
 <p>A daily, open picture of interference with satellite navigation and communications, from licence-clean sources. It measures effects, not causes, and no grade names a perpetrator.</p>
 <p class="small">Aircraft data: <a href="https://www.adsb.lol/">adsb.lol</a> contributors (ODbL 1.0); derived data is published under ODbL. NISAR data: NASA/JPL-ISRO via ASF DAAC. Every source and its licence: <a href="/sources">Sources and licences</a>.</p>
 </div>
-<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
+<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="https://theintelligence.company/tradecraft/">Tradecraft</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
 </div></footer>
 </body>
 </html>

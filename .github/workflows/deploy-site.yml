@@ -97,6 +97,10 @@ jobs:
         run: |
           python3 tools/feed_history.py pull "$RUNNER_TEMP/feed-history"
           python3 tools/feed_history.py run site "$RUNNER_TEMP/feed-history"
+      - name: Subscribable feeds (Atom and JSON Feed, site/feeds/)
+        if: steps.pick.outputs.sha != ''
+        continue-on-error: true
+        run: python3 tools/site_feeds.py site
       - name: Save the release-file cache
         if: steps.files.outputs.changed == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
