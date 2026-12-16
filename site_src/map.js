@@ -1951,7 +1951,9 @@
       "25 held-out days (AUC 0.887; see Validation)." + ((state.rt.missing || []).length ? " Not posted in time: " + state.rt.missing.join(", ") + "." : "") +
       " Source: International GNSS Service (IGS) and the station operators, via BKG."
       : "No ROTI file within 3 days of this day (it runs about a day behind)." + nearest("roti", state.day));
-    if (state.sdShow) parts.push(state.sd ? "Weather balloons " + fmtDay(state.sd.day) + ": " + state.sd.counts.flights + " radiosonde flights from " +
+    if (state.sdShow) parts.push(state.sd ? "Weather balloons " + fmtDay(state.sd.day) +
+      (state.sd.partial ? " so far (to " + state.sd.through.slice(11, 16) + " UTC; the whole day replaces it the next morning)" : "") +
+      ": " + state.sd.counts.flights + " radiosonde flights from " +
       state.sd.sites.filter(function (x) { return x.flights; }).length + " sites heard by SondeHub's receivers; " + (state.sd.counts.with_fix_loss || 0) +
       " lost their GPS fix while climbing (dots, with the height) and " + (state.sd.counts.spoofed || 0) + " spoofed (diamonds: where they were told they were, " +
       "dashed back to their last trusted fix, hollow where the false position kept moving; a ring: matched to an aircraft spoofing cluster of about the same time). " +

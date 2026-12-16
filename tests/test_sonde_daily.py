@@ -230,6 +230,39 @@ def test_run_day_offline():
     assert doc["licence"].startswith("CC BY-SA") and doc["counts"]["adsb_clusters_read"] == 3
 
 
+def test_same_day():
+    """Today's partial file: landed flights only; the gate remakes a partial file once its day is over."""
+    from datetime import date
+    now = datetime(2026, 12, 13, 13, 50, tzinfo=timezone.utc)
+    assert S.days_from([], now.date(), now) == ["2026-12-12", "2026-12-13"]
+    assert S.days_from([], now.date(), now.replace(hour=6)) == ["2026-12-12"]
+
+    class A:
+        targets, cache, no_tracks, pause = None, None, True, 0
+    landed = [frame(0, 50.2, -5.3, 1121, 8, t=now - timedelta(hours=2, minutes=40)),
+              frame(1, 50.1, -4.5, 25219, 9, -72.0, t=now - timedelta(hours=1, minutes=40)),
+              frame(2, 50.1, -4.1, 176, 9, 9.6, t=now - timedelta(hours=1, minutes=10))]
+    up = [frame(0, 50.2, -5.3, 1121, 8, t=now - timedelta(minutes=50)),
+          frame(1, 50.1, -4.5, 15219, 9, -52.0, t=now - timedelta(minutes=5)),
+          frame(2, 50.1, -4.5, 15219, 9, -52.0, t=now - timedelta(minutes=5))]
+
+    def fetch(url, **kw):
+        if "spoof-targets" in url:
+            return {"clusters": []}
+        return {"radiosondes": {"C1": {"launchsite": "03808", "summary": landed}, "C2": {"launchsite": "03808", "summary": up}}}
+    sites = [{"id": "03808", "name": "Camborne", "area": "Control", "role": "control"}]
+    doc = S.run_day("2026-12-13", sites, A, fetch=fetch, log=lambda *x: None, now=now)
+    assert doc["partial"] and doc["through"] == "2026-12-13T13:50:00Z"
+    assert doc["counts"]["flights"] == 1 and doc["counts"]["in_flight"] == 1
+    full = S.run_day("2026-12-13", sites, A, fetch=fetch, log=lambda *x: None, now=now + timedelta(days=1))
+    assert not full["partial"] and full["through"] is None and full["counts"]["flights"] == 2
+    today = date(2026, 12, 13)
+    assert S.done(full, "2026-12-13", today) and not S.done(None, "2026-12-13", today)
+    assert S.done(doc, "2026-12-13", today)                                  # today, made after 13:30: stop
+    assert not S.done({**doc, "through": "2026-12-13T12:10:00Z"}, "2026-12-13", today)   # before the 12Z flights landed
+    assert not S.done(doc, "2026-12-13", date(2026, 12, 14))                 # next morning: make the whole day
+
+
 def test_cache_roundtrip():
     d = tempfile.mkdtemp()
     calls = []
