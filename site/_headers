@@ -108,3 +108,5 @@
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
 /feed.xml
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
+/feeds/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
