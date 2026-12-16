@@ -383,7 +383,10 @@ def scintillation():
 
 
 # ---------------------------------------------------------------- phase C: spoofing and CYGNSS
-def spoofing(release, places):
+def spoofing(release, places, made=None):
+    """The spoofing card. made: site/data/spoof/history.json as tools/spoof_site.py wrote it at this deploy, whose
+    `new`, `targets` and `regions` are the same values new_targets(), track() and regions_now() return here, so the
+    board reads them instead of working them out again; None works them out."""
     files = sorted(glob.glob(os.path.join(release, "*.spoof.json")))
     if not files:
         raise ValueError("no spoofing summaries yet")
@@ -404,9 +407,9 @@ def spoofing(release, places):
             "spoofed_to": [p for p in (last.get("spoofed_to_top") or [])        # 0°, 0° is a default, not a place
                            if not _at_zero(p)][:5],
             "series": [{"day": s["day"], "active": s.get("active")} for s in days[-30:]],
-            "new_places": _new_places(release, places),
-            "place_levels": _place_levels(release, places),
-            "region_levels": _region_levels(files, places),
+            "new_places": made["new"] if made else _new_places(release, places),
+            "place_levels": _place_levels(release, places, made["targets"] if made else None),
+            "region_levels": made["regions"] if made else _region_levels(files, places),
             "note": "Where receivers were, not where a transmitter is. Offset tracks with no jump are missed."}
     for r in (out["region_levels"] or {}).get("above") or []:
         r.update(places.label(r["lat"], r["lon"], [r["region"]]))
@@ -479,14 +482,14 @@ def _new_places(release, places):
         return None
 
 
-def _place_levels(release, places):
+def _place_levels(release, places, t=None):
     """Spoofed-to places above their own usual level on the newest targets day, and all places together
-    (tools/spoof_site.py track()); None without files."""
+    (tools/spoof_site.py track(), or t, its result as spoof_site.py wrote it); None without files."""
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import spoof_site
         import h3
-        t = spoof_site.track(spoof_site.target_days(release), places)
+        t = t if t is not None else spoof_site.track(spoof_site.target_days(release), places)
         if not t.get("to"):
             return None
         above = []
@@ -760,7 +763,12 @@ def build(release, site, now=None, skipped=None):
     if trend:
         section("loss", position_loss, release, trend)
     section("scintillation", scintillation)
-    section("spoofing", spoofing, release, places)
+    # spoof_site.py's history from this deploy (site/data/spoof is not in git, so the file exists only when it ran);
+    # not when that builder failed
+    made = None if any(s.get("key") == "spoofing" for s in board["stale"]) else \
+        load(os.path.join(site, "data", "spoof", "history.json"))
+    made = made if isinstance(made, dict) and all(k in made for k in ("new", "targets", "regions")) else None
+    section("spoofing", spoofing, release, places, made)
     section("cygnss", cygnss, release, places)
     section("sentinel6", sentinel6, release, places)
     section("smap", smap, release, places)

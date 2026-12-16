@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """spoof_site.py: the site's spoofing files, at deploy, from the published <day>.spoof.json and <day>.spoof-targets.json.
 
-  python3 tools/spoof_site.py RELEASE_DIR [SITE]        # after tools/site_layers.py
+  python3 tools/spoof_site.py RELEASE_DIR [SITE [CACHE_DIR]]   # after tools/site_layers.py
+
+With CACHE_DIR (tools/build_cache.py), each finished day file is kept between deploys under a key made of this
+script and tools/board.py (place names), the place list, the announced tests, the day file as site_layers.py wrote it,
+the day's targets and the regional shares of every day its levels and pooled view read (day_key()). A day whose key
+is unchanged is copied, not rebuilt, so the output is the same bytes as a full run.
 
 - SITE/data/spoof/<day>.json (written by site_layers.py) gains `targets`, every spoofed-to cluster of the day in a
   compact form, and `unplaced`, for the map layer. Row: [lat, lon, aircraft, episodes, active episodes, first, last,
@@ -483,11 +488,27 @@ def add_regions(d, targets, sdays, places=None, tests=None):
     return d
 
 
+def day_key(code, fixed, base, day, targets, sdays, sorted_sdays):
+    """The build_cache key of one site day file: code and fixed inputs (place list, tests), the day file as
+    site_layers.py wrote it, the day's targets and the share2 of each day region_levels() and pooled() read for it."""
+    import bisect
+    import build_cache
+    used = {}
+    if day in sdays:
+        from datetime import date, timedelta
+        i = bisect.bisect_left(sorted_sdays, day)
+        first = (date.fromisoformat(day) - timedelta(days=POOL_DAYS - 1)).isoformat()
+        for d in sorted_sdays[max(0, i - USUAL_DAYS):i + 1] + [d for d in sorted_sdays[:i] if d >= first]:
+            used[d] = sdays[d]
+    return build_cache.key(code, fixed, base, day, targets, sorted(used.items()))
+
+
 def main():
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) not in (2, 3, 4):
         sys.exit(__doc__)
     release = sys.argv[1]
-    site = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, "site")
+    site = sys.argv[2] if len(sys.argv) >= 3 else os.path.join(ROOT, "site")
+    cache_dir = sys.argv[3] if len(sys.argv) == 4 else None
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     try:
         from board import Places
@@ -499,22 +520,45 @@ def main():
     os.makedirs(out, exist_ok=True)
     sdays = share_days(sorted(glob.glob(os.path.join(release, "*.spoof.json"))))
     tests = load_tests(release)
+    import build_cache
+    store = build_cache.Store(cache_dir, "spoof_site")
+    here = os.path.dirname(os.path.abspath(__file__))
+    code = build_cache.code_hash(os.path.join(here, "spoof_site.py"), os.path.join(here, "board.py"))
+    try:
+        with open(os.path.join(site, "data", "places.json"), "rb") as f:
+            fixed = [f.read(), tests]
+    except OSError:
+        fixed = [b"", tests]
+    fixed = build_cache.key(*fixed)
+    sorted_sdays = sorted(sdays)
     n = 0
     for day in sorted(set(tdays) | set(sdays)):
         p = os.path.join(out, f"{day}.json")
-        d = load(p)
+        try:
+            with open(p, "rb") as f:
+                base = f.read()
+            d = json.loads(base)
+        except (OSError, ValueError):
+            continue
         if not d:
             continue
-        add_regions(d, tdays.get(day), sdays, places, tests)
-        with open(p, "w", encoding="utf-8", newline="\n") as g:
-            json.dump(d, g, ensure_ascii=False, separators=(",", ":"))
+        k = day_key(code, fixed, base, day, tdays.get(day), sdays, sorted_sdays)
+        b = store.get(k, ".json")
+        if b is None:
+            add_regions(d, tdays.get(day), sdays, places, tests)
+            b = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            store.put(k, b, ".json")
+        with open(p, "wb") as g:
+            g.write(b)
         n += 1
+    store.prune()
     h = history(release, places, tdays, sdays, tests)
     with open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n") as g:
         json.dump(h, g, ensure_ascii=False, separators=(",", ":"))
     print(f"spoof_site: targets added to {n} day files; history {len(h['days'])} days, "
           f"{h['targets']['places']} followed places, {len((h['new'] or {}).get('new') or [])} new on "
-          f"{(h['new'] or {}).get('day')}")
+          f"{(h['new'] or {}).get('day')}"
+          + (f"; {store.hits} day files kept from the last deploy, {store.misses} built" if cache_dir else ""))
 
 
 if __name__ == "__main__":

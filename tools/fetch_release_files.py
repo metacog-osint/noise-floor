@@ -122,10 +122,11 @@ def main():
         with open(mpath, encoding="utf-8") as f:
             manifest = json.load(f)
     want = {}
-    for rel in api_pages(f"https://api.github.com/repos/{repo}/releases?per_page=100", token):
-        if not rel["tag_name"].startswith(TAGS):
-            continue
-        want.update(list_assets(repo, token, rel["id"]))
+    rels = [rel["id"] for rel in api_pages(f"https://api.github.com/repos/{repo}/releases?per_page=100", token)
+            if rel["tag_name"].startswith(TAGS)]
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:     # one listing per release, side by side, kept in order
+        for assets in ex.map(lambda i: list_assets(repo, token, i), rels):
+            want.update(assets)
     todo = [n for n, w in want.items() if manifest.get(n) != w[:2] or not os.path.exists(os.path.join(out, n))]
     failed = fetch_all(todo, want, out)
     missed = second_look(failed, want, manifest, out, repo, token) if failed else []
