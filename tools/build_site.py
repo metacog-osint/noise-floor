@@ -156,7 +156,7 @@ def read_page(name):
     return json.loads(m.group(1)), raw[m.end():]
 
 
-ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css")
+ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "balloons.js")
 FONTS = os.path.join(SRC, "fonts")     # IBM Plex (SIL OFL 1.1, fonts/OFL.txt), served from this site so no visit contacts a font service
 ASSET_V = {}            # file -> short content hash; pages ask for /file?v=hash, so browsers can cache assets for a year
 
@@ -325,6 +325,45 @@ def _day(d):
     return f"{int(d[8:10])} {MONTHS[int(d[5:7]) - 1]} {d[:4]}"
 
 
+def sonde_sites_fills(top=30):
+    """The ranked launch-site table on /balloons, from site/data/sonde-sites.json (tools/sonde_site_rank.py)."""
+    path = os.path.join(OUT, "data", "sonde-sites.json")
+    if not os.path.exists(path):
+        sys.exit("site/data/sonde-sites.json missing: run tools/sonde_site_rank.py first")
+    d = json.load(open(path, encoding="utf-8"))
+    areas = {a["id"]: a["name"] for a in d.get("areas") or []}
+    feats = [f["properties"] for f in d["features"]]
+    ranked = sorted((p for p in feats if p.get("rank")), key=lambda p: p["rank"])
+
+    def why(p):
+        if p["measured"] >= p["suspected"]:
+            return f'measured {p["measured_km"]:,} km away'
+        a = areas.get(p["area"], p["area"])
+        return f"inside: {a}" if not p["area_km"] else f'{p["area_km"]:,} km from: {a}'
+
+    def heard(p):
+        h = p.get("heard")
+        return "not checked" if h is None else (f"heard: {h} flights" if h else "not heard")
+    rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+             why(p), heard(p)] for p in ranked[:top]]
+    heard_rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+                   why(p), heard(p)] for p in ranked if p.get("heard")][:top]
+    n_heard = sum(1 for p in ranked if p.get("heard"))
+    head = ["Rank", "Launch site", "Value (0–100)", "Ground within 300 km with aircraft", "Interference", "SondeHub, 7 days"]
+    num = (0, 2, 3)
+
+    def table(rs):
+        th = "".join(f'<th scope="col"{" class=\"num\"" if i in num else ""}>{e(h)}</th>' for i, h in enumerate(head))
+        body = "".join("<tr>" + "".join(f'<td{" class=\"num\"" if i in num else ""}>{e(str(v))}</td>' for i, v in enumerate(r))
+                       + "</tr>" for r in rs)
+        return f'<div class="tw"><table data-tic-fold><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+    return {"{{SONDE_SITES_TOP}}": table(rows), "{{SONDE_SITES_HEARD}}": table(heard_rows),
+            "{{SONDE_SITES_RANKED}}": f"{len(ranked):,}", "{{SONDE_SITES_HEARD_N}}": f"{n_heard:,}",
+            "{{SONDE_SITES_NOT_HEARD_N}}": f"{len(ranked) - n_heard:,}",
+            "{{SONDE_SITES_AIRCRAFT}}": f'{_day(d["aircraft_days"][0])} – {_day(d["aircraft_days"][1])}',
+            "{{SONDE_SITES_HEARD_DAYS}}": f'{_day(d["heard_days"][0])} – {_day(d["heard_days"][1])}'}
+
+
 def events_fills():
     """Graded-event counts by UTC month (site/data/events-monthly.json, written by tools/events.py publish)."""
     path = os.path.join(OUT, "data", "events-monthly.json")
@@ -366,6 +405,7 @@ def main():
              "{{SOURCE_COUNT}}": str(len(rows)), "{{VESSELS_V}}": data_version("vessels")}
     fills.update(chart_fills())
     fills.update(events_fills())
+    fills.update(sonde_sites_fills())
     written = []
     for name in ("index.html", "map.html", "sea.html", "space.html", "sun.html", "charts.html", "guide.html", "balloons.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html"):
         meta, body = read_page(name)

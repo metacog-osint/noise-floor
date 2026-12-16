@@ -1,4 +1,4 @@
-<!--{"title": "Weather balloons and GPS interference · Noisefloor", "description": "What weather balloons (radiosondes) can and can't tell us about GPS jamming and spoofing, in plain words, with worked examples from December 2026.", "nav": "balloons"}-->
+<!--{"title": "Weather balloons and GPS interference · Noisefloor", "description": "What weather balloons (radiosondes) can and can't tell us about GPS jamming and spoofing, in plain words, with worked examples from December 2026.", "nav": "balloons", "head": "<script defer src=\"/balloons.js\"></script>"}-->
 <h1>Weather balloons and GPS interference</h1>
 <p class="lede">Twice a day, weather services around the world launch balloons that carry a small instrument and a satellite navigation receiver up to about 30 km. This page explains, in plain words, what those flights can and can't tell us about GPS jamming and spoofing. The <a href="/methods#sonde">Methods</a> page has the exact rules, and the <a href="/validation#sonde">Validation</a> page what has been tested.</p>
 
@@ -10,6 +10,10 @@
   <li><strong>What they can't show:</strong> anything between launches, anything far from a launch site, or anything at a site whose balloons nobody is listening to. A balloon that wasn't heard proves nothing.</li>
 </ul>
 </div>
+
+<h2 id="today">The latest day</h2>
+<p>What the balloons Noisefloor reads showed on the newest day it has, site by site, beside each site's own earlier days. Where one was spoofed, the place it was shown and whether aircraft were sent to the same place. The terms are explained further down this page.</p>
+<div id="sonde-today"><p class="small">Loading the latest day…</p></div>
 
 <h2 id="what">What a weather balloon is</h2>
 <p>A <strong>radiosonde</strong> is a small, battery-powered instrument, about the size of a small juice carton, hung under a balloon filled with hydrogen or helium. As it climbs it measures the air (temperature, humidity and, on some models, pressure) and radios the readings to the ground about once a second <a href="#ref-1">[1]</a><a href="#ref-2">[2]</a>. One flight is called a <strong>sounding</strong>.</p>
@@ -115,6 +119,26 @@
   <li><strong>Height, not direction.</strong> The onset height bounds how far away a jammer could be. It doesn't say where.</li>
   <li><strong>It is new.</strong> The rules were set on one week of data. A 28-day check, with the rules frozen and the pass marks set in advance, runs from 15 Dec 2026 to 11 Jan 2027 (<a href="/validation#sonde">Validation</a>).</li>
 </ul>
+
+<h2 id="sites">Where a balloon would add most</h2>
+<p>A balloon is most useful as a GPS-interference sensor where two things meet: interference is measured or suspected nearby, and Noisefloor's aircraft see little of the sky there. Every upper-air station that is launching is scored on both, out of 100. {{SONDE_SITES_RANKED}} stations score above zero.</p>
+<dl class="gloss">
+  <dt>Aircraft gap</dt>
+  <dd>Of the ground within 300 km of the site, the share where Noisefloor did <em>not</em> see 3 or more aircraft on an average day ({{SONDE_SITES_AIRCRAFT}}). The table shows the other side of it: the share where it did.</dd>
+  <dt>Interference</dt>
+  <dd>How close the site is to interference, out of 1: full marks next to a place where Noisefloor measured it over the same 30 days (severe GPS error in 10% or more of at least 5 aircraft on 3 or more days, or a place where spoofed aircraft really were), falling to nothing at 700 km, about as far as a balloon at 30 km can see. Areas where interference is suspected but not measured here (<a href="https://github.com/metacog-osint/noise-floor/blob/main/registry/interference_areas.json">the list, with each one's basis</a>) count for at most 0.7.</dd>
+  <dt>Value</dt>
+  <dd>100 × aircraft gap × interference. A site scores high only when both are high.</dd>
+  <dt>Launching</dt>
+  <dd>Counted only if the station sent soundings to NOAA's archive (IGRA2) this year or SondeHub heard it in the last 7 days.</dd>
+  <dt>SondeHub, 7 days</dt>
+  <dd>Flights SondeHub's volunteers received from the site, {{SONDE_SITES_HEARD_DAYS}}. "Not heard" means no volunteer receiver is in range today, so the site adds nothing yet; a receiver there would be needed. "Not checked": the site scored under 20 and wasn't asked about, to keep within SondeHub's rate limits.</dd>
+</dl>
+<p>Of the ranked stations, {{SONDE_SITES_HEARD_N}} are heard by SondeHub and {{SONDE_SITES_NOT_HEARD_N}} are not (or were not checked). The top 30:</p>
+{{SONDE_SITES_TOP}}
+<p>The top 30 that SondeHub hears, so their balloons can be read today:</p>
+{{SONDE_SITES_HEARD}}
+<p class="small">Read this with care. The score measures where a balloon could add information, not where interference is. Many Russian and some other stations track their balloons by radar rather than GPS (see the limits above), and a site where interference is only suspected scores on that suspicion. All stations, with every part of the score: <a href="/data/sonde-sites.json">sonde-sites.json</a> (GeoJSON, CC BY-SA 2.0). Method: <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sonde_site_rank.py">tools/sonde_site_rank.py</a>; notes on the top sites: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/radiosonde-sites.md">docs/radiosonde-sites.md</a>. Stations: NOAA NCEI IGRA2 station list; flights heard: SondeHub.</p>
 
 <h2 id="where">Where to see it</h2>
 <ul>
