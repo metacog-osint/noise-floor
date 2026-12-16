@@ -72,6 +72,7 @@ UA = "noisefloor/1.0 (+https://github.com/metacog-osint/noise-floor)"
 VERSION = "sonde-1"
 SAME_DAY_FROM = (13, 30)  # UTC: from here a run with no days given also makes today's file (the 12Z flights have landed)
 LANDED_MIN = 20           # a flight heard this recently is still up: left out of a partial day
+RETRY_WAIT_S = 600        # sites refused (HTTP 429) are read once more after this wait, at the end of the run
 TAG = "sonde-data"
 TITLE = "Radiosonde GNSS checks"
 NOTES = ("Noisefloor's radiosonde day files, one per UTC day: <day>.sonde.json, each flight from the launch sites in "
@@ -496,14 +497,11 @@ def run_day(day, sites, a, fetch=get, log=print, now=None):
     problems = []
     clusters, p = adsb_clusters(day, a.targets, fetch)
     problems += p
-    flights, per_site = [], []
-    for site in sites:
-        try:
-            recs = summaries(site["id"], day, fetch)
-        except Exception as e:
-            problems.append(f"site {site['id']} {site['name']}: {str(e)[:160]}")
-            per_site.append({"id": site["id"], "name": site["name"], "role": site["role"], "flights": None})
-            continue
+    flights, per_site, failed = [], [], []
+
+    def read_site(site):
+        nonlocal in_flight
+        recs = summaries(site["id"], day, fetch)
         n = 0
         for serial, rec in sorted(recs.items(), key=lambda x: x[1]["summary"][0]["datetime"]):
             if partial and rec["summary"][-1]["datetime"][:19] > up_after:
@@ -517,8 +515,23 @@ def run_day(day, sites, a, fetch=get, log=print, now=None):
                     problems.append(f"track {serial}: {str(e)[:160]}")
             flights.append(flight_record(serial, rec, site, frames, clusters))
             n += 1
-        per_site.append({"id": site["id"], "name": site["name"], "area": site["area"], "role": site["role"],
-                         "flights": n})
+        return {"id": site["id"], "name": site["name"], "area": site["area"], "role": site["role"], "flights": n}
+
+    for site in sites:
+        try:
+            per_site.append(read_site(site))
+        except Exception as e:
+            failed.append((len(per_site), site, str(e)[:160]))
+            per_site.append({"id": site["id"], "name": site["name"], "area": site["area"], "role": site["role"],
+                             "flights": None})
+        time.sleep(a.pause)
+    if failed:      # SondeHub's rate limit blocks for about 10 minutes: wait it out and try each failed site once more
+        time.sleep(getattr(a, "retry_wait", RETRY_WAIT_S))
+    for i, site, err in failed:
+        try:
+            per_site[i] = read_site(site)
+        except Exception as e:
+            problems.append(f"site {site['id']} {site['name']}: {err}; again after a wait: {str(e)[:160]}")
         time.sleep(a.pause)
     counts = {}
     for f in flights:
