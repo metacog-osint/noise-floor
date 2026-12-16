@@ -15,6 +15,7 @@ res-2 regions at jamming scale: new, fell below, ended, long-running), declared 
 FIRs), loss (aircraft heard by MLAT but sending no position), scintillation, spoofing, cygnss, sentinel6, smap, events (this month's
 graded counts), freshness. Aggregates only; licences are stated in the file.
 """
+import bisect
 import glob
 import json
 import math
@@ -65,10 +66,25 @@ class Places:
         except Exception:
             self.pl = []
 
+    def _by_lat(self):
+        """(list indices sorted by latitude, their latitudes), rebuilt when the list changes."""
+        if getattr(self, "_ix_of", None) is not self.pl or self._ix_n != len(self.pl):
+            order = sorted(range(len(self.pl)), key=lambda i: self.pl[i][1])
+            self._ix, self._ix_of, self._ix_n = (order, [self.pl[i][1] for i in order]), self.pl, len(self.pl)
+        return self._ix
+
     def nearest(self, lat, lon, limit=350):
-        """(name, [lat, lon]) of the nearest listed place within `limit` km, or (None, None)."""
+        """(name, [lat, lon]) of the nearest listed place within `limit` km, or (None, None). Only the places within
+        `limit` km of latitude can be nearer than `limit` (a degree of latitude is 111.2 km on km()'s sphere), so only
+        they are measured, in list order, which keeps the first of equally near places as before."""
         best, hit = limit, (None, None)
-        for p in self.pl:
+        try:
+            order, lats = self._by_lat()
+            d = limit / 111.0 + 0.01
+            rows = [self.pl[i] for i in sorted(order[bisect.bisect_left(lats, lat - d):bisect.bisect_right(lats, lat + d)])]
+        except TypeError:                     # a place without a numeric latitude: measure them all, as before
+            rows = self.pl
+        for p in rows:
             d = km((lat, lon), (p[1], p[2]))
             if d < best:
                 best, hit = d, (p[0], [p[1], p[2]])
@@ -383,7 +399,10 @@ def scintillation():
 
 
 # ---------------------------------------------------------------- phase C: spoofing and CYGNSS
-def spoofing(release, places):
+def spoofing(release, places, made=None):
+    """The spoofing card. made: site/data/spoof/history.json as tools/spoof_site.py wrote it at this deploy, whose
+    `new`, `targets` and `regions` are the same values new_targets(), track() and regions_now() return here, so the
+    board reads them instead of working them out again; None works them out."""
     files = sorted(glob.glob(os.path.join(release, "*.spoof.json")))
     if not files:
         raise ValueError("no spoofing summaries yet")
@@ -404,9 +423,9 @@ def spoofing(release, places):
             "spoofed_to": [p for p in (last.get("spoofed_to_top") or [])        # 0°, 0° is a default, not a place
                            if not _at_zero(p)][:5],
             "series": [{"day": s["day"], "active": s.get("active")} for s in days[-30:]],
-            "new_places": _new_places(release, places),
-            "place_levels": _place_levels(release, places),
-            "region_levels": _region_levels(files, places),
+            "new_places": made["new"] if made else _new_places(release, places),
+            "place_levels": _place_levels(release, places, made["targets"] if made else None),
+            "region_levels": made["regions"] if made else _region_levels(files, places),
             "note": "Where receivers were, not where a transmitter is. Offset tracks with no jump are missed."}
     for r in (out["region_levels"] or {}).get("above") or []:
         r.update(places.label(r["lat"], r["lon"], [r["region"]]))
@@ -479,14 +498,14 @@ def _new_places(release, places):
         return None
 
 
-def _place_levels(release, places):
+def _place_levels(release, places, t=None):
     """Spoofed-to places above their own usual level on the newest targets day, and all places together
-    (tools/spoof_site.py track()); None without files."""
+    (tools/spoof_site.py track(), or t, its result as spoof_site.py wrote it); None without files."""
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import spoof_site
         import h3
-        t = spoof_site.track(spoof_site.target_days(release), places)
+        t = t if t is not None else spoof_site.track(spoof_site.target_days(release), places)
         if not t.get("to"):
             return None
         above = []
@@ -760,7 +779,12 @@ def build(release, site, now=None, skipped=None):
     if trend:
         section("loss", position_loss, release, trend)
     section("scintillation", scintillation)
-    section("spoofing", spoofing, release, places)
+    # spoof_site.py's history from this deploy (site/data/spoof is not in git, so the file exists only when it ran);
+    # not when that builder failed
+    made = None if any(s.get("key") == "spoofing" for s in board["stale"]) else \
+        load(os.path.join(site, "data", "spoof", "history.json"))
+    made = made if isinstance(made, dict) and all(k in made for k in ("new", "targets", "regions")) else None
+    section("spoofing", spoofing, release, places, made)
     section("cygnss", cygnss, release, places)
     section("sentinel6", sentinel6, release, places)
     section("smap", smap, release, places)
