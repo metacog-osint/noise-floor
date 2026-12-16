@@ -42,13 +42,17 @@
     g.restore();
   }
   function pct(x) { return x == null ? "–" : Math.round(x * 100) + "%"; }
+  function areaName(fc, id) {                          // the file's own name for an area id ("black-sea" -> "Black Sea")
+    var a = ((fc && fc.areas) || []).filter(function (x) { return x && x.id === id; })[0];
+    return a && a.name ? a.name : id;
+  }
   // tip rows ([label, value]) for map.js renderTip
   function describe(s, fc) {
     var p = s.p, out = [["", "Weather balloon launch site " + p.name + (p.country ? " (" + p.country + ")" : "") + (p.wmo ? " · WMO " + p.wmo : "")]];
     out.push(["Value", (p.value == null ? "–" : p.value.toFixed(0)) + " of 100" + (p.rank ? ", rank " + p.rank : "")]);
     out.push(["Aircraft see", pct(p.aircraft_cover) + " of the ground within 300 km"]);
     var near = p.measured > 0 && p.measured >= (p.suspected || 0) && p.measured_km != null ? "measured " + p.measured_km.toLocaleString() + " km away"
-      : p.suspected > 0 && p.area && p.area_km != null ? "suspected: " + p.area + ", " + p.area_km.toLocaleString() + " km away" : "none within 700 km";
+      : p.suspected > 0 && p.area && p.area_km != null ? "suspected: " + areaName(fc, p.area) + ", " + p.area_km.toLocaleString() + " km away" : "none within 700 km";
     out.push(["Nearest interference", near]);
     var days = fc && fc.heard_days ? " (" + fc.heard_days.join(" to ") + ")" : "";
     out.push(["SondeHub hears it", p.heard_by_sondehub === true ? (p.heard || 0) + " flight" + (p.heard === 1 ? "" : "s") + " in 7 days" + days
@@ -66,7 +70,7 @@
       "not checked. A score, not a measurement. How sites are scored: Weather balloons page. " + (fc.credit || "");
   }
 
-  var api = { radius: radius, scale: scale, sites: sites, marks: marks, at: at, draw: draw, describe: describe, note: note };
+  var api = { areaName: areaName, radius: radius, scale: scale, sites: sites, marks: marks, at: at, draw: draw, describe: describe, note: note };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NFSondeSites = api;
 })(this);
