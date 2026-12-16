@@ -14,7 +14,9 @@ station (points), each at its highest UTC hour. Those are routine observations w
 is used for them until a baseline is set and stated, and neither is read against S4 alert levels. Military air
 (tools/milair.py, SITE/data/milair/reading.json, from 18 Nov 2026): one routine observation per region, military
 aircraft-hours against the same UTC hours of the 28 days before, every count a lower bound, each item carrying the
-lane's `health`; tier routine whatever the level. Warnings (judged, with likelihood and confidence) come later through doctrine/indicators.json.
+lane's `health`; tier routine whatever the level. Ships at sea (tools/sea_site.py, SITE/data/sea/sea.json
+"by_area_day"): one routine observation per named sea with a flagged ship, for the newest complete UTC day, ship-windows heard and affected,
+no baseline_ref and no ship identities. Warnings (judged, with likelihood and confidence) come later through doctrine/indicators.json.
 
 The doctrine kit's tradecraft linter (doctrine/kit) checks the feed before it is written. A feed that fails is not
 written, the reason is printed, and the deploy carries on.
@@ -210,7 +212,7 @@ def tags(points, extra=None, near_at=None):
 DAY_ONLY = {"data_as_of_precision": "day"}
 
 
-def build(board, days, now=None, milair=None):
+def build(board, days, now=None, milair=None, sea=None):
     now = now or datetime.now(timezone.utc)
     day = (board.get("freshness") or {}).get("aircraft_day")
     if not day:
@@ -420,6 +422,7 @@ def build(board, days, now=None, milair=None):
 
     swx_items(board.get("swx") or {}, add, published)
     milair_items(milair, add, published, now, days)
+    sea_items(sea, add, published, now)
     tell_apart(feats)
 
     return rev21.finish({
@@ -618,6 +621,64 @@ def milair_items(rd, add, published, now, days=()):
         add(geom, props)
 
 
+SEA_STALE_DAYS = 3          # no sea items when the newest complete day is older than this
+
+
+def sea_slug(name):
+    return "-".join("".join(c.lower() if c.isalnum() else " " for c in name).split())
+
+
+def sea_items(sea, add, published, now):
+    """Ships at sea (tools/sea_site.py by_area_day): one routine observation per named sea with a flagged ship, for the newest complete UTC
+    day. Counts are ship-windows (one ship heard in one 10-minute capture window), never ships: no identities."""
+    rows = (sea or {}).get("by_area_day") or []
+    today = now.strftime("%Y-%m-%d")
+    done = [r["day"] for r in rows if r["day"] < today]
+    if not done:
+        return
+    day = max(done)
+    if (now.date() - datetime.strptime(day, "%Y-%m-%d").date()).days > SEA_STALE_DAYS:
+        return
+    import sea_areas
+    feeds = {s["id"]: s for s in sea.get("sources") or []}
+    rate = (sea.get("baseline") or {}).get("rate_per_1000")
+    for r in rows:
+        if r["day"] != day or not r["affected_windows"]:     # quiet seas stay on the Sea page, not in the feed
+            continue
+        polys = [h3_polygon(cell)[0]["coordinates"] for cell in r["cells"]]
+        if not polys:
+            continue
+        geom = {"type": "MultiPolygon", "coordinates": polys}
+        pts = [p for cell in r["cells"] for p in cell_points(cell)]
+        heard, hit = r["ship_windows"], r["affected_windows"]
+        name = r["sea"]
+        where_ = sea_areas.with_article(name)
+        src = [{"id": f"sea-{f}", "publisher": feeds[f]["name"], "url": feeds[f]["url"], "licence": feeds[f]["licence"],
+                "grade": "C3", "independence_group": f"ais-{f}", "source_type": "dataset", "accessed_at": published,
+                "descriptor": feeds[f].get("credit") or feeds[f]["name"]}
+               for f in r["feeds"] if f in feeds]
+        if not src:
+            continue
+        base = (f" With no interference the same tests flag about {rate:g} in 1,000 ship-windows (measured on a "
+                f"quiet US day), about {rate * heard / 1000:.1f} of this many." if rate is not None else "")
+        add(geom, {
+            "id": f"noisefloor-sea-{sea_slug(name)}-{day}", "subject_id": f"noisefloor:sea:{sea_slug(name)}",
+            "kind": "observation", "tier": "routine", "product_category": "current", "precision_class": "area",
+            "title": f"Ships flagged for false GNSS positions in {where_}: {hit:,} of {heard:,} ship-windows on {plain_day(day)}",
+            "summary": (f"On {plain_day(day)}, {hit:,} of {heard:,} ship-windows heard over AIS in {where_} were flagged "
+                        f"for a false GNSS position (a ship-window is one ship in one 10-minute capture), across "
+                        f"{r['hours']} hours with data, {r['affected_hours']} of them with a flagged ship. Position-lost "
+                        f"reports: {r['lost_reports']:,}. Capture is partial: feeds hear only where their receivers are."
+                        + base),
+            "measure": {"name": "ships_false_position_windows", "value": hit,
+                        "unit": "ship-windows with a false GNSS position (one ship in one 10-minute capture window)"},
+            "measures": {"ship_windows_heard": heard, "ship_windows_affected": hit,
+                         "position_lost_reports": r["lost_reports"], "hours": r["hours"],
+                         "affected_hours": r["affected_hours"]},
+            "data_as_of": f"{day}T00:00:00Z", "coverage_fraction": None, "sources": src,
+            "requirement_ids": ["NF-PIR-1"], **tags(pts, {"ncf": SWX_NCF, "sector": vocab.derive_sectors(SWX_NCF)})})
+
+
 def check(feed):
     problems = []
     for f in feed["features"]:
@@ -630,7 +691,8 @@ def write(site, board=None, now=None):
     if not board:
         raise ValueError("no board.json")
     feed = build(board, load(os.path.join(site, "data", "gnss", "days.json"), []) or [], now,
-                 load(os.path.join(site, "data", "milair", "reading.json")))
+                 load(os.path.join(site, "data", "milair", "reading.json")),
+                 load(os.path.join(site, "data", "sea", "sea.json")))
     try:                                # NOAA scale days and episodes, ICAO advisories (tools/swx_feed.py), appended,
         import swx_feed                 # with their two lanes in the header's health; a failure only skips them
         swx_feed.extend(feed, site, health=True)
