@@ -267,6 +267,19 @@ dl.gloss dd { margin: .125rem 0 0; }
 .mp-fold summary { cursor: pointer; font-weight: 600; color: var(--ink-2); padding: .1rem 0; }
 .mp-fold > label { display: block; padding: .12rem 0; }
 .mp-n { font-weight: 400; color: var(--mut); }
+.mp-groups { display: flex; flex-direction: column; gap: .5rem; }
+/* map-layers.js: views, the layer search, the question under each group, one plain line under each layer, its data day */
+#map .map-panel { max-width: 19rem; }
+.mp-views { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.mp-view-l { display: flex; align-items: center; gap: .35rem; color: var(--mut); font-size: var(--fs-xs); }
+.mp-views select, .mp-find input { font: inherit; font-size: var(--fs-sm); padding: .2rem .35rem; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); color: var(--fg); }
+.mp-find input { width: 100%; box-sizing: border-box; }
+.mp-q { display: block; font-weight: 400; color: var(--mut); font-size: var(--fs-xs); margin: .05rem 0 .15rem; }
+.mp-fold > label.lyr-row { padding: .2rem 0; }
+.lyr-line, .lyr-fresh { display: block; margin-left: 1.3rem; font-size: var(--fs-xs); line-height: 1.35; }
+.lyr-line { color: var(--mut); }
+.lyr-fresh { color: var(--ink-2); font-style: italic; }
+.lyr-nomatch { display: none !important; }
 #map .mp-group label.mp-sub { display: flex; align-items: flex-start; gap: .35rem; }
 #map .mp-group label.mp-sub input { margin-top: .2rem; }
 .tl-row .mut { color: var(--mut); }
