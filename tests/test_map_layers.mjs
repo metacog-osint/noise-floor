@@ -58,5 +58,11 @@ ok(L.freshText("s1", "2026-12-15", null, true) === "No data for this day or the 
 ok(L.freshText("s1", "2026-12-15", null, false) === "", "index not loaded yet: no line");
 ok(L.freshText("nisar", "2026-12-15", "2026-12-01", true) === "Sites found up to 1 Dec 2026.", "NISAR snapshot");
 
+// ---- the map's hour: the layers that follow it, and "whole day" on the others' key rows
+const hourly = L.LAYERS.filter((l) => l.hour).map((l) => l.box).sort().join(" ");
+ok(hourly === "lyr-dn lyr-ia lyr-rt", "ROTI, ICAO advisory areas and the day-night line follow the hour", hourly);
+ok(L.hourTag(L.layer("lyr-rt"), true) === "" && L.hourTag(L.layer("lyr-hot"), true) === " · whole day" && L.hourTag(L.layer("lyr-hot"), false) === "" &&
+   L.hourTag(L.layer("lyr-cyg"), true) === " · whole day", "key tags");
+
 console.log(bad ? `${bad} of ${n} checks failed` : `ok: ${n} checks`);
 process.exit(bad ? 1 : 0);
