@@ -9,12 +9,16 @@ have been at, and matches them to Noisefloor's ADS-B spoofing clusters. Method a
 It is a one-time research reader, not a daily lane: SondeHub asks clients not to poll its API, so a window is read
 once and cached (one world summary per 3 days, then one track query per balloon that crossed an area, paced).
 
-Rules (frozen as pico-1 before the control area was scored):
+Rules (pico-1 frozen before the control area was scored; pico-1.1 added the two artefact rules marked * after the
+first full run, see docs/validation/pico.md):
   float      a frame at 8,000 m or higher.
   false      a frame that is not float and lies 50 km or more from both of its float neighbours, where the float
              frame before is at most 24 h earlier (solar trackers are silent at night) and the float frame after is
              at most 3 h later. A pico balloon can't come down below 8 km and climb back within 3 h, and the 50 km
              keeps launches, landings and default positions out.
+           * not at 0, 0 (a tracker with no fix sends zeros), and not more than 3,000 km from the float frame before
+             (a second transmitter using the same callsign, or a relay error; a spoofed point that far is not
+             plausible for a balloon this lane can read).
   episode    consecutive false frames. "repeated" when 2 or more frames sit within 10 km of each other (a frozen
              false point); "single" otherwise. A single frame can be a decoding or relay error (one was found 6,900 km
              from a balloon over Japan), so single episodes are listed and never counted as findings alone.
@@ -45,10 +49,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.v2.sondehub.org/amateur/telemetry"
 NF_RELEASES = "https://github.com/metacog-osint/noise-floor/releases/download"
 UA = "noisefloor/1.0 (+https://github.com/metacog-osint/noise-floor)"
-VERSION = "pico-1"
+VERSION = "pico-1.1"
 CREDIT = "Balloon positions: SondeHub Amateur (amateur.sondehub.org) and its contributors, CC BY-SA 2.0"
 FLOAT_M, LOW_M = 8000, 8000
 AWAY_KM = 50.0
+FAR_KM = 3000.0
 BEFORE_S, AFTER_S = 24 * 3600, 3 * 3600
 REPEAT_KM = 10.0
 COLD_S = 6 * 3600
@@ -108,6 +113,8 @@ def episodes(fr):
             continue
         if km(f[1], f[2], b[1], b[2]) < AWAY_KM or km(f[1], f[2], a[1], a[2]) < AWAY_KM:
             continue
+        if (abs(f[1]) < 0.01 and abs(f[2]) < 0.01) or km(f[1], f[2], b[1], b[2]) > FAR_KM:
+            continue
         false.append(i)
     eps, run = [], []
     for i in false:
@@ -123,7 +130,7 @@ def episodes(fr):
         lat = statistics.median(p[1] for p in pts)
         lon = statistics.median(p[2] for p in pts)
         prev = fr[run[0] - 1] if run[0] > 0 else None
-        nxt = fr[run[-1] + 1]
+        nxt = fr[next(j for j in fl if j > run[-1])]
         repeated = len(pts) >= 2 and max(km(p[1], p[2], lat, lon) for p in pts) <= REPEAT_KM
         out.append({"first": pts[0][0] + "Z", "last": pts[-1][0] + "Z", "frames": len(pts),
                     "kind": "repeated" if repeated else "single", "false_at": [round(lat, 4), round(lon, 4)],
@@ -198,7 +205,12 @@ def window(cache, start, end):
 
 def track(cache, pc, end_iso, idx):
     q = urllib.parse.urlencode({"duration": "3d", "payload_callsign": pc, "datetime": end_iso})
-    return cached(cache, f"track-{idx}-{end_iso[:13]}.json", f"{API}?{q}") or {}
+    d = cached(cache, f"track-{idx}-{end_iso[:13]}.json", f"{API}?{q}") or {}
+    out = {}
+    for tv in d.values():        # the API wraps the records: {payload_callsign: {time: record}}
+        if isinstance(tv, dict):
+            out.update(tv)
+    return out
 
 
 def clusters(cache, day):

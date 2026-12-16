@@ -24,6 +24,8 @@ def test_cold_start_false_point():
 def test_single_frame_mid_flight():
     f = [fr("2026-12-13T02:40:00", 43.146, 140.542, 13480, "APRS"), fr("2026-12-13T02:50:00", 54.104, 38.208, 1060, "APRS"),
          fr("2026-12-13T03:00:00", 43.104, 141.292, 13300, "APRS")]
+    assert P.episodes(f) == []          # 6,900 km from the balloon: a relay or decoding error, dropped
+    f[1] = fr("2026-12-13T02:50:00", 42.9, 145.0, 1060, "APRS")   # 360 km away: a single false frame
     e = P.episodes(f)[0]
     assert e["kind"] == "single" and not e["cold_start"]
 
@@ -70,6 +72,24 @@ def test_frames_dedupe():
           "b": {"datetime": "2026-12-01T10:00:00.000000Z", "lat": 1, "lon": 2, "alt": 3},
           "c": {"datetime": "2026-12-01T09:00:00.000000Z", "lat": 1, "lon": None}}
     assert P.frames(tv) == [("2026-12-01T10:00:00", 1.0, 2.0, 3.0, "APRS")]
+
+
+def test_artefacts_dropped():
+    base = [fr("2026-12-01T16:00:00", 32.0, 20.0, 12000), None, fr("2026-12-02T06:10:00", 32.1, 20.4, 12000)]
+    for lat, lon in ((0.0, 0.0), (-12.0, -77.0)):     # no fix; a second transmitter 12,000 km away
+        base[1] = fr("2026-12-02T06:00:00", lat, lon, 900)
+        assert P.episodes(base) == []
+    base[1] = fr("2026-12-02T06:00:00", 35.69, 51.29, 150)    # 3,000 km is the limit; ~2,900 km stays
+    assert len(P.episodes(base)) == 1
+
+
+def test_track_unwraps_payload():
+    import tempfile, json
+    d = tempfile.mkdtemp()
+    rec = {"datetime": "2026-12-01T10:00:00.000000Z", "lat": 1, "lon": 2, "alt": 3}
+    json.dump({"X1": {"2026-12-01T10:00:00.000000Z": rec}}, open(os.path.join(d, "track-1-2026-12-04T00.json"), "w"))
+    tv = P.track(d, "X1", "2026-12-04T00:00:00Z", 1)
+    assert P.frames(tv) == [("2026-12-01T10:00:00", 1.0, 2.0, 3.0, None)]
 
 
 if __name__ == "__main__":
