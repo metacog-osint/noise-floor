@@ -28,11 +28,12 @@
   }
   function emeasure() { return state.measure === "acc" ? "acc" : "jam"; }    // events and the strip follow 93 m for chg
   var state = { day: null, measure: "jam", raw: false, ev: null, evShow: true, ntShow: false, nt: null, evAll: { anom: false, burst: false }, evFocus: null,
-                iu: -1, iun: -1, playing: false, hotShow: true, hot: null, hotFocus: null, hist: null, hour: -1, hourWant: -1, hourData: null, sel: null, selSum: null };
+                iu: -1, iun: -1, playing: false, hotShow: true, hot: null, hotFocus: null, hist: null, hour: -1, hourShown: -1, hourData: null, sel: null, selSum: null };
   var EV_ROWS = { anom: 15, burst: 10 };
   var TIER = { major: "Major", notable: "Notable", minor: "Minor" };
-  // Hour replay (/data/hours/<day>.json, tools/site_hours.py): the day's cells are kept in dayCells/dayCellList while
-  // cells/cellList hold one hour's; a cell-hour with fewer than HOUR_FLOOR aircraft is hatched, not coloured
+  // The map's hour (state.hour, -1 the whole day) is offered on every day. On days with an hour file (/data/hours/<day>.json,
+  // tools/site_hours.py) the cells follow it: the day's cells are kept in dayCells/dayCellList while cells/cellList hold
+  // one hour's; a cell-hour with fewer than HOUR_FLOOR aircraft is hatched, not coloured
   var hourIdx = null, hourCache = {}, dayCells = {}, dayCellList = [], HOUR_FLOOR = 5;
   var days = [], cells = {}, cellList = [], land = [], colors = {}, borders = [], places = [], areas = [];
   var layersOn = { borders: true, places: true, areas: false, thin: true };
@@ -200,7 +201,7 @@
       var under = [];                                  // hour replay: cell-hours under the aircraft floor
       cellList.forEach(function (cl) {
         if (!onScreen(cl.s.mb)) return;
-        if (state.hour >= 0 && cl.d[1] < HOUR_FLOOR) { under.push(cl); return; }
+        if (cellHour() >= 0 && cl.d[1] < HOUR_FLOOR) { under.push(cl); return; }
         var e = evaluate(cl.d); if (!e) return;
         byCls[e.cls].push(cl);
       });
@@ -312,8 +313,8 @@
       if (state.rtShow && state.rt && state.rt.stations) {          // ground ROTI at IGS stations
         g.save(); g.strokeStyle = colors.roti; g.fillStyle = colors.roti;
         state.rt.stations.forEach(function (st) {
-          if (st.max_p95 == null) return;
-          var q = cp(st.lat, st.lon), top = cp(st.lat + 550 / 111.32, st.lon), lv = rotiLevel(st.max_p95);
+          var pk = rotiVal(st); if (!pk) return;
+          var q = cp(st.lat, st.lon), top = cp(st.lat + 550 / 111.32, st.lon), lv = rotiLevel(pk.v);
           if (!inView(q)) return;
           g.globalAlpha = 0.5; g.lineWidth = 1; g.setLineDash([2, 3]);   // where its 30-degree pierce points fall
           g.beginPath(); g.arc(q.x, q.y, Math.abs(q.y - top.y), 0, 2 * Math.PI); g.stroke(); g.setLineDash([]);
@@ -321,7 +322,7 @@
           g.fillStyle = colors.halo; g.fill(); g.fillStyle = colors.roti;
           g.globalAlpha = 0.25 + 0.15 * lv; g.fill(); g.globalAlpha = 1; g.lineWidth = 1.8; g.stroke();
           if (state.rtFocus === st.id) { g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 9 + lv * 1.3, 0, 2 * Math.PI); g.stroke(); g.strokeStyle = colors.roti; }
-          labels.push({ text: st.max_p95.toFixed(2), x: q.x + 7 + lv * 1.3, y: q.y + 4, kind: "area" });
+          labels.push({ text: pk.v.toFixed(2), x: q.x + 7 + lv * 1.3, y: q.y + 4, kind: "area" });
         });
         g.restore();
       }
@@ -622,7 +623,7 @@
     var raw = state.measure === "jam" && state.raw;
     return { day: state.day, measure: state.measure,
              label: MEASURES[state.measure].label + (raw ? ", counting aircraft still degraded from earlier" : "") +
-                    (state.hour >= 0 ? ", hour containing " + pad(state.hour) + ":00–" + pad(state.hour) + ":59 UTC" : ""),
+                    (cellHour() >= 0 ? ", hour containing " + pad(cellHour()) + ":00–" + pad(cellHour()) + ":59 UTC" : ""),
              note: state.measure === "miss"
                ? "Not an alert. Only cells with a usual count of " + MISS_MIN + " or more aircraft. Weekends, holidays, airspace closures and receiver outages also lower counts."
                : "A lower bound, not an alert: cells with fewer than 5 aircraft are left out, and aircraft that stop sending a position are not counted." };
@@ -821,7 +822,7 @@
   function describeHour(h) {                          // hour replay: one cell in one hour
     var c = cells[h], d = c.d, ll = h3.cellToLatLng(h), ref = placeRef(ll[0], ll[1]), lines = [];
     lines.push(["", ref ? ref + " · " + ll2(ll[0], ll[1]) : ll2(ll[0], ll[1])]);
-    lines.push(["Hour containing", when(state.day, state.hour * 60, state.hour * 60 + 59)[1]]);
+    lines.push(["Hour containing", hourText(state.day, cellHour())]);
     lines.push(["Aircraft", d[1]]);
     lines.push(["Worse than 93 m", d[2] + " (live)"]);
     var e = d[1] >= HOUR_FLOOR ? evaluate(d) : null;
@@ -885,7 +886,7 @@
   }
   function describe(h) {
     var c = cells[h]; if (!c) return null;
-    if (state.hour >= 0) return describeHour(h);
+    if (cellHour() >= 0) return describeHour(h);
     var e = evaluate(c.d), d = c.d, ll = h3.cellToLatLng(h);
     var lines = [];
     var ref = placeRef(ll[0], ll[1]);                 // a place first, coordinates after it (or alone, far from any place)
@@ -989,7 +990,8 @@
     if (state.hotShow && state.hot && hot) (state.hot.places || []).forEach(function (p) { add("hot", p.rank, "Notable place", p.lat, p.lon, function () { return p.rank + " · " + hot.name(p); }); });
     if (state.nisShow && state.nis) nisVisible().forEach(function (v) { add("nis", v.s.id, "NISAR site", v.s.lat, v.s.lon, function () { return describeSite(v)[0][1]; }); });
     if (state.rtShow && state.rt && state.rt.stations) state.rt.stations.forEach(function (st) {
-      if (st.max_p95 != null) add("rt", st.id, "ROTI station", st.lat, st.lon, function () { return st.id + ", " + st.max_p95.toFixed(2) + " TECU/min"; });
+      var pk = rotiVal(st);
+      if (pk) add("rt", st.id, "ROTI station", st.lat, st.lon, function () { return st.id + ", " + pk.v.toFixed(2) + " TECU/min" + (pk.whole ? "" : " in the hour chosen"); });
     });
     if (state.sdShow && state.sd) sondeMarks().forEach(function (m) { add("sd", m.key, "Weather balloon", m.lat, m.lon, function () { return describeSonde(m)[0][1]; }); });
     if (state.sxShow && state.sx && sxm) sxm.sites(state.sx).forEach(function (s) {
@@ -1431,12 +1433,23 @@
   function keyLayers(el) {                             // the other layers that are on, each with its panel swatch (map-layers.js)
     if (!window.NFLayers) return;
     var own = { "lyr-sps": 1, "lyr-sn": 1, "lyr-ia": 1, "lyr-dn": 1 };   // these draw their own rows above (spsLegend, map-swx.js)
-    var rows = NFLayers.keyRows(document).filter(function (r) { return !own[r.box]; });
+    var rows = NFLayers.keyRows(document, state.hour >= 0).filter(function (r) { return !own[r.box]; });
     if (!rows.length) return;
     var br = document.createElement("span"); br.className = "lg-break"; el.appendChild(br);
     rows.forEach(function (r) {
       var s = document.createElement("span"); s.className = "lg-lyr"; s.appendChild(r.swatch); s.appendChild(document.createTextNode(r.name)); el.appendChild(s);
     });
+  }
+  function hourKey(el) {                               // with an hour chosen: which hour, and whether the cells follow it
+    if (state.hour < 0 || !state.day) return;
+    var hd = document.createElement("span"); hd.className = "lg-h";
+    hd.textContent = "Hour containing " + hourText(state.day, state.hour) + ". Rows marked “whole day” do not follow the hour.";
+    el.appendChild(hd);
+    var w = cellWhy(), n = document.createElement("span"); n.className = "lg-note";
+    n.textContent = state.measure === "spf" ? "Spoofing regions and crosses: whole day (no hour files)."
+      : cellHour() >= 0 ? "Aircraft cells: this hour." : "Aircraft cells: whole day" + (w ? ", " + w : "") + ".";
+    el.appendChild(n);
+    var br = document.createElement("span"); br.className = "lg-break"; el.appendChild(br);
   }
   function renderLegend() {
     var m = MEASURES[state.measure], el = document.getElementById("map-legend");
@@ -1444,9 +1457,11 @@
     el.textContent = "";
     var mx = document.getElementById("map-export");
     if (mx) { mx.hidden = state.measure === "spf"; document.getElementById("mx-msg").textContent = ""; }
+    hourKey(el);
     if (state.measure === "spf") {
       spsLegend(el, null);
       if (swx) swx.legend(el);
+      keyLayers(el);
       document.getElementById("map-measure-note").textContent = "Spoofing view: the GPS-error colours are off. Each region about 300 km " +
         "across is shaded by the share of its aircraft-hours spent in active spoofing episodes" + (spsPooled() ? " over the 7 days to the day shown" : "") +
         ", counted where the aircraft really were. A bold dashed outline marks a region above its own usual level (at least twice its median " +
@@ -1454,7 +1469,7 @@
         "region for its numbers; click it to draw lines to where its aircraft were shown. The timeline below still counts GPS-error cells.";
       return;
     }
-    var items = (state.measure === "miss" ? [] : state.hour >= 0 ? [["under", "Fewer than 5 aircraft this hour (hatched)"]] : [["low", "Low coverage (3–4 aircraft)"]])
+    var items = (state.measure === "miss" ? [] : cellHour() >= 0 ? [["under", "Fewer than 5 aircraft this hour (hatched)"]] : [["low", "Low coverage (3–4 aircraft)"]])
       .concat([["quiet", m.classes[0]]]).concat(m.classes.slice(1).map(function (t, i) { return [i, t]; }));
     items.forEach(function (it) {
       var s = document.createElement("span"), sw = document.createElement("i");
@@ -1462,7 +1477,7 @@
       else sw.style.background = it[0] === "low" ? colors.low : it[0] === "quiet" ? colors.quiet : colors.ramp[it[0]];
       s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); el.appendChild(s);
     });
-    if (state.spsShow && spsRows()) spsLegend(el, "Spoofed share of aircraft-hours" + (spsPooled() ? ", 7 days" : "") + ":");
+    if (state.spsShow && spsRows()) spsLegend(el, "Spoofed share of aircraft-hours" + (spsPooled() ? ", 7 days" : state.hour >= 0 ? ", whole day" : "") + ":");
     if (swx) swx.legend(el);
     keyLayers(el);
     var cap = document.getElementById("map-measure-note");
@@ -1470,7 +1485,7 @@
       ? "Aircraft in the cell today against its median over its previous 14 days (days without traffic count as zero; shown where that median is 10 or more). Strong jamming can stop aircraft sending a position at all, so they vanish instead of showing as degraded. Weekends, holidays, airspace closures and receiver outages also lower counts."
       : state.measure === "chg"
       ? "Today's share with severe GPS error minus the cell's own median over its previous 14 days with traffic. Persistent hotspots fade; new or growing activity stands out."
-      : state.measure === "jam" && state.hour >= 0
+      : state.measure === "jam" && cellHour() >= 0
       ? "Replay by hour: cells where at least one aircraft had severe GPS error in the hour shown, live aircraft only. A lower bound, never an alert."
       : state.measure === "jam"
       ? (state.raw ? "Raw: includes aircraft still degraded after leaving interference (comparable with GPSJam)."
@@ -1560,9 +1575,9 @@
       return;
     }
     var drawn = cellList.filter(function (c) { var e = evaluate(c.d); return e && e.share !== null; }).length;
-    if (state.hour >= 0) {                             // hour replay: what this hour shows
+    if (cellHour() >= 0) {                             // hour replay: what this hour shows
       var hu = cellList.filter(function (c) { return c.d[1] < HOUR_FLOOR; }).length;
-      el.textContent = "Hour containing " + pad(state.hour) + ":00–" + pad(state.hour) + ":59 UTC: " + cellList.length.toLocaleString() +
+      el.textContent = "Hour containing " + pad(cellHour()) + ":00–" + pad(cellHour()) + ":59 UTC: " + cellList.length.toLocaleString() +
         " cells with severe GPS error · " + drawn.toLocaleString() + " with 5 or more aircraft · " + hu.toLocaleString() + " under that, hatched";
       var ah = document.getElementById("map-download"); ah.href = "/data/hours/" + state.day + ".json"; ah.textContent = "Download hours " + state.day + " (JSON, ODbL)";
       document.getElementById("map-day-note").textContent = "Replay, not live";
@@ -1791,17 +1806,24 @@
     if (!state.rtShow || !state.rt || !state.rt.stations) return null;
     var best = null, bd = 81;
     state.rt.stations.forEach(function (st) {
-      if (st.max_p95 == null) return;
+      if (!rotiVal(st)) return;
       var q = map.latLngToContainerPoint([st.lat, st.lon]), d = (q.x - pt.x) * (q.x - pt.x) + (q.y - pt.y) * (q.y - pt.y);
       if (d < bd) { bd = d; best = st; }
     });
     return best;
   }
+  // a station's value for the map's hour (map-swx.js rotiPick): that hour's 95th percentile, or with no hour the day's highest
+  function rotiVal(st) {
+    var S = window.NFMapSwx;
+    return S && S.rotiPick ? S.rotiPick(st, state.hour) : st && st.max_p95 != null ? { v: st.max_p95, hour: st.hour, whole: true } : null;
+  }
   function describeRoti(st) {
     var day = state.rt.day, out = [["", "IGS station " + st.id + (st.place ? " · " + st.place : "")]];
-    out.push(["ROTI (95th pct)", st.max_p95.toFixed(2) + " TECU/min, highest hour" + (day !== state.day ? " (" + fmtDay(day) + ")" : "")]);
-    out.push(["Hour", hourText(day, st.hour)]);
-    if (st.lst != null) out.push(["Local solar time", "about " + solarText(st.lst)]);
+    var pk = rotiVal(st) || { v: st.max_p95, hour: st.hour, whole: true };
+    out.push(["ROTI (95th pct)", pk.v.toFixed(2) + " TECU/min, " + (pk.whole ? "highest hour" : "the hour chosen") + (day !== state.day ? " (" + fmtDay(day) + ")" : "")]);
+    out.push(["Hour", hourText(day, pk.hour)]);
+    if (!pk.whole && st.max_p95 != null) out.push(["Day's highest", st.max_p95.toFixed(2) + " TECU/min, " + hourText(day, st.hour)]);
+    if (st.lst != null) out.push(["Local solar time", "about " + solarText(((st.lst + pk.hour - st.hour) % 24 + 24) % 24)]);   // lst is for the day's highest hour
     var hrs = st.p95.map(function (v, i) { return v == null ? null : [i, v]; }).filter(Boolean)
       .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4).sort(function (a, b) { return a[0] - b[0]; });
     out.push(["Highest hours (UTC)", hrs.map(function (x) { return pad(x[0]) + "h " + x[1].toFixed(2); }).join(", ")]);
@@ -2036,7 +2058,9 @@
       : "No limb S4 file within 3 days of this day (it runs about a day behind)." + nearest("limbs4", state.day));
     if (state.rtShow) parts.push(state.rt ? "Ground ROTI " + fmtDay(state.rt.day) + ": ROTI, a measured TEC fluctuation index at fixed stations, " +
       "in TECU/min: a proxy for ionospheric irregularities, not an S4 value and never read against S4 alert levels. Each dot is an IGS station " +
-      "with its highest hourly 95th percentile; larger, darker dots mark 0.25, 0.5, 1 and 2 TECU/min (display steps, not alert levels). " +
+      (state.hour >= 0 ? "with its 95th percentile in the hour chosen (" + pad(state.hour) + ":00–" + pad(state.hour) + ":59 UTC" +
+        (state.rt.day !== state.day ? " on " + fmtDay(state.rt.day) : "") + "; a station with no value in that hour is left off)"
+        : "with its highest hourly 95th percentile") + "; larger, darker dots mark 0.25, 0.5, 1 and 2 TECU/min (display steps, not alert levels). " +
       "The dashed ring is about where its GPS and Galileo paths above 30° cross 350 km. Checked against INGV eSWua ground receivers on " +
       "25 held-out days (AUC 0.887; see Validation)." + ((state.rt.missing || []).length ? " Not posted in time: " + state.rt.missing.join(", ") + "." : "") +
       " Source: International GNSS Service (IGS) and the station operators, via BKG."
@@ -2135,8 +2159,20 @@
     if (window.NFLayers) NFLayers.fresh(function (k) { return pickDay(k, day); }, day, function (k) { return k in layerIndex; });   // map-layers.js: each layer's data day
   }
 
-  // ---------- hour replay: one UTC hour of a finished day, from /data/hours/<day>.json (recent event days only)
+  // ---------- the map's hour: one UTC hour of the day shown (state.hour, -1 the whole day; link key hr=), on every day.
+  // Following it: the aircraft cells, on days with an hour file (recent event days; the 93 m measure only); ROTI stations
+  // (that hour's 95th percentile); ICAO advisory areas in force in that hour and the day-night line (map-swx.js, through
+  // attach's hour()). Every other layer stays daily, and the key says so.
   function hasHours(day) { return !!(hourIdx && hourIdx.days.indexOf(day) >= 0); }
+  function cellHour() { return state.hourData ? state.hourShown : -1; }   // the hour the cells show; -1: the day's cells
+  function cellsDaily() { cells = dayCells; cellList = dayCellList; state.hourData = null; state.hourShown = -1; }
+  function cellWhy() {                                // why the cells stay daily with an hour chosen ("" when they follow it)
+    if (state.hour < 0 || cellHour() === state.hour || state.measure === "spf") return "";
+    if (!hourIdx) return "loading the list of hour files";
+    if (!hasHours(state.day)) return "no hour file for this day";
+    if (state.measure !== "jam") return "the hour files carry the severe GPS error measure only";
+    return "loading the hour file";
+  }
   function fetchHours(day) {
     if (!hourCache[day]) {
       hourCache[day] = fetch("/data/hours/" + day + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -2144,47 +2180,50 @@
     }
     return hourCache[day];
   }
-  function hourText() {
-    if (state.hour < 0 || !state.hourData) return "The whole day is shown. Turn on to step through it one UTC hour at a time.";
-    var h = state.hour, s = state.hourData.summary ? state.hourData.summary[h] : null;
-    return "Hour containing " + when(state.day, h * 60, h * 60 + 59)[1] + (s ? " · " + s.bad.toLocaleString() + " of " + s.aircraft.toLocaleString() +
-      " aircraft with severe GPS error (each counted once in every area of about 300 km it flew through)" : "");
+  function hourReadout() {
+    if (state.hour < 0 || !state.day) return "The whole day is shown. Choose an hour to see the aircraft cells (on days with an hour file), ROTI stations, " +
+      "ICAO advisory areas and the day-night line for one UTC hour.";
+    var h = cellHour(), s = h >= 0 && state.hourData.summary ? state.hourData.summary[h] : null, w = cellWhy();
+    return "Hour containing " + hourText(state.day, state.hour) + (s ? " · " + s.bad.toLocaleString() + " of " + s.aircraft.toLocaleString() +
+      " aircraft with severe GPS error (each counted once in every area of about 300 km it flew through)" : w ? " · aircraft cells: whole day, " + w : "");
   }
   function hourUI() {
-    var box = document.getElementById("tl-hours"); if (!box) return;
-    box.hidden = !hasHours(state.day);
+    var bar = document.getElementById("map-hour"); if (bar) bar.value = String(state.hour);
     var on = document.getElementById("hr-on"), sl = document.getElementById("hr-slider");
-    on.checked = state.hour >= 0; sl.disabled = state.hour < 0;
-    if (state.hour >= 0) sl.value = state.hour;
-    document.getElementById("hr-read").textContent = hourText();
+    if (on && sl) { on.checked = state.hour >= 0; sl.disabled = state.hour < 0; if (state.hour >= 0) sl.value = state.hour; }
+    var rd = document.getElementById("hr-read"); if (rd) rd.textContent = hourReadout();
   }
-  function hourRefresh() { state.focus = null; state.pinned = false; tip.hidden = true; layer.redraw(); renderLegend(); renderStats(); renderTable(); writeHash(); hourUI(); }
-  function setHour(h) {
-    if (h < 0 || !hasHours(state.day)) {
-      if (state.hour >= 0) { state.hour = -1; state.hourData = null; cells = dayCells; cellList = dayCellList; hourRefresh(); } else hourUI();
+  function hourRefresh() {
+    state.focus = null; state.pinned = false; tip.hidden = true;
+    if (swx) swx.load();
+    layerNote(); layer.redraw(); renderLegend(); renderStats(); renderTable(); writeHash(); hourUI();
+  }
+  function setHour(h) {                               // from the bar, the slider or the link
+    h = h >= 0 && h <= 23 ? Math.floor(h) : -1;
+    if (h === state.hour) { hourUI(); return; }
+    state.hour = h; hourRefresh(); hourCells();
+  }
+  function hourCells() {                              // the cells for the map's hour: that hour's where a file has it, else the day's
+    var day = state.day, h = state.hour;
+    if (!(h >= 0 && state.measure === "jam" && hasHours(day) && state.cellsDay === day)) {
+      if (state.hourData) { cellsDaily(); hourRefresh(); } else { renderLegend(); hourUI(); }
       return;
     }
-    if (state.measure !== "jam") pickMeasure("jam");   // the hour files carry the 93 m measure only
-    var day = state.day;
-    return fetchHours(day).then(function (j) {
-      if (state.day !== day || state.cellsDay !== day) return;
-      state.hourData = j; state.hour = h; cells = {}; cellList = [];
+    if (cellHour() === h) return;
+    fetchHours(day).then(function (j) {
+      if (state.day !== day || state.cellsDay !== day || state.hour !== h || state.measure !== "jam") return;
+      state.hourData = j; state.hourShown = h; cells = {}; cellList = [];
       (j.hours[h] || []).forEach(function (r) {
         var sh = shapeOf(r[0]);
         if (sh.wrap) return;
         var c = { h: r[0], d: [r[0], r[1], r[2], r[2], null, null], s: sh }; cells[r[0]] = c; cellList.push(c);
       });
       hourRefresh();
-    }, function () { setHour(-1); });
-  }
-  function applyHourWant() {                          // an hr= in the link, once the day and the hour index are in
-    if (state.hourWant < 0 || !hourIdx || state.cellsDay !== state.day) return;
-    var w = state.hourWant; state.hourWant = -1;
-    setHour(w);
+    }, function () { if (state.day === day && state.hourData) cellsDaily(); if (state.day === day) hourRefresh(); });
   }
   function loadDay(day) {
-    if (state.hour >= 0) { cells = dayCells; cellList = dayCellList; }
-    state.hour = -1; state.hourData = null; hourUI();
+    if (state.hourData) cellsDaily();                // the hour stays; the new day's cells follow it once they are in
+    hourUI();
     state.day = day; state.focus = null; state.pinned = false; tip.hidden = true; state.nisFocus = null;
     if (radar.on && radar.M) radar.M.showDay(day);
     state.spoof = null; state.sps = null; state.spoofFocus = null; state.spsFocus = null; state.cyg = null; state.nis = null; state.s6 = null; state.smap = null; state.c2 = null; state.s1 = null; state.ls = null; state.rt = null; state.rtFocus = null; state.sd = null; state.sdFocus = null; state.hot = null; state.hotFocus = null; loadLayers(day);
@@ -2208,7 +2247,7 @@
         if (sh.wrap) return;
         var c = { h: d[0], d: d, s: sh }; cells[d[0]] = c; cellList.push(c);
       });
-      dayCells = cells; dayCellList = cellList; state.hour = -1; state.hourData = null;
+      dayCells = cells; dayCellList = cellList; state.hourData = null; state.hourShown = -1;
       var cov = {};                                   // covered res-4 cells per res-2 area (every cell here has 3+ aircraft)
       j.cells.forEach(function (d) { if (d[1] >= 3) { var r = h3.cellToParent(d[0], 2); cov[r] = (cov[r] || 0) + 1; } });
       state.thin = {};
@@ -2221,7 +2260,7 @@
       document.querySelector('input[name="measure"][value="miss"]').disabled = state.iun < 0;
       mapEl.classList.remove("loading");
       layer.redraw(); renderStats(); renderTable(); writeHash(); if (state.hist) drawHistory();
-      hourUI(); applyHourWant(); renderSel();
+      hourUI(); hourCells(); renderSel();
       setTimeout(function () { prefetchAround(day); }, 300);
     });
   }
@@ -2350,13 +2389,17 @@
   }).catch(function () { /* the map works without labels */ });
 
   fetch("/data/hours/index.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-    .then(function (j) { hourIdx = { days: (j && j.days) || [] }; hourUI(); applyHourWant(); renderSel(); });
-  (function () {                                      // the Replay-by-hour switch and slider under the strip
-    var on = document.getElementById("hr-on"), sl = document.getElementById("hr-slider"), t = null;
+    .then(function (j) { hourIdx = { days: (j && j.days) || [] }; hourUI(); if (state.cellsDay === state.day) hourCells(); renderSel(); });
+  (function () {                                      // the hour: a menu beside the day, and a switch and slider under the strip
+    var bar = document.getElementById("map-hour"), on = document.getElementById("hr-on"), sl = document.getElementById("hr-slider"), t = null;
+    if (bar && bar.options.length < 2) {
+      for (var h = 0; h < 24; h++) { var o = document.createElement("option"); o.value = String(h); o.textContent = pad(h) + ":00–" + pad(h) + ":59 UTC"; bar.appendChild(o); }
+    }
+    if (bar) bar.addEventListener("change", function () { setHour(+bar.value); });
     if (!on || !sl) return;
     on.addEventListener("change", function () { setHour(on.checked ? +sl.value : -1); });
     sl.addEventListener("input", function () {
-      document.getElementById("hr-read").textContent = "Hour containing " + when(state.day, +sl.value * 60, +sl.value * 60 + 59)[1];
+      document.getElementById("hr-read").textContent = "Hour containing " + hourText(state.day, +sl.value);
       clearTimeout(t); t = setTimeout(function () { setHour(+sl.value); }, 120);
     });
   })();
@@ -2410,7 +2453,7 @@
       imagery.want = hp.img === "esri"; radar.want = hp.rad === "1";
       state.spoofShow = hp.sp === "1"; state.spsShow = hp.ss === "1" || state.measure === "spf"; state.sps7 = hp.s7 === "1"; state.cygShow = hp.cy === "1"; state.nisShow = hp.ni === "1"; state.s6Show = hp.s6 === "1"; state.smapShow = hp.sm === "1"; state.c2Show = hp.c2 === "1"; state.s1Show = hp.s1 === "1";
       state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1"; state.sdShow = hp.sd === "1"; state.sxShow = hp.sx === "1"; state.hotShow = hp.ht !== "0";
-      state.hourWant = /^([01]?[0-9]|2[0-3])$/.test(hp.hr || "") && state.measure === "jam" ? +hp.hr : -1;
+      state.hour = /^([01]?[0-9]|2[0-3])$/.test(hp.hr || "") ? +hp.hr : -1;
       if (swx) swx.fromHash(hp);
       var st = (hp.st || "").split(",").map(Number);
       state.stWant = st.length === 2 && st.every(function (x) { return isFinite(x); }) ? st : null;
@@ -2422,14 +2465,14 @@
     if (state.selWant) { state.sel = state.selWant; selShape(); }
     window.addEventListener("hashchange", function () {
       if (location.hash === hashFor()) return;         // our own replaceState
-      var d = fromHash(); renderLegend();
+      var hrWas = state.hour, d = fromHash(), hrNow = state.hour; state.hour = hrWas; renderLegend();
       setImagery(imagery.want); setRadar(radar.want);
       if (state.view) map.setView([state.view[0], state.view[1]], state.view[2], { animate: false });
-      if (d !== state.day) loadDay(d);
+      if (d !== state.day) { state.hour = hrNow; loadDay(d); }
       else {
         refresh();
         if ((state.selWant && window.NFSelect.toHash(state.selWant)) !== (state.sel && window.NFSelect.toHash(state.sel))) setSel(state.selWant);
-        if (state.hourWant !== state.hour) { if (state.hourWant < 0) setHour(-1); else applyHourWant(); }
+        setHour(hrNow);
         if (state.stWant) { if (state.spoof) { focusTarget(); layer.redraw(); } else loadLayers(d); }   // a new st= on the same day
       }
     });
@@ -2437,7 +2480,7 @@
     document.querySelectorAll('input[name="measure"]').forEach(function (r) {
       r.addEventListener("change", function () {
         state.measure = r.value; document.getElementById("map-raw-wrap").hidden = state.measure !== "jam";
-        if (state.measure !== "jam" && state.hour >= 0) setHour(-1);   // the hour files carry the 93 m measure only
+        if (state.hour >= 0) hourCells();              // the hour files carry the 93 m measure only: other measures show the day
         if (state.measure === "spf") {                 // the spoofing view turns on the regions and the false positions
           var load = !state.spsShow || !state.spoofShow;
           state.spsShow = state.spoofShow = true;
@@ -2593,7 +2636,7 @@
         loadLayers(state.day); layer.redraw(); writeHash();
       });
     });
-    if (swx) swx.attach({ day: function () { return state.day; }, isLatest: function () { return !!state.day && state.day === latest; },
+    if (swx) swx.attach({ day: function () { return state.day; }, hour: function () { return state.hour; }, isLatest: function () { return !!state.day && state.day === latest; },
                           changed: function () { layerNote(); renderLegend(); layer.redraw(); writeHash(); }, legend: renderLegend,
                           mercArr: mercArr, trace: trace, cp: cp, view: function () { return vw; }, time: utcAndLocal, fmtDay: fmtDay,
                           ll: function (x, y) { return map.containerPointToLatLng([x, y]); } });

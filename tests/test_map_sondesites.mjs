@@ -57,6 +57,11 @@ ok(row(tip("3"), "SondeHub hears it").startsWith("not checked"), "null: not chec
 ok(row(tip("1"), "Nearest interference") === "measured 70 km away", "measured nearby", row(tip("1"), "Nearest interference"));
 ok(row(tip("2"), "Nearest interference") === "suspected: Gulf, 200 km away", "suspected area", row(tip("2"), "Nearest interference"));
 ok(row(tip("3"), "Nearest interference") === "none within 700 km", "nothing near", row(tip("3"), "Nearest interference"));
+// the file names its areas (sonde-sites.json "areas"): the tip uses the name, never the id
+const named = { ...fc, areas: [{ id: "black-sea", name: "Black Sea", box: [40.5, 27.0, 47.5, 42.0] }] };
+const bs = { p: { ...s.find((x) => x.p.wmo === "2").p, area: "black-sea", area_km: 224 } };
+ok(row(S.describe(bs, named), "Nearest interference") === "suspected: Black Sea, 224 km away", "area id to its name", row(S.describe(bs, named), "Nearest interference"));
+ok(S.areaName(named, "korea") === "korea" && S.areaName(null, "gulf") === "gulf", "an area the file doesn't name keeps its id");
 ok(tip("1").some((r) => /not a measurement/.test(r[1])), "says it is a score, not a measurement");
 
 // the note: counts, credit

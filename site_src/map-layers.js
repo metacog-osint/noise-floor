@@ -17,6 +17,7 @@
     { id: "more", title: "More layers", q: "Layers not yet sorted into a group." }
   ];
   // kind: the /data/<kind>/index.json the layer is drawn from (map.js layerFor): its day is checked against the day shown.
+  // hour: true for a layer that follows the map's hour; with an hour chosen, the key marks every other layer "whole day".
   var LAYERS = [
     { box: "lyr-hot", group: "stand", kind: "hotspots", line: "Numbered places that moved furthest from their own usual level, with the reasons in words. Ranked measurements, not a warning.", keys: "notable top places today ranking new rising" },
     { box: "lyr-events", group: "stand", line: "Areas and hours where severe GPS error rose well above that area's own recent level. Dashed circles are announced US GPS tests.", keys: "anomaly burst events test faa" },
@@ -27,10 +28,10 @@
     { box: "lyr-sx", group: "witness", line: "Upper-air stations, larger where interference is near and aircraft see little. Hollow: no volunteer receiver hears them yet, so one would be needed.",
       link: { href: "/balloons#sites", text: "How sites are scored" }, keys: "radiosonde balloon launch sites stations receiver igra sondehub" },
     { box: "lyr-ls", group: "swx", kind: "limbs4", line: "How strongly GPS signals flickered in the upper atmosphere, measured edge-on by COSMIC-2 satellites (about 45°S to 45°N).", keys: "limb s4 scintillation cosmic-2 ionosphere" },
-    { box: "lyr-rt", group: "swx", kind: "roti", line: "How fast the upper atmosphere's electron content changed above fixed GPS stations.", keys: "roti tec igs stations ionosphere" },
+    { box: "lyr-rt", group: "swx", kind: "roti", hour: true, line: "How fast the upper atmosphere's electron content changed above fixed GPS stations.", keys: "roti tec igs stations ionosphere" },
     { box: "lyr-sn", group: "swx", line: "ESA's model of signal flicker by sector. A model output, not a measurement; newest day only.", keys: "s4 nowcast esa model" },
-    { box: "lyr-ia", group: "swx", line: "Areas named in space weather advisories for aviation.", keys: "icao advisory" },
-    { box: "lyr-dn", group: "swx", line: "Where it was night. Background for the space weather layers.", keys: "terminator day night sun" },
+    { box: "lyr-ia", group: "swx", hour: true, line: "Areas named in space weather advisories for aviation.", keys: "icao advisory" },
+    { box: "lyr-dn", group: "swx", hour: true, line: "Where it was night. Background for the space weather layers.", keys: "terminator day night sun" },
     { box: "lyr-cyg", group: "orbit", kind: "cygnss", line: "Raised radio noise in the GPS band, heard by NASA's CYGNSS satellites (about 38°N to 38°S). Runs about six days behind.", keys: "cygnss noise floor" },
     { box: "lyr-c2", group: "orbit", kind: "cosmic2", line: "Areas where the COSMIC-2 satellites' own GPS receivers flagged interference. Regions, not sites.", keys: "cosmic-2 receivers rfi" },
     { box: "lyr-s6", group: "orbit", kind: "s6", line: "Areas where the Sentinel-6 satellite's GPS receiver lost signal strength. Regions, not sites.", keys: "sentinel-6 receiver" },
@@ -220,9 +221,11 @@
     api.sync = function () { openFolds(); syncView(); };   // map.js, once it has set the boxes from the link
   }
 
+  // What the key adds to a layer's name with an hour chosen: "" for a layer that follows the hour.
+  function hourTag(l, byHour) { return byHour && l && !l.hour ? " · whole day" : ""; }
   // The key's rows for the layers that are on (outside the base map): each layer's own swatch from the panel and its
   // name, in panel order. map.js adds them under the cell colours, so the key shows only what the map shows.
-  function keyRows(doc) {
+  function keyRows(doc, byHour) {
     var out = [];
     LAYERS.forEach(function (l) {
       if (l.group === "base") return;
@@ -234,7 +237,7 @@
       if (keys.length > 1) { sw = doc.createElement("span"); sw.className = "lg-sw"; keys.forEach(function (k) { sw.appendChild(k.cloneNode(true)); }); }
       var name = "";
       lab.childNodes.forEach(function (n) { if (n.nodeType === 3) name += n.textContent; });
-      out.push({ box: l.box, swatch: sw, name: name.replace(/\s+/g, " ").trim() });
+      out.push({ box: l.box, swatch: sw, name: name.replace(/\s+/g, " ").trim() + hourTag(l, byHour) });
     });
     return out;
   }
@@ -248,7 +251,7 @@
   }
 
   var api = { GROUPS: GROUPS, LAYERS: LAYERS, VIEWS: VIEWS, problems: problems, plan: plan, matchView: matchView,
-              matches: matches, freshText: freshText, layer: layer, view: view, build: build, fresh: fresh, keyRows: keyRows };
+              matches: matches, freshText: freshText, hourTag: hourTag, layer: layer, view: view, build: build, fresh: fresh, keyRows: keyRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else {
     root.NFLayers = api;

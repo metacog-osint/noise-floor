@@ -273,6 +273,7 @@ dl.gloss dd { margin: .125rem 0 0; }
 .mb-day { display: flex; align-items: center; gap: .35rem; }
 .mb-sel select, .mb-search input { font: inherit; font-size: var(--fs-md); height: 2.25rem; padding: 0 .5rem; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); color: var(--fg); }
 .mb-sel select { max-width: 16rem; }
+.mb-hour select { max-width: 12rem; }
 .mb-view { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; }
 .mb-seg { font: inherit; font-size: var(--fs-sm); height: 2.25rem; padding: 0 .85rem; border: 0; background: var(--card); color: var(--fg); cursor: pointer; }
 .mb-seg + .mb-seg { border-left: 1px solid var(--line); }
@@ -331,6 +332,7 @@ dl.gloss dd { margin: .125rem 0 0; }
   .map-head .howto-link { padding-bottom: 0; }
   .mb-search input { width: 100%; min-width: 0; }
   .mb-sel select { max-width: 9.5rem; }
+  .mb-hour select { max-width: 10.5rem; padding: 0 .3rem; }
 }
 .mp-step { display: flex; align-items: center; gap: .4rem; }
 .mp-day { flex: 1; text-align: center; }
