@@ -111,6 +111,32 @@
         "unambiguous": true,
         "collectable": true
       }
+    },
+    {
+      "id": "NF-IND-10",
+      "text": "A weather balloon over the area loses its GPS fix while climbing and its telemetry is still heard",
+      "series": "sonde-data day files (tools/sonde_daily.py)",
+      "rule": "RS41 frames stop for 30 s or more during the climb, entered with 5 or fewer satellites; onset height from its own pressure",
+      "baseline": "control sites (registry/sonde_sites.json role control) and the site's own previous 30 days",
+      "gentry": {
+        "predictive": false,
+        "diagnostic": true,
+        "unambiguous": true,
+        "collectable": true
+      }
+    },
+    {
+      "id": "NF-IND-11",
+      "text": "A weather balloon reports a position its own pressure, temperature or climb rule out",
+      "series": "sonde-data day files (tools/sonde_daily.py)",
+      "rule": "30 or more frames failing: GPS height over 3 km and a fifth from its pressure height; -40 C or colder under 3 km; 0 C or warmer over 9 km; a jump over 150 m/s; or a frozen position while climbing",
+      "baseline": "control sites: none expected",
+      "gentry": {
+        "predictive": false,
+        "diagnostic": true,
+        "unambiguous": true,
+        "collectable": true
+      }
     }
   ],
   "warning_problems": [
