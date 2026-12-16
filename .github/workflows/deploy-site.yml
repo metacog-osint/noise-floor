@@ -76,12 +76,14 @@ jobs:
           skip() { echo "::warning::$2 skipped at deploy"; printf '%s\t%s\n' "$1" "$2" >> "$BUILDER_PROBLEMS"; }
           CACHE="$RUNNER_TEMP/release-files/build-cache"   # finished day files kept between deploys (tools/build_cache.py)
           python3 tools/sun_alerts.py || skip sun "Sun-outage alerts"
+          # before swx_now and site_days: swx_now's ROTI station table imports ground_roti, which needs numpy; the Atom's
+          # area names need h3 (18 Nov 2026)
+          python3 -m pip install --quiet --user h3 pyarrow numpy
           # space weather now and by day (contract nf-swx/1): read afresh at every deploy; unfinished days go to swx-data-YYYY-MM.
           # It reads the network and its own release files and writes only site/data/swx, so it runs beside the builders
           # below; the board waits for it.
           ( python3 tools/swx_now.py "$RUNNER_TEMP/release-files" site --upload || skip swx "Space weather" ) > "$RUNNER_TEMP/swx.log" 2>&1 &
           SWX=$!
-          python3 -m pip install --quiet --user h3 pyarrow numpy   # before site_days: the Atom's area names need h3 (18 Nov 2026)
           python3 tools/site_days.py "$RUNNER_TEMP/release-files"
           python3 tools/site_history.py site "$CACHE"
           python3 tools/milair.py site "$RUNNER_TEMP/release-files" site || skip milair "Military air reading"
