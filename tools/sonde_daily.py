@@ -37,6 +37,13 @@ For each day (default: yesterday, UTC):
   5. Write data/sonde/<day>.sonde.json. With --upload it goes to the release sonde-data (CC BY-SA 2.0, as SondeHub's
      data: never mixed into the ODbL aircraft files).
 
+Same day. From 13:30 UTC a run with no days given also makes today's file, partial: the flights launched so far that
+have landed (a flight heard in the last 20 minutes is still up and is left out, counted as in_flight), so a 1500Z
+cutoff gets the day's 00Z, 06Z and 12Z flights. It says "partial": true and "through" (the time it was made). The next
+morning's run for that day finds the partial file and makes the whole day in its place; a later same-day start finds
+a partial file made after 13:30 and stops. Today's ADS-B clusters are not out yet, so a partial day is matched with
+the day before's only.
+
 Classes per flight: spoofed (any spoofed episode), jammed (fix loss or a held episode, and no spoofing), clean, or
 unusable (fewer than 300 frames with a fix). A flight's jammed and spoofed fields say which it showed, so a flight can be both. Summary-only flights are clean when no summary test fired.
 
@@ -63,6 +70,8 @@ API = "https://api.v2.sondehub.org"
 NF_RELEASES = f"https://github.com/{REPO}/releases/download"
 UA = "noisefloor/1.0 (+https://github.com/metacog-osint/noise-floor)"
 VERSION = "sonde-1"
+SAME_DAY_FROM = (13, 30)  # UTC: from here a run with no days given also makes today's file (the 12Z flights have landed)
+LANDED_MIN = 20           # a flight heard this recently is still up: left out of a partial day
 TAG = "sonde-data"
 TITLE = "Radiosonde GNSS checks"
 NOTES = ("Noisefloor's radiosonde day files, one per UTC day: <day>.sonde.json, each flight from the launch sites in "
@@ -479,7 +488,11 @@ def load_sites(path):
         return json.load(f)["sites"]
 
 
-def run_day(day, sites, a, fetch=get, log=print):
+def run_day(day, sites, a, fetch=get, log=print, now=None):
+    now = now or datetime.now(timezone.utc)
+    partial = day == now.date().isoformat()          # today: the flights launched so far that have landed
+    up_after = (now - timedelta(minutes=LANDED_MIN)).strftime("%Y-%m-%dT%H:%M:%S")
+    in_flight = 0
     problems = []
     clusters, p = adsb_clusters(day, a.targets, fetch)
     problems += p
@@ -493,6 +506,9 @@ def run_day(day, sites, a, fetch=get, log=print):
             continue
         n = 0
         for serial, rec in sorted(recs.items(), key=lambda x: x[1]["summary"][0]["datetime"]):
+            if partial and rec["summary"][-1]["datetime"][:19] > up_after:
+                in_flight += 1
+                continue
             frames = None
             if summary_flags(rec["summary"]) and not a.no_tracks:
                 try:
@@ -515,17 +531,22 @@ def run_day(day, sites, a, fetch=get, log=print):
                       "with_spoofing": sum(1 for f in flights if f.get("spoofed")),
                       "spoof_points": len(pts),
                       "spoof_points_matched": sum(1 for p in pts if (p.get("adsb") or {}).get("matched")),
-                      "adsb_clusters_read": len(clusters)},
+                      "adsb_clusters_read": len(clusters), "in_flight": in_flight},
+           "partial": partial, "through": now.strftime("%Y-%m-%dT%H:%M:%SZ") if partial else None,
            "sites": per_site, "flights": flights, "problems": problems}
-    log(f"{day}: {len(flights)} flights {counts}; spoof points {len(pts)}, "
+    log(f"{day}{' (partial, to ' + doc['through'][11:16] + 'Z)' if partial else ''}: {len(flights)} flights {counts}; spoof points {len(pts)}, "
         f"{doc['counts']['spoof_points_matched']} within {MATCH_KM:g} km of ADS-B clusters; "
         f"{len(problems)} problem(s)")
     return doc
 
 
-def days_from(args, today):
+def days_from(args, today, now=None):
+    """Days named (YYYY-MM-DD or START:END); none named: yesterday, and today too from SAME_DAY_FROM (UTC)."""
     if not args:
-        return [(today - timedelta(1)).isoformat()]
+        out = [(today - timedelta(1)).isoformat()]
+        if now is not None and (now.hour, now.minute) >= SAME_DAY_FROM:
+            out.append(today.isoformat())
+        return out
     out = []
     for x in args:
         if ":" in x:
@@ -544,12 +565,24 @@ def gh(*args, check=True):
 
 
 def published(name):
+    """The day file as published (dict), or None when it is not in the release or cannot be read."""
     try:
-        req = urllib.request.Request(f"{NF_RELEASES}/{TAG}/{name}", headers={"User-Agent": UA}, method="HEAD")
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status == 200
+        req = urllib.request.Request(f"{NF_RELEASES}/{TAG}/{name}", headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
     except Exception:
+        return None
+
+
+def done(pub, day, today):
+    """Whether a published day file needs no new run: a whole day, or today's partial file made after SAME_DAY_FROM.
+    A partial file for any earlier day is made again, whole."""
+    if not pub:
         return False
+    if not pub.get("partial"):
+        return True
+    t = pub.get("through") or ""
+    return day == today.isoformat() and t[:10] == day and t[11:16] >= "%02d:%02d" % SAME_DAY_FROM
 
 
 def upload(path):
@@ -575,13 +608,14 @@ def main(argv=None):
     sites = load_sites(a.sites)
     os.makedirs(a.out, exist_ok=True)
     failed = []
-    for day in days_from(a.days, datetime.now(timezone.utc).date()):
+    now = datetime.now(timezone.utc)
+    for day in days_from(a.days, now.date(), now):
         name = f"{day}.sonde.json"
-        if a.upload and not a.force and published(name):
+        if a.upload and not a.force and done(published(name), day, now.date()):
             print(f"{day}: {name} is already in {TAG}; nothing to do")
             continue
         try:
-            doc = run_day(day, sites, a)
+            doc = run_day(day, sites, a, now=now)
             path = os.path.join(a.out, name)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(doc, f, separators=(",", ":"))

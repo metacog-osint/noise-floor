@@ -3,18 +3,22 @@ name: sonde
 # full tracks only for flagged flights, matched to the same days' ADS-B spoofing clusters ->
 #   <day>.sonde.json -> release sonde-data (CC BY-SA 2.0, as SondeHub's data; never mixed into the ODbL aircraft files)
 # A day's 00Z and 12Z flights have landed by about 15:00 UTC; its ADS-B spoofing clusters are out about 06:00 UTC on D+1
-# (daily.yml). So day D is made from 06:30 UTC on D+1. The gate (the day's file already in sonde-data) makes extra starts
-# end in seconds. GitHub's cron can fire hours late on this account (cosmic2.yml), so there are three fallback starts;
-# tic-dispatch can start it through workflow_dispatch once it is added there.
+# (daily.yml). So day D is made whole from 06:30 UTC on D+1. From 13:30 UTC a start also makes today's file, partial
+# (the 00Z, 06Z and 12Z flights that have landed), so a 1500Z cutoff reading sonde-data has the day's own flights; the
+# next morning's start makes that day whole in its place. The gate (the day's whole file, or today's partial file made
+# after 13:30, already in sonde-data) makes extra starts end in seconds. GitHub's cron can fire hours late on this
+# account (cosmic2.yml), so there are fallback starts; tic-dispatch can start it through workflow_dispatch once it is
+# added there.
 on:
   schedule:
     - cron: "40 6 * * *"
     - cron: "40 9 * * *"
-    - cron: "40 13 * * *"
+    - cron: "50 13 * * *"
+    - cron: "20 14 * * *"
   workflow_dispatch:
     inputs:
       days:
-        description: "Days: YYYY-MM-DD or START:END, space-separated. Empty = yesterday (UTC)."
+        description: "Days: YYYY-MM-DD or START:END, space-separated. Empty = yesterday (UTC), and today so far from 13:30."
         required: false
         default: ""
       force:
