@@ -268,6 +268,31 @@ def test_ended_check():
     assert B.ended_check(r, last7, before, {})[0:2] == (False, None)                # no aircraft at all: never "ended"
 
 
+def test_standing():
+    """Standing interference: enter at a 30-day median share of 10%, stay until below 8% (or below 40 aircraft-cells a
+    day); thin regions and regions just under the mark are never listed."""
+    ds = [f"2026-10-{d:02d}" for d in range(1, 32)] + [f"2026-11-{d:02d}" for d in range(1, 30)]   # 60 days
+    def run(ac, pct):          # one region: aircraft-cells and severe share, each a list over ds or a constant
+        ac = ac if isinstance(ac, list) else [ac] * len(ds)
+        pct = pct if isinstance(pct, list) else [pct] * len(ds)
+        return [[a, round(a * p / 100)] for a, p in zip(ac, pct)]
+    regions = {"high": run(500, 15), "under": run(500, 9), "thin": run(30, 40),
+               "dips": run(500, [12] * 40 + [9] * 20),          # entered at 12%, then 9%: held by the 8% leave mark
+               "drops": run(500, [12] * 30 + [3] * 30),        # entered, then 3% for 30 days: left
+               "late": run(500, [0] * 30 + [20] * 30),         # 20% from 31 Oct: listed once the median reaches 10%
+               "gaps": run([500] * 50 + [20] * 10, 30)}        # 10 thin days of the last 30: 20 still counted
+    totals = {d: {r: v[i] for r, v in regions.items()} for i, d in enumerate(ds)}
+    st = B.standing(ds, totals)
+    assert set(st) == {"high", "dips", "late", "gaps"}, st
+    assert st["high"]["since_first_read"] and st["high"]["listed_since"] == "2026-10-30", st["high"]
+    assert st["high"]["share30_pct"] == 15.0 and st["high"]["aircraft_day"] == 500
+    assert not st["late"]["since_first_read"] and st["late"]["listed_since"] == "2026-11-14", st["late"]
+    assert st["gaps"]["days_counted"] == 20 and st["gaps"]["aircraft_day"] == 500, st["gaps"]
+    assert B.standing(ds[:29], totals) == {}                                        # under 30 days: nothing to judge
+    thin = {d: {"x": [500 if i < 45 else 30, 100 if i < 45 else 15]} for i, d in enumerate(ds)}
+    assert "x" in B.standing(ds[:55], thin) and B.standing(ds, thin) == {}         # 15 thin days of 30: under 20 counted
+
+
 def _places(tmp, rows):
     os.makedirs(os.path.join(tmp, "data"), exist_ok=True)
     json.dump({"places": rows}, open(os.path.join(tmp, "data", "places.json"), "w", encoding="utf-8"))

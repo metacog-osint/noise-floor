@@ -185,6 +185,54 @@ def ended_check(r, last7, before, totals):
     return covered and share is not None and share <= ENDED_MAX_SHARE, share, min(ac)
 
 
+# Standing interference: a region whose 30-day median severe-error share stays high. Each region is otherwise compared
+# with its own 30-day median, so a region jammed every day reads "near its usual level" and never shows as a change.
+# Thresholds measured on the published day maps, 1 Oct 2025 to 14 Dec 2026, summed to H3 res-2 regions: of the 820
+# regions with 50+ aircraft-cells a day, the median region's 30-day median share was 0.0%, the 90th percentile 1.2%
+# and the 95th 3.3%. Entering at 10% and leaving below 8% (or below 40 aircraft-cells a day) gave 14 entries and 13
+# exits over 120 days, against 23 and 24 with one mark at 10%; 11 to 17 regions were listed on any day.
+STANDING_IN, STANDING_OUT = 10.0, 8.0                  # 30-day median severe-error share, %: enter at, leave below
+STANDING_MIN_AIRCRAFT, STANDING_OUT_AIRCRAFT = AREA_MIN_SAMPLE, 40   # median aircraft-cells a day: enter at, leave below
+STANDING_MIN_DAYS, STANDING_WINDOW = 20, 30            # days in the window with AREA_MIN_SAMPLE+ aircraft-cells; window
+STANDING_REFERENCE = ENDED_MAX_SHARE                   # the fixed reference: background level, as in ended_check
+
+
+def standing_stats(r, window, totals):
+    """(median aircraft-cells a day, median of the daily severe-error shares on days with AREA_MIN_SAMPLE+ aircraft-
+    cells or None with fewer than STANDING_MIN_DAYS of them, that number of days) for a region over `window`."""
+    v = [totals.get(d, {}).get(r, [0, 0]) for d in window]
+    sh = [100 * b / a for a, b in v if a >= AREA_MIN_SAMPLE]
+    return (statistics.median(a for a, _ in v) if v else 0,
+            statistics.median(sh) if len(sh) >= STANDING_MIN_DAYS else None, len(sh))
+
+
+def standing(ds, totals):
+    """Regions with standing interference on the newest day, as {region: facts}. The list is replayed day by day over
+    the days read, each day's window the STANDING_WINDOW days to it, so the leave mark (below STANDING_OUT %, or below
+    STANDING_OUT_AIRCRAFT aircraft-cells a day) needs no stored state. `listed_since` is the first day of the region's
+    current run; `since_first_read` says the run reaches back to the first day the replay can judge, so it may be
+    older."""
+    if len(ds) < STANDING_WINDOW:
+        return {}
+    cand = {r for d in ds for r, (a, b) in totals.get(d, {}).items() if a >= AREA_MIN_SAMPLE and 100 * b / a >= STANDING_OUT}
+    on, start, stats = set(), {}, {}
+    first = ds[STANDING_WINDOW - 1]
+    for i in range(STANDING_WINDOW - 1, len(ds)):
+        win = ds[i - STANDING_WINDOW + 1:i + 1]
+        now = set()
+        for r in cand:
+            a, s, n = standing_stats(r, win, totals)
+            if s is not None and ((s >= STANDING_IN and a >= STANDING_MIN_AIRCRAFT)
+                                  or (r in on and s >= STANDING_OUT and a >= STANDING_OUT_AIRCRAFT)):
+                now.add(r)
+                stats[r] = (a, s, n)
+        for r in now - on:
+            start[r] = ds[i]
+        on = now
+    return {r: {"share30_pct": round(stats[r][1], 1), "aircraft_day": int(stats[r][0]), "days_counted": stats[r][2],
+                "listed_since": start[r], "since_first_read": start[r] == first} for r in on}
+
+
 def changes(site, days, places):
     import h3
     recent = [d["day"] for d in days][-LOOKBACK:]
@@ -226,12 +274,21 @@ def changes(site, days, places):
     ended.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
     below.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
     # All map cells together: the share of aircraft with severe GPS error, worldwide, and its usual level.
+    st = standing(ds, totals)
+    standing_rows = sorted((row(r, f) for r, f in st.items()), key=lambda x: (-x["share30_pct"], x["region"]))
     world = [[sum(t[k] for t in totals[d].values()) for k in (0, 1)] for d in ds]
     shares = [round(100 * bad / n, 2) if n else None for n, bad in world]
     return {"day": ds[-1], "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
             "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0]}, "new": new[:8], "new_count": len(new),
             "below": below[:8], "below_count": len(below), "ended": ended[:8], "ended_count": len(ended),
             "long_running": len(long_running), "long_running_days": len(span),
+            "standing": standing_rows, "standing_count": len(standing_rows), "standing_reference_pct": STANDING_REFERENCE,
+            "standing_rule": f"standing interference = an H3 res-2 region whose median daily severe-error share over the "
+                             f"{STANDING_WINDOW} days to the latest is {STANDING_IN:g}% or more, from a median of "
+                             f"{STANDING_MIN_AIRCRAFT}+ aircraft-cells a day and {STANDING_MIN_DAYS}+ days with "
+                             f"{AREA_MIN_SAMPLE}+; it stays listed until that share is below {STANDING_OUT:g}% or the "
+                             f"median below {STANDING_OUT_AIRCRAFT} aircraft-cells a day; fixed reference "
+                             f"{STANDING_REFERENCE:g}% (background)",
             "rule": f"an H3 res-2 region with {REGION_HEXES}+ hexes at jamming scale; new = in the last 7 days and none of "
                     "the 30 before; fell below jamming scale = on 3+ of those 30 days and none of the last 7; ended = "
                     f"fell below it, with {ENDED_MIN_AIRCRAFT}+ aircraft-hexes (and half the region's usual number) on each "

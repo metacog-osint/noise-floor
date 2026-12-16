@@ -277,6 +277,28 @@ def build(board, days, now=None, milair=None):
                 "summary": f"At jamming scale on {r['days_in_prior30']} of the 30 days before last week, and on none of "
                            f"the last 7. {says}",
                 "requirement_ids": ["NF-PIR-2"], **tags(pts, near_at=r.get("near_at"))})
+    # Standing interference (board.standing): a region that stays high reads "near its usual level" against its own
+    # 30-day median, so it is stated against the fixed background level instead. Routine, no signal: it says how long
+    # the region has stayed high, never that anything rose.
+    for r in ch.get("standing") or []:
+        geom, pts = h3_polygon(r["region"])
+        since = (f"It has been on this list on every day this check can judge, back to {plain_day(r['listed_since'])}, "
+                 "and may have been longer" if r.get("since_first_read") else
+                 f"It has been on this list since {plain_day(r['listed_since'])}")
+        add(geom, {
+            "id": f"noisefloor-standing-{r['region']}-{day}", "subject_id": f"noisefloor:region:{r['region']}",
+            "last_change": "none", "kind": "observation", "tier": "routine",
+            "product_category": "current", "precision_class": "area",
+            "title": f"Standing GPS interference{where(r)}",
+            "summary": f"Over the last 30 days, the median share of aircraft with severe GPS error here was "
+                       f"{r['share30_pct']:g}%, against a background level of {ch.get('standing_reference_pct', 1):g}%, "
+                       f"from a median of {r['aircraft_day']:,} aircraft-cells a day. {since}. Against its own 30-day "
+                       "median it reads near its usual level, because it stays high.",
+            "measure": {"name": "median_severe_share_pct_30d", "value": r["share30_pct"],
+                        "expected": ch.get("standing_reference_pct", 1)},
+            "baseline_ref": {"id": "noisefloor-standing", "window": "30 days to the latest day, against a fixed "
+                             "background level", "type": "both", "version": "1", "rule": ch.get("standing_rule", "")},
+            "requirement_ids": ["NF-PIR-2"], **tags(pts, near_at=r.get("near_at"))})
 
     hs = board.get("hotspots") or {}
     for a in hs.get("areas") or []:

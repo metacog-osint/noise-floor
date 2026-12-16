@@ -18,7 +18,11 @@ BOARD = {
                 "ended": [{"region": "822d27fffffffff", "lat": 41.0, "lon": 29.0, "near": None, "days_in_prior30": 9,
                            "share7_pct": 0.4, "min_aircraft": 900}],
                 "below": [{"region": "825367fffffffff", "lat": 27.71, "lon": 49.21, "near": "Manama", "days_in_prior30": 11,
-                           "share7_pct": 2.11, "min_aircraft": 5067}]},
+                           "share7_pct": 2.11, "min_aircraft": 5067}],
+                "standing": [{"region": "821f07fffffffff", "lat": 54.9, "lon": 21.0, "near": "Kaliningrad",
+                              "share30_pct": 15.2, "aircraft_day": 539, "days_counted": 30, "listed_since": "2026-09-30",
+                              "since_first_read": True}],
+                "standing_reference_pct": 1.0, "standing_rule": "test standing rule"},
     "hotspots": {"day": "2026-10-29", "areas": [
         {"name": "Gulf of Finland / Estonia–Russia border", "box": [58.5, 60.5, 24.0, 32.0], "today": 41.0, "median30": 30.0, "change": 11.0},
         {"name": "Caucasus", "box": [40.0, 43.5, 41.0, 49.0], "today": 2.0, "median30": 1.0, "change": 1.0}]},
@@ -34,7 +38,7 @@ DAYS = [{"day": f"2026-10-{d:02d}", "hexes": 20000} for d in range(1, 29)] + [{"
 def main():
     feed = feed_v2.build(BOARD, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
     ids = [f["properties"]["id"] for f in feed["features"]]
-    assert len(ids) == 7, ids                      # summary, 1 new, 1 ended, 1 below, 1 rise (Caucasus below threshold), 1 event, 1 spoof
+    assert len(ids) == 8, ids                      # summary, 1 new, 1 ended, 1 below, 1 standing, 1 rise (Caucasus below threshold), 1 event, 1 spoof
     assert len(set(ids)) == len(ids), "ids must be unique"
     problems = feed_v2.check(feed)
     assert not problems, problems
@@ -43,6 +47,12 @@ def main():
     assert below["title"] == "GPS interference fell below jamming scale near Manama", below["title"]
     assert "2.11% of 5,067+ aircraft-cells a day" in below["summary"] and "not an end" in below["summary"], below["summary"]
     assert by["noisefloor-ended-822d27fffffffff-2026-10-29"]["title"] == "GPS interference ended"
+    sd = by["noisefloor-standing-821f07fffffffff-2026-10-29"]                 # stated against background, never "rose"
+    assert sd["title"] == "Standing GPS interference near Kaliningrad" and sd["tier"] == "routine", sd["title"]
+    assert sd["baseline_ref"]["type"] == "both" and sd["last_change"] == "none" and "signal" not in sd, sd
+    assert sd["measure"] == {"name": "median_severe_share_pct_30d", "value": 15.2, "expected": 1.0}, sd["measure"]
+    assert "15.2%" in sd["summary"] and "539 aircraft-cells a day" in sd["summary"] and "30 Sep 2026" in sd["summary"]
+    assert "rose" not in sd["summary"] and "may have been longer" in sd["summary"], sd["summary"]
     rise = next(p for i, p in by.items() if i.startswith("noisefloor-rise-"))
     assert {"EE", "RU"} <= set(rise["countries"]), rise["countries"]
     assert rise["tier"] == "anomaly" and rise["baseline_ref"]["type"] == "rolling"
