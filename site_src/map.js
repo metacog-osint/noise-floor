@@ -28,7 +28,7 @@
   }
   function emeasure() { return state.measure === "acc" ? "acc" : "jam"; }    // events and the strip follow 93 m for chg
   var state = { day: null, measure: "jam", raw: false, ev: null, evShow: true, ntShow: false, nt: null, evAll: { anom: false, burst: false }, evFocus: null,
-                iu: -1, iun: -1, playing: false, hist: null, hour: -1, hourWant: -1, hourData: null, sel: null, selSum: null };
+                iu: -1, iun: -1, playing: false, hotShow: true, hot: null, hotFocus: null, hist: null, hour: -1, hourWant: -1, hourData: null, sel: null, selSum: null };
   var EV_ROWS = { anom: 15, burst: 10 };
   var TIER = { major: "Major", notable: "Notable", minor: "Minor" };
   // Hour replay (/data/hours/<day>.json, tools/site_hours.py): the day's cells are kept in dayCells/dayCellList while
@@ -48,6 +48,8 @@
   var mapEl = document.getElementById("map");
   if (!mapEl || !window.L || !window.h3) return;
   var swx = window.NFMapSwx && window.NFMapSwx.attach ? window.NFMapSwx : null;   // map-swx.js: modelled S4 sectors, ICAO advisory areas, the day-night line
+  var hot = window.NFHot || null;                       // map-hot.js: the notable places (tools/hotspots.py)
+  function hotAt(pt) { return state.hotShow && state.hot && hot ? hot.at(hot.marks(state.hot.places, cp), pt) : null; }
   function swxTip(ev) {                                // these layers' rows for a point with no cell under it; none over the map's controls
     var t = ev.originalEvent && ev.originalEvent.target, ll = ev.latlng;
     var x = swx && !(t && t.closest && t.closest(".leaflet-control")) ? swx.lines(ll.lat, ll.lng) : [];
@@ -523,6 +525,8 @@
           } else outline(state.evFocus);
         }
       }
+      var hotMarks = state.hotShow && state.hot && hot ? hot.marks(state.hot.places, cp) : [];   // notable places: drawn last, on top
+      hotMarks.forEach(function (mk) { obs.circles.push([mk.x, mk.y, mk.r + 2, true]); });
       // labels last, with a halo, skipping any that would overlap one already drawn or touch an outline or mark (obs);
       // a label with a mark (at) tries right, left, below and above it, and is left out if all four touch
       if (labels.length) {
@@ -552,6 +556,7 @@
         });
         g.restore();
       }
+      if (hotMarks.length) hot.draw(g, hotMarks, { fill: colors.focus, text: colors.ring, halo: colors.halo, focus: state.hotFocus });
     }
   });
   function drawCells(g, byCls, useRects) {
@@ -901,7 +906,7 @@
   function showTip(h, pt) { renderTip(describe(h), pt); }
   function renderTip(lines, pt) {
     if (!lines) { tip.hidden = true; return; }
-    tip.textContent = "";
+    tip.textContent = ""; tip.classList.toggle("tip-prose", !!lines.prose);   // sentences, left-aligned (map-hot.js)
     lines.forEach(function (l, i) {
       var row = document.createElement("div"); row.className = i ? "r" : "h";
       if (l[0]) { var k = document.createElement("span"); k.textContent = l[0]; row.appendChild(k); }
@@ -919,6 +924,8 @@
   }
   map.on("mousemove", function (ev) {
     if (state.pinned) return;
+    var hm = hotAt(ev.containerPoint);                 // a notable place's mark wins over everything under it
+    if (hm) { renderTip(hot.describe(hm.p), ev.containerPoint); return; }
     var v = nisAt(ev.containerPoint);                  // a NISAR site under the pointer wins over the hex
     if (v) { renderTip(describeSite(v), ev.containerPoint); return; }
     var rs = rotiAt(ev.containerPoint);                // then a ROTI station
@@ -940,6 +947,9 @@
   map.on("mouseout", function () { if (!state.pinned) tip.hidden = true; });
   map.on("click", function (ev) {
     if (selDraw.on || selDraw.just) return;            // the end of a drawn box, not a click on a cell
+    var hm = hotAt(ev.containerPoint);
+    if (hm) { state.pinned = true; state.focus = null; state.hotFocus = hm.p.rank; renderTip(hot.describe(hm.p), ev.containerPoint); layer.redraw(); return; }
+    state.hotFocus = null;
     var v = nisAt(ev.containerPoint);
     if (v) { state.pinned = true; state.focus = null; state.nisFocus = v.s.id; renderTip(describeSite(v), ev.containerPoint); layer.redraw(); return; }
     state.nisFocus = null;
@@ -1492,7 +1502,7 @@
   function hashFor() {
     var c = map.getCenter();
     return "#day=" + state.day + "&m=" + state.measure + (state.raw ? "&raw=1" : "") + (imagery.on ? "&img=esri" : "") + (radar.on ? "&rad=1" : "") +
-           (state.spoofShow ? "&sp=1" : "") + (state.spsShow ? "&ss=1" : "") + (state.sps7 ? "&s7=1" : "") + (state.cygShow ? "&cy=1" : "") + (state.nisShow ? "&ni=1" : "") + (state.s6Show ? "&s6=1" : "") + (state.smapShow ? "&sm=1" : "") + (state.c2Show ? "&c2=1" : "") + (state.s1Show ? "&s1=1" : "") +
+           (state.hotShow ? "" : "&ht=0") + (state.spoofShow ? "&sp=1" : "") + (state.spsShow ? "&ss=1" : "") + (state.sps7 ? "&s7=1" : "") + (state.cygShow ? "&cy=1" : "") + (state.nisShow ? "&ni=1" : "") + (state.s6Show ? "&s6=1" : "") + (state.smapShow ? "&sm=1" : "") + (state.c2Show ? "&c2=1" : "") + (state.s1Show ? "&s1=1" : "") +
            (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.sdShow ? "&sd=1" : "") + (state.hour >= 0 ? "&hr=" + state.hour : "") + (state.sel && window.NFSelect ? "&sel=" + window.NFSelect.toHash(state.sel) : "") + (swx ? swx.hash() : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
   }
   function writeHash() { if (state.day) history.replaceState(null, "", hashFor()); }
@@ -2000,6 +2010,25 @@
     if (swx) parts = parts.concat(swx.notes());
     note.textContent = parts.join(" ");
   }
+  // ---------- the "Notable places" list under the map (map-hot.js); hidden with its layer
+  function renderHot() {
+    var sec = document.getElementById("hot"); if (!sec || !hot) return;
+    sec.hidden = !state.hotShow;
+    if (!state.hotShow) return;
+    document.getElementById("hot-day").textContent = fmtDay(state.day);
+    var known = "hotspots" in layerIndex, file = state.hot !== null ? state.hot : known && !pickDay("hotspots", state.day) ? null : undefined;
+    var n = hot.list(document.getElementById("hot-list"), document, state.hot, function (p) {
+      state.hotFocus = p.rank; state.pinned = true; state.focus = null;
+      map.setView([p.lat, p.lon], Math.max(map.getZoom(), 4.5), { animate: false });
+      layer.redraw();
+      var q = map.latLngToContainerPoint([p.lat, p.lon]);
+      renderTip(hot.describe(p), q);
+      mapEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    var msg = document.getElementById("hot-empty");
+    msg.textContent = n ? "" : file === undefined ? "Loading…" : hot.empty(document, file);
+    msg.hidden = !!n;
+  }
   function loadLayers(day) {
     if (state.spoofShow) layerFor("spoof", day).then(function (j) { if (state.day !== day) return; state.spoof = j; focusTarget(); layerNote(); layer.redraw(); });
     if (state.spsShow) layerFor("spoof", day).then(function (j) {
@@ -2016,6 +2045,8 @@
     if (state.rtShow) layerFor("roti", day).then(function (j) { if (state.day !== day) return; state.rt = j; layerNote(); layer.redraw(); });
     if (state.sdShow) layerFor("sonde", day).then(function (j) { if (state.day !== day) return; state.sd = j; layerNote(); layer.redraw(); });
     if (state.smapShow) layerFor("smap", day).then(function (j) { if (state.day !== day) return; state.smap = j; layerNote(); layer.redraw(); });
+    if (state.hotShow) layerFor("hotspots", day).then(function (j) { if (state.day !== day) return; state.hot = j; renderHot(); layer.redraw(); });
+    renderHot();
     if (swx) swx.load();
     layerNote();
     if (window.NFLayers) NFLayers.fresh(function (k) { return pickDay(k, day); }, day, function (k) { return k in layerIndex; });   // map-layers.js: each layer's data day
@@ -2073,7 +2104,7 @@
     state.hour = -1; state.hourData = null; hourUI();
     state.day = day; state.focus = null; state.pinned = false; tip.hidden = true; state.nisFocus = null;
     if (radar.on && radar.M) radar.M.showDay(day);
-    state.spoof = null; state.sps = null; state.spoofFocus = null; state.spsFocus = null; state.cyg = null; state.nis = null; state.s6 = null; state.smap = null; state.c2 = null; state.s1 = null; state.ls = null; state.rt = null; state.rtFocus = null; state.sd = null; state.sdFocus = null; loadLayers(day);
+    state.spoof = null; state.sps = null; state.spoofFocus = null; state.spsFocus = null; state.cyg = null; state.nis = null; state.s6 = null; state.smap = null; state.c2 = null; state.s1 = null; state.ls = null; state.rt = null; state.rtFocus = null; state.sd = null; state.sdFocus = null; state.hot = null; state.hotFocus = null; loadLayers(day);
     state.ev = null; state.evFocus = null; state.evAll = { anom: false, burst: false }; state.evLoading = true;
     state.nt = null; renderNotams();
     notamDays().then(function (days) {
@@ -2246,7 +2277,7 @@
       clearTimeout(t); t = setTimeout(function () { setHour(+sl.value); }, 120);
     });
   })();
-  ["spoof", "cygnss", "nisar", "s6", "smap", "cosmic2", "s1", "limbs4", "roti", "sonde"].forEach(function (k) {
+  ["spoof", "cygnss", "nisar", "s6", "smap", "cosmic2", "s1", "limbs4", "roti", "sonde", "hotspots"].forEach(function (k) {
     fetch("/data/" + k + "/index.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (j) { layerIndex[k] = (j && j.days) || []; if (state.day) loadLayers(state.day); });
   });
@@ -2295,7 +2326,7 @@
       state.view = v.length === 3 && v.every(function (x) { return isFinite(x); }) ? v : null;
       imagery.want = hp.img === "esri"; radar.want = hp.rad === "1";
       state.spoofShow = hp.sp === "1"; state.spsShow = hp.ss === "1" || state.measure === "spf"; state.sps7 = hp.s7 === "1"; state.cygShow = hp.cy === "1"; state.nisShow = hp.ni === "1"; state.s6Show = hp.s6 === "1"; state.smapShow = hp.sm === "1"; state.c2Show = hp.c2 === "1"; state.s1Show = hp.s1 === "1";
-      state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1"; state.sdShow = hp.sd === "1";
+      state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1"; state.sdShow = hp.sd === "1"; state.hotShow = hp.ht !== "0";
       state.hourWant = /^([01]?[0-9]|2[0-3])$/.test(hp.hr || "") && state.measure === "jam" ? +hp.hr : -1;
       if (swx) swx.fromHash(hp);
       var st = (hp.st || "").split(",").map(Number);
@@ -2450,7 +2481,7 @@
     ["mp-prev", "mp-next", "map-day"].forEach(function (id) {
       document.getElementById(id).addEventListener("pointerdown", function () { setPlaying(false); });
     });
-    [["spoof", "spoof"], ["sps", "sps"], ["cyg", "cyg"], ["nis", "nis"], ["s6", "s6"], ["smap", "smap"], ["c2", "c2"], ["s1", "s1"], ["ls", "ls"], ["rt", "rt"], ["sd", "sd"]].forEach(function (k) {
+    [["spoof", "spoof"], ["sps", "sps"], ["cyg", "cyg"], ["nis", "nis"], ["s6", "s6"], ["smap", "smap"], ["c2", "c2"], ["s1", "s1"], ["ls", "ls"], ["rt", "rt"], ["sd", "sd"], ["hot", "hot"]].forEach(function (k) {
       var box = document.getElementById("lyr-" + k[0]);
       if (!box) return;
       box.checked = !!state[k[0] + "Show"];

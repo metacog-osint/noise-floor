@@ -18,6 +18,7 @@
   ];
   // kind: the /data/<kind>/index.json the layer is drawn from (map.js layerFor): its day is checked against the day shown.
   var LAYERS = [
+    { box: "lyr-hot", group: "stand", kind: "hotspots", line: "Numbered places that moved furthest from their own usual level, with the reasons in words. Ranked measurements, not a warning.", keys: "notable top places today ranking new rising" },
     { box: "lyr-events", group: "stand", line: "Areas and hours where severe GPS error rose well above that area's own recent level. Dashed circles are announced US GPS tests.", keys: "anomaly burst events test faa" },
     { box: "lyr-spoof", group: "spoof", kind: "spoof", line: "Crosses where aircraft receivers were told a false position. Not transmitter sites.", keys: "false position targets" },
     { box: "lyr-sps", group: "spoof", kind: "spoof", line: "Share of aircraft time spent being spoofed, by area about 300 km across, counted where the aircraft really were.", keys: "share regions" },
@@ -45,8 +46,8 @@
   var BASE = LAYERS.filter(function (l) { return l.group === "base"; }).map(function (l) { return l.box; });
   // Views set the measure and every layer outside the base map; the base map stays as the reader left it.
   var VIEWS = [
-    { id: "start", label: "Start here", measure: "jam", on: ["lyr-events"] },
-    { id: "gps", label: "GPS interference", measure: "jam", on: ["lyr-events", "lyr-notams", "lyr-sd"] },
+    { id: "start", label: "Start here", measure: "jam", on: ["lyr-hot", "lyr-events"] },
+    { id: "gps", label: "GPS interference", measure: "jam", on: ["lyr-hot", "lyr-events", "lyr-notams", "lyr-sd"] },
     { id: "spoof", label: "Spoofing", measure: "spf", on: ["lyr-spoof", "lyr-sps"] },
     { id: "swx", label: "Space weather", measure: "acc", on: ["lyr-ls", "lyr-rt", "lyr-sn", "lyr-ia", "lyr-dn"] },
     { id: "orbit", label: "Seen from orbit", measure: "jam", on: ["lyr-cyg", "lyr-c2", "lyr-s6", "lyr-smap", "lyr-s1", "lyr-nis"] },

@@ -228,6 +228,9 @@ dl.gloss dd { margin: .125rem 0 0; }
 .map-tip .h b { font-weight: 600; }
 .map-tip .r { display: flex; justify-content: space-between; gap: .9rem; }
 .map-tip .r span { color: var(--mut); }
+.map-tip.tip-prose .r { display: block; margin-top: .2rem; }
+.map-tip.tip-prose .r span { display: block; font-size: var(--fs-xs); }
+.map-tip.tip-prose .r b { display: block; text-align: left; font-weight: 400; }
 .map-tip .strip { display: inline-flex; flex-wrap: wrap; gap: 2px; justify-content: flex-end; max-width: 14rem; }
 .map-tip .strip i { display: inline-block; width: 6px; height: 11px; border: 1px solid var(--map-nisar); border-radius: 1px; }
 .map-tip .strip i.on { background: var(--map-nisar); }
@@ -280,6 +283,17 @@ dl.gloss dd { margin: .125rem 0 0; }
 .lyr-line { color: var(--mut); }
 .lyr-fresh { color: var(--ink-2); font-style: italic; }
 .lyr-nomatch { display: none !important; }
+/* the notable places (map-hot.js): numbered marks on the map, the list under it */
+.lyr-key-hot { width: .95rem; height: .95rem; border-radius: 50%; background: var(--fg); color: var(--card); font-size: .6rem; font-weight: 700; line-height: .95rem; text-align: center; vertical-align: 0; }
+.hot { margin: .75rem 0 1rem; }
+.hot h2 { margin: 0 0 .25rem; font-size: var(--fs-lg, 1.15rem); }
+.hot-list { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: .5rem .9rem; }
+.hot-list li { display: flex; gap: .55rem; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--r-s); padding: .45rem .6rem; background: var(--card); }
+.hot-n { flex: 0 0 auto; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 0; background: var(--fg); color: var(--card); font: inherit; font-weight: 700; font-size: var(--fs-sm); cursor: pointer; }
+.hot-name { font-weight: 600; text-align: left; }
+.hot-kinds { color: var(--ink-2); font-size: var(--fs-xs); }
+.hot-why, .hot-meta { margin: .2rem 0 0; font-size: var(--fs-sm); }
+.hot-meta { color: var(--mut); font-size: var(--fs-xs); }
 #map .mp-group label.mp-sub { display: flex; align-items: flex-start; gap: .35rem; }
 #map .mp-group label.mp-sub input { margin-top: .2rem; }
 .tl-row .mut { color: var(--mut); }

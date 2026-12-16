@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=329d06e821">
+<link rel="stylesheet" href="/style.css?v=fb1bedddbd">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -30,7 +30,7 @@
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js" integrity="sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=" crossorigin="anonymous" referrerpolicy="no-referrer"></script><link rel="stylesheet" href="/map-swx.css?v=cd62fc385b"><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/map-swx.js?v=d35347499f"></script><script defer src="/map-export.js?v=4e552e7037"></script><script defer src="/map-select.js?v=89cf1c254d"></script><script defer src="/map-layers.js?v=c193582fe0"></script><script defer src="/map.js?v=ee4cc81be6"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js" integrity="sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=" crossorigin="anonymous" referrerpolicy="no-referrer"></script><link rel="stylesheet" href="/map-swx.css?v=cd62fc385b"><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/map-swx.js?v=d35347499f"></script><script defer src="/map-export.js?v=4e552e7037"></script><script defer src="/map-select.js?v=89cf1c254d"></script><script defer src="/map-layers.js?v=56d50fff34"></script><script defer src="/map-hot.js?v=351c059bf2"></script><script defer src="/map.js?v=ae9ff84964"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -88,6 +88,7 @@
         <label id="lyr-imagery-opt" hidden><input type="checkbox" id="lyr-imagery"> Satellite imagery (Esri)</label>
       </details>
       <details class="mp-fold" open><summary>Events and notices <span class="mp-n"></span></summary>
+        <label><input type="checkbox" id="lyr-hot" checked> Notable places <span class="lyr-key lyr-key-hot" aria-hidden="true">1</span></label>
         <label><input type="checkbox" id="lyr-events" checked> Events and announced tests</label>
         <label><input type="checkbox" id="lyr-notams"> GNSS NOTAM circles</label>
       </details>
@@ -135,6 +136,12 @@
     </div>
   </div>
 </div>
+<section id="hot" class="hot" aria-labelledby="hot-h">
+  <h2 id="hot-h">Notable places on <span id="hot-day"></span></h2>
+  <p class="small mut">The places that moved furthest from their own usual level that day, ranked, with the reasons and the measurements that back each one. A ranked list of measurements, not a warning or a prediction. <a href="#howto-hot">How places are ranked</a></p>
+  <ol id="hot-list" class="hot-list"></ol>
+  <p class="small" id="hot-empty" hidden></p>
+</section>
 <section id="hist" class="hist" hidden aria-labelledby="hist-h">
   <div class="hist-head"><h2 id="hist-h">History of this area</h2><button type="button" class="linkish" id="hist-close">Close</button></div>
   <p class="small" id="hist-sub"></p>
@@ -239,6 +246,7 @@
 <p><strong>Map options</strong> (top right of the map) groups the layers by the question each answers: what stands out, spoofing, other GPS witnesses, space weather, radio noise seen from orbit, notices, and the base map. Each layer has one line saying what it shows, and a second line when its data is from an earlier day than the one shown (some satellite data arrives days late). <em>View</em> turns on a set of layers in one step (Start here, GPS interference, Spoofing, Space weather, Seen from orbit, Cells only) and leaves the base map as you set it; <em>Find a layer</em> searches the names and lines; <em>Reset</em> returns to the starting view of the day shown. Everything you turn on stays in the page link, so the link opens the same map.</p>
 <p>The share of aircraft in each cell whose own GPS accuracy degraded that day, from their ADS-B position-quality reports. It shows effects, not who caused them. A new day appears each morning: adsb.lol publishes each UTC day at about 03:30 UTC the next day, and the map updates by about 06:00 UTC (1 am CDT, midnight CST). The map covers every day since 1 October 2025: use ‹ and › beside the day, pick a day from the list (notable days first), or click a bar in the strip under the map. Daily runs are automatic and not reviewed by a person; the 20 validated test days are marked.</p>
 <ul>
+  <li id="howto-hot"><strong>Notable places</strong> (numbered marks, on by default, and the list under the map) rank the places that moved furthest from their own usual level on the day shown. Each area about 300 km across is compared with its own previous 30 days, and earns points: new GPS interference (none there in the previous 30 days) 4; a share of aircraft with severe GPS error at least twice its usual and 5, 10 or 25 points above it 1, 2 or 3; more cells at jamming scale than on any of the previous 7 days 1; spoofing above its usual level 2, or 3 at three times its usual; interference that ended (the same test as the Today page's "ended") 3. Each other measurement that agrees adds 1, at most 2: an hourly anomaly event, the COSMIC-2 or Sentinel-6 satellites' own GPS receivers rating the area raised that day, or a GNSS NOTAM covering it. Neighbouring areas join into one place, with 1 more point when three or more take part. Places with 3 points or more are listed, at most 12. Every place says why it is listed, which measurements back it and how far it is from its own normal. It is a ranked list of measurements, not a warning, a prediction or attribution: a place that is always jammed is part of its own normal and is listed only when it changes. Every day since the map began has its own ranking, so earlier days replay. Code: <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/hotspots.py">hotspots.py</a>; day files: <code>/data/hotspots/&lt;day&gt;.json</code> (ODbL, derived from adsb.lol).</li>
   <li><strong>Sum up an area</strong> (under the map: Draw a box, or Use this view) adds up the day inside a box: the cells with 5 or more aircraft, their aircraft-cell visits, how many of those visits had severe GPS error (worse than 93 m) and what share that is, the hour with the most such visits (on days with an hour file), and the anomaly events and bursts whose regions overlap it. The totals add up cells, so an aircraft that crossed several cells counts once in each: they are not numbers of different aircraft. Cells with 3 or 4 aircraft are left out of the sums, as they are left uncoloured on the map. The box stays in the page link, and the selected cells download as CSV or GeoJSON (ODbL, derived from adsb.lol). Counts only: no aircraft are named or tracked.</li>
   <li><strong>Click a cell</strong> to see the history of the area around it (an H3 resolution-3 cell, about 12,000 km²): its share for every day since 1 October 2025, with the days an anomaly event covered it. Click a point on that chart to open the day.</li>
   <li><strong>Satellite imagery</strong> (Map options → Base map → Satellite imagery) puts Esri World Imagery under the cells: quiet cells turn faint, the coloured ones stay strong, and the map zooms closer (to zoom 10) to show what lies under a hotspot. It is offered only where Esri's terms allow (see the <a href="/terms#imagery">terms of use</a>) and stops if the site's free monthly allowance runs out.</li>
