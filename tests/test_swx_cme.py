@@ -71,7 +71,11 @@ assert r2 == {} and set(e2) == {"runs", "shocks", "swpc"} and "not read" in o2["
 assert all(s["stale"] and s["error"] == "no route" for s in s2) and o2["noaa_model_run"] is None
 urls = []
 C.fetch(NOW, lambda u, timeout=10: urls.append(u) or [])
-assert all("kauai" not in u for u in urls) and "startDate=2026-11-11&endDate=2026-12-12" in urls[0] and "location=Earth" in urls[1]
+# the three reads run on threads, so they arrive in any order: find each by what it asks for, never by position
+runs_url = [u for u in urls if "WSAEnlilSimulations?" in u]
+ips_url = [u for u in urls if "IPS?" in u]
+assert len(urls) == 3 and len(runs_url) == 1 and len(ips_url) == 1 and C.SWPC_ENLIL in urls and all("kauai" not in u for u in urls)
+assert "startDate=2026-11-11&endDate=2026-12-12" in runs_url[0] and "location=Earth" in ips_url[0]
 o3, _ = C.block({"runs": raw["runs"]}, {"shocks": "x"}, NOW)
 assert "shock records were not read" in o3["state"]
 
