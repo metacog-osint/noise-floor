@@ -24,6 +24,8 @@
     { box: "lyr-sps", group: "spoof", kind: "spoof", line: "Share of aircraft time spent being spoofed, by area about 300 km across, counted where the aircraft really were.", keys: "share regions" },
     { box: "lyr-sps7", group: "spoof", line: "Add up the last 7 days, which steadies areas with little traffic.", keys: "week pool" },
     { box: "lyr-sd", group: "witness", kind: "sonde", line: "Weather balloons whose own GPS failed or was spoofed while they climbed.", keys: "radiosonde balloon sondehub" },
+    { box: "lyr-sx", group: "witness", line: "Upper-air stations, larger where interference is near and aircraft see little. Hollow: no volunteer receiver hears them yet, so one would be needed.",
+      link: { href: "/balloons#sites", text: "How sites are scored" }, keys: "radiosonde balloon launch sites stations receiver igra sondehub" },
     { box: "lyr-ls", group: "swx", kind: "limbs4", line: "How strongly GPS signals flickered in the upper atmosphere, measured edge-on by COSMIC-2 satellites (about 45°S to 45°N).", keys: "limb s4 scintillation cosmic-2 ionosphere" },
     { box: "lyr-rt", group: "swx", kind: "roti", line: "How fast the upper atmosphere's electron content changed above fixed GPS stations.", keys: "roti tec igs stations ionosphere" },
     { box: "lyr-sn", group: "swx", line: "ESA's model of signal flicker by sector. A model output, not a measurement; newest day only.", keys: "s4 nowcast esa model" },
@@ -145,7 +147,9 @@
     function place(lab, l) {
       var box = lab.querySelector('input[type="checkbox"]');
       if (l && l.line && !lab.querySelector(".lyr-line")) {
-        var ln = doc.createElement("span"); ln.className = "lyr-line"; ln.textContent = l.line; lab.appendChild(ln);
+        var ln = doc.createElement("span"); ln.className = "lyr-line"; ln.textContent = l.line;
+        if (l.link) { var a = doc.createElement("a"); a.href = l.link.href; a.textContent = l.link.text; ln.appendChild(doc.createTextNode(" ")); ln.appendChild(a); }
+        lab.appendChild(ln);
       }
       if (l && l.kind) { var fr = doc.createElement("span"); fr.className = "lyr-fresh"; fr.setAttribute("data-kind", l.kind); fr.hidden = true; lab.appendChild(fr); }
       lab.classList.add("lyr-row");
@@ -213,6 +217,7 @@
       if (!q.trim()) openFolds();
     });
     setTimeout(syncView, 0);
+    api.sync = function () { openFolds(); syncView(); };   // map.js, once it has set the boxes from the link
   }
 
   // The key's rows for the layers that are on (outside the base map): each layer's own swatch from the panel and its
@@ -223,11 +228,13 @@
       if (l.group === "base") return;
       var b = doc.getElementById(l.box), lab = b && b.closest("label");
       if (!b || !b.checked || !lab || lab.hidden) return;
-      var sw = lab.querySelector(".lyr-key");
-      if (!sw) return;
+      var keys = lab.querySelectorAll(".lyr-key");          // every swatch the label shows (filled and hollow, say)
+      if (!keys.length) return;
+      var sw = keys[0].cloneNode(true);
+      if (keys.length > 1) { sw = doc.createElement("span"); sw.className = "lg-sw"; keys.forEach(function (k) { sw.appendChild(k.cloneNode(true)); }); }
       var name = "";
       lab.childNodes.forEach(function (n) { if (n.nodeType === 3) name += n.textContent; });
-      out.push({ box: l.box, swatch: sw.cloneNode(true), name: name.replace(/\s+/g, " ").trim() });
+      out.push({ box: l.box, swatch: sw, name: name.replace(/\s+/g, " ").trim() });
     });
     return out;
   }

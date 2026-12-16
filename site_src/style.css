@@ -245,6 +245,7 @@ dl.gloss dd { margin: .125rem 0 0; }
 .map-key .map-legend i { width: .85rem; height: .65rem; }
 .map-legend .lg-lyr { display: inline-flex; align-items: center; gap: .3rem; }
 .map-legend .lg-lyr .lyr-key { margin-left: 0; }
+.map-legend .lg-sw { display: inline-flex; gap: .15rem; }
 .legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .6rem 0 .2rem; }
 .map-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: var(--fs-sm); color: var(--mut); }
 .map-legend span { display: inline-flex; align-items: center; gap: .35rem; }
@@ -666,6 +667,8 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .lyr-key-c2 { border: 1.5px solid var(--map-c2); background: color-mix(in srgb, var(--map-c2) 25%, transparent); }
 .lyr-key-ls4 { border: 1.5px solid var(--map-ls4); background: color-mix(in srgb, var(--map-ls4) 30%, transparent); }
 .lyr-key-sonde { border: 1.6px solid var(--map-sonde); transform: rotate(45deg) scale(0.8); background: color-mix(in srgb, var(--map-sonde) 45%, transparent); }
+.lyr-key-sx, .lyr-key-sx-o { width: .7rem; height: .7rem; border-radius: 50%; border: 1.5px solid var(--map-sonde); background: color-mix(in srgb, var(--map-sonde) 75%, transparent); }
+.lyr-key-sx-o { background: transparent; }
 .lyr-key-roti { border: 1.8px solid var(--map-roti); border-radius: 50%; background: color-mix(in srgb, var(--map-roti) 40%, transparent); }
 /* NISAR: filled dot = the slice containing GPS L2 (1219-1239 MHz); open dot = 1291-1296 MHz only */
 .lyr-key-nisar { width: .6rem; height: .6rem; border-radius: 50%; background: var(--map-nisar); border: 1.5px solid var(--map-nisar); }

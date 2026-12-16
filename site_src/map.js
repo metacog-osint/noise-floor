@@ -50,6 +50,8 @@
   var swx = window.NFMapSwx && window.NFMapSwx.attach ? window.NFMapSwx : null;   // map-swx.js: modelled S4 sectors, ICAO advisory areas, the day-night line
   var hot = window.NFHot || null;                       // map-hot.js: the notable places (tools/hotspots.py)
   function hotAt(pt) { return state.hotShow && state.hot && hot ? hot.at(hot.marks(state.hot.places, cp), pt) : null; }
+  var sxm = window.NFSondeSites || null;               // map-sondesites.js: weather balloon launch sites, scored (sonde-sites.json)
+  function sxAt(pt) { return state.sxShow && state.sx && sxm ? sxm.at(sxm.marks(sxm.sites(state.sx), cp, map.getZoom()), pt) : null; }
   function swxTip(ev) {                                // these layers' rows for a point with no cell under it; none over the map's controls
     var t = ev.originalEvent && ev.originalEvent.target, ll = ev.latlng;
     var x = swx && !(t && t.closest && t.closest(".leaflet-control")) ? swx.lines(ll.lat, ll.lng) : [];
@@ -323,6 +325,9 @@
         });
         g.restore();
       }
+      if (state.sxShow && state.sx && sxm)                          // weather balloon launch sites, sized by value
+        sxm.draw(g, sxm.marks(sxm.sites(state.sx), cp, map.getZoom()), { color: colors.sonde, halo: colors.halo, focusColor: colors.focus, focus: state.sxFocus,
+                                                         inView: function (m) { return inView(m); } });
       if (state.sdShow && state.sd && state.sd.flights) {           // weather balloons (radiosondes, SondeHub)
         g.save(); g.strokeStyle = colors.sonde; g.fillStyle = colors.sonde;
         sondeMarks().forEach(function (m) {
@@ -932,6 +937,8 @@
     if (rs) { renderTip(describeRoti(rs), ev.containerPoint); return; }
     var sm = sondeAt(ev.containerPoint);               // then a weather balloon mark
     if (sm) { renderTip(describeSonde(sm), ev.containerPoint); return; }
+    var sx = sxAt(ev.containerPoint);                  // then a launch site
+    if (sx) { renderTip(sxm.describe(sx.s, state.sx), ev.containerPoint); return; }
     var st = spoofAt(ev.containerPoint);               // then a spoofed-to place
     if (st !== null) { renderTip(describeTarget(st), ev.containerPoint); return; }
     if (state.measure === "spf") {                     // the spoofing view: the region under the pointer
@@ -959,6 +966,9 @@
     var sm = sondeAt(ev.containerPoint);
     if (sm) { state.pinned = true; state.focus = null; state.sdFocus = sm.key; renderTip(describeSonde(sm), ev.containerPoint); layer.redraw(); return; }
     state.sdFocus = null;
+    var sx = sxAt(ev.containerPoint);
+    if (sx) { state.pinned = true; state.focus = null; state.sxFocus = sx.s.p.wmo; renderTip(sxm.describe(sx.s, state.sx), ev.containerPoint); layer.redraw(); return; }
+    state.sxFocus = null;
     var st = spoofAt(ev.containerPoint);
     if (st !== null) { state.pinned = true; state.focus = null; state.spsFocus = null; state.spoofFocus = st; renderTip(describeTarget(st), ev.containerPoint); layer.redraw(); return; }
     state.spoofFocus = null;
@@ -1514,7 +1524,7 @@
     var c = map.getCenter();
     return "#day=" + state.day + "&m=" + state.measure + (state.raw ? "&raw=1" : "") + (imagery.on ? "&img=esri" : "") + (radar.on ? "&rad=1" : "") +
            (state.hotShow ? "" : "&ht=0") + (state.spoofShow ? "&sp=1" : "") + (state.spsShow ? "&ss=1" : "") + (state.sps7 ? "&s7=1" : "") + (state.cygShow ? "&cy=1" : "") + (state.nisShow ? "&ni=1" : "") + (state.s6Show ? "&s6=1" : "") + (state.smapShow ? "&sm=1" : "") + (state.c2Show ? "&c2=1" : "") + (state.s1Show ? "&s1=1" : "") +
-           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.sdShow ? "&sd=1" : "") + (state.hour >= 0 ? "&hr=" + state.hour : "") + (state.sel && window.NFSelect ? "&sel=" + window.NFSelect.toHash(state.sel) : "") + (swx ? swx.hash() : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
+           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.sdShow ? "&sd=1" : "") + (state.sxShow ? "&sx=1" : "") + (state.hour >= 0 ? "&hr=" + state.hour : "") + (state.sel && window.NFSelect ? "&sel=" + window.NFSelect.toHash(state.sel) : "") + (swx ? swx.hash() : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
   }
   function writeHash() { if (state.day) history.replaceState(null, "", hashFor()); }
 
@@ -1986,6 +1996,7 @@
       "temperature and climb rule out positions it can't have. Only sites SondeHub hears are shown (no Russian, Belarusian or Iranian sondes), " +
       "one or two flights a day each. See Validation. Source: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0."
       : "No weather balloon file within 3 days of this day." + nearest("sonde", state.day));
+    if (state.sxShow && sxm) parts.push(state.sx === false ? "Weather balloon launch sites: the file could not be loaded." : sxm.note(state.sx));
     if (state.s1Show) parts.push(state.s1 ? "Sentinel-1, 28 days to " + fmtDay(state.s1.day) + ": shaded cells, about 110 km across, are where " +
       "the Copernicus Sentinel-1 radar satellites reported interference in their own band (C-band, 5.4 GHz) on at least a quarter of their passes; " +
       "darker means half or three quarters of passes. Cells passed over fewer than 4 times are left out. This band is not GPS: it shows radars " +
@@ -2040,6 +2051,11 @@
     msg.textContent = n ? "" : file === undefined ? "Loading…" : hot.empty(document, file);
     msg.hidden = !!n;
   }
+  var sxFile = null;                                   // sonde-sites.json: one file for every day (the newest scoring)
+  function loadSondeSites() {
+    sxFile = sxFile || fetch("/data/sonde-sites.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function () { return false; });
+    sxFile.then(function (j) { if (!state.sxShow) return; state.sx = j; layerNote(); layer.redraw(); });
+  }
   function loadLayers(day) {
     if (state.spoofShow) layerFor("spoof", day).then(function (j) { if (state.day !== day) return; state.spoof = j; focusTarget(); layerNote(); layer.redraw(); });
     if (state.spsShow) layerFor("spoof", day).then(function (j) {
@@ -2055,6 +2071,7 @@
     if (state.lsShow) layerFor("limbs4", day).then(function (j) { if (state.day !== day) return; state.ls = j; layerNote(); layer.redraw(); });
     if (state.rtShow) layerFor("roti", day).then(function (j) { if (state.day !== day) return; state.rt = j; layerNote(); layer.redraw(); });
     if (state.sdShow) layerFor("sonde", day).then(function (j) { if (state.day !== day) return; state.sd = j; layerNote(); layer.redraw(); });
+    if (state.sxShow && !state.sx) loadSondeSites();
     if (state.smapShow) layerFor("smap", day).then(function (j) { if (state.day !== day) return; state.smap = j; layerNote(); layer.redraw(); });
     if (state.hotShow) layerFor("hotspots", day).then(function (j) { if (state.day !== day) return; state.hot = j; renderHot(); layer.redraw(); });
     renderHot();
@@ -2337,7 +2354,7 @@
       state.view = v.length === 3 && v.every(function (x) { return isFinite(x); }) ? v : null;
       imagery.want = hp.img === "esri"; radar.want = hp.rad === "1";
       state.spoofShow = hp.sp === "1"; state.spsShow = hp.ss === "1" || state.measure === "spf"; state.sps7 = hp.s7 === "1"; state.cygShow = hp.cy === "1"; state.nisShow = hp.ni === "1"; state.s6Show = hp.s6 === "1"; state.smapShow = hp.sm === "1"; state.c2Show = hp.c2 === "1"; state.s1Show = hp.s1 === "1";
-      state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1"; state.sdShow = hp.sd === "1"; state.hotShow = hp.ht !== "0";
+      state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1"; state.sdShow = hp.sd === "1"; state.sxShow = hp.sx === "1"; state.hotShow = hp.ht !== "0";
       state.hourWant = /^([01]?[0-9]|2[0-3])$/.test(hp.hr || "") && state.measure === "jam" ? +hp.hr : -1;
       if (swx) swx.fromHash(hp);
       var st = (hp.st || "").split(",").map(Number);
@@ -2501,7 +2518,7 @@
     ["mp-prev", "mp-next", "map-day"].forEach(function (id) {
       document.getElementById(id).addEventListener("pointerdown", function () { setPlaying(false); });
     });
-    [["spoof", "spoof"], ["sps", "sps"], ["cyg", "cyg"], ["nis", "nis"], ["s6", "s6"], ["smap", "smap"], ["c2", "c2"], ["s1", "s1"], ["ls", "ls"], ["rt", "rt"], ["sd", "sd"], ["hot", "hot"]].forEach(function (k) {
+    [["spoof", "spoof"], ["sps", "sps"], ["cyg", "cyg"], ["nis", "nis"], ["s6", "s6"], ["smap", "smap"], ["c2", "c2"], ["s1", "s1"], ["ls", "ls"], ["rt", "rt"], ["sd", "sd"], ["sx", "sx"], ["hot", "hot"]].forEach(function (k) {
       var box = document.getElementById("lyr-" + k[0]);
       if (!box) return;
       box.checked = !!state[k[0] + "Show"];
@@ -2554,6 +2571,7 @@
       if (v.length === 3) map.setView([v[0], v[1]], v[2], { animate: false });   // instant: animations stall in hidden tabs
       jump.value = "";
     });
+    if (window.NFLayers && NFLayers.sync) NFLayers.sync();   // the panel's open groups and View match the layers the link turned on
     layer.addTo(map); renderLegend();
     loadDay(day);
     renderTimeline();
