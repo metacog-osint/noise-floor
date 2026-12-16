@@ -40,6 +40,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import station_cn0 as SC  # noqa: E402
+import ground_interference as GI  # noqa: E402  (the L1-drop pilot reads the same files)
 
 OUT = os.path.join(ROOT, "data", "swx")
 FEED = "ground-roti"
@@ -63,6 +64,8 @@ SIGNALS = {
     "E": (1575.42e6, ["1C", "1X", "1B"], 1176.45e6, ["5Q", "5X", "5I"]),
 }
 WANT = {s: [k + a for _, b1, _, b2 in [v] for a in b1 + b2 for k in "LC"] for s, v in SIGNALS.items()}
+# The same read also gives the C/N0 observables of the L1-drop pilot (tools/ground_interference.py).
+WANT_ALL = {s: WANT.get(s, []) + [c for c in GI.WANT.get(s, []) if c not in WANT.get(s, [])] for s in "GE"}
 
 # The stations (IGS names). Places are the country or island; positions are the files' own APPROX POSITION, rounded
 # (read 13-14 Nov 2026). `partner`: the eSWua scintillation receiver this station is paired with in the validation
@@ -85,7 +88,43 @@ STATIONS = {
     "SHLG00IND": ("Shillong, India", 25.674, 91.913, "dha0p"),
     "NCKU00TWN": ("Tainan, Taiwan", 22.997, 120.223, "ken0p"),
     "HUMG00VNM": ("Hanoi, Vietnam", 21.072, 105.773, "han0p"),
+    # Added 16 Dec 2026 where no other open measured ionosphere source covers: Southeast Asia, China, Korea and Japan,
+    # northern Australia, the Middle East, Russia and Central Asia, southern Africa and the northern Andes. Same
+    # frozen method; no scintillation receiver to validate against. Positions from the 15 Dec 2026 files.
+    "NTUS00SGP": ("Singapore", 1.346, 103.680, None),
+    "CIBG00IDN": ("Cibinong, Indonesia", -6.490, 106.849, None),
+    "PIMO00PHL": ("Quezon City, Philippines", 14.636, 121.078, None),
+    "WUH200CHN": ("Wuhan, China", 30.532, 114.357, None),
+    "URUM00CHN": ("Urumqi, China", 43.808, 87.601, None),
+    "GAMG00KOR": ("Geochang, South Korea", 35.590, 127.920, None),
+    "MIZU00JPN": ("Mizusawa, Japan", 39.135, 141.133, None),
+    "KAT100AUS": ("Katherine, Australia", -14.376, 132.153, None),
+    "DUBI00ARE": ("Dubai, UAE", 25.002, 55.467, None),
+    "BSHM00ISR": ("Haifa, Israel", 32.779, 35.023, None),
+    "ZECK00RUS": ("Zelenchukskaya, Russia", 43.788, 41.565, None),
+    "BADG00RUS": ("Badary, Russia", 51.770, 102.235, None),
+    "KIT300UZB": ("Kitab, Uzbekistan", 39.135, 66.885, None),
+    "WIND00NAM": ("Windhoek, Namibia", -22.575, 17.089, None),
+    "BOGT00COL": ("Bogotá, Colombia", 4.640, -74.081, None),
+    "AREQ00PER": ("Arequipa, Peru", -16.466, -71.493, None),
 }
+# The 17 stations of the frozen validation (docs/validation/ground-roti.md section 3); stations added later are not
+# part of it.
+VALIDATED = frozenset(list(STATIONS)[:17])
+# Region of each station, for the coverage list on the site.
+REGIONS = {
+    "West Africa and the Atlantic": ["CPVG00CPV", "ACRG00GHA", "NKLG00GAB", "ASCG00SHN"],
+    "East Africa and the Indian Ocean": ["DJIG00DJI", "MAL200KEN", "MOIU00KEN", "SEY200SYC", "VOIM00MDG", "DGAR00GBR"],
+    "Southern Africa": ["WIND00NAM"],
+    "Middle East": ["BSHM00ISR", "DUBI00ARE"],
+    "Russia and Central Asia": ["ZECK00RUS", "KIT300UZB", "BADG00RUS"],
+    "South Asia": ["GDKG00IND", "SHLG00IND"],
+    "China, Korea and Japan": ["URUM00CHN", "WUH200CHN", "GAMG00KOR", "MIZU00JPN"],
+    "Southeast Asia and Taiwan": ["HUMG00VNM", "NCKU00TWN", "PIMO00PHL", "NTUS00SGP", "CIBG00IDN"],
+    "Australia": ["KAT100AUS"],
+    "South America and the Caribbean": ["SABY00BES", "BOGT00COL", "AREQ00PER", "UNSA00ARG", "CHPG00BRA"],
+}
+REGION_OF = {s: r for r, ss in REGIONS.items() for s in ss}
 COLUMNS = ["station", "lat", "lon", "n", "sats", "p95", "max", "max_lat", "max_lon", "lst", "breaks"]
 COLUMN_NOTES = {
     "station": "IGS station name", "lat": "station latitude, deg", "lon": "station longitude, deg",
@@ -405,11 +444,25 @@ def nav_file(listing, day):
     return None
 
 
-def available(day, stations):
-    """({station: file name} posted at BKG, nav file name or None, {file: listed time})."""
+def available(day, stations, cddis=True):
+    """({station: file name at BKG, or the file's full URL at NASA CDDIS}, nav file name or None, {file: listed
+    time}). A station BKG does not list is looked for at CDDIS when an Earthdata token is set (EARTHDATA_TOKEN):
+    MOIU00KEN reached CDDIS but not BKG on every day from 8 to 15 Dec 2026. The CDDIS day listing is asked again at
+    each call, so a wait loop sees files that turn up there."""
     lst = bkg_listing(day, "obs")
     nav = nav_file(bkg_listing(day, "nav"), day)
     have = {s: f for s in stations if (f := obs_file(lst, s, day))}
+    rest = [s for s in stations if s not in have]
+    if cddis and rest and SC.cddis_headers():
+        d = SC.pday(day)
+        SC._LISTINGS.pop(f"{SC.CDDIS}/{d.year}/{d.timetuple().tm_yday:03d}/{d.year % 100:02d}d/", None)
+        for s in rest:
+            try:
+                url = SC.cddis_obs_url(s, day)
+            except Exception:                        # noqa: BLE001  (CDDIS is a fallback; BKG's answer stands)
+                url = None
+            if url:
+                have[s] = url
     return have, nav, lst
 
 
@@ -446,17 +499,23 @@ def raw_dir(day):
 
 # ---------------------------------------------------------------------------------------------- one day
 
-def run_station(sta, path, eph, day):
-    """One downloaded station-day -> (hour rows, station info)."""
+def run_station(sta, path, eph, day, roti=True, cn0=False):
+    """One downloaded station-day -> (hour rows, station info), or with cn0 (hour rows or None, station info, C/N0
+    profile {"profile", "bands"} for tools/ground_interference.py). roti=False skips ROTI (a pilot-only station)."""
     text, note = rinex_text(path)
-    hdr, vals, lli, present = parse_obs(text, day)
+    hdr, vals, lli, present = parse_obs(text, day, WANT_ALL if cn0 else WANT)
     del text
-    name, _, _, partner = STATIONS.get(sta, (sta, None, None, None))
+    name, _, _, partner = STATIONS.get(sta, (GI.STATIONS.get(sta, sta), None, None, None))
     xyz = hdr.get("xyz")
     if not xyz or math.hypot(*xyz) < 6.0e6:
         raise SourceError("no usable APPROX POSITION XYZ")
     lat, lon, hgt = SC.ecef_to_geodetic(*xyz)
     sky = SC.sky(eph, xyz, day)
+    prof = {"profile": GI.pack(GI.profile(vals, sky)), "bands": GI.bands_present(vals)} if cn0 else None
+    if not roti:
+        info = {"id": sta, "place": name, "lat": round(lat, 3), "lon": round(lon, 3),
+                "receiver": hdr.get("receiver"), "antenna": hdr.get("antenna"), "file": os.path.basename(path)}
+        return None, info, prof
     rows, nbrk, used = station_day(vals, lli, sky, lat, lon)
     lat, lon = round(lat, 3), round(lon, 3)
     hours = hour_rows(sta, rows, nbrk, lat, lon)
@@ -464,10 +523,10 @@ def run_station(sta, path, eph, day):
             "receiver": hdr.get("receiver"), "antenna": hdr.get("antenna"), "file": os.path.basename(path),
             "epochs": int(present.sum()), "satellites": len(used),
             "signals": sorted({u.split(":")[0] + ":" + u.split(":")[1] for u in used.values()}),
-            "windows": len(rows), "partner": partner}
+            "windows": len(rows), "partner": partner, "region": REGION_OF.get(sta)}
     if note:
         info["note"] = note
-    return hours, info
+    return (hours, info, prof) if cn0 else (hours, info)
 
 
 def build(day, results, missing, failed, nav, now=None, posted=None, nav_from="BKG"):
@@ -527,34 +586,96 @@ def build(day, results, missing, failed, nav, now=None, posted=None, nav_from="B
     }
 
 
-def make_day(day, stations=None, log=print):
-    """Fetch what BKG has for the day, compute every station and return (doc, path). Missing stations are listed."""
+def kept(doc):
+    """{station: (hours, info)} from a published day file, for the stations it read, so a remake reads only the
+    stations that were missing (a station whose file failed is read again)."""
+    if not doc:
+        return {}
+    cols = doc.get("columns") or COLUMNS
+    if cols != COLUMNS:
+        return {}
+    out = {}
+    for info in doc.get("stations") or []:
+        out[info["id"]] = ({}, dict(info))
+    for hh in doc.get("hours") or []:
+        h = int(hh["hour"][11:13])
+        for r in hh.get("stations") or []:
+            if r[0] in out:
+                out[r[0]][0][h] = list(r)
+    return out
+
+
+def make_day(day, stations=None, log=print, keep=None, interference=None):
+    """Fetch what BKG (or CDDIS) has for the day, compute every station and return (doc, path). Missing stations are
+    listed. keep: the published day file; its stations are taken from it, not read again.
+
+    interference: None, or {"prev": {days back: earlier ground-interference day file}, "keep": the published
+    ground-interference file or None}: the same read also makes data/swx/<day>.ground-interference.json (the L1-drop
+    pilot, tools/ground_interference.py) for the ROTI stations and the pilot's own stations (GI.STATIONS)."""
     stations = list(stations or STATIONS)
-    have, nav, listing = available(day, stations)
+    extra = [s for s in GI.STATIONS if s not in stations] if interference is not None else []
+    have, nav, listing = available(day, stations + extra)
     if not nav:
         raise SourceError(f"no broadcast navigation file at BKG for {day}")
     sub = raw_dir(day)
     navp, nav_from = fetch(bkg_dir(day, "nav") + nav, sub, lambda: SC.cddis_nav_url(day), log)
     with gzip.open(navp, "rb") as f:
         eph = SC.parse_nav(f.read().decode("latin-1"))
-    results, failed = {}, {}
-    for sta in stations:
+    results, failed, cn0, cn0_info, cn0_failed = {}, {}, {}, {}, {}
+    old = kept(keep)
+    old_cn0 = ((interference or {}).get("keep") or {}).get("profiles") or {}
+    old_info = {r["id"]: r for r in ((interference or {}).get("keep") or {}).get("stations") or []}
+    for sta in stations + extra:
+        if sta in old or (sta in extra and sta in old_cn0):
+            if sta in old:
+                results[sta] = old[sta]
+            if sta in old_cn0:
+                cn0[sta] = old_cn0[sta]
+                cn0_info[sta] = {k: v for k, v in old_info.get(sta, {}).items()
+                                 if k in ("place", "lat", "lon", "receiver", "antenna", "region")}
+            continue
         if sta not in have:
             continue
         t0 = time.time()
         try:
-            p, src = fetch(bkg_dir(day, "obs") + have[sta], sub, lambda: SC.cddis_obs_url(sta, day), log)
-            results[sta] = run_station(sta, p, eph, day)
-            info = results[sta][1]
+            if have[sta].startswith(SC.CDDIS):
+                url = have[sta]
+                p, src = download(url, os.path.join(sub, url.rsplit("/", 1)[1]), tries=2,
+                                  headers=SC.cddis_headers()), "CDDIS"
+            else:
+                p, src = fetch(bkg_dir(day, "obs") + have[sta], sub, lambda: SC.cddis_obs_url(sta, day), log)
+            if interference is None:
+                results[sta] = run_station(sta, p, eph, day)
+            else:
+                hours, info, prof = run_station(sta, p, eph, day, roti=sta in stations, cn0=True)
+                cn0[sta] = prof
+                cn0_info[sta] = {k: info.get(k) for k in ("place", "lat", "lon", "receiver", "antenna")}
+                cn0_info[sta]["region"] = REGION_OF.get(sta)
+                if sta in stations:
+                    results[sta] = (hours, info)
+            info = results[sta][1] if sta in results else cn0_info[sta]
             if src != "BKG":
                 info["from"] = src
-            log(f"{day} {sta}: {info['windows']} ROTI values from {info['satellites']} satellites "
-                f"({time.time() - t0:.0f} s)")
+            log(f"{day} {sta}: " + (f"{info['windows']} ROTI values from {info['satellites']} satellites"
+                                    if sta in results else "C/N0 only") + f" ({time.time() - t0:.0f} s)")
         except Exception as e:                       # one bad station must not stop the day
-            failed[sta] = f"{type(e).__name__}: {str(e)[:150]}"
-            log(f"{day} {sta}: FAILED {failed[sta]}")
-    missing = [s for s in stations if s not in have]
+            why = f"{type(e).__name__}: {str(e)[:150]}"
+            (failed if sta in stations else cn0_failed)[sta] = why
+            if sta in stations and interference is not None:
+                cn0_failed[sta] = why
+            log(f"{day} {sta}: FAILED {why}")
+    missing = [s for s in stations if s not in have and s not in results]
     doc = build(day, results, missing, failed, nav, posted=listing, nav_from=nav_from)
+    if interference is not None:
+        try:
+            gmiss = [s for s in stations + extra if s not in cn0 and s not in cn0_failed]
+            gdoc = GI.build(day, cn0_info, cn0, interference.get("prev") or {}, gmiss, cn0_failed)
+            GI.write(gdoc)
+            c = gdoc["counts"]
+            log(f"{day}: L1-drop pilot: {c['checked']}/{c['stations']} stations checked, {c['l1_only']} l1-only and "
+                f"{c['all_bands']} all-bands episode(s)")
+        except Exception as e:                       # noqa: BLE001  (the pilot never stops the ROTI file)
+            log(f"{day}: L1-drop pilot FAILED {type(e).__name__}: {str(e)[:200]}")
     return doc, write(doc)
 
 

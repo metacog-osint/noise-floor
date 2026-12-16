@@ -554,9 +554,16 @@
       var day = /^\d{4}-\d{2}-\d{2}$/.test(d.day || "") ? d.day : null, file = /^https:\/\//.test(d.file || "") ? d.file : null;
       return '<div class="swx-own"><h3>' + esc(k[2]) + "</h3><p><strong>" + esc(d.label) + ".</strong></p>" + (d.note ? "<p>" + esc(d.note) + "</p>" : "") +
         "<p>" + (day ? "Newest day: " + esc(isoDayText(day)) + ". " + '<a href="/map#day=' + day + "&amp;" + k[1] + '=1">Open that day\'s map layer</a>' : "") +
-        (file ? (day ? " · " : "") + '<a href="' + esc(file) + '">Day file (JSON)</a>' : "") + "</p></div>";
+        (file ? (day ? " · " : "") + '<a href="' + esc(file) + '">Day file (JSON)</a>' : "") + "</p>" + coverage(d.coverage) + "</div>";
     }).join("");
     if (own) more += '<div class="swx-two">' + own + "</div>";
+    function coverage(c) {                              // the ROTI stations by region (swx_now.py roti_coverage)
+      if (!c || !c.regions || !c.regions.length) return "";
+      return '<details class="table-view"><summary>Where the ' + esc(num(c.stations)) + " stations are</summary>" +
+        table(["Region", "Stations"], c.regions.map(function (r) { return [esc(r.region), esc((r.places || []).join("; "))]; }), [], "roti-stations") +
+        (c.missing && c.missing.length ? '<p class="small">Not posted when the day file was made: ' + esc(c.missing.join("; ")) + ".</p>" : "") +
+        '<p class="small">Each station sees the ionosphere within about 550 km of it (30 degrees above the horizon and up).</p></details>';
+    }
     set("scint-more", more);
   }
 
