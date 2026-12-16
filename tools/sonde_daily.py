@@ -407,6 +407,11 @@ def episodes(frames):
                          and km(before["lat"], before["lon"], p["lat"], p["lon"]) <= allow(ix[0]))
         e["type"] = ("spoofed" if (disp is None or disp > allow(run[len(run) // 2]) or temp & set(kc)
                                    or any(not p["held"] for p in e["points"])) else "held")
+        # an episode can hold a frozen stretch and a displaced one; its median then sits on the frozen part, so the
+        # displacement reported is the farthest point not held (the median only when there is no such point).
+        far = [km(before["lat"], before["lon"], p["lat"], p["lon"]) for p in e["points"] if not p["held"]] if before else []
+        if far:
+            e["displacement_km"] = round(max(far), 1)
     return out
 
 

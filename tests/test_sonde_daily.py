@@ -133,6 +133,19 @@ def test_held_vs_displaced():
     r = S.flight_record("K", rec, site, a + moved, clusters=[{"day": "2026-12-13", "lat": 54.705, "lon": 31.905,
                                                              "first": "2026-12-13T12:30:00Z", "last": "2026-12-13T14:00:00Z"}])
     assert r["class"] == "spoofed" and r["spoofing"][0]["points"][0]["adsb"]["matched"]
+    # frozen first, then moved, in one episode (Kaunas 13 Dec 2026): the median sits on the frozen stretch, but the
+    # displacement reported is the farthest point not held
+    both = []
+    for k in range(240):
+        f = climb(1, start=600 + k, alt0=last["alt"] + 5 * (k + 1))[0]
+        if k < 150:
+            f.update(lat=last["lat"], lon=last["lon"], alt=last["alt"])
+        else:
+            f.update(lat=54.70, lon=31.90, alt=980, temp=-56.0)
+        both.append(f)
+    es = S.episodes(a + both)
+    assert len(es) == 1 and es[0]["type"] == "spoofed", es
+    assert S.km(es[0]["before"][0], es[0]["before"][1], *es[0]["false_at"]) < 5 and es[0]["displacement_km"] > 400
 
 
 def test_burst_and_launch_gaps_ignored():

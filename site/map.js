@@ -341,7 +341,7 @@
             }
             g.globalAlpha = 1; g.lineWidth = 1.6; g.beginPath();
             g.moveTo(q.x, q.y - 6); g.lineTo(q.x + 6, q.y); g.lineTo(q.x, q.y + 6); g.lineTo(q.x - 6, q.y); g.closePath();
-            g.fillStyle = colors.halo; g.fill(); g.fillStyle = colors.sonde; g.globalAlpha = 0.55; g.fill(); g.globalAlpha = 1; g.stroke();
+            g.fillStyle = colors.halo; g.fill(); g.fillStyle = colors.sonde; g.globalAlpha = m.p.moving ? 0 : 0.55; g.fill(); g.globalAlpha = 1; g.stroke();
             if (m.p.adsb && m.p.adsb.matched) { g.lineWidth = 1.2; g.beginPath(); g.arc(q.x, q.y, 9, 0, 2 * Math.PI); g.stroke(); }
           }
           if (foc) { g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 11, 0, 2 * Math.PI); g.stroke(); g.strokeStyle = colors.sonde; }
@@ -1717,7 +1717,8 @@
   }
   // ---------- weather balloons (radiosondes): tools/sonde_daily.py, from SondeHub (CC BY-SA 2.0). A launch ring per site,
   // a dot where a climbing sonde lost its GPS fix, a diamond where a spoofed sonde was told it was, dashed back to where
-  // it last had a trusted fix; a ring round a diamond: within 1 km of one of the same days' aircraft spoofing clusters.
+  // it last had a trusted fix (hollow when the false position kept moving: its median); a ring round a diamond: matched to an
+  // aircraft spoofing cluster of about the same time (within 1 km, or the cluster's own 90% radius if larger).
   function sondeMarks() {
     if (!state.sd || !state.sd.flights) return [];
     if (state.sd.marks) return state.sd.marks;
@@ -1728,7 +1729,13 @@
       sites[k].flights.push(f);
       if (f.fix_loss && f.fix_loss.length) out.push({ kind: "loss", key: "F" + i, lat: f.fix_loss[0].at[0], lon: f.fix_loss[0].at[1], f: f });
       (f.spoofing || []).forEach(function (e, j) {
-        e.points.forEach(function (p, n) { out.push({ kind: "spoof", key: "S" + i + "." + j + "." + n, lat: p.lat, lon: p.lon, f: f, e: e, p: p, before: e.before }); });
+        if (e.type !== "spoofed") return;               // a held episode (frozen where the fix was lost) counts as jamming, not spoofing
+        e.points.forEach(function (p, n) {
+          if (!p.held) out.push({ kind: "spoof", key: "S" + i + "." + j + "." + n, lat: p.lat, lon: p.lon, f: f, e: e, p: p, before: e.before });
+        });
+        if (!e.points.length)                           // the false position kept moving: one hollow diamond at its median
+          out.push({ kind: "spoof", key: "S" + i + "." + j + ".m", lat: e.false_at[0], lon: e.false_at[1], f: f, e: e, before: e.before,
+                     p: { moving: true, frames: e.frames, gps_alt_m: (e.gps_alt_m[0] + e.gps_alt_m[1]) / 2, adsb: e.adsb } });
       });
     });
     state.sd.marks = out;
@@ -1757,7 +1764,7 @@
       return out;
     }
     var f = m.f;
-    out.push(["", "Weather balloon from " + f.site_name + " · " + f.sounding]);
+    out.push(["", "Weather balloon from " + f.site_name + (f.role === "control" ? " (control site)" : "")]);
     out.push(sondeFlightLine(f));
     if (m.kind === "loss") {
       var l = f.fix_loss[0];
@@ -1770,13 +1777,21 @@
     var e = m.e, p = m.p, ks = Object.keys(e.kinds).map(function (k) {
       return { pressure: "GPS height against its own pressure", cold_low: "stratospheric cold near the ground", warm_high: "warm air high up",
                jump: "a jump faster than any wind", frozen: "a frozen position while it climbed" }[k] || k; });
-    out.push(["Told it was here", e.first.slice(11, 16) + "–" + e.last.slice(11, 16) + " UTC, " + p.frames + " frames at this point, GPS height " + (p.gps_alt_m / 1000).toFixed(1) + " km"]);
+    out.push(["Told it was here", e.first.slice(11, 16) + "–" + e.last.slice(11, 16) + " UTC, " + p.frames + (p.moving ? " frames; the false position kept moving, this is its median" : " frames at this point") +
+      ", GPS height " + (p.gps_alt_m / 1000).toFixed(1) + " km"]);
+    if (m.before) {                                    // this point's own distance (an episode can hold several points)
+      var R = Math.PI / 180, a1 = m.before[0] * R, a2 = m.lat * R, dl = (m.lon - m.before[1]) * R,
+          dk = 6371 * Math.acos(Math.min(1, Math.sin(a1) * Math.sin(a2) + Math.cos(a1) * Math.cos(a2) * Math.cos(dl)));
+      out.push(["Distance", (dk < 10 ? dk.toFixed(1) : Math.round(dk)) + " km from its last trusted fix"]);
+    }
     if (e.pressure_alt_m) out.push(["Pressure says", (e.pressure_alt_m[0] / 1000).toFixed(1) + "–" + (e.pressure_alt_m[1] / 1000).toFixed(1) + " km"]);
     if (e.temp_c) out.push(["Temperature", e.temp_c[0] + " to " + e.temp_c[1] + " °C"]);
     out.push(["Why it is false", ks.join("; ")]);
-    if (p.adsb) out.push(["Aircraft spoofing", p.adsb.matched ? "within " + p.adsb.dist_km + " km of a cluster (" + p.adsb.cluster_episodes + " episodes" +
+    var km = function (d) { return d < 10 ? d.toFixed(1) : Math.round(d) + ""; };
+    if (p.adsb) out.push(["Aircraft spoofing", p.adsb.matched ? (p.adsb.dist_km < 0.05 ? "inside" : "within " + km(p.adsb.dist_km) + " km of") + " a cluster (" + p.adsb.cluster_episodes +
+      (p.adsb.cluster_episodes === 1 ? " episode" : " episodes") +
       (p.adsb.lead_min != null ? "; the balloon " + (p.adsb.lead_min >= 0 ? p.adsb.lead_min + " min before the first aircraft" : -p.adsb.lead_min + " min after the first aircraft") : "") + ")"
-      : "nearest cluster " + p.adsb.dist_km + " km away"]);
+      : "nearest cluster " + km(p.adsb.dist_km) + " km away"]);
     out.push(["", "Dashed line: back to where it last had a trusted fix"]);
     return out;
   }
@@ -1934,8 +1949,9 @@
       : "No ROTI file within 3 days of this day (it runs about a day behind)." + nearest("roti", state.day));
     if (state.sdShow) parts.push(state.sd ? "Weather balloons " + fmtDay(state.sd.day) + ": " + state.sd.counts.flights + " radiosonde flights from " +
       state.sd.sites.filter(function (x) { return x.flights; }).length + " sites heard by SondeHub's receivers; " + (state.sd.counts.with_fix_loss || 0) +
-      " lost their GPS fix while climbing (dots, with the height) and " + (state.sd.counts.spoofed || 0) + " were spoofed (diamonds: where they were told they were, " +
-      "dashed back to their last trusted fix; a ring: within 1 km of a same-day aircraft spoofing cluster). A sonde checks itself: its pressure, " +
+      " lost their GPS fix while climbing (dots, with the height) and " + (state.sd.counts.spoofed || 0) + " spoofed (diamonds: where they were told they were, " +
+      "dashed back to their last trusted fix, hollow where the false position kept moving; a ring: matched to an aircraft spoofing cluster of about the same time). " +
+      "A sonde checks itself: its pressure, " +
       "temperature and climb rule out positions it can't have. Only sites SondeHub hears are shown (no Russian, Belarusian or Iranian sondes), " +
       "one or two flights a day each. See Validation. Source: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0."
       : "No weather balloon file within 3 days of this day." + nearest("sonde", state.day));
