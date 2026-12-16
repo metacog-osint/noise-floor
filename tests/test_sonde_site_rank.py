@@ -51,7 +51,12 @@ def test_cell_tables():
     days.append(([(a, 10, 30.0)], {"clusters": [{"victim_cells": [[c, 4, 4], [b, 1, 1]]}]}))
     covered, hot = R.cell_tables(days)
     assert covered[a] == 3 and b not in covered and covered[c] == 2
-    assert hot == {a, c}      # a: severe on 3 days; c: spoofed aircraft were there (3+); b: one aircraft only
+    assert hot == {a}         # a: severe on 3 days; c: spoofed aircraft on one day only; b: one aircraft only
+    d = "841f409ffffffff"     # severe on 2 days and spoofed aircraft on a third: 3 days
+    days = [([(d, 10, 30.0)], None), ([(d, 10, 30.0)], None), ([(d, 1, 0.0)], {"clusters": [{"victim_cells": [[d, 3, 3]]}]})]
+    assert R.cell_tables(days)[1] == {d}
+    days = [([], {"clusters": [{"victim_cells": [[c, 3, 3]]}, {"victim_cells": [[c, 5, 5]]}]})] * 2
+    assert R.cell_tables(days)[1] == set()   # two clusters on one day count once: 2 days
 
 
 def test_score_site():

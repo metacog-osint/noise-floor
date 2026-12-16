@@ -98,6 +98,11 @@ Two smaller fixes came from single flights:
 
 If 1 fails, the layer stays off the map until the cause is found. 2 to 4 are reported either way.
 
+**Sites added during the check.** On 16 Dec 2026 six sites joined the lane: Jeddah, Nizhny Novgorod, Baengnyeongdo,
+Deokjeokbukri, Heuksando and Kota Bharu (rows with `since` in `registry/sonde_sites.json`). The check above counts
+only the 29 sites listed on 15 Dec, so its base rates and pools stay as set. The new sites' results are reported
+beside it, not in it.
+
 ## Reproduce
 
 ```

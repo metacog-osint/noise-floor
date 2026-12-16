@@ -17,9 +17,9 @@ Score, per station, 0 to 100 (all distances great-circle from the launch site):
   aircraft gap   1 minus the share of the H3 res-4 cells within 300 km where Noisefloor saw 3 or more aircraft, on the
                  average day. 1: no aircraft seen around the site; 0: aircraft over every cell.
   interference   the larger of
-                   measured:  1 - d/700, d the distance to the nearest cell where Noisefloor measured interference in
-                              the 30 days (severe GPS error in 10% or more of 5 or more aircraft on 3 or more days, or
-                              where spoofed aircraft really were), and
+                   measured:  1 - d/700, d the distance to the nearest cell where Noisefloor measured interference on
+                              3 or more of the 30 days (a day: severe GPS error in 10% or more of 5 or more aircraft,
+                              or 3 or more spoofed aircraft really there), and
                    suspected: 0.7 x (1 - d/700), d the distance to the nearest area box (0 inside it).
                  700 km is about the radio horizon of a balloon at 30 km: past it a ground transmitter can't reach.
   value          100 x aircraft gap x interference.
@@ -27,7 +27,7 @@ Score, per station, 0 to 100 (all distances great-circle from the launch site):
                  A station with neither is listed but not ranked.
   heard          flights SondeHub received from the site in the 7 days (0: not heard; a receiver would be needed).
 
-  python tools/sonde_site_rank.py [--end YYYY-MM-DD] [--cache DIR] [--out site_src/sonde-sites.json]
+  python tools/sonde_site_rank.py [--end YYYY-MM-DD] [--cache DIR] [--out site/data/sonde-sites.json]
                                   [--md docs/radiosonde-sites-table.md] [--no-heard]
 """
 import argparse
@@ -48,7 +48,7 @@ REPO = "metacog-osint/noise-floor"
 API = "https://api.v2.sondehub.org"
 IGRA = "https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/doc/igra2-station-list.txt"
 UA = "noisefloor/1.0 (+https://github.com/metacog-osint/noise-floor)"
-VERSION = "sonde-sites-1"
+VERSION = "sonde-sites-1.1"   # 1.1 (16 Dec 2026): a spoofed-aircraft cell needs 3+ days too
 RADIUS_KM = 300          # aircraft coverage around a site
 HORIZON_KM = 700         # radio horizon of a balloon at 30 km
 SUSPECT_W = 0.7          # a suspected area weighs less than measured interference
@@ -122,20 +122,26 @@ def merge_sites(igra, sondehub):
 
 
 def cell_tables(days):
-    """Per H3 res-4 cell over the days: days covered (3+ aircraft), days with measured severe error, and the cells
-    where spoofed aircraft really were. days: list of (DataFrame-like rows, spoof-targets dict or None)."""
-    covered, severe, victims = {}, {}, set()
+    """Per H3 res-4 cell over the days: days covered (3+ aircraft), and the cells with measured interference on
+    MIN_DAYS or more days, a day counting when the cell had measured severe error or 3+ spoofed aircraft really were
+    there. One day of spoofed aircraft is not enough: single clusters of 3-4 slow aircraft holding at approach height
+    beside Bogota (17 Nov 2026) and Manila (18 Nov) were detector artefacts. days: list of (DataFrame-like rows,
+    spoof-targets dict or None)."""
+    covered, hot_days = {}, {}
     for rows, targets in days:
+        today = set()
         for h, ac, sc in rows:
             if ac >= COVERED_AC:
                 covered[h] = covered.get(h, 0) + 1
             if ac >= MIN_AC and sc >= MIN_SHARE:
-                severe[h] = severe.get(h, 0) + 1
+                today.add(h)
         for c in (targets or {}).get("clusters") or []:
             for vc in c.get("victim_cells") or []:
                 if len(vc) > 1 and vc[1] >= COVERED_AC:
-                    victims.add(vc[0])
-    hot = {h for h, n in severe.items() if n >= MIN_DAYS} | victims
+                    today.add(vc[0])
+        for h in today:
+            hot_days[h] = hot_days.get(h, 0) + 1
+    hot = {h for h, n in hot_days.items() if n >= MIN_DAYS}
     return covered, hot
 
 
@@ -231,7 +237,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--end", default=(date.today() - timedelta(days=2)).isoformat())
     ap.add_argument("--cache", default=os.path.join(ROOT, "data", "sonde_rank_cache"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "site_src", "sonde-sites.json"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "site", "data", "sonde-sites.json"))
     ap.add_argument("--md", default=None, help="also write a markdown table of the ranked sites")
     ap.add_argument("--no-heard", action="store_true", help="skip the SondeHub query (heard left unknown)")
     a = ap.parse_args(argv)

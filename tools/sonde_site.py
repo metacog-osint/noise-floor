@@ -26,7 +26,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 USUAL_DAYS = 30
 CREDIT = "Radiosonde data: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0"
 LICENCE = "CC BY-SA 2.0; derived from SondeHub radiosonde telemetry"
-AREA_ORDER = ["Baltic", "Central Europe", "Black Sea", "Eastern Mediterranean", "Arabian Peninsula", "Gulf", "Control"]
+AREA_ORDER = ["Baltic", "Central Europe", "Black Sea", "Russia", "Eastern Mediterranean", "Arabian Peninsula", "Red Sea",
+              "Gulf", "Korea", "Southeast Asia", "Control"]
 
 
 def day_files(release):
