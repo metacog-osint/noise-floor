@@ -1523,7 +1523,7 @@
   }
 
   var layerIndex = {};                                 // days with spoofing / CYGNSS / NISAR files (data/<kind>/index.json)
-  function layerFor(kind, day) {                       // the day's file, or for CYGNSS the newest day up to 3 days before
+  function pickDay(kind, day) {                        // the day's file, or for CYGNSS the newest day up to 3 days before
     var idx = layerIndex[kind] || [];
     var pick = idx.indexOf(day) >= 0 ? day : null;
     if (!pick && kind === "nisar" && idx.length) {     // NISAR files are snapshots of every site so far: the newest one
@@ -1542,6 +1542,10 @@
         if (idx.indexOf(d1) >= 0) pick = d1;
       }
     }
+    return pick;
+  }
+  function layerFor(kind, day) {
+    var pick = pickDay(kind, day);
     if (!pick) return Promise.resolve(null);
     return fetch("/data/" + kind + "/" + pick + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
@@ -2014,6 +2018,7 @@
     if (state.smapShow) layerFor("smap", day).then(function (j) { if (state.day !== day) return; state.smap = j; layerNote(); layer.redraw(); });
     if (swx) swx.load();
     layerNote();
+    if (window.NFLayers) NFLayers.fresh(function (k) { return pickDay(k, day); }, day, function (k) { return k in layerIndex; });   // map-layers.js: each layer's data day
   }
 
   // ---------- hour replay: one UTC hour of a finished day, from /data/hours/<day>.json (recent event days only)
