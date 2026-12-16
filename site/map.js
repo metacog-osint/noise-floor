@@ -832,34 +832,10 @@
     lines.push(["", "Replay of a finished day, not live. Click for this area's history"]);
     return lines;
   }
-  function describe(h) {
-    var c = cells[h]; if (!c) return null;
-    if (state.hour >= 0) return describeHour(h);
-    var e = evaluate(c.d), d = c.d, ll = h3.cellToLatLng(h);
+  // what the area layers that are on say at res-4 cell h (its parents for the coarser layers) and point ll: the cell
+  // tip and the click card share it
+  function areaLines(h, ll) {
     var lines = [];
-    var ref = placeRef(ll[0], ll[1]);                 // a place first, coordinates after it (or alone, far from any place)
-    lines.push(["", ref ? ref + " · " + ll2(ll[0], ll[1]) : ll2(ll[0], ll[1])]);
-    if (state.measure !== "acc") {
-      lines.push(["Aircraft", d[1]]);
-      lines.push(["Worse than 93 m", (state.raw ? d[3] : d[2]) + (state.raw ? "" : " (live)")]);
-      if (!state.raw && d[3] !== d[2]) lines.push(["Incl. earlier exposure", d[3]]);
-    } else {
-      lines.push(["10 m-capable aircraft", d[4]]);
-      lines.push(["Worse than 10 m", d[5]]);
-    }
-    if (state.measure === "miss") {
-      lines.push(["Usual aircraft (14-day median)", e ? e.usual : "under " + MISS_MIN + " or not enough history"]);
-      if (e) lines.push(["Change", e.share >= 0 ? Math.round(e.share) + "% fewer" : Math.round(-e.share) + "% more"]);
-    } else if (state.measure === "chg" && e && e.share !== null) {
-      lines.push(["Share today", e.today.toFixed(1) + "%"]);
-      lines.push(["Usual (14-day median)", e.usual.toFixed(1) + "%"]);
-      lines.push(["Change", (e.share >= 0 ? "+" : "") + e.share.toFixed(1) + " points"]);
-    } else {
-      lines.push(["Share", e && e.share !== null ? e.share.toFixed(1) + "%" + (e.bad > 0 ? " (" + (e.bad - 1) + " of " + e.n + ": one degraded aircraft is not counted, so a single faulty receiver can't colour a cell)" : "") :
-        (e && e.nobase ? "no usual level yet (fewer than 5 earlier days)" : e ? "low coverage (3–4 aircraft)" : "too few aircraft")]);
-    }
-    var tr2 = state.thin ? state.thin[h3.cellToParent(h, 2)] : undefined;
-    if (tr2 !== undefined) lines.push(["Coverage", "thin: few aircraft heard in this area (" + tr2 + " of its 49 cells have 3 or more), so most of it goes unmeasured"]);
     if (state.spoofShow && state.spoof && state.spoof.cells) {
       var sc = state.spoof.cells.filter(function (c) { return c[0] === h; })[0];
       if (sc) lines.push(["Spoofing", sc[1] + " active episode" + (sc[1] === 1 ? "" : "s") + " (aircraft really here)"]);
@@ -890,7 +866,6 @@
       if (s6c) lines.push(["Sentinel-6", "receiver signal drop, region score " + s6c[1].toFixed(2) + (state.s6.day !== state.day ? " (" + state.s6.day + ")" : "")]);
     }
     if (swx) lines = lines.concat(swx.lines(ll[0], ll[1]));
-    lines.push(["", "Click for this area's history"]);
     if (state.evShow && state.ev) {
       var r2 = h3.cellToParent(h, 2);
       evRows().anom.forEach(function (a) {
@@ -908,12 +883,44 @@
     }
     return lines;
   }
+  function describe(h) {
+    var c = cells[h]; if (!c) return null;
+    if (state.hour >= 0) return describeHour(h);
+    var e = evaluate(c.d), d = c.d, ll = h3.cellToLatLng(h);
+    var lines = [];
+    var ref = placeRef(ll[0], ll[1]);                 // a place first, coordinates after it (or alone, far from any place)
+    lines.push(["", ref ? ref + " · " + ll2(ll[0], ll[1]) : ll2(ll[0], ll[1])]);
+    if (state.measure !== "acc") {
+      lines.push(["Aircraft", d[1]]);
+      lines.push(["Worse than 93 m", (state.raw ? d[3] : d[2]) + (state.raw ? "" : " (live)")]);
+      if (!state.raw && d[3] !== d[2]) lines.push(["Incl. earlier exposure", d[3]]);
+    } else {
+      lines.push(["10 m-capable aircraft", d[4]]);
+      lines.push(["Worse than 10 m", d[5]]);
+    }
+    if (state.measure === "miss") {
+      lines.push(["Usual aircraft (14-day median)", e ? e.usual : "under " + MISS_MIN + " or not enough history"]);
+      if (e) lines.push(["Change", e.share >= 0 ? Math.round(e.share) + "% fewer" : Math.round(-e.share) + "% more"]);
+    } else if (state.measure === "chg" && e && e.share !== null) {
+      lines.push(["Share today", e.today.toFixed(1) + "%"]);
+      lines.push(["Usual (14-day median)", e.usual.toFixed(1) + "%"]);
+      lines.push(["Change", (e.share >= 0 ? "+" : "") + e.share.toFixed(1) + " points"]);
+    } else {
+      lines.push(["Share", e && e.share !== null ? e.share.toFixed(1) + "%" + (e.bad > 0 ? " (" + (e.bad - 1) + " of " + e.n + ": one degraded aircraft is not counted, so a single faulty receiver can't colour a cell)" : "") :
+        (e && e.nobase ? "no usual level yet (fewer than 5 earlier days)" : e ? "low coverage (3–4 aircraft)" : "too few aircraft")]);
+    }
+    var tr2 = state.thin ? state.thin[h3.cellToParent(h, 2)] : undefined;
+    if (tr2 !== undefined) lines.push(["Coverage", "thin: few aircraft heard in this area (" + tr2 + " of its 49 cells have 3 or more), so most of it goes unmeasured"]);
+    lines = lines.concat(areaLines(h, ll));
+    lines.push(["", "Click for this area's history"]);
+    return lines;
+  }
   function showTip(h, pt) { renderTip(describe(h), pt); }
   function renderTip(lines, pt) {
     if (!lines) { tip.hidden = true; return; }
     tip.textContent = ""; tip.classList.toggle("tip-prose", !!lines.prose);   // sentences, left-aligned (map-hot.js)
     lines.forEach(function (l, i) {
-      var row = document.createElement("div"); row.className = i ? "r" : "h";
+      var row = document.createElement("div"); row.className = l[2] === "s" ? "s" : i ? "r" : "h";   // "s": a card's section heading
       if (l[0]) { var k = document.createElement("span"); k.textContent = l[0]; row.appendChild(k); }
       var v = document.createElement("b");
       if (l[1] && l[1].strip) {                        // NISAR pass strip: a filled box per pass that saw the site
@@ -929,6 +936,7 @@
   }
   map.on("mousemove", function (ev) {
     if (state.pinned) return;
+    tip.classList.remove("tip-card");
     var hm = hotAt(ev.containerPoint);                 // a notable place's mark wins over everything under it
     if (hm) { renderTip(hot.describe(hm.p), ev.containerPoint); return; }
     var v = nisAt(ev.containerPoint);                  // a NISAR site under the pointer wins over the hex
@@ -952,37 +960,84 @@
     else renderTip(swxTip(ev), ev.containerPoint);
   });
   map.on("mouseout", function () { if (!state.pinned) tip.hidden = true; });
+  // ---------- a click: one card with what every layer that is on says there (map-card.js). The mark clicked (a
+  // notable place, a NISAR site, a ROTI station, a weather balloon mark or launch site, a spoofed-to place) comes
+  // first, then the cell or region and the area layers at that point, the notable place its area belongs to, and the
+  // nearest mark of each other kind within a few pixels.
+  function markAt(pt) {                                // the mark under a point, in the hover order: {kind, key, rows, focus}
+    var hm = hotAt(pt);
+    if (hm) return { kind: "hot", key: hm.p.rank, rows: hot.describe(hm.p), focus: function () { state.hotFocus = hm.p.rank; } };
+    var v = nisAt(pt);
+    if (v) return { kind: "nis", key: v.s.id, rows: describeSite(v), focus: function () { state.nisFocus = v.s.id; } };
+    var rs = rotiAt(pt);
+    if (rs) return { kind: "rt", key: rs.id, rows: describeRoti(rs), focus: function () { state.rtFocus = rs.id; } };
+    var sm = sondeAt(pt);
+    if (sm) return { kind: "sd", key: sm.key, rows: describeSonde(sm), focus: function () { state.sdFocus = sm.key; } };
+    var sx = sxAt(pt);
+    if (sx) return { kind: "sx", key: sx.s.p.wmo, rows: sxm.describe(sx.s, state.sx), focus: function () { state.sxFocus = sx.s.p.wmo; } };
+    var st = spoofAt(pt);
+    if (st !== null) return { kind: "sp", key: st, rows: describeTarget(st), focus: function () { state.spoofFocus = st; } };
+    return null;
+  }
+  function pointMarks(ll, hit) {                       // every point layer's marks, for "Nearby": text on demand
+    var out = [], km = function (lat, lon) { return " (" + Math.round(h3.greatCircleDistance(ll, [lat, lon], "km")) + " km)"; };
+    function add(kind, key, label, lat, lon, text) {
+      var q = map.latLngToContainerPoint([lat, lon]);
+      out.push({ kind: kind, label: label, x: q.x, y: q.y, skip: !!hit && hit.kind === kind && hit.key === key,
+                 text: function () { return text() + km(lat, lon); } });
+    }
+    if (state.hotShow && state.hot && hot) (state.hot.places || []).forEach(function (p) { add("hot", p.rank, "Notable place", p.lat, p.lon, function () { return p.rank + " · " + hot.name(p); }); });
+    if (state.nisShow && state.nis) nisVisible().forEach(function (v) { add("nis", v.s.id, "NISAR site", v.s.lat, v.s.lon, function () { return describeSite(v)[0][1]; }); });
+    if (state.rtShow && state.rt && state.rt.stations) state.rt.stations.forEach(function (st) {
+      if (st.max_p95 != null) add("rt", st.id, "ROTI station", st.lat, st.lon, function () { return st.id + ", " + st.max_p95.toFixed(2) + " TECU/min"; });
+    });
+    if (state.sdShow && state.sd) sondeMarks().forEach(function (m) { add("sd", m.key, "Weather balloon", m.lat, m.lon, function () { return describeSonde(m)[0][1]; }); });
+    if (state.sxShow && state.sx && sxm) sxm.sites(state.sx).forEach(function (s) {
+      add("sx", s.p.wmo, "Launch site", s.lat, s.lon, function () { return s.p.name + ", value " + Math.round(s.p.value || 0); });
+    });
+    if (state.spoofShow && state.spoof && state.spoof.targets) state.spoof.targets.forEach(function (t, i) {
+      add("sp", i, "False position", t[0], t[1], function () { return (t[7] ? "near " + t[7] : ll2(t[0], t[1])) + ", " + t[2] + " aircraft"; });
+    });
+    return out;
+  }
+  function clickCard(ev, hit, h) {
+    var ll = [ev.latlng.lat, ev.latlng.lng], r2 = h3.cellToParent(h, 2), here = null, parts = [];
+    if (hit) parts.push({ rows: hit.rows });
+    if (state.measure === "spf") { var rg = regionAt(ev.latlng); if (rg) here = describeRegion(rg).concat(areaLines(h, ll)); }
+    else if (cells[h]) here = describe(h).filter(function (r) { return r[1] !== "Click for this area's history"; });
+    var area = here ? [] : areaLines(h, ll);
+    if (!here && (area.length || hit)) here = [["", (placeRef(ll[0], ll[1]) || where(ll[0], ll[1])) + " · " + ll2(ll[0], ll[1])],
+                                               ["Aircraft", state.measure === "spf" ? "no spoofing region here" : "too few heard here this day"]].concat(area);
+    if (here) parts.push({ title: "At this point", rows: hit ? here.slice(1) : here });
+    if (state.hotShow && state.hot && hot && !(hit && hit.kind === "hot")) {
+      var hr = NFCard.hotRow(state.hot.places, r2, hot.kinds);
+      if (hr) parts.push({ title: "Notable places", rows: [hr] });
+    }
+    var near = NFCard.nearby(pointMarks(ll, hit), ev.containerPoint);
+    if (near.length) parts.push({ title: "Nearby", rows: near });
+    if (!parts.length) return null;
+    if (!hit && !here) parts.unshift({ rows: [["", (placeRef(ll[0], ll[1]) || where(ll[0], ll[1])) + " · " + ll2(ll[0], ll[1])]] });
+    var out = NFCard.compose(parts);
+    if (out && hit && hit.rows.prose) out.prose = true;   // a notable place's sentences: the whole card reads as prose
+    return out;
+  }
   map.on("click", function (ev) {
     if (selDraw.on || selDraw.just) return;            // the end of a drawn box, not a click on a cell
-    var hm = hotAt(ev.containerPoint);
-    if (hm) { state.pinned = true; state.focus = null; state.hotFocus = hm.p.rank; renderTip(hot.describe(hm.p), ev.containerPoint); layer.redraw(); return; }
-    state.hotFocus = null;
-    var v = nisAt(ev.containerPoint);
-    if (v) { state.pinned = true; state.focus = null; state.nisFocus = v.s.id; renderTip(describeSite(v), ev.containerPoint); layer.redraw(); return; }
-    state.nisFocus = null;
-    var rs = rotiAt(ev.containerPoint);
-    if (rs) { state.pinned = true; state.focus = null; state.rtFocus = rs.id; renderTip(describeRoti(rs), ev.containerPoint); layer.redraw(); return; }
-    state.rtFocus = null;
-    var sm = sondeAt(ev.containerPoint);
-    if (sm) { state.pinned = true; state.focus = null; state.sdFocus = sm.key; renderTip(describeSonde(sm), ev.containerPoint); layer.redraw(); return; }
-    state.sdFocus = null;
-    var sx = sxAt(ev.containerPoint);
-    if (sx) { state.pinned = true; state.focus = null; state.sxFocus = sx.s.p.wmo; renderTip(sxm.describe(sx.s, state.sx), ev.containerPoint); layer.redraw(); return; }
-    state.sxFocus = null;
-    var st = spoofAt(ev.containerPoint);
-    if (st !== null) { state.pinned = true; state.focus = null; state.spsFocus = null; state.spoofFocus = st; renderTip(describeTarget(st), ev.containerPoint); layer.redraw(); return; }
-    state.spoofFocus = null;
-    if (state.measure === "spf") {
-      var rg = regionAt(ev.latlng);
-      if (rg) { state.pinned = true; state.focus = null; state.spsFocus = rg; renderTip(describeRegion(rg), ev.containerPoint); }
-      else { state.pinned = false; state.spsFocus = null; tip.hidden = true; }
-      layer.redraw(); return;
+    var pt = ev.containerPoint, hit = markAt(pt), h = h3.latLngToCell(ev.latlng.lat, ev.latlng.lng, 4);
+    state.hotFocus = state.nisFocus = state.rtFocus = state.sdFocus = state.sxFocus = state.spoofFocus = null;
+    state.focus = null; state.spsFocus = null;
+    if (hit) hit.focus();
+    else if (state.measure === "spf") state.spsFocus = regionAt(ev.latlng) || null;
+    else {
+      var r2c = h3.cellToParent(h, 2);
+      state.spsFocus = state.spsShow && sentFrom(r2c).length ? r2c : null;   // with the share layer on, its aircraft's false positions too
+      if (cells[h]) { state.focus = h; openHistory(h); }
     }
-    var h = h3.latLngToCell(ev.latlng.lat, ev.latlng.lng, 4);
-    var r2c = h3.cellToParent(h, 2);
-    state.spsFocus = state.spsShow && sentFrom(r2c).length ? r2c : null;   // with the share layer on, its aircraft's false positions too
-    if (cells[h]) { state.pinned = true; state.focus = h; showTip(h, ev.containerPoint); layer.redraw(); openHistory(h); }
-    else { var sx = swxTip(ev); state.pinned = !!sx; state.focus = null; state.spsFocus = null; renderTip(sx, ev.containerPoint); layer.redraw(); }
+    var rows = window.NFCard ? clickCard(ev, hit, h) : hit ? hit.rows : cells[h] ? describe(h) : swxTip(ev);
+    state.pinned = !!rows;
+    tip.classList.toggle("tip-card", !!rows);
+    renderTip(rows, pt);
+    layer.redraw();
   });
 
   // ---------- table twin: worst hexes for the selected day and measure

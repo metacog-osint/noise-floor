@@ -43,6 +43,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /map-sondesites.js
   Cache-Control: public, max-age=31536000, immutable
+/map-card.js
+  Cache-Control: public, max-age=31536000, immutable
 /sunoutage.js
   Cache-Control: public, max-age=31536000, immutable
 /sun.js

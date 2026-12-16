@@ -229,6 +229,8 @@ dl.gloss dd { margin: .125rem 0 0; }
   border-radius: var(--r); padding: .5rem .625rem; font-size: var(--fs-sm); box-shadow: 0 4px 16px var(--shadow); min-width: 11rem;
   max-width: min(30rem, calc(100vw - 3rem)); }
 .map-tip .r b { text-align: right; }
+.map-tip .s { margin-top: .45rem; padding-top: .3rem; border-top: 1px solid var(--line); color: var(--mut); font-size: var(--fs-xs); font-weight: 600; }
+.map-tip.tip-card { pointer-events: auto; max-height: min(26rem, 70%); overflow-y: auto; overscroll-behavior: contain; }
 .map-tip .h b { font-weight: 600; }
 .map-tip .r { display: flex; justify-content: space-between; gap: .9rem; }
 .map-tip .r span { color: var(--mut); }
