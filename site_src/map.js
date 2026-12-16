@@ -1196,7 +1196,11 @@
     var l1 = document.createElement("a"); l1.href = nt.from; l1.rel = "noopener"; l1.textContent = "Launch's file for the day"; note.appendChild(l1);
     note.appendChild(document.createTextNode(" (how notices are chosen) and "));
     var l2 = document.createElement("a"); l2.href = "https://github.com/metacog-osint/noise-floor/releases/tag/declared-data"; l2.textContent = "Noisefloor's archive copy";
-    note.appendChild(l2); note.appendChild(document.createTextNode("."));
+    note.appendChild(l2); note.appendChild(document.createTextNode(". Where the notices come from: "));
+    var l3 = document.createElement("a"); l3.href = "https://cordon.theintelligence.company/"; l3.textContent = "Cordon"; note.appendChild(l3);
+    note.appendChild(document.createTextNode(" reads the FAA NOTAM service, "));
+    var l4 = document.createElement("a"); l4.href = "https://launch.theintelligence.company/"; l4.textContent = "Launch"; note.appendChild(l4);
+    note.appendChild(document.createTextNode(" keeps the ones that name GNSS, and Noisefloor copies Launch's day files."));
   }
   function renderEvents() {
     var ev = state.ev, rows = evRows(), jam = emeasure() === "jam";
