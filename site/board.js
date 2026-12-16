@@ -203,3 +203,28 @@
     else set("brief-h", "Today's briefing could not be loaded.");
   });
 })();
+
+/* "Elsewhere today" (tic-related.js from the hub): the other programs' findings in the countries Noisefloor's own
+   current items name. Countries with unusual readings come first, then the rest, each group by how many items name
+   it; at most eight. The card stays hidden when the feed or COP's picture cannot be read. */
+(function () {
+  "use strict";
+  function go() {
+    var box = document.getElementById("tic-related");
+    if (!box || !window.TicRelated) return;
+    fetch("/data/feed.geojson", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (f) {
+      if (!f || !f.features) return;
+      var score = {};
+      f.features.forEach(function (x) {
+        var p = x.properties || {}, w = p.tier === "anomaly" ? 1000 : 1;
+        (p.countries || []).forEach(function (cc) {
+          if (/^[A-Z]{2}$/.test(cc)) score[cc] = (score[cc] || 0) + w;
+        });
+      });
+      var ccs = Object.keys(score).sort(function (a, b) { return score[b] - score[a] || (a < b ? -1 : 1); }).slice(0, 8);
+      if (ccs.length) window.TicRelated.render(box, { countries: ccs, here: "noisefloor", level: 2 });
+    }).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go);
+  else go();
+})();
