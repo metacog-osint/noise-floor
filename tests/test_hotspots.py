@@ -142,6 +142,58 @@ def test_words():
     assert "not a warning or a prediction" in H.RULE
 
 
+def flight(site, name, home, jammed=False, spoof=None, cls=None, loss_at=None):
+    f = {"site": site, "site_name": name, "launch_at": list(home), "jammed": jammed, "spoofed": bool(spoof),
+         "class": cls or ("spoofed" if spoof else "jammed" if jammed else "clean"), "fix_loss": [], "spoofing": spoof or []}
+    if loss_at:
+        f["fix_loss"] = [{"at": list(loss_at), "onset_alt_m": 20000}]
+    return f
+
+
+def test_sonde_summary():
+    on = {"type": "spoofed", "before": [55.5, 21.0], "points": [{"lat": 57.0, "lon": 20.0, "held": False, "adsb": {"matched": True}}]}
+    off = {"type": "spoofed", "before": [55.5, 21.0], "points": [{"lat": 57.0, "lon": 20.0, "held": False, "adsb": {"matched": False}}]}
+    moving = {"type": "spoofed", "before": None, "points": [], "adsb": {"matched": True}}
+    held = {"type": "held", "points": [{"lat": 1, "lon": 1, "held": True, "adsb": {"matched": True}}]}
+    s = H.sonde_summary({"flights": [
+        flight("1", "Kaunas", (54.9, 23.8), spoof=[on]), flight("1", "Kaunas", (54.9, 23.8), spoof=[off]),
+        flight("2", "Riga", (56.9, 24.1), spoof=[moving]), flight("3", "Tartu", (58.4, 26.7), jammed=True, spoof=[held], loss_at=(58.6, 26.0)),
+        flight("4", "Gone", (50, 10), cls="unusable", jammed=True)]})
+    # where the balloon really was: its last trusted fix, else its launch site; only clusters it matched
+    assert s["spoof"] == [(55.5, 21.0, "Kaunas"), (56.9, 24.1, "Riga")], s["spoof"]
+    assert s["sites"]["1"] == ["Kaunas", 2, 2, 54.9, 23.8]
+    assert s["sites"]["3"] == ["Tartu", 1, 1, 58.6, 26.0]                    # the lost fix's place
+    assert "4" not in s["sites"]                                             # unusable flights are no reading
+    assert H.sonde_summary(None) == {"spoof": [], "sites": {}}
+
+
+def test_sonde_evidence_against_own_record():
+    day = lambda lost, n=2: {"spoof": [], "sites": {"9": ["Jokioinen", n, lost, 60.8, 23.5]}}
+    quiet_days = [day(0) for _ in range(9)]
+    ev = H.sonde_evidence(day(1), quiet_days)
+    assert len(ev) == 1 and ev[0][:2] == (60.8, 23.5) and "1 of 2 flights" in ev[0][2] and "0 of the 9 earlier days" in ev[0][2], ev
+    # a site that loses GPS on half or more of its days: today is its own normal
+    assert H.sonde_evidence(day(1), [day(1)] * 5 + [day(0)] * 5) == []
+    # too short a record (under 7 days heard; days not heard don't count)
+    assert H.sonde_evidence(day(1), [day(0)] * 6 + [{"spoof": [], "sites": {}}] * 10) == []
+    # nothing lost today: nothing to say
+    assert H.sonde_evidence(day(0), quiet_days) == []
+    # a balloon spoofed onto an aircraft cluster agrees whatever the site's record
+    sp = H.sonde_evidence({"spoof": [(55.5, 21.0, "Kaunas")], "sites": {}}, [])
+    assert len(sp) == 1 and "aircraft spoofing clusters" in sp[0][2]
+    # only the last 30 earlier days count
+    assert H.sonde_evidence(day(1), [day(0)] * 20 + [day(1)] * 30) == []
+
+
+def test_sonde_agreement_scores_once():
+    assert H.score_region({"spoofing": 2}, ["sonde"]) == 3
+    assert H.score_region({"spoofing": 2}, ["sonde", "event", "notam"]) == 4              # still at most 2
+    r = H.reasons({"spoofing": 2}, {"spoofed_ah": 8, "spoof_usual": 2}, ["sonde"],
+                  sonde=["a weather balloon from Kaunas was spoofed, and its false position sat on one of the same days' aircraft spoofing clusters"])
+    assert r[-1].startswith("Weather balloons agree: a weather balloon from Kaunas") and r[-1].endswith("clusters."), r
+    assert "weather balloon" in H.RULE and H.LANE["sonde"]
+
+
 def write(path, doc):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -162,6 +214,9 @@ def test_build_end_to_end():
         write(os.path.join(site, "data", "events", f"{last}.json"),
               {"anomalies": [{"m": "jam", "tier": "major", "excess": 30.0, "h0": 4, "h1": 6, "cells": [A]}]})
         write(os.path.join(site, "data", "cosmic2", f"{last}.json"), {"res": 2, "threshold": 0.2, "cells": [[A, 0.3, 100]]})
+        ca = h3.cell_to_latlng(A)
+        sp = {"type": "spoofed", "before": [ca[0] + 1, ca[1]], "points": [{"lat": 0, "lon": 0, "held": False, "adsb": {"matched": True}}]}
+        write(os.path.join(site, "data", "sonde", f"{last}.json"), {"flights": [flight("7", "Testsite", ca, spoof=[sp])]})
         w = H.build(rel, site)
         assert w == DAYS
         doc = json.load(open(os.path.join(site, "data", "hotspots", f"{last}.json"), encoding="utf-8"))
@@ -169,6 +224,9 @@ def test_build_end_to_end():
         p = doc["places"][0]
         assert p["rank"] == 1 and p["kinds"] == ["new", "above"] and p["score"] == 4 + 2 + 2, p
         assert H.LANE["event"] in p["lanes"] and H.LANE["cosmic2"] in p["lanes"] and p["lanes"][0] == H.LANE["aircraft"]
+        assert H.LANE["sonde"] in p["lanes"] and any(x.startswith("Weather balloons agree: a weather balloon from Testsite") for x in p["reasons"]), p
+        assert p["score"] == 8                                                # agreement still stops at 2
+        assert "SondeHub" in doc["licence"]
         assert json.load(open(os.path.join(site, "data", "hotspots", "index.json")))["days"] == DAYS
         # a second run reads the cache: the day maps are not parsed again
         os.remove(os.path.join(site, "data", "gnss", f"{DAYS[0]}.json"))

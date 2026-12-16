@@ -5,7 +5,9 @@
 
 Ranks places by how far each moved from its own usual level that day, from measurements the deploy already has:
 SITE/data/gnss/<day>.json (aircraft day maps), events/<day>.json (anomaly events), spoof/<day>.json (regional
-spoofed share and its level), cosmic2/ and s6/<day>.json (satellite receivers) and notams/<day>.json (GNSS NOTAMs).
+spoofed share and its level), cosmic2/ and s6/<day>.json (satellite receivers), notams/<day>.json (GNSS NOTAMs) and
+sonde/<day>.json (weather balloons, tools/sonde_daily.py from SondeHub; the earlier day files give each launch site's
+own record).
 Every day the day maps cover gets a file, so past days replay. A per-day summary of each day map is cached in
 RELEASE_DIR/hotspots-cache/ (the deploy's release-file cache), so a deploy reads only new or changed day maps.
 
@@ -22,7 +24,10 @@ against its own previous 30 days, and gives points:
                  last 7, steady traffic and a 7-day share of 1% or less)
   agreement   +1 each, at most +2, only with one of the aircraft points above: an anomaly event over the region;
                  the satellites' own receivers (COSMIC-2 or Sentinel-6 rating the region at or above their own
-                 threshold the same day; one point for both); a GNSS NOTAM (interference or test) over it
+                 threshold the same day; one point for both); a GNSS NOTAM (interference or test) over it; a weather
+                 balloon within 300 km of the region's centre (where it really was) that was spoofed onto one of
+                 the same days' aircraft spoofing clusters, or that lost its GPS fix at a launch site heard on 7+
+                 of its earlier days (up to 30) and losing GPS on under half of them (one point for any balloon)
 Neighbouring regions with points join into one place (rising and ended kept apart); a place takes its best region's
 points, plus 1 when 3 or more of its regions have points. Places with MIN_SCORE or more are kept, at most TOP, by
 points, then by excess over usual. It is a ranked list of measurements against each place's own normal: not a
@@ -38,7 +43,7 @@ import sys
 from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "hotspots-1.0"
+VERSION = "hotspots-1.1"
 JAM_MIN_AIRCRAFT, JAM_SCORE, REGION_HEXES = 5, 10.0, 3      # as tools/board.py (the map's colouring rule)
 AREA_MIN_SAMPLE = 50          # aircraft-cells a day before a region's share counts (tools/board.py)
 USUAL_DAYS, USUAL_MIN = 30, 7
@@ -48,11 +53,15 @@ ENDED_MIN_AIRCRAFT, ENDED_COVER, ENDED_MAX_SHARE, ENDED_MIN_DAYS = 500, 0.5, 1.0
 POINTS = {"new": 4, "spoofing": 2, "ended": 3, "growing": 1}
 SPOOF_MORE_TIMES, SPOOF_MORE_MIN = 3, 10   # spoofing earns 1 more at 3x its usual (or from a usual of 0) and 10+ aircraft-hours
 AGREE_MAX, WIDE_REGIONS, MIN_SCORE, TOP = 2, 3, 3, 12
+SONDE_KM = 300                # a balloon agrees with a region whose centre is within this of where it really was
+SONDE_RECORD_DAYS, SONDE_RECORD_MIN, SONDE_RECORD_SHARE = 30, 7, 0.5   # a launch site's own record: earlier days
+                              # read, days heard needed, and the share of those with a lost fix it must stay under
 RULE = ("Each area about 300 km across against its own previous 30 days. Points: new GPS interference (none in the "
         "previous 30 days) 4; severe GPS error at least twice its usual share and 5, 10 or 25+ points above it 1, 2 or 3; "
         "more cells at jamming scale than on any of the previous 7 days 1; spoofing above its usual level 2, or 3 at "
         "three times its usual; interference ended 3; each other measurement that agrees (an anomaly event, the "
-        "COSMIC-2 or Sentinel-6 satellites' receivers, a GNSS NOTAM) 1, at most 2; 1 more when 3 or more neighbouring "
+        "COSMIC-2 or Sentinel-6 satellites' receivers, a GNSS NOTAM, a weather balloon spoofed onto an aircraft spoofing "
+        "cluster or losing GPS more often than its launch site's own record) 1, at most 2; 1 more when 3 or more neighbouring "
         "areas take part. Shown: 3 points or more, at most 12 places. A ranked list of measurements, not a warning or "
         "a prediction.")
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -289,13 +298,75 @@ def near_file(site, kind, day, back):
     return None
 
 
+# ---------- weather balloons (sonde/<day>.json): what a day's balloons say, and each launch site's own record
+def sonde_summary(doc):
+    """One sonde day file -> {"spoof": [(lat, lon, site name)], "sites": {id: [name, flights, lost, lat, lon]}}.
+    spoof: each balloon spoofed onto an aircraft spoofing cluster, placed where it really was (its last trusted fix,
+    else its launch site). sites: flights heard (not counting unusable ones), how many lost their GPS fix or were
+    spoofed, and where the first lost fix was (else the launch site)."""
+    out = {"spoof": [], "sites": {}}
+    for f in (doc or {}).get("flights") or []:
+        sid, name, home = f.get("site"), f.get("site_name") or f.get("site"), f.get("launch_at")
+        if f.get("class") == "unusable" or not sid or not home:
+            continue
+        s = out["sites"].setdefault(sid, [name, 0, 0, home[0], home[1]])
+        s[1] += 1
+        if f.get("jammed") or f.get("spoofed"):
+            s[2] += 1
+            loss = (f.get("fix_loss") or [{}])[0].get("at")
+            if loss and s[2] == 1:
+                s[3], s[4] = loss[0], loss[1]
+        for e in f.get("spoofing") or []:
+            if e.get("type") != "spoofed":
+                continue
+            pts = [p for p in e.get("points") or [] if not p.get("held")]
+            hit = any((p.get("adsb") or {}).get("matched") for p in pts) or (not pts and (e.get("adsb") or {}).get("matched"))
+            if hit:
+                at = e.get("before") or home
+                out["spoof"].append((at[0], at[1], name))
+    return out
+
+
+def sonde_evidence(today, earlier):
+    """[(lat, lon, sentence)] from one day's sonde summary and the summaries of the days before it (up to
+    SONDE_RECORD_DAYS): balloons spoofed onto an aircraft cluster, and launch sites that lost GPS against their own
+    record (heard on SONDE_RECORD_MIN+ earlier days, with a lost fix on under SONDE_RECORD_SHARE of them)."""
+    out = []
+    if not today:
+        return out
+    for lat, lon, name in today["spoof"]:
+        out.append((lat, lon, f"a weather balloon from {name} was spoofed, and its false position sat on one of the "
+                              "same days' aircraft spoofing clusters"))
+    earlier = earlier[-SONDE_RECORD_DAYS:]
+    for sid, (name, n, lost, lat, lon) in sorted(today["sites"].items()):
+        if not lost:
+            continue
+        heard = [e["sites"][sid] for e in earlier if e and sid in e["sites"] and e["sites"][sid][1]]
+        bad = sum(1 for s in heard if s[2])
+        if len(heard) >= SONDE_RECORD_MIN and bad < SONDE_RECORD_SHARE * len(heard):
+            out.append((lat, lon, f"weather balloons from {name} lost their GPS fix or were spoofed ({lost} of {n} flights), against "
+                                  f"{bad} of the {len(heard)} earlier days the site was heard with either"))
+    return out
+
+
+def sonde_summaries(site):
+    """{day: sonde summary} for every sonde day file on the site."""
+    out = {}
+    for path in sorted(glob.glob(os.path.join(site, "data", "sonde", "????-??-??.json"))):
+        doc = load(path)
+        if doc and isinstance(doc.get("flights"), list):
+            out[os.path.basename(path)[:10]] = sonde_summary(doc)
+    return out
+
+
 # ---------- words
 LANE = {"aircraft": "Aircraft GPS reports (ADS-B)", "spoofing": "Aircraft spoofing reports (ADS-B)",
         "event": "An hourly anomaly event", "cosmic2": "COSMIC-2 satellites' GPS receivers",
-        "s6": "Sentinel-6 satellite's GPS receiver", "notam": "A GNSS notice to airmen (NOTAM)"}
+        "s6": "Sentinel-6 satellite's GPS receiver", "notam": "A GNSS notice to airmen (NOTAM)",
+        "sonde": "Weather balloons' own GPS (SondeHub)"}
 
 
-def reasons(sig, f, agree, ev=None, sat=None, nt=None):
+def reasons(sig, f, agree, ev=None, sat=None, nt=None, sonde=None):
     """Plain sentences for a place, the strongest first."""
     out = []
     if "new" in sig:
@@ -322,6 +393,9 @@ def reasons(sig, f, agree, ev=None, sat=None, nt=None):
         out.append("Satellite receivers flagged the same area: " + ", ".join(sat) + ".")
     if nt:
         out.append(f"A GNSS NOTAM (interference or test) covered it: {', '.join(nt[:3])}.")
+    if sonde:
+        s = "; ".join(sonde[:2]) + (f"; and {len(sonde) - 2} more" if len(sonde) > 2 else "")
+        out.append("Weather balloons agree: " + s[0].lower() + s[1:] + ".")
     return out
 
 
@@ -344,7 +418,7 @@ def unusual(sig, f):
     return ""
 
 
-def build_day(day, ds, S, site, places=None):
+def build_day(day, ds, S, site, places=None, sondes=None):
     import h3
     i = ds.index(day)
     spoof = spoof_levels(load(os.path.join(site, "data", "spoof", f"{day}.json")))
@@ -365,6 +439,8 @@ def build_day(day, ds, S, site, places=None):
     c2 = raised_regions(near_file(site, "cosmic2", day, 0))
     s6 = raised_regions(near_file(site, "s6", day, 0))
     circles = notam_circles(load(os.path.join(site, "data", "notams", f"{day}.json")))
+    sd = sondes or {}
+    balloons = sonde_evidence(sd.get(day), [sd[d] for d in sorted(sd) if d < day])
     agree, detail = {}, {}
     for r in per:
         a, d = [], {}
@@ -379,6 +455,11 @@ def build_day(day, ds, S, site, places=None):
             hit = [c[3] for c in circles if km(ll, (c[0], c[1])) <= c[2] + 150]
             if hit:
                 a.append("notam"); d["notam"] = hit
+        if balloons:
+            ll = h3.cell_to_latlng(r)
+            hit = [b[2] for b in balloons if km(ll, (b[0], b[1])) <= SONDE_KM]
+            if hit:
+                a.append("sonde"); d["sonde"] = hit
         agree[r], detail[r] = a, d
     out = []
     for n, p in enumerate(rank(per, agree), 1):
@@ -389,7 +470,7 @@ def build_day(day, ds, S, site, places=None):
         lanes += [a for a in p["agree"] if a not in lanes]
         row = {"rank": n, "score": p["score"], "lat": round(lat, 2), "lon": round(lon, 2), "regions": p["regions"],
                "kinds": [k for k in ("new", "above", "growing", "spoofing", "ended") if k in {k for r in p["regions"] for k in per[r][0]}],
-               "lanes": [LANE[x] for x in lanes], "reasons": reasons(sig, f, p["agree"], d.get("event"), d.get("sat"), d.get("notam")),
+               "lanes": [LANE[x] for x in lanes], "reasons": reasons(sig, f, p["agree"], d.get("event"), d.get("sat"), d.get("notam"), d.get("sonde")),
                "unusual": unusual(sig, f), "facts": f, "wide": len(p["regions"]) >= WIDE_REGIONS}
         if places is not None:
             try:
@@ -401,8 +482,9 @@ def build_day(day, ds, S, site, places=None):
     return {"day": day, "version": VERSION, "rule": RULE,
             "note": "A ranked list of measurements against each place's own usual level: not a warning, not a prediction "
                     "and not attribution.",
-            "licence": "ODbL 1.0; derived from adsb.lol, with UCAR COSMIC-2 (CC BY 4.0), Copernicus Sentinel-6 and GNSS "
-                       "NOTAMs as credited on the map",
+            "licence": "ODbL 1.0; derived from adsb.lol, with UCAR COSMIC-2 (CC BY 4.0), Copernicus Sentinel-6, GNSS "
+                       "NOTAMs and SondeHub radiosonde telemetry (CC BY-SA 2.0; credit SondeHub and its receiver operators) "
+                       "as credited on the map",
             "baseline_days": min(i, USUAL_DAYS), "places": out}
 
 
@@ -418,10 +500,11 @@ def build(release, site, only_last=None):
         places = board.Places(site)
     except Exception:
         places = None
+    sondes = sonde_summaries(site)
     todo = ds[-only_last:] if only_last else ds
     written = []
     for day in todo:
-        doc = build_day(day, ds, S, site, places)
+        doc = build_day(day, ds, S, site, places, sondes)
         with open(os.path.join(out_dir, f"{day}.json"), "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
         written.append(day)
@@ -432,13 +515,14 @@ def build(release, site, only_last=None):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv, n = sys.argv[1:], None
+    if "--days" in argv:                    # take --days N out first, so N is not read as SITE
+        k = argv.index("--days")
+        n = int(argv[k + 1])
+        argv = argv[:k] + argv[k + 2:]
+    args = [a for a in argv if not a.startswith("--")]
     if not args or len(args) > 2:
         sys.exit(__doc__)
-    n = None
-    if "--days" in sys.argv:
-        n = int(sys.argv[sys.argv.index("--days") + 1])
-        args = [a for a in args if a != str(n)]
     release = args[0]
     site = args[1] if len(args) > 1 else os.path.join(os.path.dirname(ROOT), "site")
     w = build(release, site, n)
