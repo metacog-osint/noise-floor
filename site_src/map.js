@@ -61,7 +61,7 @@
                focus: css("--fg"), event: css("--map-event"), ring: css("--map-ocean"), test: css("--ink-2"),
                border: css("--map-border"), label: css("--map-label"), halo: css("--map-halo"), area: css("--map-area"),
                spoof: css("--map-spoof"), cyg: css("--map-cyg"), nisar: css("--map-nisar"), s6: css("--map-s6"), smap: css("--map-smap"), c2: css("--map-c2"), s1: css("--map-s1"),
-               ls4: css("--map-ls4"), roti: css("--map-roti"), thin: css("--map-thin"), notam: css("--map-notam") };
+               ls4: css("--map-ls4"), roti: css("--map-roti"), sonde: css("--map-sonde"), thin: css("--map-thin"), notam: css("--map-notam") };
     mapEl.style.background = colors.ocean;
     thinPattern = null;                                // rebuilt in the new colour on the next draw
   }
@@ -318,6 +318,33 @@
           g.globalAlpha = 0.25 + 0.15 * lv; g.fill(); g.globalAlpha = 1; g.lineWidth = 1.8; g.stroke();
           if (state.rtFocus === st.id) { g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 9 + lv * 1.3, 0, 2 * Math.PI); g.stroke(); g.strokeStyle = colors.roti; }
           labels.push({ text: st.max_p95.toFixed(2), x: q.x + 7 + lv * 1.3, y: q.y + 4, kind: "area" });
+        });
+        g.restore();
+      }
+      if (state.sdShow && state.sd && state.sd.flights) {           // weather balloons (radiosondes, SondeHub)
+        g.save(); g.strokeStyle = colors.sonde; g.fillStyle = colors.sonde;
+        sondeMarks().forEach(function (m) {
+          var q = cp(m.lat, m.lon);
+          if (!inView(q)) return;
+          var foc = state.sdFocus === m.key;
+          if (m.kind === "launch") {                                 // a launch site: a small ring, filled grey when every flight was clean
+            g.globalAlpha = 1; g.lineWidth = 1.4; g.beginPath(); g.arc(q.x, q.y, 4, 0, 2 * Math.PI);
+            g.fillStyle = colors.halo; g.fill(); g.fillStyle = colors.sonde; g.stroke();
+          } else if (m.kind === "loss") {                            // where the fix was lost: a filled dot with its altitude
+            g.globalAlpha = 0.85; g.beginPath(); g.arc(q.x, q.y, 5, 0, 2 * Math.PI); g.fill();
+            labels.push({ text: (m.f.fix_loss[0].onset_alt_m / 1000).toFixed(0) + " km", x: q.x + 8, y: q.y + 4, kind: "area" });
+          } else if (m.kind === "spoof") {                           // a spoofed-to point: a diamond, joined to where the sonde was
+            if (m.before) {
+              var b = cp(m.before[0], m.before[1]);
+              g.globalAlpha = 0.7; g.lineWidth = 1.2; g.setLineDash([4, 3]);
+              g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(q.x, q.y); g.stroke(); g.setLineDash([]);
+            }
+            g.globalAlpha = 1; g.lineWidth = 1.6; g.beginPath();
+            g.moveTo(q.x, q.y - 6); g.lineTo(q.x + 6, q.y); g.lineTo(q.x, q.y + 6); g.lineTo(q.x - 6, q.y); g.closePath();
+            g.fillStyle = colors.halo; g.fill(); g.fillStyle = colors.sonde; g.globalAlpha = 0.55; g.fill(); g.globalAlpha = 1; g.stroke();
+            if (m.p.adsb && m.p.adsb.matched) { g.lineWidth = 1.2; g.beginPath(); g.arc(q.x, q.y, 9, 0, 2 * Math.PI); g.stroke(); }
+          }
+          if (foc) { g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 11, 0, 2 * Math.PI); g.stroke(); g.strokeStyle = colors.sonde; }
         });
         g.restore();
       }
@@ -896,6 +923,8 @@
     if (v) { renderTip(describeSite(v), ev.containerPoint); return; }
     var rs = rotiAt(ev.containerPoint);                // then a ROTI station
     if (rs) { renderTip(describeRoti(rs), ev.containerPoint); return; }
+    var sm = sondeAt(ev.containerPoint);               // then a weather balloon mark
+    if (sm) { renderTip(describeSonde(sm), ev.containerPoint); return; }
     var st = spoofAt(ev.containerPoint);               // then a spoofed-to place
     if (st !== null) { renderTip(describeTarget(st), ev.containerPoint); return; }
     if (state.measure === "spf") {                     // the spoofing view: the region under the pointer
@@ -917,6 +946,9 @@
     var rs = rotiAt(ev.containerPoint);
     if (rs) { state.pinned = true; state.focus = null; state.rtFocus = rs.id; renderTip(describeRoti(rs), ev.containerPoint); layer.redraw(); return; }
     state.rtFocus = null;
+    var sm = sondeAt(ev.containerPoint);
+    if (sm) { state.pinned = true; state.focus = null; state.sdFocus = sm.key; renderTip(describeSonde(sm), ev.containerPoint); layer.redraw(); return; }
+    state.sdFocus = null;
     var st = spoofAt(ev.containerPoint);
     if (st !== null) { state.pinned = true; state.focus = null; state.spsFocus = null; state.spoofFocus = st; renderTip(describeTarget(st), ev.containerPoint); layer.redraw(); return; }
     state.spoofFocus = null;
@@ -1457,7 +1489,7 @@
     var c = map.getCenter();
     return "#day=" + state.day + "&m=" + state.measure + (state.raw ? "&raw=1" : "") + (imagery.on ? "&img=esri" : "") + (radar.on ? "&rad=1" : "") +
            (state.spoofShow ? "&sp=1" : "") + (state.spsShow ? "&ss=1" : "") + (state.sps7 ? "&s7=1" : "") + (state.cygShow ? "&cy=1" : "") + (state.nisShow ? "&ni=1" : "") + (state.s6Show ? "&s6=1" : "") + (state.smapShow ? "&sm=1" : "") + (state.c2Show ? "&c2=1" : "") + (state.s1Show ? "&s1=1" : "") +
-           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.hour >= 0 ? "&hr=" + state.hour : "") + (state.sel && window.NFSelect ? "&sel=" + window.NFSelect.toHash(state.sel) : "") + (swx ? swx.hash() : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
+           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.sdShow ? "&sd=1" : "") + (state.hour >= 0 ? "&hr=" + state.hour : "") + (state.sel && window.NFSelect ? "&sel=" + window.NFSelect.toHash(state.sel) : "") + (swx ? swx.hash() : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
   }
   function writeHash() { if (state.day) history.replaceState(null, "", hashFor()); }
 
@@ -1494,7 +1526,7 @@
       var before = idx.filter(function (d) { return d <= day; });   // up to the day, else the oldest (it holds the history)
       pick = before.length ? before[before.length - 1] : idx[0];
     }
-    if (!pick && (kind === "cygnss" || kind === "s6" || kind === "smap" || kind === "cosmic2" || kind === "limbs4" || kind === "roti")) {   // they run days behind: the newest file up to 3 days before
+    if (!pick && (kind === "cygnss" || kind === "s6" || kind === "smap" || kind === "cosmic2" || kind === "limbs4" || kind === "roti" || kind === "sonde")) {   // they run days behind: the newest file up to 3 days before
       for (var k = 1; k <= 3 && !pick; k++) {
         var d = new Date(Date.parse(day + "T00:00:00Z") - k * 86400000).toISOString().slice(0, 10);
         if (idx.indexOf(d) >= 0) pick = d;
@@ -1683,6 +1715,71 @@
     out.push(["", "A TEC fluctuation index, not an S4 value; dashed ring: about 550 km"]);
     return out;
   }
+  // ---------- weather balloons (radiosondes): tools/sonde_daily.py, from SondeHub (CC BY-SA 2.0). A launch ring per site,
+  // a dot where a climbing sonde lost its GPS fix, a diamond where a spoofed sonde was told it was, dashed back to where
+  // it last had a trusted fix; a ring round a diamond: within 1 km of one of the same days' aircraft spoofing clusters.
+  function sondeMarks() {
+    if (!state.sd || !state.sd.flights) return [];
+    if (state.sd.marks) return state.sd.marks;
+    var out = [], sites = {};
+    state.sd.flights.forEach(function (f, i) {
+      var k = f.site;
+      if (!sites[k]) { sites[k] = { kind: "launch", key: "L" + k, lat: f.launch_at[0], lon: f.launch_at[1], flights: [] }; out.push(sites[k]); }
+      sites[k].flights.push(f);
+      if (f.fix_loss && f.fix_loss.length) out.push({ kind: "loss", key: "F" + i, lat: f.fix_loss[0].at[0], lon: f.fix_loss[0].at[1], f: f });
+      (f.spoofing || []).forEach(function (e, j) {
+        e.points.forEach(function (p, n) { out.push({ kind: "spoof", key: "S" + i + "." + j + "." + n, lat: p.lat, lon: p.lon, f: f, e: e, p: p, before: e.before }); });
+      });
+    });
+    state.sd.marks = out;
+    return out;
+  }
+  function sondeAt(pt) {                               // the weather balloon mark within 9 px of a container point
+    if (!state.sdShow) return null;
+    var best = null, bd = 81;
+    sondeMarks().forEach(function (m) {
+      var q = map.latLngToContainerPoint([m.lat, m.lon]), d = (q.x - pt.x) * (q.x - pt.x) + (q.y - pt.y) * (q.y - pt.y);
+      if (d <= bd) { bd = d; best = m; }                // later marks (losses, spoof points) win over the launch ring
+    });
+    return best;
+  }
+  function sondeFlightLine(f) {
+    var cls = { clean: "clean", jammed: "GPS fix lost", spoofed: "spoofed", unusable: "too few frames", flagged: "flagged, track not read" }[f["class"]] || f["class"];
+    return [f.sounding + " " + f.serial, cls + (f.jammed && f.spoofed ? " and GPS fix lost" : "") + ", top " + (f.max_alt_m / 1000).toFixed(1) + " km" +
+      (f.top_sats != null ? ", " + f.top_sats + " satellites there" : "")];
+  }
+  function describeSonde(m) {
+    var day = state.sd.day, out = [];
+    if (m.kind === "launch") {
+      var f0 = m.flights[0];
+      out.push(["", "Weather balloon site " + f0.site_name + (f0.role === "control" ? " (control site)" : "") + " · " + fmtDay(day)]);
+      m.flights.forEach(function (f) { out.push(sondeFlightLine(f)); });
+      return out;
+    }
+    var f = m.f;
+    out.push(["", "Weather balloon from " + f.site_name + " · " + f.sounding]);
+    out.push(sondeFlightLine(f));
+    if (m.kind === "loss") {
+      var l = f.fix_loss[0];
+      out.push(["GPS fix lost", l.start.slice(11, 16) + " UTC at about " + (l.onset_alt_m / 1000).toFixed(1) + " km (" + (l.onset_from === "pressure" ? "from its pressure" : "GPS") +
+        "), " + l.sats_before + " satellites before, for " + Math.round(l.seconds / 60) + " min"]);
+      if (f.fix_loss.length > 1) out.push(["Later losses", (f.fix_loss.length - 1) + ""]);
+      out.push(["", "At that height its radio horizon is about " + Math.round(4.12 * Math.sqrt(l.onset_alt_m)) + " km"]);
+      return out;
+    }
+    var e = m.e, p = m.p, ks = Object.keys(e.kinds).map(function (k) {
+      return { pressure: "GPS height against its own pressure", cold_low: "stratospheric cold near the ground", warm_high: "warm air high up",
+               jump: "a jump faster than any wind", frozen: "a frozen position while it climbed" }[k] || k; });
+    out.push(["Told it was here", e.first.slice(11, 16) + "–" + e.last.slice(11, 16) + " UTC, " + p.frames + " frames at this point, GPS height " + (p.gps_alt_m / 1000).toFixed(1) + " km"]);
+    if (e.pressure_alt_m) out.push(["Pressure says", (e.pressure_alt_m[0] / 1000).toFixed(1) + "–" + (e.pressure_alt_m[1] / 1000).toFixed(1) + " km"]);
+    if (e.temp_c) out.push(["Temperature", e.temp_c[0] + " to " + e.temp_c[1] + " °C"]);
+    out.push(["Why it is false", ks.join("; ")]);
+    if (p.adsb) out.push(["Aircraft spoofing", p.adsb.matched ? "within " + p.adsb.dist_km + " km of a cluster (" + p.adsb.cluster_episodes + " episodes" +
+      (p.adsb.lead_min != null ? "; the balloon " + (p.adsb.lead_min >= 0 ? p.adsb.lead_min + " min before the first aircraft" : -p.adsb.lead_min + " min after the first aircraft") : "") + ")"
+      : "nearest cluster " + p.adsb.dist_km + " km away"]);
+    out.push(["", "Dashed line: back to where it last had a trusted fix"]);
+    return out;
+  }
   function nisAt(pt) {                                 // the visible site within 9 px of a container point
     if (!state.nisShow || !state.nis) return null;
     var best = null, bd = 81;
@@ -1835,6 +1932,13 @@
       "25 held-out days (AUC 0.887; see Validation)." + ((state.rt.missing || []).length ? " Not posted in time: " + state.rt.missing.join(", ") + "." : "") +
       " Source: International GNSS Service (IGS) and the station operators, via BKG."
       : "No ROTI file within 3 days of this day (it runs about a day behind)." + nearest("roti", state.day));
+    if (state.sdShow) parts.push(state.sd ? "Weather balloons " + fmtDay(state.sd.day) + ": " + state.sd.counts.flights + " radiosonde flights from " +
+      state.sd.sites.filter(function (x) { return x.flights; }).length + " sites heard by SondeHub's receivers; " + (state.sd.counts.with_fix_loss || 0) +
+      " lost their GPS fix while climbing (dots, with the height) and " + (state.sd.counts.spoofed || 0) + " were spoofed (diamonds: where they were told they were, " +
+      "dashed back to their last trusted fix; a ring: within 1 km of a same-day aircraft spoofing cluster). A sonde checks itself: its pressure, " +
+      "temperature and climb rule out positions it can't have. Only sites SondeHub hears are shown (no Russian, Belarusian or Iranian sondes), " +
+      "one or two flights a day each. See Validation. Source: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0."
+      : "No weather balloon file within 3 days of this day." + nearest("sonde", state.day));
     if (state.s1Show) parts.push(state.s1 ? "Sentinel-1, 28 days to " + fmtDay(state.s1.day) + ": shaded cells, about 110 km across, are where " +
       "the Copernicus Sentinel-1 radar satellites reported interference in their own band (C-band, 5.4 GHz) on at least a quarter of their passes; " +
       "darker means half or three quarters of passes. Cells passed over fewer than 4 times are left out. This band is not GPS: it shows radars " +
@@ -1884,6 +1988,7 @@
     if (state.s1Show) layerFor("s1", day).then(function (j) { if (state.day !== day) return; state.s1 = j; layerNote(); layer.redraw(); });
     if (state.lsShow) layerFor("limbs4", day).then(function (j) { if (state.day !== day) return; state.ls = j; layerNote(); layer.redraw(); });
     if (state.rtShow) layerFor("roti", day).then(function (j) { if (state.day !== day) return; state.rt = j; layerNote(); layer.redraw(); });
+    if (state.sdShow) layerFor("sonde", day).then(function (j) { if (state.day !== day) return; state.sd = j; layerNote(); layer.redraw(); });
     if (state.smapShow) layerFor("smap", day).then(function (j) { if (state.day !== day) return; state.smap = j; layerNote(); layer.redraw(); });
     if (swx) swx.load();
     layerNote();
@@ -1941,7 +2046,7 @@
     state.hour = -1; state.hourData = null; hourUI();
     state.day = day; state.focus = null; state.pinned = false; tip.hidden = true; state.nisFocus = null;
     if (radar.on && radar.M) radar.M.showDay(day);
-    state.spoof = null; state.sps = null; state.spoofFocus = null; state.spsFocus = null; state.cyg = null; state.nis = null; state.s6 = null; state.smap = null; state.c2 = null; state.s1 = null; state.ls = null; state.rt = null; state.rtFocus = null; loadLayers(day);
+    state.spoof = null; state.sps = null; state.spoofFocus = null; state.spsFocus = null; state.cyg = null; state.nis = null; state.s6 = null; state.smap = null; state.c2 = null; state.s1 = null; state.ls = null; state.rt = null; state.rtFocus = null; state.sd = null; state.sdFocus = null; loadLayers(day);
     state.ev = null; state.evFocus = null; state.evAll = { anom: false, burst: false }; state.evLoading = true;
     state.nt = null; renderNotams();
     notamDays().then(function (days) {
@@ -2114,7 +2219,7 @@
       clearTimeout(t); t = setTimeout(function () { setHour(+sl.value); }, 120);
     });
   })();
-  ["spoof", "cygnss", "nisar", "s6", "smap", "cosmic2", "s1", "limbs4", "roti"].forEach(function (k) {
+  ["spoof", "cygnss", "nisar", "s6", "smap", "cosmic2", "s1", "limbs4", "roti", "sonde"].forEach(function (k) {
     fetch("/data/" + k + "/index.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (j) { layerIndex[k] = (j && j.days) || []; if (state.day) loadLayers(state.day); });
   });
@@ -2163,7 +2268,7 @@
       state.view = v.length === 3 && v.every(function (x) { return isFinite(x); }) ? v : null;
       imagery.want = hp.img === "esri"; radar.want = hp.rad === "1";
       state.spoofShow = hp.sp === "1"; state.spsShow = hp.ss === "1" || state.measure === "spf"; state.sps7 = hp.s7 === "1"; state.cygShow = hp.cy === "1"; state.nisShow = hp.ni === "1"; state.s6Show = hp.s6 === "1"; state.smapShow = hp.sm === "1"; state.c2Show = hp.c2 === "1"; state.s1Show = hp.s1 === "1";
-      state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1";
+      state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1"; state.sdShow = hp.sd === "1";
       state.hourWant = /^([01]?[0-9]|2[0-3])$/.test(hp.hr || "") && state.measure === "jam" ? +hp.hr : -1;
       if (swx) swx.fromHash(hp);
       var st = (hp.st || "").split(",").map(Number);
@@ -2318,7 +2423,7 @@
     ["mp-prev", "mp-next", "map-day"].forEach(function (id) {
       document.getElementById(id).addEventListener("pointerdown", function () { setPlaying(false); });
     });
-    [["spoof", "spoof"], ["sps", "sps"], ["cyg", "cyg"], ["nis", "nis"], ["s6", "s6"], ["smap", "smap"], ["c2", "c2"], ["s1", "s1"], ["ls", "ls"], ["rt", "rt"]].forEach(function (k) {
+    [["spoof", "spoof"], ["sps", "sps"], ["cyg", "cyg"], ["nis", "nis"], ["s6", "s6"], ["smap", "smap"], ["c2", "c2"], ["s1", "s1"], ["ls", "ls"], ["rt", "rt"], ["sd", "sd"]].forEach(function (k) {
       var box = document.getElementById("lyr-" + k[0]);
       if (!box) return;
       box.checked = !!state[k[0] + "Show"];

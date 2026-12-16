@@ -1,9 +1,20 @@
 # Weather balloons (radiosondes) as a GNSS interference sensor: plan
 
 Written 16 Dec 2026 on request ("what can we do to build this focus and clearly present it in Noisefloor, and other
-TIC programs?"). Nothing here is built yet. The only radiosonde row in the registry today is `uwyo-soundings` (lane
-`context`, for ducting). Downstream products should get their radiosonde content from this lane's release files, the
-same way they read `cygnss-data`, `cosmic2-data` and `sea-data` today, and not collect sondes themselves.
+TIC programs?"). Downstream products should get their radiosonde content from this lane's release files, the same way
+they read `cygnss-data`, `cosmic2-data` and `sea-data` today, and not collect sondes themselves.
+
+**Status, 16 Dec 2026 (later the same day):**
+- **Built:** S1, the lane (`tools/sonde_daily.py`, `.github/workflows/sonde.yml`, release `sonde-data`), following the
+  method of a one-week test made earlier that day: read summaries, flag, match to aircraft spoofing clusters, report.
+- **Built behind the owner's yes:** S2, the map layer "Weather balloons", with the registry row `sondehub`, indicators
+  NF-IND-10 and NF-IND-11, and validation and map-page entries.
+- **Run:** a first test over 8–14 Dec 2026, in `docs/validation/radiosonde.md`. All 60 control flights were clean. 14
+  of 18 spoof points sat on an aircraft cluster. Kaunas lost GPS on 7 of 7 days. Abu Dhabi and Al Ain were spoofed on
+  8, 9, 10 and 14 Dec. A 28-day check with the rules frozen is set in advance there.
+- **Changed from below:** SondeHub's licence is CC BY-SA 2.0, stated in its API description. It hears much more of the
+  Middle East than this plan first assumed: Abu Dhabi, Al Ain, Muscat, Bet Dagan, Ashdod, Cyprus and four Saudi
+  sites. So S3 is now about Iran, Iraq, Kuwait, Qatar, Bahrain and Jordan, not the whole region.
 
 ## Why
 
@@ -25,7 +36,7 @@ same way they read `cygnss-data`, `cosmic2-data` and `sea-data` today, and not c
 
 | Source | What it gives | Coverage | Access and terms | Verdict |
 |---|---|---|---|---|
-| **SondeHub** (amateur receiver network; open API and an archive on AWS) | Every decoded frame: serial, type, time, position, altitude, velocities, satellite count for most types, battery, and per-receiver SNR/RSSI and frequency | Dense in Europe including the Baltic, Australia/NZ, the US and Japan. Thin to absent in most of the Middle East and Africa (to measure, step S0) | To verify: licence, and whether the archive allows anonymous listing (anonymous S3 listing was refused from the cloud session on 16 Dec; the API host isn't on that session's allowlist, while GitHub Actions has open internet) | **Main source for the fix-loss and jump tests** where it has coverage |
+| **SondeHub** (amateur receiver network; open API and an archive on AWS) | Every decoded frame: serial, type, time, position, altitude, velocities, satellite count for most types, battery, and per-receiver SNR/RSSI and frequency | Dense in Europe including the Baltic, Australia/NZ, the US and Japan. Middle East, measured 8–14 Dec 2026: UAE (3 sites), Oman, Israel (2), Cyprus, Saudi Arabia (4). No Russian, Belarusian or Iranian sondes | CC BY-SA 2.0 (API description). Summaries at api.v2.sondehub.org; full tracks redirect to its archive, history.sondehub.org. The S3 bucket refuses anonymous listing, which isn't needed | **Main source for the fix-loss and jump tests** where it has coverage |
 | **WMO high-resolution BUFR soundings** (via an open redistributor, to find; UWyo shows some) | One point per second or two: pressure, temperature, humidity, wind and, for GNSS sondes, the position of every level | All reporting stations, Middle East included | To find an open, licensed route (step S3) | **Main source for the Middle East**, the area most readers want |
 | **Standard TEMP / IGRA2** | Mandatory and significant levels, with winds | Global, decades of history | NOAA open data; host to check from Actions | **Wind-loss proxy:** a GNSS sonde that can't fix can't measure wind, so missing winds mark lost fixes. Good for baselines and for history |
 | **RS41 raw GNSS blocks** (per-satellite PRN and signal quality, raw pseudorange and Doppler) | Per-satellite C/N0, close to a direct jamming measure; raw observables for spoofing checks | Only where we or a partner decode the RF ourselves; SondeHub doesn't carry these fields | Own receiver (radiosonde_auto_rx or the rs1729 decoders); local collector like `collectors/ism_local.py` | **Later (step S5):** the strongest signal, but it needs receivers near the areas of interest |
@@ -116,11 +127,11 @@ IGRA2 wind loss. Without this the lane covers mostly Europe, and not the Middle 
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | Where the existing prototype lives, and whether it becomes S1 | Move it into this repo as `tools/sonde_daily.py` with tests (`tests/test_sonde_daily.py`), so every reader has one source |
+| D1 | Where the existing prototype lives, and whether it becomes S1 | **Done 16 Dec:** there was no prototype, only a one-week test. Built here as `tools/sonde_daily.py` with tests (`tests/test_sonde_daily.py`) |
 | D2 | Order | S0, then S1 and S2 behind the off-by-default flag, then S3, then S4. S5 when a receiver site is available |
-| D3 | SondeHub terms | Read and record the licence and the archive terms before the first publish; ask the maintainers if production use needs it, as for adsb.lol live |
+| D3 | SondeHub terms | **Read 16 Dec:** CC BY-SA 2.0. The lane's files are CC BY-SA 2.0 in their own release. The API asks not to poll its telemetry endpoint; the lane reads one summary a site a day, and full tracks for flagged flights only. Ask the maintainers before raising either |
 | D4 | Public layer | Only after S0 passes and the owner says yes |
-| D5 | Cloud sessions | Add the SondeHub API host to the environment allowlist only if lane work moves into cloud sessions; the daily job runs on GitHub |
+| D5 | Cloud sessions | **Done 16 Dec:** api.v2.sondehub.org and history.sondehub.org were added to the cloud environment for this build; the daily job runs on GitHub |
 
 ## Not pursued now
 

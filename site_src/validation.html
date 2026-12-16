@@ -177,6 +177,21 @@
 <p>It covers about 45°S to 45°N, so not the Baltic. It is strongest over Myanmar (own AUC 0.97), where Sentinel-6A is weakest. Only three to five of the six satellites delivered data on the test days.</p>
 <p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/space-receivers.md">Full COSMIC-2 validation report</a></p>
 
+<h2 id="sonde">Weather balloons (radiosondes)</h2>
+<p>A radiosonde reports its own GPS fix with its temperature and, on some types, pressure, so a lost fix or a position its own pressure, temperature or climb rule out needs little interpretation. First test, 8–14 Dec 2026: 298 flights from 29 sites heard by SondeHub. One week, with the rules set on that week: a test of the method, not a validation. The check set in advance runs on the next 28 days.</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr><td>Control sites (Camborne, Herstmonceux, Watnall, Payerne, Stuttgart)</td><td>60 of 60 flights clean</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Spoof points on a same-day aircraft spoofing cluster</td><td>14 of 18 (12 within 1 km, 2 within the cluster's own spread)</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Kaunas, beside the southern Baltic hotspot</td><td>Lost GPS on 7 of 7 days, median onset 17.3 km; on 13 Dec sent to Smolensk, 35 minutes before the first aircraft there</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Abu Dhabi and Al Ain</td><td>Spoofed on 8, 9, 10 and 14 Dec, to the same Musandam and Hormuz points as aircraft; clean 11–13 Dec</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>28 days with the rules frozen (set in advance)</td><td>Runs 15 Dec 2026 – 11 Jan 2027</td><td><span class="chip st-planned">Open</span></td></tr>
+  </tbody>
+</table></div>
+<p>Coverage is the volunteer receivers': no Russian, Belarusian or Iranian sondes, some Saudi sites, one or two flights a day a site.</p>
+<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">Full radiosonde test report</a></p>
+
 <h2 id="smap">L-band radars from orbit (SMAP)</h2>
 <p>NASA's SMAP satellite listens in the protected 1400–1427 MHz band and flags each look that carries interference. Long-range air-surveillance radars transmit just below the band and can spill into it. For each 36 km cell, Noisefloor counts the share of looks flagged over 7 days and how far it stands above the cells 100–300 km around.</p>
 <div class="tw"><table data-tic-fold>
