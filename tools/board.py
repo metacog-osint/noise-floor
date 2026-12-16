@@ -15,6 +15,7 @@ res-2 regions at jamming scale: new, fell below, ended, long-running), declared 
 FIRs), loss (aircraft heard by MLAT but sending no position), scintillation, spoofing, cygnss, sentinel6, smap, events (this month's
 graded counts), freshness. Aggregates only; licences are stated in the file.
 """
+import bisect
 import glob
 import json
 import math
@@ -65,10 +66,25 @@ class Places:
         except Exception:
             self.pl = []
 
+    def _by_lat(self):
+        """(list indices sorted by latitude, their latitudes), rebuilt when the list changes."""
+        if getattr(self, "_ix_of", None) is not self.pl or self._ix_n != len(self.pl):
+            order = sorted(range(len(self.pl)), key=lambda i: self.pl[i][1])
+            self._ix, self._ix_of, self._ix_n = (order, [self.pl[i][1] for i in order]), self.pl, len(self.pl)
+        return self._ix
+
     def nearest(self, lat, lon, limit=350):
-        """(name, [lat, lon]) of the nearest listed place within `limit` km, or (None, None)."""
+        """(name, [lat, lon]) of the nearest listed place within `limit` km, or (None, None). Only the places within
+        `limit` km of latitude can be nearer than `limit` (a degree of latitude is 111.2 km on km()'s sphere), so only
+        they are measured, in list order, which keeps the first of equally near places as before."""
         best, hit = limit, (None, None)
-        for p in self.pl:
+        try:
+            order, lats = self._by_lat()
+            d = limit / 111.0 + 0.01
+            rows = [self.pl[i] for i in sorted(order[bisect.bisect_left(lats, lat - d):bisect.bisect_right(lats, lat + d)])]
+        except TypeError:                     # a place without a numeric latitude: measure them all, as before
+            rows = self.pl
+        for p in rows:
             d = km((lat, lon), (p[1], p[2]))
             if d < best:
                 best, hit = d, (p[0], [p[1], p[2]])
