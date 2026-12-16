@@ -229,6 +229,28 @@ def test_run_day_offline():
     assert doc["counts"]["flights"] == 2 and doc["counts"]["clean"] == 1 and doc["counts"]["flagged"] == 1
     assert doc["licence"].startswith("CC BY-SA") and doc["counts"]["adsb_clusters_read"] == 3
 
+    # a site refused on the first pass is read again at the end of the run
+    calls = {"n": 0}
+
+    def flaky(url, **kw):
+        if "launchsite=26629" in url:
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise RuntimeError("HTTP Error 429: Too Many Requests")
+        return fetch(url, **kw)
+    A.retry_wait = 0
+    doc = S.run_day("2026-12-13", sites, A, fetch=flaky, log=lambda *x: None)
+    assert calls["n"] == 2 and doc["counts"]["flights"] == 2 and doc["problems"] == []
+    assert [s["flights"] for s in doc["sites"]] == [1, 1] and doc["sites"][1]["area"] == "Baltic"
+
+    def down(url, **kw):
+        if "launchsite=26629" in url:
+            raise RuntimeError("HTTP Error 429: Too Many Requests")
+        return fetch(url, **kw)
+    doc = S.run_day("2026-12-13", sites, A, fetch=down, log=lambda *x: None)
+    assert doc["counts"]["flights"] == 1 and doc["sites"][1]["flights"] is None
+    assert len(doc["problems"]) == 1 and "again after a wait" in doc["problems"][0]
+
 
 def test_same_day():
     """Today's partial file: landed flights only; the gate remakes a partial file once its day is over."""

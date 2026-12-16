@@ -103,6 +103,15 @@ Deokjeokbukri, Heuksando and Kota Bharu (rows with `since` in `registry/sonde_si
 only the 29 sites listed on 15 Dec, so its base rates and pools stay as set. The new sites' results are reported
 beside it, not in it.
 
+## Reproduced by the daily job
+
+On 16 Dec 2026 the `sonde` workflow made the test week's day files from the same code, and they are in `sonde-data`.
+Over the 29 sites they match every row above, except that 2 of the 60 control flights are missing (the other 58 are all clean): Kaunas lost its fix on 7 of 7
+days with median onset 17.3 km; Abu Dhabi and Al Ain were spoofed on 8, 9, 10 and 14 Dec; 14 of 18 spoof points sat on
+an aircraft cluster. The two missing control flights are Watnall's on 9 Dec. SondeHub refused that site's summary
+(HTTP 429) through all of the reader's waits, so the day file lists it under problems. From the same day the reader
+tries every refused site once more at the end of a run, after a 10-minute wait.
+
 ## Reproduce
 
 ```
