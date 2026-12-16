@@ -225,6 +225,7 @@
       if (ccs.length) window.TicRelated.render(box, { countries: ccs, here: "noisefloor", level: 2 });
     }).catch(function () {});
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go);
-  else go();
+  // Deferred scripts run in order before DOMContentLoaded, and tic-related.js comes after this file.
+  if (document.readyState === "complete") go();
+  else document.addEventListener("DOMContentLoaded", go);
 })();
