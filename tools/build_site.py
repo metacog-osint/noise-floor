@@ -40,6 +40,7 @@ SECTIONS = {   # tab -> sub-pages shown in the section bar: (page key, label, hr
     # the GEO belt moved to Orbit on 18 Nov 2026 (Orbit owns objects in orbit; Noisefloor keeps sun outages)
     "space": [("space", "Space weather", "space", ""), ("sun", "Sun outages", "sun", ""), ("orbit-geo", "GEO belt (Orbit)", ORBIT_GEO, "")],
     "about": [("guide", "Plain-language guide", "guide", "What the site shows, in everyday words"),
+              ("balloons", "Weather balloons", "balloons", "What weather balloons can and can't show about GPS interference"),
               ("methods", "Methods", "methods", "How each measure works and what it can't see"),
               ("validation", "Validation", "validation", "What was tested, including what failed"),
               ("data", "Data and downloads", "data", "Daily files, their columns and licences"),
@@ -366,14 +367,14 @@ def main():
     fills.update(chart_fills())
     fills.update(events_fills())
     written = []
-    for name in ("index.html", "map.html", "sea.html", "space.html", "sun.html", "charts.html", "guide.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html"):
+    for name in ("index.html", "map.html", "sea.html", "space.html", "sun.html", "charts.html", "guide.html", "balloons.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html"):
         meta, body = read_page(name)
         for k, v in fills.items():
             body = body.replace(k, v)
         if "{{" in body:
             sys.exit(f"{name}: unfilled placeholder")
         open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n").write(
-            render(meta, body, updated, narrow=name in ("guide.html", "methods.html", "terms.html", "404.html"),
+            render(meta, body, updated, narrow=name in ("guide.html", "balloons.html", "methods.html", "terms.html", "404.html"),
                    path="" if name == "index.html" else name[:-5]))
         written.append(name)
     open(os.path.join(OUT, "lanes.html"), "w", encoding="utf-8", newline="\n").write(render(
