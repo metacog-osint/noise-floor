@@ -93,8 +93,10 @@ SET_H = ("BRMU CRO1 KOUR BRAZ SANT AREQ GLPS GODE MDO1 PIE1 GOLD UNSA MKEA KOKB 
 
 
 def set_o():
+    """The 17 stations the ground ROTI job read when this test was run (R.VALIDATED); stations added to that job
+    later (16 Dec 2026) are not part of it."""
     import ground_roti as R
-    return [s[:4] for s in R.STATIONS]
+    return [s[:4] for s in R.STATIONS if s in R.VALIDATED]
 
 
 def station_set(name):
