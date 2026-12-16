@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-tic-layer="ems">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather balloons and GPS interference · Noisefloor</title>
+<meta name="description" content="What weather balloons (radiosondes) can and can&#x27;t tell us about GPS jamming and spoofing, in plain words, with worked examples from December 2026.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noisefloor">
+<meta property="og:title" content="Weather balloons and GPS interference · Noisefloor">
+<meta property="og:description" content="What weather balloons (radiosondes) can and can&#x27;t tell us about GPS jamming and spoofing, in plain words, with worked examples from December 2026.">
+<meta property="og:url" content="https://noisefloor.theintelligence.company/balloons">
+<meta property="og:image" content="https://noisefloor.theintelligence.company/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Noisefloor, from The Intelligence Company: a daily, open picture of interference with satellite navigation and communications.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=a7bf6c3bf8">
+<link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
+<script defer src="/tic-time.js?v=d53ae85d65"></script>
+<link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
+<script defer src="/tic-nav.js?v=1b48bacbf0" data-health="on"></script>
+<link rel="stylesheet" href="/tic-fold.css?v=9125ae73fa">
+<link rel="stylesheet" href="/tic-shell.css?v=ab2084a6ce">
+<script defer src="/tic-fold.js?v=af693a02c1"></script>
+<script defer src="/site.js?v=430c3e4cbc"></script>
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
+<link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
+
+<script defer src="/tic-init.js?v=d888070c79"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<noscript><p class="wrap">Some maps, charts and times on this page need JavaScript.</p></noscript>
+<header class="site">
+<div class="wrap site-top">
+<div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
+<div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
+</div>
+<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space">Space</a></div><details class="menu current"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/balloons" aria-current="page"><b>Weather balloons</b><span>What weather balloons can and can&#x27;t show about GPS interference</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
+<nav class="subnav" aria-label="About"><div class="wrap"><a href="/guide">Plain-language guide</a><a href="/balloons" aria-current="page">Weather balloons</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a></div></nav>
+</header>
+<main id="main" class="narrow">
+<h1>Weather balloons and GPS interference</h1>
+<p class="lede">Twice a day, weather services around the world launch balloons that carry a small instrument and a satellite navigation receiver up to about 30 km. This page explains, in plain words, what those flights can and can't tell us about GPS jamming and spoofing. The <a href="/methods#sonde">Methods</a> page has the exact rules, and the <a href="/validation#sonde">Validation</a> page what has been tested.</p>
+
+<div class="callout">
+<p><strong>In short</strong></p>
+<ul>
+  <li><strong>What they can show:</strong> where and at what height a balloon's GPS stopped working (jamming), and where its GPS was told it was when its own thermometer and barometer say otherwise (spoofing).</li>
+  <li><strong>Why that helps:</strong> a balloon climbs through every height above a fixed place at known times, including where few aircraft fly, and it carries its own check on where it really is.</li>
+  <li><strong>What they can't show:</strong> anything between launches, anything far from a launch site, or anything at a site whose balloons nobody is listening to. A balloon that wasn't heard proves nothing.</li>
+</ul>
+</div>
+
+<h2 id="what">What a weather balloon is</h2>
+<p>A <strong>radiosonde</strong> is a small, battery-powered instrument, about the size of a small juice carton, hung under a balloon filled with hydrogen or helium. As it climbs it measures the air (temperature, humidity and, on some models, pressure) and radios the readings to the ground about once a second <a href="#ref-1">[1]</a><a href="#ref-2">[2]</a>. One flight is called a <strong>sounding</strong>.</p>
+<dl class="gloss">
+  <dt>Where and when</dt>
+  <dd>Roughly 800 stations launch them (ECMWF's count in 2016) <a href="#ref-3">[3]</a>, most at the same two times every day so that weather models get a snapshot of the whole atmosphere at once: 00:00 and 12:00 UTC (written 00Z and 12Z). A few launch four times a day, some only once. The balloon usually goes up 45 minutes to an hour before the hour, because the climb takes a while <a href="#ref-4">[4]</a>.</dd>
+  <dt>How high and how fast</dt>
+  <dd>It climbs at about 5 metres a second, and a full climb takes an hour and a half to two hours <a href="#ref-4">[4]</a>. Somewhere between about 20 and 35 km the balloon has grown so large in the thin air that it bursts, and the instrument falls back under a small parachute. The wind carries it sideways the whole time, often a long way from the launch site.</dd>
+  <dt>Synoptic time</dt>
+  <dd>The meteorologists' word for the fixed reporting hours, 00Z and 12Z. "Z" means UTC.</dd>
+</dl>
+
+<h2 id="why-gps">Why a weather balloon carries a GPS receiver</h2>
+<p>Weather models need the wind at every height, not just the temperature. Nobody can see the wind, but you can watch what it does to the balloon. Modern radiosondes carry a GPS receiver (some use other satellite systems too; together they are called <strong>GNSS</strong>). Each second the receiver works out the balloon's position, and the change in position from one second to the next gives the wind speed and direction at that height. This is called <strong>GPS windfinding</strong>, and it is how modern radiosondes measure wind <a href="#ref-1">[1]</a>. It also means that a balloon without a GPS fix can't measure the wind at all.</p>
+<p>The same receiver gives the balloon's height. Some models also carry a pressure sensor; others work out the pressure from the GPS height <a href="#ref-1">[1]</a>, so a GPS error spoils their pressure too. That difference matters here: a balloon with its own pressure sensor carries a second, independent measure of its height, one that a GPS spoofer can't touch.</p>
+<p>The radio link to the ground uses a different band from GPS: 400.15–406 MHz for most models, or 1668–1700 MHz in a few countries, bands set aside for weather instruments <a href="#ref-4">[4]</a>. So a balloon can lose GPS and keep talking. That is what makes it useful as an interference sensor.</p>
+
+<h2 id="jamming">What jamming looks like in a balloon's flight</h2>
+<p><strong>Jamming</strong> is a transmitter drowning the satellite signals, which reach the ground weaker than the background radio noise: the GPS signal is specified at a minimum of −158.5 dBW, roughly a ten-millionth of a billionth of a watt <a href="#ref-5">[5]</a>. A receiver that can't hear enough satellites can't work out where it is.</p>
+<dl class="gloss">
+  <dt>Lost fix</dt>
+  <dd>A <strong>fix</strong> is a position the receiver has worked out. It needs at least four satellites. As jamming gets stronger, the number of satellites the balloon reports falls until it loses the fix altogether.</dd>
+  <dt>Gaps in the track</dt>
+  <dd>The volunteer network this site reads, SondeHub, rejects frames with fewer than four satellites <a href="#ref-7">[7]</a>. So a lost fix shows as a gap: the balloon is still heard, its temperature still arrives, but there is no position for a minute, a few minutes, or the rest of the climb.</dd>
+  <dt>Onset height</dt>
+  <dd>The height at which the fix was lost. Because the balloon climbs straight up through the air above its site, this is a useful number. A transmitter on the ground can only reach what is above its horizon, and the higher the balloon goes, the further it can see: about 400 km at 10 km up and about 700 km at 30 km up, by the standard radio-horizon rule over flat ground (a hill or a tall mast adds more). A balloon that loses GPS only at 17 km tells you the source is probably a long way off; one that loses it at 2 km tells you it is close. It doesn't say in which direction.</dd>
+  <dt>Held position</dt>
+  <dd>Sometimes the position doesn't vanish but freezes: the balloon goes on reporting the last place it knew, with only its height changing. A jammed receiver holding its last fix looks like that, and so does the first moment of a spoofer taking over. Noisefloor counts it as GPS denial (jamming), not spoofing.</dd>
+</dl>
+<p>A balloon that loses its fix is not always being jammed. Frames are also lost in the first minutes after launch while the receiver finds the satellites, when the balloon bursts and the instrument tumbles, and when it drifts out of range of the receivers listening to it. Noisefloor's rules ignore the launch, treat the burst with suspicion, and only count a gap while the balloon's radio is still being heard <a href="/methods#sonde">(Methods)</a>.</p>
+
+<h2 id="spoofing">What spoofing looks like</h2>
+<p><strong>Spoofing</strong> is a transmitter sending fake satellite signals, so the receiver works out a wrong position, sometimes hundreds of kilometres away. Aircraft that are spoofed report places they can't be. A balloon is better still, because it carries its own evidence of where it really is: physics fixes its path, and its own instruments contradict a false GPS.</p>
+<dl class="gloss">
+  <dt>A jump the wind can't explain</dt>
+  <dd>A balloon only moves as fast as the wind. Jet streams rarely pass 100 metres a second; the fastest a radiosonde has measured is 115.7 m/s, over Japan in 2004 <a href="#ref-8">[8]</a>. A position that moves faster than 150 m/s, or lands far from where the wind could have taken the balloon since its last good fix, is not real.</dd>
+  <dt>A height its own barometer denies</dt>
+  <dd>Pressure falls steadily with height, so a balloon with a pressure sensor knows roughly how high it is without GPS. When GPS says 1 km and the pressure says 14 km, the GPS is wrong.</dd>
+  <dt>A temperature that can't be there</dt>
+  <dd>The air at 10–20 km is far colder than at the ground: the balloons in the examples below read −40 to −81 °C up there. A balloon reporting −70 °C while its GPS puts it at sea level in the Gulf is not at sea level.</dd>
+  <dt>A climb that stops making sense</dt>
+  <dd>A balloon climbs at a steady few metres a second until it bursts, usually at 20–35 km. A GPS height that sits still, drops to zero mid-climb, or "bursts" far too low, while the temperature keeps falling, shows the GPS has been taken over.</dd>
+  <dt>Spoof point</dt>
+  <dd>The place the false positions settle on. Spoofers tend to send every receiver in range to the same few points, so Noisefloor compares each balloon's spoof point with the places it found aircraft being sent to on the same days.</dd>
+</dl>
+
+<figure class="sonde-fig">
+<svg viewBox="0 0 640 300" role="img" aria-labelledby="sonde-fig-t sonde-fig-d" style="width:100%;height:auto;max-width:46rem">
+  <title id="sonde-fig-t">Sketch of a balloon's height over its flight</title>
+  <desc id="sonde-fig-d">A solid line shows the height the balloon's own pressure gives: a steady climb to about 30 km, then a fast fall after the burst. A dashed line shows the height its GPS reports. It follows the solid line, has a gap at about 15 km where the fix was lost, then comes back reading near sea level while the balloon is still climbing: the GPS has been spoofed.</desc>
+  <g font-family="var(--sans)" font-size="12" fill="var(--ink-2)">
+    <line x1="60" y1="260" x2="620" y2="260" stroke="var(--axis)"/>
+    <line x1="60" y1="20" x2="60" y2="260" stroke="var(--axis)"/>
+    <text x="54" y="264" text-anchor="end">0 km</text>
+    <text x="54" y="184" text-anchor="end">10 km</text>
+    <text x="54" y="104" text-anchor="end">20 km</text>
+    <text x="54" y="24" text-anchor="end">30 km</text>
+    <line x1="60" y1="180" x2="620" y2="180" stroke="var(--grid)"/>
+    <line x1="60" y1="100" x2="620" y2="100" stroke="var(--grid)"/>
+    <text x="340" y="290" text-anchor="middle">Time since launch: about two hours to the burst, then a fast fall</text>
+    <polyline points="60,258 500,24 530,120 560,200 600,258" fill="none" stroke="var(--series-1)" stroke-width="2.5"/>
+    <polyline points="60,258 290,138" fill="none" stroke="var(--map-sonde)" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <polyline points="350,250 500,252" fill="none" stroke="var(--map-sonde)" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <line x1="290" y1="146" x2="290" y2="166" stroke="var(--map-sonde)"/><line x1="350" y1="114" x2="350" y2="166" stroke="var(--map-sonde)"/><text x="300" y="182" fill="var(--fg)">gap: GPS fix lost (jamming)</text>
+    <text x="350" y="240" fill="var(--fg)">GPS says sea level (spoofed)</text>
+    <text x="110" y="70" fill="var(--fg)">solid: height from its own pressure</text><text x="110" y="88" fill="var(--fg)">dashed: height its GPS reports</text>
+  </g>
+</svg>
+<figcaption class="small">A sketch, not a real flight. Solid: the height its own pressure gives. Dashed: the height its GPS reports. The gap is a lost fix; the return near sea level, while the climb goes on, is spoofing.</figcaption>
+</figure>
+
+<h2 id="complement">Why balloons add to what aircraft show</h2>
+<p>Most of Noisefloor is built on aircraft: airliners broadcast their position and how sure they are of it (ADS-B; see the <a href="/guide#aircraft">guide</a>). Balloons fill gaps that aircraft leave.</p>
+<ul>
+  <li><strong>The whole column.</strong> Airliners cruise at 10–12 km and only climb or descend near airports. A balloon samples every height from the ground to about 30 km above the same place.</li>
+  <li><strong>Fixed places and times.</strong> The same site launches at the same hours every day, so a site's own record says what is usual there and a change stands out.</li>
+  <li><strong>Where aircraft are few or gone.</strong> Over closed airspace, quiet night hours, or on days when jamming is so strong that aircraft stop reporting a position at all, a balloon still flies on schedule.</li>
+  <li><strong>Its own proof.</strong> An aircraft's true position has to be worked out from the rest of its track. A balloon's thermometer and barometer say on the spot that its GPS is wrong.</li>
+  <li><strong>A separate source.</strong> Balloons are not aircraft, and their data comes from different people and receivers, so when both show the same thing it counts as two independent sources.</li>
+</ul>
+
+<h2 id="examples">Worked examples, December 2026</h2>
+<p>Both come from the lane's first test week, 8–14 Dec 2026: 298 flights from 29 sites, read from SondeHub and checked with Noisefloor's rules <a href="#ref-9">[9]</a>. All 60 flights from the five control sites, far from any known interference, came out clean.</p>
+
+<h3 id="ex-kaunas">Kaunas, Lithuania: lost GPS, then sent to Smolensk (13 Dec 2026, 12Z)</h3>
+<p>The Kaunas balloon lost GPS while climbing on all seven days of the week, at a median height of 17.3 km by its own pressure. That height points to a source a long way off, which fits the jamming aircraft see over the southern Baltic and Kaliningrad.</p>
+<p>On 13 Dec the 12Z balloon (serial Y3653130, launched 11:52 UTC) went further. Its satellites dropped while it climbed, and then its GPS put it near Smolensk in Russia, about 520 km east of where it was, at a height of about 1 km. Its own pressure said 13–14 km, and it was reading −56 to −58 °C, which is stratosphere cold, not ground level. The false point sat within 1.15 km of a place where Noisefloor saw aircraft being sent the same day, and the balloon got there 35 minutes before the first aircraft.</p>
+
+<h3 id="ex-gulf">Abu Dhabi and Al Ain: placed at sea level at Hormuz (8, 9, 10 and 14 Dec 2026)</h3>
+<p>Balloons from Abu Dhabi and Al Ain in the United Arab Emirates were spoofed on four of the seven days and clean on the other three (11–13 Dec). Each time, their GPS put them at one of a few points around the Musandam peninsula and the Strait of Hormuz, about 240 km from Abu Dhabi, at 0 m, while their thermometers read −40 to −81 °C. Every one of those points sat on a place where aircraft were being sent the same day. Here the balloons came after the aircraft, because the aircraft spoofing there runs all day.</p>
+
+<h3 id="ex-bucharest">Where aircraft can't confirm: Bucharest (12 Dec 2026, 00Z)</h3>
+<p>The Bucharest balloon was placed at 49.48 N 32.06 E, in central Ukraine, 660 km from its last good fix. No aircraft fly there, and the nearest place Noisefloor saw aircraft being sent was 211 km away. A balloon can show a spoof point that aircraft can't, which is the reason to look at them.</p>
+
+<h2 id="limits">What balloons can't tell us</h2>
+<ul>
+  <li><strong>They are few and far between.</strong> Launch sites are often hundreds of kilometres apart, and many countries launch few or none. Most of the Horn of Africa, the Sahel and Libya have almost no current soundings.</li>
+  <li><strong>They fly once or twice a day.</strong> A clean flight at 12Z says nothing about 15Z. Interference that is switched on for a few hours can fall between launches.</li>
+  <li><strong>Someone has to be listening.</strong> Noisefloor reads SondeHub, a network of volunteers who run receivers that pick up the balloons' radio and share the readings <a href="#ref-6">[6]</a>. A balloon is only heard within radio range of a volunteer: weather services plan for 200–350 km <a href="#ref-4">[4]</a>, and in September 2024 SondeHub heard 440 of the 1,011 launch sites it lists <a href="#ref-6">[6]</a>. Today that means no Russian, Belarusian or Iranian balloons, and only some sites in Saudi Arabia. <strong>A balloon that wasn't heard proves nothing</strong>: it may have flown cleanly, been jammed, or not flown at all.</li>
+  <li><strong>Not every balloon reports the same things.</strong> Only some models carry a pressure sensor, and different models and receiving programs count satellites on different scales. Noisefloor's satellite-count test uses one model only (the Vaisala RS41); the others are judged on pressure, temperature, jumps and frozen positions.</li>
+  <li><strong>Some stations don't use GPS at all.</strong> Russian stations, among others, have long tracked their balloons with ground radar instead <a href="#ref-10">[10]</a><a href="#ref-3">[3]</a>. Where they still do, their winds don't depend on GPS, so their data shows nothing about jamming. Which stations do so today is not checked here.</li>
+  <li><strong>A lost fix has other causes.</strong> Launch, burst, a faulty unit or a receiver losing the balloon can all look like jamming. The rules screen these out, but not perfectly, and a held position can't tell a jammed receiver from the start of a spoof.</li>
+  <li><strong>Height, not direction.</strong> The onset height bounds how far away a jammer could be. It doesn't say where.</li>
+  <li><strong>It is new.</strong> The rules were set on one week of data. A 28-day check, with the rules frozen and the pass marks set in advance, runs from 15 Dec 2026 to 11 Jan 2027 (<a href="/validation#sonde">Validation</a>).</li>
+</ul>
+
+<h2 id="where">Where to see it</h2>
+<ul>
+  <li><strong>The map:</strong> Map options → Weather balloons shows each day's launch sites, where balloons lost GPS and where spoofed ones were sent (<a href="/map">Map</a>).</li>
+  <li><strong>The data:</strong> one file a day, <code>&lt;day&gt;.sonde.json</code>, in the sonde-data <a href="https://github.com/metacog-osint/noise-floor/releases/tag/sonde-data">release</a>, under CC BY-SA 2.0 as SondeHub's data is. Receivers' call signs and positions are never published.</li>
+  <li><strong>The method:</strong> <a href="/methods#sonde">Methods</a>, the <a href="/validation#sonde">validation results</a> and the <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">full test report</a>.</li>
+</ul>
+
+<h2 id="refs">Sources</h2>
+<ol class="refs small">
+  <li id="ref-1">Vaisala, <a href="https://www.vaisala.com/sites/default/files/documents/Radiosonde-RS41-GNSS-based-height-and-pressure-TechnicalPaper-B212981EN.pdf">Radiosonde RS41: GNSS-based height and pressure</a>, technical paper B212981EN (GNSS height, pressure and wind; the RS41-SGP's pressure sensor).</li>
+  <li id="ref-2">Project Horus, <a href="https://github.com/projecthorus/radiosonde_auto_rx/wiki">radiosonde_auto_rx wiki</a> (the radiosonde models volunteer receivers decode, with their position telemetry).</li>
+  <li id="ref-3">ECMWF, <a href="https://www.ecmwf.int/node/16876">Newsletter 149</a>, October 2016 (about 800 active radiosonde stations, most reporting at 00 and 12 UTC; Russian sondes' radar heights).</li>
+  <li id="ref-4">ITU-R, <a href="https://www.itu.int/dms_pubrec/itu-r/rec/rs/R-REC-RS.1165-2-200603-S!!PDF-E.pdf">Recommendation RS.1165-2</a>, 2006 (launch times, ascent rate about 5 m/s, 90–120 minute climbs, the 400.15–406 MHz and 1668.4–1700 MHz bands, 200–350 km reception range).</li>
+  <li id="ref-5">US Space Force, <a href="https://www.gps.gov/technical/icwg/IS-GPS-200N.pdf">IS-GPS-200</a>, section 3.3.1.6 (minimum received power of the L1 C/A signal, −158.5 dBW).</li>
+  <li id="ref-6">SondeHub, <a href="https://github.com/projecthorus/sondehub-infra/wiki">sondehub-infra wiki</a> (volunteer receivers; licence CC BY-SA 2.0; launch sites heard).</li>
+  <li id="ref-7">SondeHub, <a href="https://github.com/projecthorus/sondehub-infra/wiki/Telemetry-check-error-messages">Telemetry check error messages</a> (frames with fewer than 4 satellites are rejected). Seen again in Noisefloor's own test: lost fixes show as gaps.</li>
+  <li id="ref-8">Guinness World Records, <a href="https://www.guinnessworldrecords.com/world-records/613902-fastest-jet-stream-on-earth">Fastest jet stream on Earth</a> (115.7 m/s, Yonago, Japan, 5 Feb 2004, from radiosonde data).</li>
+  <li id="ref-9">Noisefloor, <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">Weather balloons (radiosondes) as a GNSS sensor: first test, 8–14 Dec 2026</a>, run 16 Dec 2026 on SondeHub data (CC BY-SA 2.0) and Noisefloor's ADS-B spoofing clusters (adsb.lol, ODbL).</li>
+  <li id="ref-10">A. Kats, <a href="https://old.wmo.int/extranet/pages/prog/www/IMOP/publications/IOM-96_TECO-2008/P1(53)_Kats_Russian_Federation.pdf">Russian Federation upper-air network</a>, WMO TECO-2008, Instruments and Observing Methods report 96 (radar and radiotheodolite tracking).</li>
+</ol>
+<p class="small">Radiosonde data: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0.</p>
+
+</main>
+<footer class="site"><div class="wrap">
+<div class="foot-about">
+<p><b>Noisefloor</b>, a project of The Intelligence Company</p>
+<p>A daily, open picture of interference with satellite navigation and communications, from licence-clean sources. It measures effects, not causes, and no grade names a perpetrator.</p>
+<p class="small">Aircraft data: <a href="https://www.adsb.lol/">adsb.lol</a> contributors (ODbL 1.0); derived data is published under ODbL. NISAR data: NASA/JPL-ISRO via ASF DAAC. Every source and its licence: <a href="/sources">Sources and licences</a>.</p>
+</div>
+<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="https://theintelligence.company/tradecraft/">Tradecraft</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
+</div></footer>
+</body>
+</html>
