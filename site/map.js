@@ -1363,6 +1363,16 @@
     var r = document.querySelector('input[name="measure"][value="' + v + '"]');
     if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
   }
+  function keyLayers(el) {                             // the other layers that are on, each with its panel swatch (map-layers.js)
+    if (!window.NFLayers) return;
+    var own = { "lyr-sps": 1, "lyr-sn": 1, "lyr-ia": 1, "lyr-dn": 1 };   // these draw their own rows above (spsLegend, map-swx.js)
+    var rows = NFLayers.keyRows(document).filter(function (r) { return !own[r.box]; });
+    if (!rows.length) return;
+    var br = document.createElement("span"); br.className = "lg-break"; el.appendChild(br);
+    rows.forEach(function (r) {
+      var s = document.createElement("span"); s.className = "lg-lyr"; s.appendChild(r.swatch); s.appendChild(document.createTextNode(r.name)); el.appendChild(s);
+    });
+  }
   function renderLegend() {
     var m = MEASURES[state.measure], el = document.getElementById("map-legend");
     panelSummary();
@@ -1389,6 +1399,7 @@
     });
     if (state.spsShow && spsRows()) spsLegend(el, "Spoofed share of aircraft-hours" + (spsPooled() ? ", 7 days" : "") + ":");
     if (swx) swx.legend(el);
+    keyLayers(el);
     var cap = document.getElementById("map-measure-note");
     cap.textContent = state.measure === "miss"
       ? "Aircraft in the cell today against its median over its previous 14 days (days without traffic count as zero; shown where that median is 10 or more). Strong jamming can stop aircraft sending a position at all, so they vanish instead of showing as degraded. Weekends, holidays, airspace closures and receiver outages also lower counts."
@@ -2461,7 +2472,16 @@
     function setPanel(open) { panel.classList.toggle("closed", !open); ptoggle.setAttribute("aria-expanded", open); }
     setPanel(false);                                     // closed on load: the map first; the button says what is on
     ptoggle.addEventListener("click", function () { setPanel(panel.classList.contains("closed")); });
-    panel.addEventListener("change", function () { setTimeout(panelSummary, 0); });
+    panel.addEventListener("change", function () { setTimeout(function () { panelSummary(); renderLegend(); }, 0); });
+    // the key: on the map (bottom left), folded on a phone; it lists only what the map shows
+    var keyEl = document.getElementById("map-key");
+    if (keyEl) {
+      var kctl = L.control({ position: "bottomleft" });
+      kctl.onAdd = function () { L.DomEvent.disableClickPropagation(keyEl); L.DomEvent.disableScrollPropagation(keyEl); return keyEl; };
+      kctl.addTo(map);
+      keyEl.hidden = false;
+      if (window.matchMedia && window.matchMedia("(max-width: 34rem)").matches) keyEl.open = false;
+    }
     var spfAdded = [];                                   // spoofing layers the Spoofing button turned on, turned off again by GPS error
     document.getElementById("mb-gps").addEventListener("click", function () {
       if (state.measure !== "spf") return;

@@ -215,6 +215,22 @@
     setTimeout(syncView, 0);
   }
 
+  // The key's rows for the layers that are on (outside the base map): each layer's own swatch from the panel and its
+  // name, in panel order. map.js adds them under the cell colours, so the key shows only what the map shows.
+  function keyRows(doc) {
+    var out = [];
+    LAYERS.forEach(function (l) {
+      if (l.group === "base") return;
+      var b = doc.getElementById(l.box), lab = b && b.closest("label");
+      if (!b || !b.checked || !lab || lab.hidden) return;
+      var sw = lab.querySelector(".lyr-key");
+      if (!sw) return;
+      var name = "";
+      lab.childNodes.forEach(function (n) { if (n.nodeType === 3) name += n.textContent; });
+      out.push({ box: l.box, swatch: sw.cloneNode(true), name: name.replace(/\s+/g, " ").trim() });
+    });
+    return out;
+  }
   // map.js calls this after each day loads: pickFn(kind) is the day of the file it draws for that kind, or null.
   function fresh(pickFn, day, knownFn) {
     if (typeof document === "undefined") return;
@@ -225,7 +241,7 @@
   }
 
   var api = { GROUPS: GROUPS, LAYERS: LAYERS, VIEWS: VIEWS, problems: problems, plan: plan, matchView: matchView,
-              matches: matches, freshText: freshText, layer: layer, view: view, build: build, fresh: fresh };
+              matches: matches, freshText: freshText, layer: layer, view: view, build: build, fresh: fresh, keyRows: keyRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else {
     root.NFLayers = api;
