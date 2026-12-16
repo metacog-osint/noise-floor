@@ -35,6 +35,7 @@ site/data/roti/
 site/data/milair/
 site/data/sea/
 site/data/hours/
+site/data/hotspots/
 # local agent notes, kept outside the repo
 /CLAUDE.md
 /HANDOFF.md
