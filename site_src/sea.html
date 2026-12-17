@@ -28,6 +28,7 @@
         <label><input type="checkbox" id="lyr-shown" checked> <i class="sea-key k-shown" aria-hidden="true"></i> Where receivers put ships</label>
         <label><input type="checkbox" id="lyr-were" checked> <i class="sea-key k-were" aria-hidden="true"></i> Where ships were</label>
         <label><input type="checkbox" id="lyr-cov"> <i class="sea-key k-cov" aria-hidden="true"></i> Ships heard (coverage)</label>
+        <label><input type="checkbox" id="lyr-off"> <i class="sea-key k-off" aria-hidden="true"></i> Ships that stopped reporting offshore</label>
         <label><input type="checkbox" id="lyr-borders" checked> Country borders</label>
       </fieldset>
     </div>
@@ -37,6 +38,7 @@
   <span><i class="sea-key k-shown" aria-hidden="true"></i> Where a ship's reports put it (centre of its false positions)</span>
   <span><i class="sea-key k-were" aria-hidden="true"></i> Where the ship last reported a trusted position, joined by a dashed line</span>
   <span><i class="sea-key k-cov" aria-hidden="true"></i> Ships heard, by area (grey; off by default)</span>
+  <span><i class="sea-key k-off" aria-hidden="true"></i> Where a ship that stopped reporting offshore was last heard (off by default; not a sign of interference)</span>
 </div></div>
 
 <section aria-labelledby="hours-h">
@@ -61,6 +63,14 @@
 <p class="small">One row per ship and capture window, newest first, for the period chosen above. "Apart" is the distance between where the ship was and where it was shown.</p>
 <div class="tw"><table data-tic-fold id="sea-inst"><thead><tr><th>Start (UTC)</th><th>Your time</th><th>Minutes</th><th>Where the ship was</th><th>Where it was shown</th><th>Apart</th><th>Top reported speed</th><th>Heard by</th></tr></thead><tbody></tbody></table></div>
 <p class="small">Download: <button type="button" class="linkish" id="dl-csv">instances as CSV</button> · <a href="/data/sea/sea.json">everything as JSON</a> (ODbL 1.0; each feed's credit line is in the file and below).</p>
+</section>
+
+<section aria-labelledby="off-h">
+<h2 id="off-h">Ships that stopped reporting offshore</h2>
+<p class="small" id="off-asof" aria-live="polite">Loading…</p>
+<p class="small">Ships whose AIS went silent for 12 hours or more and were then heard again, by the sea where each was last heard. This is context, not a measure of interference: a transponder switched off, a ship out of receivers' reach and a jammed receiver all leave the same gap. Only silences that began at least 50 nautical miles from shore are listed, so narrow seas such as the Persian Gulf and the Black Sea have none, and a ship still silent is not here. The period buttons above do not change this table.</p>
+<div class="tw"><table data-tic-fold id="off-areas"><thead><tr><th>Sea</th><th>Events</th><th>Of them, fishing vessels</th><th>Newest ended</th></tr></thead><tbody></tbody></table></div>
+<p class="small"><a href="https://globalfishingwatch.org">Powered by Global Fishing Watch</a> (<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>), read through <a href="https://wake.theintelligence.company/">Wake</a>; changed here: positions rounded to 0.1 degree and named by sea. Download: <a href="/data/sea/ais-off.json">events as JSON</a>.</p>
 </section>
 
 <section aria-labelledby="feeds-h">
