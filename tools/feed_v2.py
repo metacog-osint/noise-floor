@@ -311,6 +311,31 @@ def build(board, days, now=None, milair=None, sea=None):
                 "summary": f"At jamming scale on {r['days_in_prior30']} of the 30 days before last week, and on none of "
                            f"the last 7. {says}",
                 "requirement_ids": ["NF-PIR-2"], **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
+    # Standing interference (board["standing"], tools/standing.py): a region that stays high reads "near its usual
+    # level" against its own 30-day median, so it is stated against a fixed background level instead. Routine, no
+    # signal: it says how long the region has stayed at this level, never that anything rose.
+    st = board.get("standing") or {}
+    for r in st.get("rows") or []:
+        geom, pts = h3_polygon(r["region"])
+        sday = st.get("day") or day
+        since = (f"since {plain_day(r['listed_since'])} or earlier: the data begin on {plain_day(st['first_day'])}"
+                 if r.get("since_first_read") and st.get("first_day") else f"since {plain_day(r['listed_since'])}")
+        add(geom, {
+            "id": f"noisefloor-standing-{r['region']}-{sday}", "subject_id": f"noisefloor:region:{r['region']}",
+            "last_change": "none", "kind": "observation", "tier": "routine",
+            "product_category": "current", "precision_class": "area", "data_as_of": f"{sday}T00:00:00Z",
+            "title": f"Standing GPS interference{where(r)}",
+            "summary": f"On {r['days_over']} of the last {r.get('window_days', 30)} days, {st.get('enter_pct', 10):g}% or "
+                       f"more of aircraft here had severe GPS error (position off by 93 m or more). The median share over "
+                       f"those days was {r['share30_pct']:g}%, against a background level of "
+                       f"{st.get('reference_pct', 1):g}%, from a median of {r['aircraft_day']:,} aircraft-cells a day. "
+                       f"It has been on the standing list {since}. Against its own 30-day median it reads near its usual "
+                       "level, because it stays high.",
+            "measure": {"name": "median_severe_share_pct_30d", "value": r["share30_pct"],
+                        "expected": st.get("reference_pct", 1)},
+            "baseline_ref": {"id": "noisefloor-standing", "window": "30 map days to the day, against a fixed "
+                             "background level", "type": "both", "version": "1", "rule": st.get("rule", "")},
+            "requirement_ids": ["NF-PIR-2"], **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
 
     hs = board.get("hotspots") or {}
     for a in hs.get("areas") or []:

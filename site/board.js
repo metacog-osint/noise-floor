@@ -110,6 +110,23 @@
           '<td class="num sec">' + pct(a.median30) + '</td><td class="num sec">' + signed(a.change) + "</td><td>" + spark(a.series || []) + "</td></tr>";
       }).join(""));
     }
+    // standing interference (tools/standing.py): areas that stay high, against a fixed background level
+    var sd = b.standing;
+    if (sd && sd.rows && sd.rows.length) {
+      $("sd").hidden = false;
+      set("sd-day", ", " + esc(dayShort(sd.day)));
+      set("sd-ref", esc(sd.reference_pct + "%"));
+      $("sd-link").href = "/map#day=" + sd.day + "&m=jam";
+      var COVS = { not_covered: "; not covered that day", thin: "; thin coverage that day" };
+      set("sd-body", sd.rows.map(function (r) {
+        var name = r.label || (r.near ? (r.near_kind === "country" || r.near_kind === "sea" ? r.near + (r.near_ref ? " (" + r.near_ref + ")" : "") : r.near) : "Unnamed area");
+        var since = dayShort(r.listed_since) + " " + r.listed_since.slice(0, 4) + (r.since_first_read ? " or earlier" : "");
+        return '<tr><td><a href="' + mapHref(sd.day, r.lat, r.lon, 5) + '">' + esc(cap(name)) + "</a><small>" + n(r.aircraft_day) + " aircraft-cells a day" + esc(COVS[r.coverage] || "") + "</small></td>" +
+          '<td class="num">' + n(r.days_over) + " of " + n(r.window_days || 30) + "</td>" +
+          '<td class="num"><span class="val">' + bar(r.share30_pct) + "<span>" + pct(r.share30_pct) + "</span></span></td>" +
+          "<td>" + esc(since) + "</td><td>" + spark(r.series || []) + "</td></tr>";
+      }).join(""));
+    }
     var te = b.top_events;
     if (te) {
       set("ev-day", ", " + esc(dayShort(te.day)));

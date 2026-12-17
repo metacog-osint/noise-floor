@@ -56,6 +56,21 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="sd-h" id="sd" hidden>
+      <div class="panel-head">
+        <h2 id="sd-h">Standing GPS interference<span id="sd-day"></span></h2>
+        <a class="more" id="sd-link" href="/map">On the map →</a>
+      </div>
+      <p class="sub">Areas with GPS interference day after day. Against their own last 30 days they read “near usual”, so they are listed here against a fixed background level of <span id="sd-ref">1%</span> of aircraft.</p>
+      <div class="wa-wrap">
+        <table class="wa sd">
+          <thead><tr><th scope="col">Area</th><th scope="col" class="num">Days at 10% or more</th><th scope="col" class="num">30-day median</th><th scope="col">Listed since</th><th scope="col">Last 30 days</th></tr></thead>
+          <tbody id="sd-body"></tbody>
+        </table>
+      </div>
+      <p class="small">An area about 300 km across is listed when the median share of aircraft with severe GPS error (worse than 93 m) over its last 30 days of data is 10% or more, from 50 or more aircraft-cells a day; it stays listed until that median drops below 8%. The data begin on 1 Oct 2025, so a date of 30 Oct 2025 means that day or earlier. Under each area: how many aircraft-cells a day the share rests on. <a href="/methods#standing">How it works</a> · <a href="/data/standing.json">Data (ODbL)</a></p>
+    </section>
+
     <section class="panel" aria-labelledby="ev-h">
       <div class="panel-head">
         <h2 id="ev-h">Strongest events<span id="ev-day"></span></h2>
