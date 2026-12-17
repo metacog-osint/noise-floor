@@ -626,6 +626,57 @@ def test_publish_monthly():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_daily_days():
+    listed = ["2026-10-24", "2026-10-25", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29"]
+    # never a day the base file covers; unbuilt days plus the newest `rebuild` days
+    assert E.daily_days(listed, set(), "2026-10-25", 2) == ["2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29"]
+    assert E.daily_days(listed, {"2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29"}, "2026-10-25", 2) == \
+        ["2026-10-28", "2026-10-29"]
+    assert E.daily_days(listed, {"2026-10-26"}, "2026-10-25", 0) == ["2026-10-27", "2026-10-28", "2026-10-29"]
+
+
+def _month(m, days, effect, cyg=None):
+    z = lambda keys: {k: 0 for k in keys}  # noqa: E731
+    row = {"month": m, "days": days, "events": effect, "signal_type": {**z(E.SIGNAL), "EFFECT": effect},
+           "effect_support": {**z(E.SUPPORT), "Single-source, unverified": effect}, "effect_verdict": {**z(E.VERDICT), "open": effect},
+           "effect_attribution": z(E.ATTRIB)}
+    if cyg is not None:
+        row["cygnss_days"] = cyg
+    return row
+
+
+def test_merge_months():
+    base = [_month("2026-09", 30, 100), _month("2026-10", 25, 50)]
+    new = [_month("2026-10", 6, 10, cyg=2), _month("2026-11", 30, 70, cyg=5)]
+    out = E.merge_months(base, new)
+    assert [m["month"] for m in out] == ["2026-09", "2026-10", "2026-11"]
+    oct_ = out[1]
+    assert oct_["days"] == 31 and oct_["events"] == 60 and oct_["signal_type"]["EFFECT"] == 60
+    assert oct_["effect_verdict"]["open"] == 60 and oct_["cygnss_days"] is None     # first build didn't record it
+    assert out[2]["cygnss_days"] == 5 and out[0]["cygnss_days"] is None
+    assert base[1]["days"] == 25                                                    # the base is not changed
+
+
+def test_events_site_newer():
+    import events_site as S
+    cur = {"version": "events v1.1", "last_day": "2026-10-25", "months": [1]}
+    assert S.newer({"version": "events v1.1", "last_day": "2026-12-16", "months": [1]}, cur)
+    assert not S.newer({"version": "events v1.1", "last_day": "2026-10-25", "months": [1]}, cur)
+    assert not S.newer({"version": "events v1.2", "last_day": "2026-12-16", "months": [1]}, cur)
+    assert not S.newer({"version": "events v1.1", "last_day": "2026-12-16", "months": []}, cur)
+    assert not S.newer(None, cur)
+
+
+def test_tracked_inputs():
+    notices = E.load_notices()
+    assert len(notices) == 2 and all(n["class"] == "interference" and n["points"] for n in notices)
+    assert all(55 <= la <= 61 and 14 <= lo <= 28 for n in notices for la, lo in n["points"])
+    assert E.load_easa_notices(easa_dir=os.path.join(ROOT, "tests")) == []   # no tables there: nothing, no error
+    import json as _j
+    areas = _j.load(open(E.FIR_FILE, encoding="utf-8"))["areas"]
+    assert "LVA" in areas and areas["TUR"]["firs"] == ["LTAA", "LTBB"]
+
+
 def main():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for t in tests:
