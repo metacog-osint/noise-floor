@@ -13,7 +13,8 @@ scintillation nowcast. Every section is built on its own: a source that fails le
 Sections: summary (one line), hotspots (named areas: today, against the 30 days before, 30-day series), changes (H3
 res-2 regions at jamming scale: new, fell below, ended, long-running), declared (announced US GPS tests, official notices, EASA
 FIRs), loss (aircraft heard by MLAT but sending no position), scintillation, spoofing, cygnss, sentinel6, smap, events (this month's
-graded counts), freshness. Aggregates only; licences are stated in the file.
+graded counts), outside_check (agreement with GPSJam by region and day, from tools/agreement.py's
+SITE/data/agreement/index.json), freshness. Aggregates only; licences are stated in the file.
 """
 import bisect
 import glob
@@ -854,6 +855,22 @@ def skipped_builders(path):
     return out
 
 
+def outside_check(site):
+    """The lane's outside check: tools/agreement.py's last 30 scored days and the whole period, against GPSJam.
+    None when the agreement builder did not run at this deploy (its files are not in git)."""
+    idx = load(os.path.join(site, "data", "agreement", "index.json"))
+    if not idx or not idx.get("line"):
+        return None
+    rec, al = idx["recent"], idx["all"]
+    return {"source": "GPSJam", "line": idx["line"], "first_day": rec["first_day"], "last_day": rec["last_day"],
+            "recent": {**rec["rates"], "kappa_linear": rec["levels"]["kappa_linear"], **rec["region_days"]},
+            "since": idx["first_day"],
+            "all": {**al["rates"], "kappa_linear": al["levels"]["kappa_linear"], **al["region_days"]},
+            "pass_marks": {k: v["result"] for k, v in idx["pass_marks"].items()},
+            "method": "/validation#agreement", "data": "/data/agreement/index.json", "credit": idx["credit"],
+            "planned": idx.get("planned")}
+
+
 def build(release, site, now=None, skipped=None):
     now = now or datetime.now(timezone.utc)
     places = Places(site)
@@ -913,6 +930,10 @@ def build(release, site, now=None, skipped=None):
                 "effect_verdict": m["effect_verdict"], "version": em.get("version"), "last_day": em.get("last_day")}
     if em and em.get("months"):
         section("events", events_card)
+    if not any(s.get("key") == "agreement" for s in board["stale"]):
+        section("outside_check", outside_check, site)
+    if board.get("outside_check") is None:
+        board.pop("outside_check", None)
     sea = load(os.path.join(site, "data", "sea", "sea.json"))
     board["freshness"] = {
         "aircraft_day": days[-1]["day"] if days else None,
@@ -926,6 +947,7 @@ def build(release, site, now=None, skipped=None):
         "smap_day": (board.get("smap") or {}).get("day"),
         "limb_s4_day": ((board.get("swx") or {}).get("limb") or {}).get("day"),
         "roti_day": ((board.get("swx") or {}).get("roti") or {}).get("day"),
+        "outside_check_day": (board.get("outside_check") or {}).get("last_day"),
         "board_built": board["built_utc"],
     }
     board["summary"] = summary_line(board)

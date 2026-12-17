@@ -95,6 +95,9 @@ jobs:
           python3 tools/spoof_site.py "$RUNNER_TEMP/release-files" site "$CACHE" || skip spoofing "Spoofing places and history"
           # the map's notable places, one file a day (after the day maps, events, spoofing, satellite and NOTAM files)
           python3 tools/hotspots.py "$RUNNER_TEMP/release-files" site || skip hotspots "Notable places"
+          # outside check: Noisefloor against GPSJam's daily files by region and day (docs/validation/agreement.md);
+          # GPSJam days kept in the build cache, at most 40 new ones a run; before the board, which quotes its line
+          python3 tools/agreement.py site "$RUNNER_TEMP/release-files" site "$CACHE" || skip agreement "Outside check against GPSJam"
           python3 tools/map_thumb.py site || skip thumb "Home map thumbnail"
           wait "$SWX" || true; cat "$RUNNER_TEMP/swx.log"
           python3 tools/board.py "$RUNNER_TEMP/release-files" site || echo "::warning::status board skipped; the home page shows its loading text"
