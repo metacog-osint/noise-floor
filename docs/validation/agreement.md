@@ -164,6 +164,117 @@ afterwards, and no part of the test:
 - In Finland (Vaasa and Tampere) GPSJam has the region at jamming scale far more often (124 and 178 misses). Near
   Tampere the 50% rule accounts for it; near Vaasa counting any report closes only part of the gap (0.67).
 
+## Why the hit rate fell from August 2026 (separate test, 17 Dec 2026)
+
+**What this is.** A diagnosis written after the full run above, not a pre-registered test. It changes no rule,
+threshold, pass mark or figure above. It uses the same 438 days, the same files and the same region-day rules, and
+splits them at 1 August 2026, the first month under the mark (301 days before, 137 after). Tool:
+`tools/agreement_split.py`. Every alternative reading below is reported beside the published one and none is scored
+for the pass marks. As above, only statistics about the comparison are given, never GPSJam's cell values.
+
+**In short.** Neither source changed how it measures, and adsb.lol's feeders did not thin out. The interference
+changed. From August, more of GPSJam's jamming-scale region-days were weak or patchy, and Noisefloor reads those
+lower than GPSJam does. Strong events (GPSJam with 10 or more high cells in the region) are matched as often as
+before. Most of the change comes from a handful of regions. On the 45 days whose map carries `bad_any`, counting an
+aircraft as bad on any report finds two-thirds of the misses. Noisefloor's rule that an aircraft is bad in a cell
+only when half or more of its reports there are bad is what puts these region-days under the mark. Before November
+this is inferred, not measured, because `bad_any` does not exist for earlier days.
+
+### By month
+
+GPSJam's scored region-days at jamming scale, split by GPSJam's number of high cells in the region. "From the mix
+alone" is the hit rate the month would have had if each band kept its October 2025 to July 2026 hit rate (3-4 cells
+0.470, 5-9 cells 0.755, 10 or more 0.895). Shares are pooled over shared cells on those region-days.
+
+| Month | Hit rate | From the mix alone | 3-4 cells: region-days, hit rate | 5-9 cells | 10+ cells | Severe share, Noisefloor / GPSJam |
+|---|---|---|---|---|---|---|
+| Oct 2025 | 0.782 | 0.766 | 95, 0.42 | 193, 0.81 | 235, 0.91 | 5.86% / 5.94% |
+| Nov 2025 | 0.775 | 0.747 | 109, 0.53 | 177, 0.78 | 193, 0.91 | 6.03% / 6.64% |
+| Dec 2025 | 0.729 | 0.754 | 115, 0.50 | 203, 0.73 | 232, 0.84 | 6.70% / 6.36% |
+| Jan 2026 | 0.780 | 0.746 | 159, 0.54 | 240, 0.79 | 278, 0.91 | 7.61% / 7.08% |
+| Feb 2026 | 0.788 | 0.747 | 122, 0.57 | 251, 0.81 | 216, 0.88 | 8.28% / 7.49% |
+| Mar 2026 | 0.829 | 0.784 | 154, 0.52 | 285, 0.79 | 508, 0.94 | 10.78% / 10.21% |
+| Apr 2026 | 0.753 | 0.772 | 153, 0.39 | 280, 0.76 | 412, 0.88 | 7.88% / 8.99% |
+| May 2026 | 0.763 | 0.788 | 124, 0.46 | 294, 0.71 | 459, 0.88 | 9.28% / 9.44% |
+| Jun 2026 | 0.742 | 0.772 | 156, 0.38 | 294, 0.68 | 423, 0.92 | 7.53% / 8.65% |
+| Jul 2026 | 0.729 | 0.766 | 162, 0.40 | 338, 0.73 | 404, 0.86 | 6.96% / 8.45% |
+| Aug 2026 | 0.649 | 0.744 | 216, 0.39 | 282, 0.61 | 370, 0.83 | 5.58% / 8.02% |
+| Sep 2026 | 0.617 | 0.738 | 218, 0.28 | 257, 0.59 | 345, 0.85 | 4.75% / 6.57% |
+| Oct 2026 | 0.676 | 0.746 | 202, 0.28 | 313, 0.66 | 356, 0.91 | 5.35% / 6.85% |
+| Nov 2026 | 0.654 | 0.727 | 255, 0.39 | 355, 0.65 | 330, 0.87 | 5.30% / 7.18% |
+| Dec 2026 (to 15th) | 0.623 | 0.740 | 106, 0.29 | 198, 0.58 | 166, 0.89 | 5.63% / 7.79% |
+
+- A shift towards weaker events accounts for only part of the fall. The 3-4 cell band grew from about a fifth of
+  GPSJam's region-days to a quarter, but at the old band rates the months from August would still have scored
+  0.727 to 0.746.
+- Most of the fall is within the weak and moderate bands. The 3-4 band fell from 0.47 to 0.28-0.39 and the 5-9
+  band from 0.755 to 0.58-0.66. The 10+ band held at 0.83-0.91.
+- On GPSJam's jamming-scale region-days, Noisefloor's pooled share was about level with GPSJam's to March 2026
+  (0.91 to 1.11 times). It slid to 0.82 by July and was 0.70 to 0.78 times from August.
+
+### By region
+
+Misses per 30 days rose by 178 in the regions that rose, and by 138 net. Ten regions carry 52% of the rise. Without
+those ten, the hit rate from August is 0.724, 0.729, 0.777, 0.723 and 0.674 (to 15 December). Before August it was
+0.741 to 0.818.
+
+| Region (H3 res-2) | Misses per 30 days, before → after | Hits per 30 days, before → after | GPSJam share on its jamming-scale days, before → after | Noisefloor / GPSJam share, before → after |
+|---|---|---|---|---|
+| near Khulna | 0.1 → 15.1 | 0 → 0 | 0.0% → 0.1% | (too small to compare) |
+| near Yerevan | 0 → 10.9 | 0 → 2.8 | not scored → 5.1% | not scored → 1.15 |
+| in Finland, 210 km NE of Vaasa | 5.3 → 15.5 | 0.1 → 0 | 7.2% → 7.7% | 0.26 → 0.27 |
+| in the Gulf of Oman, 160 km E of Dubai | 0.6 → 10.3 | 12.5 → 8.3 | 15.2% → 11.6% | 1.15 → 0.43 |
+| near Tel Aviv | 9.2 → 18.6 | 11.2 → 4.2 | 12.2% → 6.7% | 0.37 → 0.28 |
+| in Hungary, 250 km E of Budapest | 0.7 → 9.0 | 0 → 2.4 | 2.7% → 3.1% | 0.99 → 0.96 |
+| near Doha | 1.4 → 9.6 | 6.8 → 4.4 | 10.7% → 6.2% | 0.88 → 0.58 |
+| near Abu Dhabi | 1.2 → 8.8 | 10.5 → 5.5 | 14.8% → 8.0% | 1.29 → 0.49 |
+| in Thailand, 160 km NW of Bangkok | 5.0 → 12.3 | 21.5 → 15.8 | 3.3% → 3.0% | 0.83 → 0.77 |
+| near Kraków | 0.8 → 7.7 | 0.6 → 5.9 | 2.4% → 3.3% | 1.03 → 0.86 |
+
+The regions fall into four groups:
+- **The Gulf and Israel** (Gulf of Oman, Doha, Abu Dhabi, Tel Aviv). From March to July 2026 strong interference
+  covered these regions, and both sources had them at jamming scale on most days. From August GPSJam's share there
+  fell by a quarter to a half, but GPSJam still had them at jamming scale on many days. Noisefloor's share fell much
+  further, from 0.88-1.29 times GPSJam's to 0.43-0.58 (Tel Aviv was already at 0.37 and went to 0.28).
+- **New weak areas** (eastern Hungary, Kraków, and north of Adana in Turkey further down the list).
+  These are rarely at jamming scale before August. Both sources read much the same share there (Noisefloor 0.86 to
+  0.99 times GPSJam's near Budapest and Kraków), and the misses are region-days near the mark.
+- **Finland** (north-east of Vaasa, Rovaniemi). Near Vaasa Noisefloor's share has been about a quarter of GPSJam's
+  all along (0.26 before, 0.27 after; near Rovaniemi 0.24 after). GPSJam had these regions at jamming scale on more days from August.
+- **Coverage inside the region** (Khulna, Yerevan). Near Khulna, from August to October GPSJam had about three high
+  cells a day, all in cells where adsb.lol had under 5 aircraft. GPSJam's share on the cells both see stayed at
+  about 0.1%. Near Yerevan adsb.lol's feeders reached scoring level only from August 2026: Noisefloor counts 26 to 34% of
+  GPSJam's aircraft in shared cells, with a similar share per aircraft (1.15 times).
+
+### Each candidate cause
+
+| Candidate | Test | Result | Verdict |
+|---|---|---|---|
+| A change in GPSJam's method or sources | Pooled shares in 425 quiet regions (scored on 400+ days, never at jamming scale in either source); GPSJam's cells, aircraft and high cells per day; its FAQ and About pages (read 17 Dec 2026) | GPSJam's quiet-region share is 0.046-0.060% in every month, with no step in August; Noisefloor's is 0.072-0.101%. GPSJam covers 37,800-41,100 cells a day, rising slowly with no step. The pages state no change of method or sources (their latest dated note is from January 2025) | Not supported |
+| adsb.lol feeder count or placement | Noisefloor's covered cells as a share of GPSJam's; aircraft in shared cells; region-days from regions new to scoring (scored on under 30 days before August) | Covered cells rose from 0.60-0.63 of GPSJam's to 0.65-0.67 from August, and scored regions from 630-690 a day to 720-750. Aircraft in shared cells held at 0.84-0.91 of GPSJam's. New regions added 7 to 44 misses a month. In the regions scored all along, the hit rate fell the same way (0.644, 0.614, 0.672, 0.647, 0.633) | A small part (Yerevan, Khulna); not the main cause |
+| The 3-cell mark or the severe-error threshold missing weaker events | Hit rate by GPSJam's strength band; misses split by kind; Noisefloor read with a 2-cell mark or a cell score of 5 (GPSJam unchanged) | The fall is in weak and moderate events, as above. From August, 48-89 misses a month are one cell short (30-69 before) and 39-96 have 3 or more cells scoring 5-10 (20-70 before). With a 2-cell mark the hit rate from August is 0.693-0.773; with a cell score of 5 it is 0.809-0.870. Both raise the false-alarm ratio (to 0.18-0.26 and 0.24-0.35) | Neither the mark nor the threshold changed. Weak events are where the fall shows, and how they are read is the next row |
+| How an aircraft counts as bad (the 50% rule, and the post-exposure and suspect removal) | Misses on the 45 days whose map carries `bad_any`; Noisefloor read as `bad_raw` (before post-exposure and suspect removal) on every day | Of 495 misses on those days, `bad_any` has 334 at jamming scale (219 of 318 in November, 115 of 177 in December); `bad_raw` has 62. Read as `bad_raw`, the hit rate from August is 0.651-0.727, about 0.04 above the published reading, as before August (0.006-0.05) | The 50% rule is the main mechanism (tested on 45 days only); post-exposure and suspect removal are a small, steady part |
+| Position loss (aircraft that stop sending GNSS positions) | The Baltic box 53.5-61N 19-31E (8 regions: Gdańsk, Kaliningrad, Vilnius, Riga, Tallinn, Pskov, St. Petersburg, south of Pskov), where position loss rose from August 2026 (`position-loss.md`) | Hits held (146-169 a month from August to November, 130-177 before) and misses stayed at 3-12 a month (0-16 before). Noisefloor's aircraft in shared cells held at 0.83-0.89 of GPSJam's. Noisefloor's share there fell from 1.08-1.48 times GPSJam's to 0.80-0.95 from August, while GPSJam's own share there stayed within its earlier range (7-10% from August, 6-12% before) | Not a cause of the misses. It does lower Noisefloor's Baltic share against GPSJam's, as `position-loss.md` found for the Gulf of Finland. The cause of that is untested |
+| Season | The same months a year apart | October to December 2025: 0.782, 0.775, 0.729. October to December 2026: 0.676, 0.654, 0.623 | Not supported on one year; a seasonal part can't be ruled out with only one earlier autumn |
+
+### What follows
+
+- **The cause, as far as these files show:** the interference changed. The strong jamming over the Gulf and Israel
+  in March to July 2026 weakened from August. New weak areas appeared in central Europe and Turkey, and GPSJam had
+  Finland at jamming scale on more days. In weak and patchy interference GPSJam counts more aircraft as bad than
+  Noisefloor does, chiefly because Noisefloor needs half an aircraft's reports in a cell to be bad. A smaller part
+  comes from feeder coverage inside a few regions (Khulna, Yerevan). Neither source changed how it measures:
+  Noisefloor's processing (v1.4) was the same for every day scored, apart from the added `bad_any` column.
+- **No fix was run.** The cause is not a fault in Noisefloor's processing. The change that would raise the hit rate
+  is to count an aircraft as bad on any report. That reading is already published beside the measure as `bad_any`.
+  On its 45 days it scores a hit rate of 0.883 and a false-alarm ratio of 0.288. Its pooled share is 2.05 times
+  GPSJam's, and `coverage-flag.md` found it reading high in busy traffic over the south-western US. Choosing a rule
+  because it agrees better with GPSJam would tune Noisefloor to GPSJam. So the published measure is unchanged. A
+  change of rule needs its own pre-registered test against a reference other than GPSJam, over the full period,
+  which means reprocessing the earlier days to add `bad_any`.
+- **What this means for readers:** in weak or patchy interference, Noisefloor's jamming-scale regions are a
+  conservative reading and can miss what GPSJam shows. Strong events are matched as before.
+
 ## Limits
 
 - **GPSJam is not ground truth.** It is another map built from ADS-B, from different aggregators (airplanes.live and
@@ -181,8 +292,9 @@ afterwards, and no part of the test:
 ## Next
 
 - Stanford GPS Lab's RFI data (rfi.stanford.edu, CC BY-NC 4.0) as a third check, on the same rules.
-- The monthly decline in hit rate since August 2026: compare adsb.lol's covered cells and aircraft per cell month
-  by month in the regions that account for most misses.
+- The monthly decline in hit rate since August 2026 was tested on 17 Dec 2026 (above). What is left is a
+  pre-registered test of how an aircraft counts as bad (half its reports, or any report), against a reference other
+  than GPSJam and over the full period.
 
 ## Data
 
