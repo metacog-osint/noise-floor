@@ -89,6 +89,104 @@ Neither changes a rule, a threshold or a pass mark.
 
 GPSJam serves some daily files gzip-compressed; the tool reads both forms.
 
-## Results
+## Results (full run, 16 Dec 2026)
 
-(Written after the full run.)
+**Days.** 1 Oct 2025 to 15 Dec 2026: 438 days scored. Three left out: 31 Dec 2025 and 6 May 2026 (no Noisefloor
+file; adsb.lol has no archive for them) and 15 Apr 2026 (GPSJam's file is empty).
+
+**Region-days.** 296,444 scored (both sources cover the region). Hits 8,136; false alarms 1,586; misses 3,097;
+neither 283,625. Apart from these, 11,780 region-days that GPSJam has at jamming scale fall where Noisefloor does
+not cover the region, and 828 that Noisefloor has at jamming scale fall where GPSJam does not.
+
+| Measure | Result | Mark | Outcome |
+|---|---|---|---|
+| Hit rate (of GPSJam's scored region-days at jamming scale, the share Noisefloor also has) | 0.724 | 0.70 or more | Pass |
+| False-alarm ratio (of Noisefloor's, the share GPSJam does not have) | 0.163 | 0.30 or less | Pass |
+| Linearly weighted kappa, cell levels (9,698,790 cell-days with 5+ aircraft in both) | 0.569 | 0.40 or more | Pass |
+
+Also measured, no mark: false-alarm rate 0.0056; cells at the same level 97.2%, at opposite ends (one low, the other
+high) 0.59%. Pooled severe share on shared cells: Noisefloor 0.327%, GPSJam 0.316%, ratio 1.03.
+
+**What failed or is weak.**
+- **Coverage.** GPSJam's region-days at jamming scale that Noisefloor cannot score (11,780) outnumber the ones it
+  can (11,233). Counting them as misses, the hit rate is 0.354. The rates above describe only the airspace that
+  adsb.lol's feeders cover.
+- **The hit rate has been under its mark in every month since August 2026:** 0.649, 0.617, 0.676, 0.654 and 0.623
+  (August to 15 December), against 0.729 to 0.829 from October 2025 to July 2026. Over the last 30 scored days
+  (16 Nov to 15 Dec 2026) it is 0.628. Not explained; no cause was tested.
+- **`bad_any`** (45 days whose map carries it): hit rate 0.883, false-alarm ratio 0.288, false-alarm rate 0.0157. It
+  finds more of GPSJam's region-days but nearly doubles the false-alarm ratio, and its pooled share on shared cells
+  is 2.05 times GPSJam's (`bad_live` 0.92 on the same days).
+
+| Month | Days | Hits | Misses | False alarms | Not covered | Hit rate | False-alarm ratio | Kappa | Share ratio |
+|---|---|---|---|---|---|---|---|---|---|
+| Oct 2025 | 31 | 409 | 114 | 134 | 964 | 0.782 | 0.247 | 0.512 | 1.30 |
+| Nov 2025 | 30 | 371 | 108 | 120 | 881 | 0.775 | 0.244 | 0.484 | 1.28 |
+| Dec 2025 | 30 | 401 | 149 | 145 | 937 | 0.729 | 0.266 | 0.486 | 1.46 |
+| Jan 2026 | 31 | 528 | 149 | 106 | 1,022 | 0.780 | 0.167 | 0.541 | 1.29 |
+| Feb 2026 | 28 | 464 | 125 | 72 | 837 | 0.788 | 0.134 | 0.555 | 1.21 |
+| Mar 2026 | 31 | 785 | 162 | 124 | 781 | 0.829 | 0.136 | 0.601 | 1.15 |
+| Apr 2026 | 29 | 636 | 209 | 106 | 663 | 0.753 | 0.143 | 0.577 | 0.97 |
+| May 2026 | 30 | 669 | 208 | 95 | 745 | 0.763 | 0.124 | 0.610 | 1.04 |
+| Jun 2026 | 30 | 648 | 225 | 81 | 669 | 0.742 | 0.111 | 0.606 | 0.96 |
+| Jul 2026 | 31 | 659 | 245 | 101 | 869 | 0.729 | 0.133 | 0.603 | 0.96 |
+| Aug 2026 | 31 | 563 | 305 | 92 | 786 | 0.649 | 0.140 | 0.572 | 0.86 |
+| Sep 2026 | 30 | 506 | 314 | 85 | 777 | 0.617 | 0.144 | 0.563 | 0.92 |
+| Oct 2026 | 31 | 589 | 282 | 106 | 811 | 0.676 | 0.153 | 0.578 | 0.93 |
+| Nov 2026 | 30 | 615 | 325 | 149 | 653 | 0.654 | 0.195 | 0.576 | 0.93 |
+| Dec 2026 (to 15th) | 15 | 293 | 177 | 70 | 385 | 0.623 | 0.193 | 0.573 | 0.93 |
+
+"Not covered" is GPSJam's region-days at jamming scale where Noisefloor does not cover the region.
+
+**Ratio of severe shares by region.** 58 regions have 30 or more scored days and a GPSJam pooled share of 2% or
+more. The ten that disagree most, with the pre-registered tests that held:
+
+| Region (H3 res-2) | Scored days | Noisefloor | GPSJam | Ratio | Tests that held |
+|---|---|---|---|---|---|
+| near Bogota | 340 | 0.42% | 3.70% | 0.11 | Feeder coverage (4,732 cell-days against 12,390; scored on 340 of 424 days); the 50% rule (0.91 on any report, 0.10 published) |
+| near Pskov | 431 | 74.73% | 16.51% | 4.53 | Not known |
+| near Tomsk | 158 | 11.74% | 2.79% | 4.21 | Feeder coverage (2,804 cell-days against 17,485; scored on 158 of 438 days) |
+| in Finland, 210 km NE of Vaasa | 432 | 1.32% | 4.91% | 0.27 | Not known |
+| near St. Petersburg | 366 | 89.24% | 25.92% | 3.44 | Not known |
+| in Cameroon, 150 km N of Yaoundé | 101 | 1.06% | 3.51% | 0.30 | Not known |
+| near Batumi | 425 | 19.32% | 5.87% | 3.29 | Not known |
+| near Tel Aviv | 434 | 2.42% | 7.53% | 0.32 | The 50% rule (0.93 on any report, 0.26 published) |
+| near Istanbul | 437 | 1.54% | 4.75% | 0.32 | The 50% rule (1.19 on any report, 0.35 published) |
+| near Tampere | 435 | 6.03% | 14.56% | 0.41 | The 50% rule (1.24 on any report, 0.34 published) |
+
+"Not known" means none of the pre-registered tests held; altitude and aircraft mix were not testable. Looked at
+afterwards, and no part of the test:
+- Near Pskov, St. Petersburg and Batumi the two sources see much the same traffic (Noisefloor counts 0.59 to 1.06
+  of GPSJam's aircraft in shared cells) and both have the region at jamming scale on most days (Pskov: 410 hits in
+  431 days), yet Noisefloor's share is 3.3 to 4.5 times GPSJam's. GPSJam does not publish the accuracy value it
+  counts as bad, or how it counts an aircraft that reports both good and bad accuracy in a cell, so a difference
+  in definition cannot be ruled out. It was not tested.
+- In Finland (Vaasa and Tampere) GPSJam has the region at jamming scale far more often (124 and 178 misses). Near
+  Tampere the 50% rule accounts for it; near Vaasa counting any report closes only part of the gap (0.67).
+
+## Limits
+
+- **GPSJam is not ground truth.** It is another map built from ADS-B, from different aggregators (airplanes.live and
+  ADS-B Exchange) whose receivers overlap with adsb.lol's, because many feeders send to several networks. Agreement
+  shows that two separate pipelines read the same airspace alike; it does not confirm any emitter.
+- The rates cover only region-days both sources cover. Most region-days are quiet in both, so the false-alarm rate
+  is small by construction; the false-alarm ratio is the more telling figure.
+- A region is an H3 res-2 cell (about 87,000 km²) over a UTC day. Shorter or smaller episodes are below what this
+  check resolves.
+- GPSJam states neither its accuracy cut-off nor how it treats an aircraft with both good and bad reports.
+- The pass marks were chosen for this check; they are not an outside standard.
+- The November 2026 comparisons were known when the rules were written, and a trial on 291 days was seen before the
+  two clarifications above.
+
+## Next
+
+- Stanford GPS Lab's RFI data (rfi.stanford.edu, CC BY-NC 4.0) as a third check, on the same rules.
+- The monthly decline in hit rate since August 2026: compare adsb.lol's covered cells and aircraft per cell month
+  by month in the regions that account for most misses.
+
+## Data
+
+`site/data/agreement/index.json` and `site/data/agreement/<YYYY-MM>.json`, rebuilt at each deploy
+(`tools/agreement.py site`, contract `nf-agreement/1`); the board quotes the last 30 scored days as `outside_check`.
+The deploy keeps GPSJam's daily files in its build cache and adds at most 40 new days a run, newest first, so the
+published files fill in over the first deploys after this change.

@@ -41,6 +41,7 @@ def test_score_and_level():
 def test_read_gpsjam():
     g = A.read_gpsjam(GJ_HEAD + "a,1,0\nb,2,1\nc,10,0\n")
     assert g == {"b": (3, 1), "c": (10, 0)}                     # under 3 aircraft dropped
+    assert A.read_gpsjam("") is None and A.read_gpsjam("\n") is None    # an empty file is a missing day
     try:
         A.read_gpsjam("x,y,z\n")
         raise AssertionError("bad header accepted")
@@ -134,7 +135,7 @@ def test_run_site():
         region = h3.latlng_to_cell(56.0, 24.0, 2)
         posted = {}
         for d, (n, g) in {"2025-09-30": (3, 3), "2026-01-30": (3, 3), "2026-01-31": (0, 3), "2026-02-01": (3, 0),
-                          "2026-02-02": (3, 3)}.items():
+                          "2026-02-02": (3, 3)}.items():   # no Noisefloor file 1 Oct 2025 - 29 Jan 2026
             nf, gj = _region_day(region, n, g)
             with open(os.path.join(rel, f"{d}.map.json"), "w") as f:
                 json.dump(nf_map(d, nf), f)
@@ -152,7 +153,8 @@ def test_run_site():
         c = idx["all"]["region_days"]
         assert (c["hits"], c["misses"], c["false_alarms"]) == (1, 1, 1), c
         out = os.path.join(site, "data", "agreement")
-        assert sorted(os.listdir(out)) == ["2026-01.json", "2026-02.json", "index.json"]
+        assert len(os.listdir(out)) == 6 and "2025-10.json" in os.listdir(out)   # Oct 2025 - Feb 2026, index
+        assert json.load(open(os.path.join(out, "2025-12.json")))["days_missing"]["2025-12-31"] == "no Noisefloor file"
         feb = json.load(open(os.path.join(out, "2026-02.json")))
         assert feb["days_missing"] == {"2026-02-02": "not posted by GPSJam"} and feb["days_scored"] == ["2026-02-01"]
         assert feb["credit"].startswith("Comparison: GPSJam") and "count_good" not in json.dumps(feb)
@@ -174,7 +176,7 @@ def test_run_site():
         finally:
             A.MAX_FETCH = old
         assert calls == ["2026-02-01", "2026-01-31"], calls
-        assert idx3["days_missing"] == 2
+        assert idx3["days_missing"] == 2 + 121
         # the board quotes the line (COP reads it as the lane's outside check)
         import board
         oc = board.outside_check(site)

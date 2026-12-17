@@ -79,7 +79,10 @@ def as_text(raw):
 
 
 def read_gpsjam(text):
-    """{res-4 cell: (aircraft, bad)} for cells with COVER_MIN_AIRCRAFT+ aircraft, from a GPSJam daily CSV."""
+    """{res-4 cell: (aircraft, bad)} for cells with COVER_MIN_AIRCRAFT+ aircraft, from a GPSJam daily CSV; None for an
+    empty file (GPSJam served one for 15 Apr 2026), which counts as a missing day."""
+    if not text.strip():
+        return None
     out = {}
     rd = csv.reader(io.StringIO(text))
     head = next(rd, None)
@@ -96,7 +99,7 @@ def read_gpsjam(text):
 
 def reduce_gpsjam(text):
     """The CSV with only the rows read_gpsjam keeps (what the deploy cache holds)."""
-    cells = read_gpsjam(text)
+    cells = read_gpsjam(text) or {}
     lines = ["hex,count_good_aircraft,count_bad_aircraft"] + [f"{h},{a - b},{b}" for h, (a, b) in sorted(cells.items())]
     return "\n".join(lines) + "\n"
 
@@ -309,6 +312,13 @@ def explain(g):
     return out
 
 
+def any_ratios(a):
+    """Both Noisefloor columns against GPSJam on the days whose map carries bad_any, from unrounded sums."""
+    gj = _ratio(a[4], a[3])
+    return {"ratio_bad_live_on_bad_any_days": _r(_ratio(_ratio(a[1], a[0]), gj), 2),
+            "ratio_bad_any_on_bad_any_days": _r(_ratio(_ratio(a[2], a[0]), gj), 2)}
+
+
 def ratio_table(reg, namer=None):
     rows = []
     for r, g in reg.items():
@@ -320,9 +330,7 @@ def ratio_table(reg, namer=None):
         rows.append({"h3_2": r, "name": namer(r) if namer else None, "days_scored": g["days_scored"],
                      "hits": g["hits"], "false_alarms": g["false_alarms"], "misses": g["misses"],
                      "noisefloor_share": _r(nf_s, 2), "gpsjam_share": _r(gj_s, 2), "ratio": _r(ratio, 2),
-                     "bad_any_days": g["any_days"], **{k + "_on_bad_any_days": _r(v, 2) for k, v in
-                                                      any_shares(g["sha"])["bad_any_days"].items()
-                                                      if k.startswith("ratio")},
+                     "bad_any_days": g["any_days"], **any_ratios(g["sha"]),
                      "_abs_log": abs(math.log(ratio)) if ratio else float("inf")})
     rows.sort(key=lambda x: -x["_abs_log"])
     for i, x in enumerate(rows):
@@ -436,8 +444,20 @@ def days_in(nf_dir):
     return sorted(m.group(1) for n in os.listdir(nf_dir) if (m := DAY_RE.match(n)) and m.group(1) >= FIRST_DAY)
 
 
+def nf_gaps(have):
+    """{day: why} for the days from FIRST_DAY to the newest map with no Noisefloor map (source gaps)."""
+    if not have:
+        return {}
+    out, d, last, have = {}, dt.date.fromisoformat(FIRST_DAY), dt.date.fromisoformat(max(have)), set(have)
+    while d <= last:
+        if d.isoformat() not in have:
+            out[d.isoformat()] = "no Noisefloor file"
+        d += dt.timedelta(days=1)
+    return out
+
+
 def run_local(nf_dir, gj_dir, out_dir, site=None):
-    days, missing = {}, {}
+    days, missing = {}, nf_gaps(days_in(nf_dir))
     for d in days_in(nf_dir):
         p = os.path.join(gj_dir, f"{d}-h3_4.csv")
         if not os.path.exists(p):
@@ -447,6 +467,9 @@ def run_local(nf_dir, gj_dir, out_dir, site=None):
             nf = read_map(json.load(f))
         with open(p, "rb") as f:
             gj = read_gpsjam(as_text(f.read()))
+        if gj is None:
+            missing[d] = "GPSJam file empty"
+            continue
         days[d] = day_rows(nf, gj)
     return build(days, missing, out_dir, namer_for(site) if site else None)
 
@@ -471,7 +494,7 @@ def run_site(release_dir, site, cache_dir=None, fetch=fetch_gpsjam, now=None):
     rws = build_cache.Store(cache_dir, "agreement")
     code = build_cache.code_hash(os.path.abspath(__file__))
     today = (now or dt.datetime.now(dt.timezone.utc)).date()
-    days, missing, fetched, failed = {}, {}, 0, 0
+    days, missing, fetched, failed = {}, nf_gaps(days_in(release_dir)), 0, 0
     for d in reversed(days_in(release_dir)):         # newest first: the fetch cap leaves the oldest days
         age = (today - dt.date.fromisoformat(d)).days
         raw = gjs.get(d, ".csv.gz")
@@ -492,7 +515,7 @@ def run_site(release_dir, site, cache_dir=None, fetch=fetch_gpsjam, now=None):
                 continue
             fetched += 1
             time.sleep(0.5)
-            if text is None:
+            if text is None or not text.strip():
                 if age > 7:
                     gjs.put(d, b"", ".none")
                 missing[d] = "not posted by GPSJam"
