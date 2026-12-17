@@ -26,7 +26,8 @@ tables 2.1 GB, raw Bluesky 194 MB). First run uploads all of it; later runs uplo
 Each lane is one snapshot a day (tools/tic_archive.py): only content new since the previous snapshot is uploaded,
 and every snapshot can be restored. Uses this PC's gh login. Run last in collectors/run_daily.cmd, so nothing
 waits on it; any failure exits 1 (the scheduled task's Last Run Result shows it) and writes
-data/logs/ARCHIVE_FAILED.txt, removed again by the next good run.
+data/logs/ARCHIVE_FAILED.txt, removed again by the next good run. A missing folder is a failure unless it is in
+OPTIONAL (made only by tools run by hand, or not yet), which is logged and skipped.
 
     python tools/pc_archive.py              all lanes
     python tools/pc_archive.py --lane nisar --dry-run
@@ -80,6 +81,15 @@ LANES = {
                 ["*.tmp", "*.partial", "*.lock"]),
 }
 
+# Folders that only exist once a tool that does not run every day has written them. A missing one is logged and
+# skipped; any other missing folder still fails the run, since it may mean the drive dropped or a lane stopped.
+OPTIONAL = {
+    "data/vessels": "made by tools/vessels_build.py and tools/sanctions.py, run by hand",
+    "data/radar": "made by tools/radar_spokes.py, run by hand",
+    "data/spoof_cache": "a local working copy; the caches themselves live in a private release",
+    "data/s1rfi/global/daily": "tools/s1_daily.py writes no day file until 21 of its 28 window days are held",
+}
+
 
 def flag_path(root: Path) -> Path:
     return root / "data" / "logs" / "ARCHIVE_FAILED.txt"
@@ -95,6 +105,10 @@ def run(lanes, root: Path = ROOT, store=None, dry_run=False, now=None) -> int:
         sources, exclude = LANES[lane]
         present = [(n, root / p) for n, p in sources if (root / p).is_dir()]
         missing = [p for n, p in sources if not (root / p).is_dir()]
+        for p in missing:
+            if p in OPTIONAL:
+                ta.log(f"{lane}: {p} not on this PC, skipped ({OPTIONAL[p]})")
+        missing = [p for p in missing if p not in OPTIONAL]
         if missing:
             # Archive what is there, then fail: a missing folder may mean the drive dropped or a lane stopped.
             problems.append(f"{lane}: missing folder(s) {', '.join(missing)}")
