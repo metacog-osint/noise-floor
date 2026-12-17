@@ -73,6 +73,11 @@ def level(s):
     return 2 if s >= HIGH else 1 if s >= MEDIUM else 0
 
 
+def as_text(raw):
+    """A GPSJam file's bytes as text; the site serves some files gzip-compressed whatever the request asks."""
+    return (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8")
+
+
 def read_gpsjam(text):
     """{res-4 cell: (aircraft, bad)} for cells with COVER_MIN_AIRCRAFT+ aircraft, from a GPSJam daily CSV."""
     out = {}
@@ -167,12 +172,15 @@ def kappa_linear(m):
     return None if pe >= 1 else (po - pe) / (1 - pe)
 
 
+SH = ("sh_nf_ac", "sh_nf_bad", "sh_nf_any", "sh_gj_ac", "sh_gj_bad")
+
+
 def tally(days):
     """Contingency and level counts over {day: (rows, matrix, any_ok)}."""
     t = {"days": len(days), "scored": 0, "hits": 0, "false_alarms": 0, "misses": 0, "neither": 0,
          "coverage_misses": 0, "nf_only_gj_uncovered": 0,
          "any": {"days": 0, "hits": 0, "false_alarms": 0, "misses": 0, "neither": 0},
-         "matrix": [[0] * 3 for _ in range(3)], "sh": [0, 0, 0, 0, 0]}
+         "matrix": [[0] * 3 for _ in range(3)], "sh": [0, 0, 0, 0, 0], "sha": [0, 0, 0, 0, 0]}
     for rows, matrix, any_ok in days.values():
         if any_ok:
             t["any"]["days"] += 1
@@ -192,8 +200,10 @@ def tally(days):
             t[_cell(nfd, gjd)] += 1
             if any_ok:
                 t["any"][_cell(x[I["nf_high_any"]] >= REGION_HIGH_CELLS, gjd)] += 1
-            for k, f in enumerate(("sh_nf_ac", "sh_nf_bad", "sh_nf_any", "sh_gj_ac", "sh_gj_bad")):
+            for k, f in enumerate(SH):
                 t["sh"][k] += x[I[f]]
+                if any_ok:                    # bad_any is compared only on days whose map carries it
+                    t["sha"][k] += x[I[f]]
     return t
 
 
@@ -224,21 +234,33 @@ def summary(t):
                       "matrix_nf_rows_gpsjam_cols": m},
            "severe_share_shared_cells": {"noisefloor": _r(nf_s), "gpsjam": _r(gj_s),
                                          "ratio": _r(_ratio(nf_s, gj_s)),
-                                         "noisefloor_bad_any": _r(_ratio(100 * nf_any, nf_ac))}}
+                                         **any_shares(t["sha"])}}
     if t["any"]["days"]:
         out["bad_any"] = {"days": t["any"]["days"], **{k: t["any"][k] for k in ("hits", "false_alarms", "misses", "neither")},
                           "rates": rates(t["any"])}
     return out
 
 
-def passes(s):
-    vals = {"hit_rate": s["rates"]["hit_rate"], "false_alarm_ratio": s["rates"]["false_alarm_ratio"],
-            "kappa_linear": s["levels"]["kappa_linear"]}
+def any_shares(sha):
+    """Pooled shares on the days whose map carries bad_any (from 2 Nov 2026): both Noisefloor columns and GPSJam."""
+    nf_ac, nf_bad, nf_any, gj_ac, gj_bad = sha
+    gj_s = _ratio(100 * gj_bad, gj_ac)
+    live, anyv = _ratio(100 * nf_bad, nf_ac), _ratio(100 * nf_any, nf_ac)
+    return {"bad_any_days": {"noisefloor_bad_live": _r(live), "noisefloor_bad_any": _r(anyv), "gpsjam": _r(gj_s),
+                             "ratio_bad_live": _r(_ratio(live, gj_s)), "ratio_bad_any": _r(_ratio(anyv, gj_s))}}
+
+
+def passes(t):
+    """Each pass mark, judged on the unrounded value."""
+    c = t
+    vals = {"hit_rate": _ratio(c["hits"], c["hits"] + c["misses"]),
+            "false_alarm_ratio": _ratio(c["false_alarms"], c["hits"] + c["false_alarms"]),
+            "kappa_linear": kappa_linear(t["matrix"])}
     out = {}
     for k, (op, mark) in PASS.items():
         v = vals[k]
         ok = None if v is None else (v >= mark if op == ">=" else v <= mark)
-        out[k] = {"value": v, "mark": f"{op} {mark}", "result": None if ok is None else ("pass" if ok else "fail")}
+        out[k] = {"value": _r(v), "mark": f"{op} {mark}", "result": None if ok is None else ("pass" if ok else "fail")}
     return out
 
 
@@ -249,7 +271,7 @@ def regions(days):
         for r, x in rows.items():
             g = reg.setdefault(r, {"days_gj_cov": 0, "days_scored": 0, "nf_cells": 0, "gj_cells": 0,
                                    "hits": 0, "false_alarms": 0, "misses": 0, "neither": 0,
-                                   "sh": [0, 0, 0, 0, 0], "any_days": 0})
+                                   "sh": [0, 0, 0, 0, 0], "sha": [0, 0, 0, 0, 0], "any_days": 0})
             nfc, gjc = x[I["nf_cov"]] >= COVER_MIN_CELLS, x[I["gj_cov"]] >= COVER_MIN_CELLS
             g["nf_cells"] += x[I["nf_cov"]]
             g["gj_cells"] += x[I["gj_cov"]]
@@ -258,16 +280,19 @@ def regions(days):
                 g["days_scored"] += 1
                 g[_cell(x[I["nf_high"]] >= REGION_HIGH_CELLS, x[I["gj_high"]] >= REGION_HIGH_CELLS)] += 1
                 g["any_days"] += any_ok
-                for k, f in enumerate(("sh_nf_ac", "sh_nf_bad", "sh_nf_any", "sh_gj_ac", "sh_gj_bad")):
+                for k, f in enumerate(SH):
                     g["sh"][k] += x[I[f]]
+                    if any_ok:
+                        g["sha"][k] += x[I[f]]
     return reg
 
 
 def explain(g):
     """The pre-registered explanation tests for one region, in order; every one that holds."""
     nf_ac, nf_bad, nf_any, gj_ac, gj_bad = g["sh"]
-    live = _ratio(_ratio(nf_bad, nf_ac), _ratio(gj_bad, gj_ac))
-    anyr = _ratio(_ratio(nf_any, nf_ac), _ratio(gj_bad, gj_ac))
+    a = g["sha"]                       # the 50% rule test: both columns on the days whose map carries bad_any
+    live = _ratio(_ratio(a[1], a[0]), _ratio(a[4], a[3]))
+    anyr = _ratio(_ratio(a[2], a[0]), _ratio(a[4], a[3]))
     out = []
     if g["nf_cells"] < 0.5 * g["gj_cells"] or g["days_scored"] < 0.5 * g["days_gj_cov"]:
         out.append(f"feeder coverage: Noisefloor covers {g['nf_cells']:,} cell-days against GPSJam's "
@@ -295,7 +320,9 @@ def ratio_table(reg, namer=None):
         rows.append({"h3_2": r, "name": namer(r) if namer else None, "days_scored": g["days_scored"],
                      "hits": g["hits"], "false_alarms": g["false_alarms"], "misses": g["misses"],
                      "noisefloor_share": _r(nf_s, 2), "gpsjam_share": _r(gj_s, 2), "ratio": _r(ratio, 2),
-                     "ratio_bad_any": _r(_ratio(_ratio(100 * nf_any, nf_ac), gj_s), 2) if g["any_days"] else None,
+                     "bad_any_days": g["any_days"], **{k + "_on_bad_any_days": _r(v, 2) for k, v in
+                                                      any_shares(g["sha"])["bad_any_days"].items()
+                                                      if k.startswith("ratio")},
                      "_abs_log": abs(math.log(ratio)) if ratio else float("inf")})
     rows.sort(key=lambda x: -x["_abs_log"])
     for i, x in enumerate(rows):
@@ -335,14 +362,15 @@ def build(days, missing, out_dir, namer=None, today=None):
         md = {d: v for d, v in days.items() if d.startswith(m)}
         mm = {d: why for d, why in missing.items() if d.startswith(m)}
         _write(os.path.join(out_dir, f"{m}.json"), month_doc(m, md, mm, namer))
-    s_all = summary(tally(days))
+    t_all = tally(days)
+    s_all = summary(t_all)
     last = sorted(days)[-RECENT_DAYS:]
     s_recent = summary(tally({d: days[d] for d in last}))
     reg = regions(days)
     table = ratio_table(reg, namer)
     idx = {"contract": CONTRACT, "method": METHOD, "credit": CREDIT, "terms": TERMS, "planned": PLANNED,
            "first_day": min(days) if days else None, "last_day": max(days) if days else None,
-           "all": s_all, "pass_marks": passes(s_all),
+           "all": s_all, "pass_marks": passes(t_all),
            "recent": {"first_day": last[0] if last else None, "last_day": last[-1] if last else None, **s_recent},
            "ratios": {"rule": f"regions with {RATIO_MIN_DAYS}+ scored days and a GPSJam pooled share of "
                               f"{RATIO_MIN_GJ_SHARE:g}% or more, largest disagreement first; 'why' for the first {TOP_N}",
@@ -417,8 +445,8 @@ def run_local(nf_dir, gj_dir, out_dir, site=None):
             continue
         with open(os.path.join(nf_dir, f"{d}.map.json"), encoding="utf-8") as f:
             nf = read_map(json.load(f))
-        with open(p, encoding="utf-8") as f:
-            gj = read_gpsjam(f.read())
+        with open(p, "rb") as f:
+            gj = read_gpsjam(as_text(f.read()))
         days[d] = day_rows(nf, gj)
     return build(days, missing, out_dir, namer_for(site) if site else None)
 
@@ -428,7 +456,7 @@ def fetch_gpsjam(day):
     req = urllib.request.Request(GJ_URL.format(day=day), headers={"User-Agent": UA})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
-            return r.read().decode("utf-8")
+            return as_text(r.read())
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None
@@ -493,8 +521,8 @@ def main(argv):
     if len(argv) == 4 and argv[1] == "day":
         with open(argv[2], encoding="utf-8") as f:
             nf = read_map(json.load(f))
-        with open(argv[3], encoding="utf-8") as f:
-            gj = read_gpsjam(f.read())
+        with open(argv[3], "rb") as f:
+            gj = read_gpsjam(as_text(f.read()))
         rows, matrix, _ = day_rows(nf, gj)
         print(json.dumps({"regions": {r: dict(zip(R, x)) for r, x in rows.items()}, "levels": matrix}))
         return 0

@@ -78,6 +78,17 @@ less; linearly weighted kappa on cell levels 0.40 or more. Each is reported as p
 **Not changed after the run.** If a rule above turns out wrong, the result under it stays here and any new rule is
 added below as a separate, dated test.
 
+### Two clarifications before the full run (16 Dec 2026)
+
+A trial run on the 291 days downloaded at the time (its figures were seen) exposed two things the rules did not say.
+Neither changes a rule, a threshold or a pass mark.
+- `bad_any` exists only in map files from 2 Nov 2026 on. Every `bad_any` figure, and the 50% rule test (explanation
+  3), uses only those days, with both Noisefloor columns and GPSJam taken over the same days.
+- A pass mark is judged on the unrounded value; the published value is rounded to three places. (The trial's hit
+  rate rounded to exactly 0.70.)
+
+GPSJam serves some daily files gzip-compressed; the tool reads both forms.
+
 ## Results
 
 (Written after the full run.)

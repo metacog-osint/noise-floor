@@ -47,6 +47,8 @@ def test_read_gpsjam():
     except ValueError:
         pass
     assert A.read_gpsjam(A.reduce_gpsjam(GJ_HEAD + "a,1,0\nb,2,1\nc,10,0\n")) == g
+    raw = (GJ_HEAD + "b,2,1\n").encode()
+    assert A.as_text(gzip.compress(raw)) == A.as_text(raw) == raw.decode()
 
 
 def test_contingency():
@@ -98,19 +100,21 @@ def test_kappa():
 
 def test_explain():
     g = {"days_gj_cov": 100, "days_scored": 30, "nf_cells": 400, "gj_cells": 2000, "sh": [100, 5, 20, 300, 60],
+         "sha": [100, 5, 20, 300, 60],
          "hits": 0, "false_alarms": 0, "misses": 0, "neither": 30, "any_days": 30}
     why = A.explain(g)
     assert why[0].startswith("feeder coverage") and why[1].startswith("fewer aircraft") and len(why) == 3, why
     assert why[2].startswith("method, the 50% rule")          # live 0.25, any 1.0
-    g2 = dict(g, nf_cells=2000, days_scored=100, sh=[300, 120, 120, 300, 60])
+    g2 = dict(g, nf_cells=2000, days_scored=100, sh=[300, 120, 120, 300, 60], sha=[300, 120, 120, 300, 60])
     assert A.explain(g2) == ["not known (altitude and aircraft mix are untested: neither daily file carries them)"]
 
 
 def test_passes():
-    s = {"rates": {"hit_rate": 0.7, "false_alarm_ratio": 0.31}, "levels": {"kappa_linear": None}}
-    p = A.passes(s)
-    assert p["hit_rate"]["result"] == "pass" and p["false_alarm_ratio"]["result"] == "fail"
-    assert p["kappa_linear"]["result"] is None
+    t = {"hits": 6999, "misses": 3001, "false_alarms": 31, "matrix": [[0] * 3 for _ in range(3)]}
+    p = A.passes(t)                     # 0.6999 rounds to 0.700 but fails: judged unrounded
+    assert p["hit_rate"]["value"] == 0.7 and p["hit_rate"]["result"] == "fail"
+    assert p["false_alarm_ratio"]["result"] == "pass" and p["kappa_linear"]["result"] is None
+    assert A.passes(dict(t, hits=7000, misses=3000))["hit_rate"]["result"] == "pass"
 
 
 def _region_day(region, nf_high, gj_high):
