@@ -1302,14 +1302,12 @@
     });
     var note = document.getElementById("nt-note"); note.textContent = nt.source_note + " ";
     note.appendChild(document.createTextNode("The groups are Noisefloor's reading aid from each notice's own words, not an FAA or ICAO category. "));
-    var l1 = document.createElement("a"); l1.href = nt.from; l1.rel = "noopener"; l1.textContent = "Launch's file for the day"; note.appendChild(l1);
+    var l1 = document.createElement("a"); l1.href = nt.from; l1.rel = "noopener"; l1.textContent = "Cordon's file for the day"; note.appendChild(l1);
     note.appendChild(document.createTextNode(" (how notices are chosen) and "));
     var l2 = document.createElement("a"); l2.href = "https://github.com/metacog-osint/noise-floor/releases/tag/declared-data"; l2.textContent = "Noisefloor's archive copy";
     note.appendChild(l2); note.appendChild(document.createTextNode(". Where the notices come from: "));
     var l3 = document.createElement("a"); l3.href = "https://cordon.theintelligence.company/"; l3.textContent = "Cordon"; note.appendChild(l3);
-    note.appendChild(document.createTextNode(" reads the FAA NOTAM service, "));
-    var l4 = document.createElement("a"); l4.href = "https://launch.theintelligence.company/"; l4.textContent = "Launch"; note.appendChild(l4);
-    note.appendChild(document.createTextNode(" keeps the ones that name GNSS, and Noisefloor copies Launch's day files."));
+    note.appendChild(document.createTextNode(" reads the FAA NOTAM service and keeps the ones that name GNSS, and Noisefloor copies Cordon's day files."));
   }
   function renderEvents() {
     var ev = state.ev, rows = evRows(), jam = emeasure() === "jam";
