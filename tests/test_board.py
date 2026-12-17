@@ -510,6 +510,37 @@ def test_event_aircraft_counts():
     assert site_days.peak_count({"anomalies": other}, e) is None and site_days.peak_count({}, e) is None
 
 
+def test_coverage_section():
+    """Countries with every listed city in a not-covered region are named, nearest to recent interference first;
+    calibration flags say where they apply; new, below and ended rows carry their region's class."""
+    tmp = tempfile.mkdtemp()
+    os.makedirs(os.path.join(tmp, "data", "gnss"))
+    _places(tmp, [["Addis Ababa", 9.03, 38.74, 0, 1], ["Dire Dawa", 9.6, 41.87, 3, 0], ["Kyiv", 50.45, 30.52, 0, 1],
+                  ["Tehran", 35.7, 51.42, 0, 1], ["Ahvaz", 31.32, 48.67, 3, 0], ["Riyadh", 24.64, 46.77, 0, 1],
+                  ["Jeddah", 21.52, 39.22, 1, 0], ["Tucson", 32.2, -110.9, 3, 0]])
+    baltic = h3.latlng_to_cell(56.0, 20.0, 2)
+    jam = [[c, 10, 3, 3, 10, 0, 0, 0] for c in hexes_in(baltic, 12)]            # covered, at jamming scale
+    ahvaz = [[c, 6, 0, 0, 3, 0, 0, 0] for c in hexes_in(h3.latlng_to_cell(31.32, 48.67, 2), 4)]   # thin
+    jeddah = [[c, 6, 0, 0, 3, 0, 0, 0] for c in hexes_in(h3.latlng_to_cell(21.52, 39.22, 2), 12)]  # covered
+    tucson = [[c, 6, 0, 0, 3, 0, 0, 0] for c in hexes_in(h3.latlng_to_cell(32.2, -110.9, 2), 12)]
+    cols = COLS + ["bad_any"]
+    days = []
+    for d in ("2026-12-13", "2026-12-14"):
+        json.dump({"day": d, "cols": cols, "cells": [c + [0] for c in jam + ahvaz + jeddah + tucson]},
+                  open(os.path.join(tmp, "data", "gnss", f"{d}.json"), "w"))
+        days.append({"day": d})
+    c = B.coverage(tmp, "2026-12-14", B.Places(tmp), days)
+    assert [x["name"] for x in c["not_covered"]] == ["Ukraine", "Ethiopia"], c["not_covered"]   # Kyiv is nearer the Baltic
+    assert c["not_covered"][1]["cities"] == ["Addis Ababa", "Dire Dawa"]
+    assert [x["name"] for x in c["thin"]] == ["Iran"] and c["thin"][0]["cities_not_covered"] == ["Tehran"]
+    assert [x["name"] for x in c["cities_not_covered"]] == ["Riyadh"], c["cities_not_covered"]
+    assert c["line"].startswith("No aircraft data over Ukraine and Ethiopia: Noisefloor can't see interference there."), c["line"]
+    assert "Few aircraft heard over Iran" in c["line"] and "Riyadh (Saudi Arabia)" in c["line"], c["line"]
+    cal = {x["id"]: x for x in c["calibration"]}
+    assert set(cal) == {"bad_any_busy_traffic"} and cal["bad_any_busy_traffic"]["direction"] == "over"
+    assert cal["bad_any_busy_traffic"]["regions"] == [h3.latlng_to_cell(32.2, -110.9, 2)]
+
+
 def test_today_page_wording():
     """The Today page's terms are plain or explained on the page."""
     js = open(os.path.join(ROOT, "site_src", "board.js"), encoding="utf-8").read()

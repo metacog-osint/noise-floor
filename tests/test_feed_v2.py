@@ -62,6 +62,7 @@ def main():
             continue
         assert p["data_as_of_precision"] == "day", i
         assert p["data_as_of"] == "2026-10-29T00:00:00Z", (i, p["data_as_of"])
+    coverage_fields()
     country_tags()
     event_tiers()
     event_place_unit_time()
@@ -69,6 +70,35 @@ def main():
     rev21_fields()
     history_across_days()
     print("test_feed_v2: all passed")
+
+
+def coverage_fields():
+    """Additive coverage fields: the summary item's `coverage`, a region item's `coverage_class`, an event's
+    `calibration`, and a below item that says when its region was not covered."""
+    import copy
+    b = copy.deepcopy(BOARD)
+    b["coverage"] = {"day": "2026-10-29", "version": "coverage/2", "rule": "r", "country_rule": "c", "line": "No aircraft data over Ethiopia.",
+                     "not_covered": [{"cc": "ET", "name": "Ethiopia"}], "thin": [{"cc": "IR", "name": "Iran"}],
+                     "cities_not_covered": [{"name": "Riyadh"}], "file": "/data/gnss/2026-10-29.json",
+                     "calibration": [{"id": "position_loss", "measure": "bad_live", "direction": "under", "text": "t",
+                                      "where": ["Kaliningrad"]}]}
+    b["changes"]["below"][0]["coverage"] = "not_covered"
+    b["changes"]["new"][0]["coverage"] = "covered"
+    b["top_events"]["events"][0]["calibration"] = [{"id": "position_loss", "text": "reads low", "affects": True}]
+    feed = feed_v2.build(b, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+    assert not feed_v2.check(feed)
+    by = {f["properties"]["id"]: f["properties"] for f in feed["features"]}
+    cov = by["noisefloor-summary-2026-10-29"]["coverage"]
+    assert cov["not_covered_countries"] == ["ET"] and cov["thin_countries"] == ["IR"] and cov["cities_not_covered"] == ["Riyadh"]
+    assert cov["file"] == "https://noisefloor.theintelligence.company/data/gnss/2026-10-29.json"
+    assert cov["calibration"][0]["where"] == ["Kaliningrad"]
+    below = by["noisefloor-below-825367fffffffff-2026-10-29"]
+    assert below["coverage_class"] == "not_covered" and "(not covered)" in below["summary"], below["summary"]
+    assert next(p for i, p in by.items() if i.startswith("noisefloor-new-"))["coverage_class"] == "covered"
+    ev = next(p for i, p in by.items() if i.startswith("noisefloor-event-"))
+    assert ev["calibration"] == [{"id": "position_loss", "text": "reads low"}]
+    plain = feed_v2.build(BOARD, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+    assert all("coverage" not in f["properties"] and "coverage_class" not in f["properties"] for f in plain["features"])
 
 
 def event_tiers():
