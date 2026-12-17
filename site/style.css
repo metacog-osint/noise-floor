@@ -40,7 +40,7 @@
   --map-event: #2a6fcb; --map-spoof: #7e3fbf; --map-cyg: #0f766e; --map-nisar: #c2185b; --map-s6: #b45309; --map-smap: #4d7c0f; --map-c2: #4338ca; --map-s1: #0284c7; --map-ls4: #059669; --map-roti: #1e3a8a; --map-notam: #155e75; --map-sonde: #be123c;
   --map-border: rgba(70, 80, 95, 0.5); --map-label: #2f3742; --map-halo: rgba(255, 255, 255, 0.9); --map-area: #6b5a8e; --map-thin: #4b5563;
   --sea-sanctioned: #b42318; --sea-state: #1f5fad; --sea-flag: #a16207; --sea-gnss: #6b5a8e;
-  --sea-shown: #b42318; --sea-were: #1f2937;
+  --sea-shown: #b42318; --sea-were: #1f2937; --sea-off: #1f5fad;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -56,7 +56,7 @@
     --map-event: #5b9bea; --map-spoof: #b98ae6; --map-cyg: #4fd1c5; --map-nisar: #f06292; --map-s6: #f6ad55; --map-smap: #a3e635; --map-c2: #a5b4fc; --map-s1: #38bdf8; --map-ls4: #6ee7b7; --map-roti: #93c5fd; --map-notam: #67e8f9; --map-sonde: #fb7185;
     --map-border: rgba(190, 196, 204, 0.42); --map-label: #d6dae0; --map-halo: rgba(14, 17, 22, 0.9); --map-area: #b39ddb; --map-thin: #aab2bd;
     --sea-sanctioned: #f08080; --sea-state: #8ab4f0; --sea-flag: #e0b54a; --sea-gnss: #b39ddb;
-    --sea-shown: #f08080; --sea-were: #e5e7eb;
+    --sea-shown: #f08080; --sea-were: #e5e7eb; --sea-off: #8ab4f0;
   }
 }
 
@@ -617,6 +617,7 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .sea-key.k-sanctioned { background: var(--sea-sanctioned); transform: rotate(45deg) scale(.85); }
 .sea-key.k-state { background: var(--sea-state); }
 .sea-key.k-flag { background: var(--sea-flag); border-radius: 50%; }
+.sea-key.k-off { border: 2px solid var(--sea-off); border-radius: 50%; background: transparent; }
 .sea-key.k-gnss { border: 2px dashed var(--sea-gnss); background: transparent; }
 #sea-table td { white-space: nowrap; }
 #sea-table tr.sel td { background: var(--code); }
