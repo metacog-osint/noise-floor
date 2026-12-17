@@ -904,6 +904,65 @@ def outside_check(site):
             "planned": idx.get("planned")}
 
 
+# ---------------------------------------------------------------- freshness by layer
+# Each layer's newest data against the lag it normally runs at, so a layer that has stopped is named.
+# (key, name, where its newest day or time comes from, unit, allowed age). Days: stale when the newest day is more than
+# that many UTC days before today. Hours: stale when the newest time is more than that many hours old. The allowances
+# are the usual lag plus about one missed run: the daily job writes day D on D+1 (often hours late); CYGNSS comes
+# about 4-6 days late; Sentinel-6, SMAP and Sentinel-1 about 2; the graded events need the PC's daily task after the
+# daily job; EASA's table is weekly; ships and the scintillation nowcast are read every hour.
+LAYERS = [
+    ("aircraft", "Aircraft (ADS-B)", "aircraft_day", "days", 2),
+    ("spoofing", "Spoofing", "spoofing_day", "days", 2),
+    ("events", "Graded events", "events_last_day", "days", 3),
+    ("outside_check", "Outside check against GPSJam", "outside_check_day", "days", 3),
+    ("cygnss", "CYGNSS raised radio noise", "cygnss_day", "days", 8),
+    ("s6", "Sentinel-6 GPS interference from orbit", "s6_day", "days", 4),
+    ("smap", "SMAP L-band radars from orbit", "smap_day", "days", 4),
+    ("s1", "Sentinel-1 C-band radar activity", "release:s1", "days", 4),
+    ("nisar", "NISAR radar interference sites", "release:nisar", "days", 4),
+    ("limb_s4", "COSMIC-2 limb S4", "limb_s4_day", "days", 3),
+    ("roti", "ROTI at ground stations", "roti_day", "days", 3),
+    ("easa", "EASA's list of affected airspace", "easa_table", "days", 14),
+    ("ships", "Ships at sea (AIS)", "ships_built", "hours", 6),
+    ("scintillation", "ESA scintillation nowcast", "scintillation_valid", "hours", 12),
+]
+
+
+def _newest_release_day(release, layer):
+    days = [os.path.basename(p)[:10] for p in glob.glob(os.path.join(release or "", f"????-??-??.{layer}.json"))]
+    return max(days) if days else None
+
+
+def _when(v):
+    """A freshness value as an aware datetime: 'YYYY-MM-DD', 'YYYY-MM-DDTHH:MM(:SS)Z' or 'YYYY-MM-DD HH:MMZ'."""
+    if not v:
+        return None
+    v = str(v).strip().replace(" ", "T").rstrip("Z")
+    try:
+        d = datetime.fromisoformat(v)
+    except ValueError:
+        return None
+    return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d
+
+
+def layer_freshness(fresh, release, now):
+    """One row per layer: newest day or time, the allowed age, its age now and its state ('ok', 'stale', or 'missing'
+    when the layer has nothing). Rows that are not ok are named in "problems" by the caller."""
+    rows = []
+    for key, name, src, unit, allowed in LAYERS:
+        newest = _newest_release_day(release, src[8:]) if src.startswith("release:") else (fresh or {}).get(src)
+        t = _when(newest)
+        if t is None:
+            rows.append({"key": key, "name": name, "newest": None, "unit": unit, "allowed": allowed, "age": None,
+                         "state": "missing"})
+            continue
+        age = (now.date() - t.date()).days if unit == "days" else int((now - t).total_seconds() // 3600)
+        rows.append({"key": key, "name": name, "newest": newest, "unit": unit, "allowed": allowed, "age": age,
+                     "state": "stale" if age > allowed else "ok"})
+    return rows
+
+
 def build(release, site, now=None, skipped=None):
     now = now or datetime.now(timezone.utc)
     places = Places(site)
@@ -986,6 +1045,10 @@ def build(release, site, now=None, skipped=None):
         "outside_check_day": (board.get("outside_check") or {}).get("last_day"),
         "board_built": board["built_utc"],
     }
+    section("freshness_layers", layer_freshness, board["freshness"], release, now)
+    for r in board.get("freshness_layers") or []:
+        if r["state"] != "ok":
+            board["problems"].append(f"late: {r['name']}, newest {r['newest'] or 'none'} (allowed {r['allowed']} {r['unit']})")
     board["summary"] = summary_line(board)
     board["brief"] = brief(board)
     return board

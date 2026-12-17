@@ -36,6 +36,10 @@ rem products in private\sentinel (trend, map; private config private\watch\satgn
 rem Daily history of two pages that show only what is current: EASA's FIR tables go to the public data repo, the Baltic
 rem warnings page to data\notices\baltico, which the private archive step below copies to tic-archive.
 .venv\Scripts\python.exe tools\notice_capture.py >> data\logs\notice_capture.log 2>&1
+rem Graded events: builds the new days into data\events\register.sqlite (private) and puts the monthly counts in
+rem release events-data, which the deploy reads for the Validation page. After the notice capture (EASA tables) and
+rem the CYGNSS step (grids). About a minute a day.
+.venv\Scripts\python.exe tools\events.py daily --upload >> data\logs\events_daily.log 2>&1
 rem Sentinel navigation files we hold: still in the Copernicus catalogue? Does its work once a month; an alert goes
 rem to data\logs\SENTINEL_CATALOG_ALERT.txt. No account.
 .venv\Scripts\python.exe tools\sentinel_catalog_check.py >> data\logs\sentinel_catalog.log 2>&1
