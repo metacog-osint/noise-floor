@@ -140,7 +140,7 @@ def place_country(at):
     if not at:
         return None
     lat, lon = at
-    cc = geo.country_at(lat, lon)
+    cc = geo.country_at(lat, lon, within_km=5)
     if cc:
         return cc
     import math
@@ -150,7 +150,7 @@ def place_country(at):
             a = math.radians(30 * k)
             la = lat + r_km / 111.2 * math.cos(a)
             lo = lon + r_km / (111.2 * max(math.cos(math.radians(lat)), 0.01)) * math.sin(a)
-            c = geo.country_at(la, lo)
+            c = geo.country_at(la, lo, within_km=5)
             if c:
                 seen[c] = seen.get(c, 0) + 1
         if seen:
@@ -493,7 +493,7 @@ def roti_at(s, place):
     """'in Gabon (station NKLG)' when a station's place is its country's name alone (18 Nov 2026 evening
     CST: "at Gabon" read badly), else 'at Malindi, Kenya', 'at Saba'."""
     import area_names
-    cc = geo.country_at(s["lat"], s["lon"])
+    cc = geo.country_at(s["lat"], s["lon"], within_km=5)
     if cc and "," not in place and ROTI_ALIASES.get(place, place) in (geo.name(cc), area_names.plain_country(cc)):
         return f"in {area_names.country_name(cc) if place == geo.name(cc) else place} (station {s['id'][:4]})"
     return f"at {place}"
