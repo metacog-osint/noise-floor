@@ -17,14 +17,6 @@ name: layers
 # Manual runs: `layers` picks layers; `day` remakes one day of each layer (or a day per layer) without uploading it
 # and keeps the files as a workflow artifact, for comparing with the published copy. Only a run on main deploys.
 on:
-  schedule:
-    # GitHub's cron fires hours late on this account; these layers' days arrive 2-6 days after the fact, so a late
-    # start costs nothing. The second look catches days posted late. A look with nothing new ends in a few minutes.
-    - cron: "10 6 * * *"
-    - cron: "10 14 * * *"
-  push:                                  # TRIAL ONLY, removed before merge
-    branches: [claude/layers-to-actions-6dcb8b]
-    paths: [.github/workflows/layers.yml]
   workflow_dispatch:
     inputs:
       layers:
@@ -51,7 +43,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PYTHONUNBUFFERED: "1"
       LAYERS: ${{ inputs.layers || 'cygnss s6 smap s1' }}
-      DAY: ${{ inputs.day || (github.event_name == 'push' && 'cygnss=2026-12-12' || '') }}
+      DAY: ${{ inputs.day }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
