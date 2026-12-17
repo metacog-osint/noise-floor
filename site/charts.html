@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=19c1ea0e14">
+<link rel="stylesheet" href="/style.css?v=c2d225ffc2">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -30,7 +30,7 @@
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/charts-swx.js?v=21826e15e4"></script><script defer src="/charts.js?v=84c888bc56"></script>
+<script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/charts-swx.js?v=21826e15e4"></script><script defer src="/charts.js?v=a054b72a98"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -53,7 +53,7 @@
 </div>
 
 <div class="chart-card" id="trend">
-  <h3>Share of aircraft with severe GPS error (worse than 93 m), daily<span id="trend-range"></span></h3>
+  <h2>Share of aircraft with severe GPS error (worse than 93 m), daily<span id="trend-range"></span></h2>
   <p class="sub">A new day each morning. <span id="trend-scale-note">All panels share one scale, so levels compare directly.</span></p>
   <label class="ctl trend-ctl">Days shown <select id="trend-days"><option value="0" selected>Every day since 1 Oct 2025</option><option value="365">The last 365 days</option><option value="90">The last 90 days</option><option value="30">The last 30 days</option></select></label>
   <label class="ctl check trend-ctl"><input type="checkbox" id="trend-own"> Each panel on its own scale (shows changes in low-share areas)</label>
@@ -63,13 +63,13 @@
   <p class="small" id="trend-swx"><strong>Space weather on the same days.</strong> The two panels below are measurements for the same UTC days as the panels above, on the same date axis, so you can tell a disturbed day from an ordinary one. They are not given as the reason for any change in the share of aircraft with severe GPS error. One check, with its rule set in advance, compared the daily share on geomagnetic storm days with ordinary days: <a href="/validation#storm-days">the storm-day check on the Validation page</a>.</p>
   <div class="multiples" id="swx-grid">
     <div>
-      <h4>Kp: each day's highest value</h4>
+      <h3>Kp: each day's highest value</h3>
       <div class="chart" id="swx-kp"></div>
       <div class="chart-legend" id="swx-kp-legend"><span><i class="swx-k-ref"></i>G1 begins (NOAA): Kp 5</span><span><i class="box swx-k-est"></i>Lighter: preliminary, or NOAA's value</span></div>
       <p class="small">Kp is an index of how disturbed Earth's magnetic field is, from 0 to 9, for each 3-hour window; a bar is the highest of the day's eight. NOAA's G scale for geomagnetic storms begins at Kp 5. <a href="/space#geomagnetic">Geomagnetic activity now, on the Space page</a></p>
     </div>
     <div>
-      <h4>F10.7: the sun's radio output, daily</h4>
+      <h3>F10.7: the sun's radio output, daily</h3>
       <div class="chart" id="swx-f107"></div>
       <p class="small">F10.7 is the sun's radio output at a wavelength of 10.7 cm, in solar flux units (sfu), a common gauge of solar activity. <a href="/space#solar-radio">Solar radio and flares now, on the Space page</a></p>
     </div>
@@ -79,13 +79,13 @@
 </div>
 
 <div class="chart-card" id="spoof">
-  <h3>GPS spoofing of aircraft, daily<span id="spoof-range"></span></h3>
+  <h2>GPS spoofing of aircraft, daily<span id="spoof-range"></span></h2>
   <p class="sub">Active spoofing episodes each day (aircraft shown at positions they can't have flown), and how much area the spoofed aircraft really covered in each region. A new day each morning.</p>
   <div class="chart" id="spoof-total"></div>
   <div class="multiples" id="spoof-grid"></div>
   <details class="table-view"><summary>Table</summary><div class="tw"><table data-tic-fold id="spoof-table"></table></div>
   <p class="small" id="spoof-swx" hidden><strong>Under each day:</strong> the space weather measured on the same UTC day, as context and not as a reason for the spoofing counted. Kp is the planetary index of geomagnetic activity; G, R and S are NOAA's levels for geomagnetic storms, radio blackouts and radiation storms (0 is below the scale); ICAO advisories are space weather advisories for aviation. Days before 5 Dec 2026 carry Kp only, from GFZ Potsdam. <a href="/methods#space-weather-same-hours">What these levels mean</a></p></details>
-  <h4 class="card-h4">Places receivers were told they were</h4>
+  <h3 class="card-h4">Places receivers were told they were</h3>
   <p class="small" id="spoof-levels"></p>
   <p class="small" id="spoof-new"></p>
   <div class="tw"><table data-tic-fold id="spoof-places"></table></div>
