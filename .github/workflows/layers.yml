@@ -22,6 +22,9 @@ on:
     # start costs nothing. The second look catches days posted late. A look with nothing new ends in a few minutes.
     - cron: "10 6 * * *"
     - cron: "10 14 * * *"
+  push:                                  # TRIAL ONLY, removed before merge
+    branches: [claude/layers-to-actions-6dcb8b]
+    paths: [.github/workflows/layers.yml]
   workflow_dispatch:
     inputs:
       layers:
@@ -48,7 +51,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PYTHONUNBUFFERED: "1"
       LAYERS: ${{ inputs.layers || 'cygnss s6 smap s1' }}
-      DAY: ${{ inputs.day }}
+      DAY: ${{ inputs.day || (github.event_name == 'push' && 'cygnss=2026-12-12 s6=2026-12-14 smap=2026-12-14 s1=2026-11-25' || '') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
