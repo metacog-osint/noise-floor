@@ -1,0 +1,53 @@
+name: nowcast
+# Provisional same-day reading (tools/nowcast.py): live snapshots from adsb.lol's API (ODbL 1.0) over the regions with
+# recent GPS interference hours, against each region's usual level for the same UTC hour from the published daily
+# files. Started by hand only. The reading goes to this run's artifact and job summary; nothing is uploaded to a
+# release or the site, and the daily file for the same UTC day replaces it. Snapshots kept on the runner carry no
+# aircraft identifiers and are not uploaded. Method: docs/validation/nowcast.md.
+# Requests per run: circles x passes. The keyless API allows 500 a day per IP address; an optional ADSBLOL_API_KEY
+# secret is sent as x-api-key when set.
+on:
+  workflow_dispatch:
+    inputs:
+      circles:
+        description: "Circles of 250 NM, busiest interference regions first"
+        default: "30"
+      passes:
+        description: "Reads of every circle"
+        default: "2"
+      gap:
+        description: "Seconds between passes"
+        default: "300"
+permissions:
+  contents: read
+concurrency:
+  group: nowcast
+  cancel-in-progress: false
+jobs:
+  nowcast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Nowcast
+        env:
+          ADSBLOL_API_KEY: ${{ secrets.ADSBLOL_API_KEY }}
+          CIRCLES: ${{ inputs.circles }}
+          PASSES: ${{ inputs.passes }}
+          GAP: ${{ inputs.gap }}
+        run: python tools/nowcast.py run --out data/nowcast --circles "$CIRCLES" --passes "$PASSES" --gap "$GAP"
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: python tools/nowcast.py summary data/nowcast >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nowcast
+          path: data/nowcast/*.nowcast.json
+          retention-days: 30
+          if-no-files-found: warn
