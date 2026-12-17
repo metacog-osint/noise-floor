@@ -1643,10 +1643,28 @@
     }
     return pick;
   }
+  // layer-cache: begin (tests/test_map_layer_cache.mjs runs this block)
+  // One request per layer file: loadLayers() runs again as each layer's index arrives (about a dozen times on
+  // opening the page) and on every day, hour or layer change, so the file's promise is kept and shared. A file that
+  // was missing or failed is asked for again next time; a kept file is read again after 10 minutes (today's files
+  // grow during the day). At most 60 files are kept.
+  var LAYER_KEEP_MS = 10 * 60 * 1000, LAYER_KEEP_MAX = 60, layerFiles = {}, layerFileOrder = [];
+  function layerFile(url) {
+    var now = Date.now(), hit = layerFiles[url];
+    if (hit && now - hit.at < LAYER_KEEP_MS) return hit.p;
+    var p = fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    layerFiles[url] = { p: p, at: now };
+    var at = layerFileOrder.indexOf(url); if (at >= 0) layerFileOrder.splice(at, 1);
+    layerFileOrder.push(url);
+    while (layerFileOrder.length > LAYER_KEEP_MAX) delete layerFiles[layerFileOrder.shift()];
+    p.then(function (j) { if (j === null && layerFiles[url] && layerFiles[url].p === p) delete layerFiles[url]; });
+    return p;
+  }
+  // layer-cache: end
   function layerFor(kind, day) {
     var pick = pickDay(kind, day);
     if (!pick) return Promise.resolve(null);
-    return fetch("/data/" + kind + "/" + pick + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    return layerFile("/data/" + kind + "/" + pick + ".json");
   }
   // ---------- NISAR sites: repeat L-band emitter sites from nisar_rfi export (leads, not attribution)
   var NIS_WINDOW_DAYS = 30, NIS_MIN_RING_KM = 10, nisCache = { doc: null, day: null, list: [] };
