@@ -116,6 +116,8 @@ PSN_RE = re.compile(r"(?:PSN|POSITION|CENTRED ON|CENTERED ON|CENTRE|CENTER|CENTE
                     r"(\d{2})(\d{2})(\d{2})?([NS])\s*(\d{3})(\d{2})(\d{2})?([EW])")
 COORD_RE = re.compile(r"^(\d{2})(\d{2})([NS])(\d{3})(\d{2})([EW])$")
 TIME_RANGE = re.compile(r"\b(\d{4})\s*-\s*(\d{4})\b")
+TEST_RE = re.compile(r"\bTEST(?:S|ING)?\b|\bEXER\b|EXERCISE(?!\s+(?:\w+\s+)?CAUTION)|\bTRIALS?\b|JAMMERS LOCATED|"
+                     r"JAMMING RISK|RISK OF GNSS JAMMING|RECEIVERS DISTURBANCE")
 US_FIRS = re.compile(r"^(K|Z[A-Z]{2}$|PA|PH|PG|TJ|NSTU)")
 
 
@@ -194,8 +196,20 @@ def cmd_cases(a):
                 continue
             seen.add(n["id"])
             reported = re.search(r"REPORTED|UNKNOWN ORIGIN|HAZARDOUS SITUATION", txt)
-            test = re.search(r"JAM|TEST|EXER|TRIAL|DISTURBANCE|INTERFERENCE", txt)
-            if not test:
+            # a test notice names a test, exercise, trial or jammer activity; warnings of interference that "may occur"
+            # in a FIR or near an aerodrome give no source and are listed, not scored (section 2)
+            test = TEST_RE.search(txt)
+            if not test and not reported:
+                if re.search(r"JAM|INTERFERENCE|SPOOF", txt):
+                    c = COORD_RE.match(n.get("coordinates") or "")
+                    if c:
+                        listed.append({"test": f"NOTAM {n.get('number')} ({fir})", "lat": dms(c.group(1), c.group(2), 0, c.group(3)),
+                                       "lon": dms(c.group(4), c.group(5), 0, c.group(6)), "place": n.get("location") or fir,
+                                       "source": f"NOTAM {n.get('number')}, FIR {fir}, issued {(n.get('issued') or '')[:10]}",
+                                       "url": f"release declared-data, {os.path.basename(f)}",
+                                       "precision": "notice reference point (Q line)", "kind": "non-US warning notice",
+                                       "day": (n.get("effectiveStart") or "")[:10],
+                                       "note": "warning that interference may occur, no stated source: listed, not scored"})
                 continue
             m = PSN_RE.search(txt)
             if m:
@@ -244,18 +258,25 @@ _DAY = {}
 
 
 def day_table(day):
-    """{hour: [(cell, aircraft, bad_live)]} for one day, or None when the file is missing."""
+    """One day's degraded cell-hours {hour: [(cell, lat, lon, aircraft, bad)]} and, per res-2 region, the res-4 cells
+    with MIN_AIRCRAFT or more aircraft in some hour; None when the file is missing."""
     if day not in _DAY:
         p = hourly(day)
         if p is None:
             _DAY[day] = None
         else:
             t = pq.read_table(p, columns=["h3", "hour", "aircraft", "bad_nacp_live"]).to_pydict()
-            out = defaultdict(list)
+            deg, busy = defaultdict(list), set()
             for c, h, n, b in zip(t["h3"], t["hour"], t["aircraft"], t["bad_nacp_live"]):
-                out[int(h)].append((c, n, b))
-            _DAY[day] = out
-        if len(_DAY) > 40:
+                if n >= MIN_AIRCRAFT:
+                    busy.add(c)
+                    if b >= max(2, DEGRADED_SHARE * n):
+                        deg[int(h)].append((c, *centre_of(c), n, b))
+            cov = defaultdict(set)
+            for c in busy:
+                cov[h3.cell_to_parent(c, 2)].add(c)
+            _DAY[day] = {"deg": deg, "cov": cov}
+        if len(_DAY) > 60:
             _DAY.pop(next(iter(_DAY)))
     return _DAY[day]
 
@@ -266,21 +287,13 @@ def hours_of(ws):
 
 def degraded(tab, hours, lat, lon):
     """[(cell, hour, aircraft, bad)] degraded cell-hours within SCREEN_KM of (lat, lon) in the given hours."""
-    out = []
-    for h in hours:
-        for c, n, b in tab.get(h, ()):
-            if n >= MIN_AIRCRAFT and b >= max(2, DEGRADED_SHARE * n):
-                la, lo = centre_of(c)
-                if abs(la - lat) < 4 and km(la, lo, lat, lon) <= SCREEN_KM:
-                    out.append((c, h, n, b))
-    return out
+    return [(c, h, n, b) for h in hours for c, la, lo, n, b in tab["deg"].get(h, ())
+            if abs(la - lat) < 4 and km(la, lo, lat, lon) <= SCREEN_KM]
 
 
 def coverage_cells(tab, lat, lon):
     """Res-4 cells in the centre's res-2 region with MIN_AIRCRAFT or more aircraft in some hour of the day (of 49)."""
-    reg = h3.cell_to_parent(h3.latlng_to_cell(lat, lon, 4), 2)
-    seen = {c for rows in tab.values() for c, n, _ in rows if n >= MIN_AIRCRAFT and h3.cell_to_parent(c, 2) == reg}
-    return len(seen)
+    return len(tab["cov"].get(h3.cell_to_parent(h3.latlng_to_cell(lat, lon, 4), 2), ()))
 
 
 def mean_point(pts):
@@ -305,7 +318,7 @@ def cmd_screen(a):
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(hourly, sorted(need)))
     rows = []
-    for c in sorted(cands, key=lambda c: c["day"]):
+    for c in sorted(cands, key=lambda c: (c["day"], c["key"])):
         tab = day_table(c["day"])
         if tab is None:
             rows.append({**c, "status": "no published hourly file"}); continue

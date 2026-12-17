@@ -90,6 +90,67 @@ Also reported, not gates:
 - **Fail or too few:** nothing is mapped. The result is published here and on /validation as it stands, with what
   would fix it.
 
-## 6. Results
+## 6. Results (17 Dec 2026)
 
-Not yet run.
+**Too few cases to judge: the pass mark's first condition (P1) is not met, so nothing is mapped.** Only one place
+gave active cases, White Sands Missile Range (New Mexico), which leaves 2 cases from 2 centres against the 20 cases
+from 8 centres P1 asks for. Neither of the 2 had enough onsets for an estimate, so 0 cases were scored.
+
+**Two corrections to the case filter, made after the first screen and before the localizer ran.**
+- The first screen selected 5 non-US notices as test cases. They were warnings in the Doha, Bahrain, Nicosia and
+  Budapest FIRs that GPS interference "may" occur in the FIR or near an aerodrome. Such notices name no test and no
+  source, so section 2 excludes them.
+- A Riga FIR warning had passed as a test because it asks crews to "exercise extreme caution".
+
+The filter now matches section 2: a non-US notice is a case only when it names a test, an exercise (not "exercise
+caution"), a trial or jammer activity. Warnings are listed, not scored. The screen was run again after each fix. The
+localizer, the screen's thresholds and the pass mark didn't change. The fixes removed every non-US case the screen had
+found active or near active, so they made no difference to the verdict.
+
+**The activity screen.** Announced tests from 1 Oct 2025 to 16 Dec 2026 (non-US notices: those in the day files
+from 18 Nov 2026, some in force since September):
+
+| | US test advisories | Non-US test notices |
+|---|---|---|
+| Tests or notices | 218 | 39 |
+| Announced test-days | 1,514 | 247 |
+| Screened (published file and a comparison day) | 1,455 | 186 |
+| No degraded cell-hour within 400 km | 1,305 | 163 |
+| 10 or more degraded cell-hours | 59 | 0 |
+| **Active** (10 or more, and 3 × the comparison) | **52**, all White Sands | **0** |
+| Centres (rounded to 0.5°) with an active day | 2 | 0 |
+
+- **Most announced tests left no trace in the measure.** On 90% of screened US test-days and 76% of non-US ones, no
+  map cell within 400 km of the centre had 20% or more of its aircraft with severe GPS error in the test's hours.
+  The non-US notices are from Canada, the UK, France, Germany, Spain, Taiwan and Colombia. The
+  advisories give the largest area where GPS "may not be available". They don't say that the transmitter was on, or
+  strong enough to reach aircraft at cruise height.
+- **No non-US test notice-day had 10 degraded cell-hours.** The UK notices place the jammers within 1 NM of a stated
+  position and expect effects within 2–10 NM of it. Several French ones last 2.5 to 4.5 hours.
+- **White Sands** produced 52 active days across 12 advisories. Their stated centres lie within about 110 km of each
+  other, so they make 2 cases.
+- 54 notices are listed and not scored: 36 warnings that interference may occur and 18 reported interference areas.
+  They are in the case list, which lists every test-day with at least one degraded cell-hour; quiet test-days are
+  counted above, not listed.
+
+**The localizer on the 2 cases** (reported, not scored):
+
+| Case | Receiver coverage | Onsets in the grid | Localizer | Event centroid | Peak cell |
+|---|---|---|---|---|---|
+| WSMRNM GPS 26-02, 12 Mar 2026, 03:00–06:29 UTC | medium (38 of 49 cells) | 178 | Not estimated (under 300) | 43 km | 225 km |
+| WSMRNM GPS 26-47 REV 2, 15 Oct 2026, 06:00–10:59 UTC | dense (41 of 49) | 103 | Not estimated (under 300) | 78 km | 157 km |
+
+- Both days had strong degradation in the published files (55 and 35 degraded cell-hours, against 0 on the comparison
+  days). Few aircraft above 20,000 ft fell from good to bad accuracy in the windows, which are at night in New Mexico
+  (9:00 PM to 12:29 AM MDT, and midnight to 4:59 AM MDT).
+- The baselines' distances are shown for the record. With 0 scored cases there is nothing to compare them with.
+
+**What would make the test possible.**
+- **More non-US test notices.** The NOTAM day files begin on 18 Nov 2026. British, French, German and Canadian
+  test notices give a jammer position or an area centre, and a year of them would give more centres, if enough
+  reach aircraft above 20,000 ft. The same test can be run again then, unchanged.
+- **A measure that sees weaker tests.** Most US tests don't raise the severe share. A screen built on position loss
+  (aircraft heard by multilateration that send no GNSS position) might find more active days. It would be a new
+  test, fixed in advance. The localizer would still need 300 NACp onsets, which weak tests may not give.
+- **Single-site days at a known jammer** (the Baltic TDOA sites), scored at about 10 km, as `phase1.md` already
+  proposes.
