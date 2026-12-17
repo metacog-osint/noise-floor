@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=7cd76cb7dd">
+<link rel="stylesheet" href="/style.css?v=e7e36cc455">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-nav.css?v=480a63042a">
@@ -27,7 +27,10 @@
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
 <script defer src="/site.js?v=430c3e4cbc"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
-<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/dash.js?v=e063144c55"></script><script defer src="/board.js?v=de2dce3740"></script>
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
+<link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
+<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/dash.js?v=e063144c55"></script><script defer src="/board.js?v=1089c2401a"></script><link rel="stylesheet" href="/tic-related.css?v=76d9c948fd"><script defer src="/tic-related.js?v=44a2847dad"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -38,7 +41,7 @@
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
-<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/" aria-current="page">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
+<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/" aria-current="page">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/balloons"><b>Weather balloons</b><span>What weather balloons can and can&#x27;t show about GPS interference</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav></div>
 </header>
 <main id="main" class="home">
 <section class="brief" aria-labelledby="brief-h">
@@ -73,6 +76,17 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="cov-h" id="cov" hidden>
+      <div class="panel-head">
+        <h2 id="cov-h">Where Noisefloor can't see<span id="cov-day"></span></h2>
+        <a class="more" href="/map">Thin coverage on the map →</a>
+      </div>
+      <p id="cov-line"></p>
+      <ul class="small" id="cov-cal" hidden></ul>
+      <details class="small" id="cov-more" hidden><summary>Every country and territory without coverage</summary><div id="cov-all"></div></details>
+      <p class="small">An area about 300 km across is <strong>not covered</strong> when fewer than 3 of its map cells had 5 or more aircraft: Noisefloor cannot reach its jamming-scale test there, so no reading means not seen, not quiet. <strong>Thin</strong>: fewer than 10 of its 49 cells had 3 or more aircraft. A country counts as not covered when every one of its listed cities lies in such an area. <a href="/validation#coverage">How the rule was tested</a></p>
+    </section>
+
     <section class="panel" aria-labelledby="wa-h">
       <div class="panel-head">
         <h2 id="wa-h">Watched areas</h2>
@@ -85,6 +99,21 @@
           <tbody id="wa-body"><tr><td colspan="5" class="loading">Loading…</td></tr></tbody>
         </table>
       </div>
+    </section>
+
+    <section class="panel" aria-labelledby="sd-h" id="sd" hidden>
+      <div class="panel-head">
+        <h2 id="sd-h">Standing GPS interference<span id="sd-day"></span></h2>
+        <a class="more" id="sd-link" href="/map">On the map →</a>
+      </div>
+      <p class="sub">Areas with GPS interference day after day. Against their own last 30 days they read “near usual”, so they are listed here against a fixed background level of <span id="sd-ref">1%</span> of aircraft.</p>
+      <div class="wa-wrap">
+        <table class="wa sd">
+          <thead><tr><th scope="col">Area</th><th scope="col" class="num">Days at 10% or more</th><th scope="col" class="num">30-day median</th><th scope="col">Listed since</th><th scope="col">Last 30 days</th></tr></thead>
+          <tbody id="sd-body"></tbody>
+        </table>
+      </div>
+      <p class="small">An area about 300 km across is listed when the median share of aircraft with severe GPS error (worse than 93 m) over its last 30 days of data is 10% or more, from 50 or more aircraft-cells a day; it stays listed until that median drops below 8%. The data begin on 1 Oct 2025, so a date of 30 Oct 2025 means that day or earlier. Under each area: how many aircraft-cells a day the share rests on. <a href="/methods#standing">How it works</a> · <a href="/data/standing.json">Data (ODbL)</a></p>
     </section>
 
     <section class="panel" aria-labelledby="ev-h">
@@ -130,10 +159,13 @@
     <section class="panel" aria-labelledby="fresh-h">
       <h2 id="fresh-h">Latest data</h2>
       <div class="fresh" id="fresh"><p class="loading">Loading…</p></div>
-      <p class="small">Dates and times in UTC. <a href="/feed.xml">Daily feed (Atom)</a></p>
+      <p class="small">Dates and times in UTC. <a href="/feed.xml">Daily feed (Atom)</a>. <a href="/data#subscribe">Subscribe to new items</a> by kind or country.</p>
     </section>
   </aside>
 </div>
+
+<!-- Elsewhere today: the other programs' findings in the countries Noisefloor's current items name (tic-related.js from the hub) -->
+<section class="panel related" id="tic-related" hidden></section>
 
 </main>
 <footer class="site"><div class="wrap">
@@ -142,7 +174,7 @@
 <p>A daily, open picture of interference with satellite navigation and communications, from licence-clean sources. It measures effects, not causes, and no grade names a perpetrator.</p>
 <p class="small">Aircraft data: <a href="https://www.adsb.lol/">adsb.lol</a> contributors (ODbL 1.0); derived data is published under ODbL. NISAR data: NASA/JPL-ISRO via ASF DAAC. Every source and its licence: <a href="/sources">Sources and licences</a>.</p>
 </div>
-<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
+<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="https://theintelligence.company/tradecraft/">Tradecraft</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
 </div></footer>
 </body>
 </html>

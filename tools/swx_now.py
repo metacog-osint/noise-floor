@@ -322,7 +322,33 @@ def own_day_files(release_dir):
         out[key] = {"day": day, "label": label, "note": note,
                     "file": f"https://github.com/{REPO}/releases/download/swx-data-{day[:7]}/{day}.{kind}.json",
                     "map": f"{SITE_URL}/data/{'limbs4' if key == 'limb_s4' else 'roti'}/{day}.json"}
+        if key == "roti":
+            cov = roti_coverage(names[-1])
+            if cov:
+                out[key]["coverage"] = cov
     return out
+
+
+def roti_coverage(path):
+    """The stations of a ROTI day file by region, for the Space page: {stations, regions: [{region, places}],
+    missing: [places]}; None if the file can't be read."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        import ground_roti as R
+    except Exception:  # noqa: BLE001
+        return None
+    read = {s["id"] for s in d.get("stations") or []}
+    regions = []
+    for region, ids in R.REGIONS.items():
+        places = [R.STATIONS[s][0] for s in ids if s in read]
+        if places:
+            regions.append({"region": region, "places": places})
+    other = sorted(s for s in read if s not in R.REGION_OF)
+    if other:
+        regions.append({"region": "Other", "places": other})
+    return {"stations": len(read), "regions": regions,
+            "missing": [R.STATIONS[s][0] if s in R.STATIONS else s for s in d.get("missing") or []]}
 
 
 # ---- the current file

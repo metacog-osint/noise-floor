@@ -51,7 +51,8 @@ It is an **effect** measure, not attribution. Read [`docs/method-card.md`](docs/
 | Kp index | GFZ Potsdam, CC BY 4.0 | Ingested |
 | Announced GPS tests | FAA flight advisories (faasafety.gov), US government work | Ingested as declared events |
 | Basemaps | Natural Earth, public domain | Ingested |
-| GPSJam, Stanford RFI, OpenSky, Cloudflare Radar and other sources not licensed for commercial use | — | Visual comparison only. Never ingested. |
+| GPSJam | No licence stated | Comparison only: side-by-side maps and the outside agreement check (`docs/validation/agreement.md`), which publishes statistics about the comparison. Never an input. |
+| Stanford RFI, OpenSky, Cloudflare Radar and other sources not licensed for commercial use | — | Visual comparison only. Never ingested. |
 
 ## Run locally
 

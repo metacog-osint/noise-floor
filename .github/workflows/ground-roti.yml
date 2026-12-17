@@ -2,7 +2,9 @@ name: ground-roti
 # Ground ROTI day job (tools/ground_roti_job.py): ROTI, a measured TEC fluctuation index at fixed stations, per IGS
 # station and UTC hour, from the stations' daily 30 s RINEX files at the BKG GNSS Data Center (about 5 MB each, nothing
 # kept) -> <day>.ground-roti.json on the release swx-data-YYYY-MM, beside the COSMIC-2 limb S4 files. Method and
-# validation: docs/validation/ground-roti.md. A proxy for irregularities, never an S4 value.
+# validation: docs/validation/ground-roti.md. A proxy for irregularities, never an S4 value. The same read of each file
+# also makes <day>.ground-interference.json (pilot, tools/ground_interference.py, docs/validation/ground-interference.md):
+# GPS L1 drops at a station while L5 held, against the 7 published days before; nine stations are read for it only.
 # BKG lists day D's station files between about 00:05 and 13:00 UTC on D+1. The day file is due by 14:00 UTC on D+1.
 # Before 09:00 UTC the day is published only once every station is in; from 09:00 a run waits up to 30 minutes for
 # missing stations and then publishes what is in; until the end of D+3 a later start remakes the day when a missing

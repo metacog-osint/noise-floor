@@ -268,29 +268,18 @@ def test_ended_check():
     assert B.ended_check(r, last7, before, {})[0:2] == (False, None)                # no aircraft at all: never "ended"
 
 
-def test_standing():
-    """Standing interference: enter at a 30-day median share of 10%, stay until below 8% (or below 40 aircraft-cells a
-    day); thin regions and regions just under the mark are never listed."""
-    ds = [f"2026-10-{d:02d}" for d in range(1, 32)] + [f"2026-11-{d:02d}" for d in range(1, 30)]   # 60 days
-    def run(ac, pct):          # one region: aircraft-cells and severe share, each a list over ds or a constant
-        ac = ac if isinstance(ac, list) else [ac] * len(ds)
-        pct = pct if isinstance(pct, list) else [pct] * len(ds)
-        return [[a, round(a * p / 100)] for a, p in zip(ac, pct)]
-    regions = {"high": run(500, 15), "under": run(500, 9), "thin": run(30, 40),
-               "dips": run(500, [12] * 40 + [9] * 20),          # entered at 12%, then 9%: held by the 8% leave mark
-               "drops": run(500, [12] * 30 + [3] * 30),        # entered, then 3% for 30 days: left
-               "late": run(500, [0] * 30 + [20] * 30),         # 20% from 31 Oct: listed once the median reaches 10%
-               "gaps": run([500] * 50 + [20] * 10, 30)}        # 10 thin days of the last 30: 20 still counted
-    totals = {d: {r: v[i] for r, v in regions.items()} for i, d in enumerate(ds)}
-    st = B.standing(ds, totals)
-    assert set(st) == {"high", "dips", "late", "gaps"}, st
-    assert st["high"]["since_first_read"] and st["high"]["listed_since"] == "2026-10-30", st["high"]
-    assert st["high"]["share30_pct"] == 15.0 and st["high"]["aircraft_day"] == 500
-    assert not st["late"]["since_first_read"] and st["late"]["listed_since"] == "2026-11-14", st["late"]
-    assert st["gaps"]["days_counted"] == 20 and st["gaps"]["aircraft_day"] == 500, st["gaps"]
-    assert B.standing(ds[:29], totals) == {}                                        # under 30 days: nothing to judge
-    thin = {d: {"x": [500 if i < 45 else 30, 100 if i < 45 else 15]} for i, d in enumerate(ds)}
-    assert "x" in B.standing(ds[:55], thin) and B.standing(ds, thin) == {}         # 15 thin days of 30: under 20 counted
+def test_brief_standing():
+    """Standing interference closes the brief: it 'went on', never 'rose', and names up to two areas."""
+    rows = [{"near": "Tver", "label": "Tver (Russia)", "near_kind": "place", "share30_pct": 65.1},
+            {"near": "Kaliningrad", "label": "Kaliningrad (Russia)", "near_kind": "place", "share30_pct": 15.2},
+            {"near": "Samsun", "share30_pct": 8.1}]                   # held by the 8% leave mark: the range says so
+    s = B.brief({"changes": {"new": [], "new_count": 0}, "standing": {"count": 3, "enter_pct": 10.0, "rows": rows}})
+    assert s.endswith("Standing GPS interference went on in three areas, among them Tver (Russia) and Kaliningrad "
+                      "(Russia): a median of 8.1% to 65.1% of aircraft there had severe GPS error over the last 30 days."), s
+    one = B.brief({"standing": {"count": 1, "rows": rows[1:2]}})
+    assert one == ("Standing GPS interference went on in one area, near Kaliningrad (Russia): a median of 15.2% of "
+                   "aircraft there had severe GPS error over the last 30 days."), one
+    assert "rose" not in s and B.brief({"standing": {"count": 0, "rows": []}}) == ""
 
 
 def _places(tmp, rows):
@@ -533,6 +522,37 @@ def test_event_aircraft_counts():
              {**f, "share": 50.0, "n": 903}]
     assert site_days.peak_count({"anomalies": [f] + other}, e) == 68
     assert site_days.peak_count({"anomalies": other}, e) is None and site_days.peak_count({}, e) is None
+
+
+def test_coverage_section():
+    """Countries with every listed city in a not-covered region are named, nearest to recent interference first;
+    calibration flags say where they apply; new, below and ended rows carry their region's class."""
+    tmp = tempfile.mkdtemp()
+    os.makedirs(os.path.join(tmp, "data", "gnss"))
+    _places(tmp, [["Addis Ababa", 9.03, 38.74, 0, 1], ["Dire Dawa", 9.6, 41.87, 3, 0], ["Kyiv", 50.45, 30.52, 0, 1],
+                  ["Tehran", 35.7, 51.42, 0, 1], ["Ahvaz", 31.32, 48.67, 3, 0], ["Riyadh", 24.64, 46.77, 0, 1],
+                  ["Jeddah", 21.52, 39.22, 1, 0], ["Tucson", 32.2, -110.9, 3, 0]])
+    baltic = h3.latlng_to_cell(56.0, 20.0, 2)
+    jam = [[c, 10, 3, 3, 10, 0, 0, 0] for c in hexes_in(baltic, 12)]            # covered, at jamming scale
+    ahvaz = [[c, 6, 0, 0, 3, 0, 0, 0] for c in hexes_in(h3.latlng_to_cell(31.32, 48.67, 2), 4)]   # thin
+    jeddah = [[c, 6, 0, 0, 3, 0, 0, 0] for c in hexes_in(h3.latlng_to_cell(21.52, 39.22, 2), 12)]  # covered
+    tucson = [[c, 6, 0, 0, 3, 0, 0, 0] for c in hexes_in(h3.latlng_to_cell(32.2, -110.9, 2), 12)]
+    cols = COLS + ["bad_any"]
+    days = []
+    for d in ("2026-12-13", "2026-12-14"):
+        json.dump({"day": d, "cols": cols, "cells": [c + [0] for c in jam + ahvaz + jeddah + tucson]},
+                  open(os.path.join(tmp, "data", "gnss", f"{d}.json"), "w"))
+        days.append({"day": d})
+    c = B.coverage(tmp, "2026-12-14", B.Places(tmp), days)
+    assert [x["name"] for x in c["not_covered"]] == ["Ukraine", "Ethiopia"], c["not_covered"]   # Kyiv is nearer the Baltic
+    assert c["not_covered"][1]["cities"] == ["Addis Ababa", "Dire Dawa"]
+    assert [x["name"] for x in c["thin"]] == ["Iran"] and c["thin"][0]["cities_not_covered"] == ["Tehran"]
+    assert [x["name"] for x in c["cities_not_covered"]] == ["Riyadh"], c["cities_not_covered"]
+    assert c["line"].startswith("No aircraft data over Ukraine and Ethiopia: Noisefloor can't see interference there."), c["line"]
+    assert "Few aircraft heard over Iran" in c["line"] and "Riyadh (Saudi Arabia)" in c["line"], c["line"]
+    cal = {x["id"]: x for x in c["calibration"]}
+    assert set(cal) == {"bad_any_busy_traffic"} and cal["bad_any_busy_traffic"]["direction"] == "over"
+    assert cal["bad_any_busy_traffic"]["regions"] == [h3.latlng_to_cell(32.2, -110.9, 2)]
 
 
 def test_today_page_wording():

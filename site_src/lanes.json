@@ -171,6 +171,35 @@
       ]
     },
     {
+      "id": "radiosondes",
+      "group": "pnt",
+      "name": "Weather balloons (radiosondes)",
+      "status": "prototype",
+      "phase": "Prototype: first test week 8–14 Dec 2026; 28-day check to 11 Jan 2027",
+      "summary": "GPS jamming and spoofing seen by weather balloons, which climb from the ground to about 30 km at fixed sites once or twice a day.",
+      "what": "Each balloon reports its own GPS position with its temperature and, on some models, pressure. A fix lost while the balloon is still heard shows jamming and the height it began at; a position its own pressure, temperature or speed rules out shows spoofing, and its spoof point is compared with the places aircraft were sent the same days.",
+      "how": "tools/sonde_daily.py reads SondeHub's flight summaries once a day for 29 launch sites (24 near areas of interest, 5 controls) and full tracks only for flagged flights, drops every receiver field, and writes one file a day to the sonde-data release. First test, 8–14 Dec 2026: all 60 control flights clean; Kaunas lost GPS on 7 of 7 days; 14 of 18 spoof points sat on a same-day aircraft spoofing cluster.",
+      "data": [
+        "SondeHub radiosonde telemetry (CC BY-SA 2.0)",
+        "Noisefloor ADS-B spoofing clusters (adsb.lol, ODbL)"
+      ],
+      "notes": "Coverage is the volunteer receivers': no Russian, Belarusian or Iranian sondes and only some Saudi sites, so a balloon not heard proves nothing. One or two flights a day a site. The rules were set on the first week; the 28-day check with the rules frozen runs 15 Dec 2026 to 11 Jan 2027. The map layer is under Map options.",
+      "links": [
+        [
+          "Weather balloons explained",
+          "/balloons"
+        ],
+        [
+          "Validation",
+          "https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md"
+        ],
+        [
+          "Plan",
+          "https://github.com/metacog-osint/noise-floor/blob/main/docs/radiosonde-plan.md"
+        ]
+      ]
+    },
+    {
       "id": "ais",
       "group": "pnt",
       "name": "Spoofing at sea (AIS)",

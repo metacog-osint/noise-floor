@@ -12,6 +12,9 @@ Reads RELEASE_DIR/<day>.sea.json (tools/sea_job.py) for the newest DAYS days and
   instances  every spoofing instance in the period: times, where the ship was and where it was shown, how far apart,
              top reported speed, which feeds heard it. No vessel identities: those are in Wake.
   cells      H3 res-3 cells: ships heard and ships affected, summed over the windows (the map's coverage layer)
+  by_area_day  per named sea (Natural Earth marine areas) and UTC day: ship-windows heard and affected (one ship in
+             one capture window is one ship-window), position-lost reports, hours of the day with data, and the res-3
+             cells the affected ships were in (else the busiest heard cell). Land cells are left out.
   sources    each feed: name, credit line, licence, windows with data
   baseline   the detector's false-alarm rate on a quiet US day (docs/validation/sea-baseline.json, written by
              tools/sea_baseline.py): ship-windows counted, hits, hits per 1,000 ship-windows and its 95% interval
@@ -121,6 +124,63 @@ def cell_rows(cells):
     for c, (n, k) in sorted(cells.items()):
         la, lo = h3.cell_to_latlng(c)
         out.append([round(la, 2), round(lo, 2), n, k])
+    return out
+
+
+def area_days(windows, sea_of=None):
+    """[{day, sea, ship_windows, affected_windows, lost_reports, hours, affected_hours, feeds, cells}] from the
+    windows' res-3 cells ({cell: [heard, affected]}). sea_of(lat, lon) names the sea, default Natural Earth."""
+    try:
+        import h3
+        if sea_of is None:
+            import sea_areas
+            sea_of = sea_areas.sea_at
+    except ImportError:
+        return []
+    rows = {}
+    names = {}
+
+    def name_of(lat, lon):
+        k = (round(lat, 2), round(lon, 2))
+        if k not in names:
+            names[k] = sea_of(*k)
+        return names[k]
+
+    def row(day, sea):
+        return rows.setdefault((day, sea), {"ship_windows": 0, "affected_windows": 0, "lost_reports": 0,
+                                            "hours": set(), "affected_hours": set(), "feeds": set(), "cells": {},
+                                            "affected_cells": set()})
+
+    for w in windows:
+        day, hour = w["start"][:10], w["start"][11:13]
+        ok = [f for f, st in (w.get("sources") or {}).items() if st.get("status") == "ok"]
+        for c, (n, k) in (w.get("cells") or {}).items():
+            lat, lon = h3.cell_to_latlng(c)
+            sea = name_of(lat, lon)
+            if not sea:
+                continue
+            r = row(day, sea)
+            r["ship_windows"] += n
+            r["affected_windows"] += k
+            r["hours"].add(hour)
+            r["feeds"].update(ok)
+            r["cells"][c] = r["cells"].get(c, 0) + n
+            if k:
+                r["affected_hours"].add(hour)
+                r["affected_cells"].add(c)
+        for x in w.get("position_lost") or []:
+            at = x.get("at")
+            sea = name_of(*at) if at else None
+            if sea and (day, sea) in rows:
+                rows[(day, sea)]["lost_reports"] += 1
+
+    out = []
+    for (day, sea), r in sorted(rows.items()):
+        cells = sorted(r["affected_cells"]) or [max(sorted(r["cells"]), key=r["cells"].get)]
+        out.append({"day": day, "sea": sea, "ship_windows": r["ship_windows"],
+                    "affected_windows": r["affected_windows"], "lost_reports": r["lost_reports"],
+                    "hours": len(r["hours"]), "affected_hours": len(r["affected_hours"]),
+                    "feeds": sorted(r["feeds"]), "cells": cells[:60]})
     return out
 
 
@@ -240,6 +300,7 @@ def build(docs, site):
         "shown_to": [{"lat": la, "lon": lo, "instances": n, "name": name(la, lo)} for (la, lo), n in shown.most_common(40)],
         "instances": instances,
         "cells": cell_rows(cells),
+        "by_area_day": area_days(windows),
         "sources": [source_row(f, meta, feed_windows.get(f, 0), at, relayed, left_out) for f, meta in FEEDS.items()],
         "baseline": baseline(),
         "licence": "Derived from the feeds listed in sources, each under its own licence; derived from Open Waters AIS, "

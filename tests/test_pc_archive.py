@@ -119,6 +119,35 @@ def test_missing_folder_archives_the_rest_then_fails_loudly():
         assert not flag.exists()
 
 
+def test_optional_folders_missing_is_not_a_failure():
+    """The PC as it was on 16 Dec 2026: no vessels, radar or spoof cache folder, and no S1 day files yet."""
+    import shutil
+    with tempfile.TemporaryDirectory() as td:
+        make_tree(td)
+        for rel in P.OPTIONAL:
+            shutil.rmtree(Path(td) / rel)
+        flag = Path(td) / "data/logs/ARCHIVE_FAILED.txt"
+        flag.parent.mkdir(parents=True, exist_ok=True)
+        flag.write_text("stale\n", encoding="utf-8")
+        store = ta.DirStore(Path(td) / "store")
+        assert P.run(list(P.LANES), Path(td), store, now=T0) == 0
+        assert not flag.exists()
+        assert "ais/aisstream/2026-11-19.parquet" in latest_paths(store, "collectors")
+        sensors = latest_paths(store, "sensors")
+        assert "s6rfi/2026-11-19.json" in sensors and not any(p.startswith("radar/") for p in sensors), sensors
+        assert sorted(latest_paths(store, "science")) == ["cygnss/2026-11-13.cygnss.json", "smap/2026-11-18.smap.json"]
+        # a required folder missing alongside them still fails, and names only the required one
+        shutil.rmtree(Path(td) / "data/cosmic2")
+        assert P.run(list(P.LANES), Path(td), store, now=T0 + timedelta(hours=1)) == 1
+        text = flag.read_text(encoding="utf-8")
+        assert "data/cosmic2" in text and "data/radar" not in text, text
+
+
+def test_optional_folders_are_lane_sources():
+    paths = {p for sources, _ in P.LANES.values() for _, p in sources}
+    assert set(P.OPTIONAL) <= paths, set(P.OPTIONAL) - paths
+
+
 def test_upload_failure_returns_1():
     class Broken(ta.DirStore):
         def upload(self, tag, paths):

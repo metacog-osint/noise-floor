@@ -285,7 +285,7 @@ def _count_countries(cell):
         return {}
     seen = {}
     for la, lo in pts:
-        cc = feed_v2.geo.country_at(la, lo)
+        cc = feed_v2.geo.country_at(la, lo, within_km=5)
         if cc:
             seen[cc] = seen.get(cc, 0) + 1
     return seen
@@ -349,7 +349,7 @@ def _area(places, lat, lon, cells=(), limit=NAME_KM, point=False):
     for c in dict.fromkeys(cells or []):
         for cc, k in _cell_countries(c).items():
             seen[cc] = seen.get(cc, 0) + k
-    here = feed_v2.geo.country_at(lat, lon)
+    here = feed_v2.geo.country_at(lat, lon, within_km=5)
     land = None
     if not here:                                        # the kit's 5 km outlines miss some coastal points
         land = _on_land(lat, lon)

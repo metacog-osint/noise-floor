@@ -8,7 +8,7 @@
    under Node. */
 (function (root) {
   "use strict";
-  var RAD = Math.PI / 180, DAY = 86400000;
+  var RAD = Math.PI / 180, DAY = 86400000, HOUR = 3600000;
   function mod(a, n) { return ((a % n) + n) % n; }
   function wrap180(lon) { return mod(lon + 180, 360) - 180; }
 
@@ -157,14 +157,31 @@
     return { kind: null, rings: null };
   }
   function inForce(a) { return !!a && (a.in_force === true || a.status === "in force"); }
-  // the advisories in force at any time on the UTC day shown; on the newest day also those in force now
-  function advisoryList(doc, day, latest, nowMs) {
-    var d0 = Date.parse(day + "T00:00:00Z"), d1 = d0 + DAY;
+  // the advisories in force at any time on the UTC day shown; on the newest day also those in force now. With an hour
+  // (0-23, the map's hour setting), only those in force at some time in that UTC hour of the day shown
+  function byHour(hour) { return hour != null && hour >= 0; }
+  function advisoryList(doc, day, latest, nowMs, hour) {
+    var d0 = Date.parse(day + "T00:00:00Z"), d1 = d0 + DAY, h = byHour(hour);
+    if (h) { d0 += hour * HOUR; d1 = d0 + HOUR; }
     return ((doc && doc.advisories) || []).filter(function (a) {
       if (!a) return false;
       var t0 = Date.parse(a.valid_from || a.issued), t1 = a.valid_to ? Date.parse(a.valid_to) : inForce(a) ? nowMs : Date.parse(a.updated || a.valid_from || a.issued);
-      return (latest && inForce(a)) || (t0 < d1 && t1 >= d0);
+      return (!h && latest && inForce(a)) || (t0 < d1 && t1 >= d0);
     });
+  }
+  // the time the day-night line is drawn for: the middle of the map's hour when one is chosen; else now on the newest
+  // day and 12:00 UTC on an earlier one
+  function dayNightTime(day, latest, hour, nowMs) {
+    if (byHour(hour)) return Date.parse(day + "T00:00:00Z") + hour * HOUR + HOUR / 2;
+    return latest ? nowMs : Date.parse(day + "T12:00:00Z");
+  }
+  // a ROTI station's value for the map's hour: that UTC hour's 95th percentile from p95[]; with no hour, the day's
+  // highest (max_p95, in its own hour). null when the station has no value to show
+  function rotiPick(st, hour) {
+    if (!st) return null;
+    if (!byHour(hour)) return st.max_p95 == null ? null : { v: st.max_p95, hour: st.hour, whole: true };
+    var v = st.p95 ? st.p95[hour] : null;
+    return v == null || !isFinite(v) ? null : { v: +v, hour: hour, whole: false };
   }
   // the time a day-side or night-side area is drawn for: now while in force on the newest day, else the advisory's start
   function advisoryTime(a, latest, nowMs) { return latest && inForce(a) ? nowMs : Date.parse(a.valid_from || a.issued); }
@@ -216,13 +233,14 @@
     }
     return txt + (n.credit ? " " + n.credit : "");
   }
+  function hourFrom(o) { return o.time(new Date(Date.parse(o.day + "T00:00:00Z") + o.hour * HOUR).toISOString()); }
   function advisoryNote(doc, o) {
-    var st = advisoryState(doc, o.now), head = "ICAO space weather advisories: ";
+    var st = advisoryState(doc, o.now), head = "ICAO space weather advisories: ", h = byHour(o.hour);
     if (!st.ok && st.why !== "unread-list") {
       return head + "no current list. " + (st.why === "absent" ? "Noisefloor's space weather file carries no advisory list" : fileWhy(doc, st.why, o)) +
         ". That is not the same as none in force.";
     }
-    var list = advisoryList(doc, o.day, o.latest, o.now), written = doc.generated ? ", written " + o.time(doc.generated) : "";
+    var list = advisoryList(doc, o.day, o.latest, o.now, o.hour), written = doc.generated ? ", written " + o.time(doc.generated) : "";
     var drawn = list.filter(function (a) { return advisoryShape(a).kind; });
     var unread = st.ok ? "" : " The list could not be read at the last update (" + st.detail + "), so a newer advisory may be missing.";
     if (!list.length) {
@@ -232,11 +250,13 @@
         return head + "Noisefloor's file" + written + ", lists the advisories of its last 7 days only, so none can be shown for " +
           o.dayText(o.day) + ". That is not the same as none issued that day.";
       }
+      if (h) return "No ICAO space weather advisory in force in the hour from " + hourFrom(o) + " is listed in Noisefloor's file" + written + ".";
       return o.latest ? "No ICAO space weather advisory is listed in Noisefloor's file" + written + "."
         : "No ICAO space weather advisory in force on " + o.dayText(o.day) + " is listed in Noisefloor's file" + written + ".";
     }
     var txt = head + drawn.length + " area" + (drawn.length === 1 ? "" : "s") + " drawn" +
-      (o.latest ? ", in force now or at some time on " + o.dayText(o.day) : ", in force at some time on " + o.dayText(o.day)) + ". " +
+      (h ? ", in force at some time in the hour from " + hourFrom(o) : o.latest ? ", in force now or at some time on " + o.dayText(o.day)
+         : ", in force at some time on " + o.dayText(o.day)) + ". " +
       list.map(function (a) { return a.text || (advisoryCode(a) + ", " + advisoryValid(a, o) + "."); }).join(" ");
     if (drawn.length < list.length) txt += " " + (list.length - drawn.length) + " of these " + (list.length - drawn.length === 1 ? "has" : "have") + " no observed area to draw.";
     txt += " Each area is what the issuing centre stated, with its effect (GNSS, HF COM, SATCOM or RADIATION) and level (MOD moderate, SEV severe) " +
@@ -244,8 +264,9 @@
       ", which reads the centres' bulletins once an hour and keeps 7 days: an advisory replaced between two reads can be missing." + unread;
     return txt;
   }
+  function dayNightWhen(o) { return byHour(o.hour) ? "the middle of the hour chosen" : o.latest ? "now" : "12:00 UTC on the day shown"; }
   function dayNightNote(o, ms) {
-    return "Day and night at " + o.time(new Date(ms).toISOString()) + (o.latest ? " (now; redrawn every 5 minutes)" : " (12:00 UTC on the day shown)") +
+    return "Day and night at " + o.time(new Date(ms).toISOString()) + (byHour(o.hour) || !o.latest ? " (" + dayNightWhen(o) + ")" : " (now; redrawn every 5 minutes)") +
       ": the line is where the centre of the sun is on the horizon at ground level, and the night side is shaded. It is computed on this page " +
       "from the sun's declination and hour angle, without refraction, so printed sunrise and sunset times differ from it by a few minutes. " +
       "The ionosphere, far above the ground, stays sunlit for longer after ground sunset.";
@@ -258,7 +279,8 @@
               boxRings: boxRings, inRings: inRings, fileState: fileState, sourceStale: sourceStale, S4_STEPS: S4_STEPS, s4Level: s4Level,
               nowcastState: nowcastState, sectorAt: sectorAt, topSector: topSector, advisoryShape: advisoryShape, advisoryList: advisoryList,
               advisoryTime: advisoryTime, advisoryState: advisoryState, advisoryCode: advisoryCode, nowcastNote: nowcastNote,
-              advisoryNote: advisoryNote, dayNightNote: dayNightNote, WHY_DAY_NIGHT: WHY_DAY_NIGHT };
+              advisoryNote: advisoryNote, dayNightNote: dayNightNote, WHY_DAY_NIGHT: WHY_DAY_NIGHT,
+              dayNightTime: dayNightTime, rotiPick: rotiPick };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.NFMapSwx = api;
   if (typeof document === "undefined") return;
@@ -269,8 +291,9 @@
   var FONT = 'italic 11px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   // "now" is held between refreshes, so the line, the legend, the note and the tooltips all state the same minute
   function clock() { return S.t || (S.t = Date.now()); }
-  function opts() { return { day: X.day(), latest: X.isLatest(), now: clock(), time: X.time, dayText: X.fmtDay }; }
-  function dnTime() { return X.isLatest() ? clock() : Date.parse(X.day() + "T12:00:00Z"); }
+  function hourNow() { var h = X && X.hour ? X.hour() : -1; return h >= 0 && h <= 23 ? h : -1; }   // the map's hour, -1: the whole day
+  function opts() { return { day: X.day(), latest: X.isLatest(), hour: hourNow(), now: clock(), time: X.time, dayText: X.fmtDay }; }
+  function dnTime() { return dayNightTime(X.day(), X.isLatest(), hourNow(), clock()); }
   function hhmm(ms) { return new Date(ms).toISOString().slice(11, 16) + " UTC"; }
   function colours() {
     var cs = getComputedStyle(document.documentElement), v = function (n) { return cs.getPropertyValue(n).trim(); };
@@ -295,8 +318,8 @@
     if (!S.on.ia || !S.doc || !X.day()) return [];
     var o = opts(), st = advisoryState(S.doc, o.now);
     if (!st.ok && st.why !== "unread-list") return [];
-    return advisoryList(S.doc, o.day, o.latest, o.now).map(function (a) {
-      var sh = advisoryShape(a), ms = advisoryTime(a, o.latest, o.now);
+    return advisoryList(S.doc, o.day, o.latest, o.now, o.hour).map(function (a) {
+      var sh = advisoryShape(a), ms = o.hour >= 0 ? dnTime() : advisoryTime(a, o.latest, o.now);   // a day-side area goes with the line
       return { a: a, shape: sh, ms: ms, rings: sh.rings || (sh.kind ? [sideRing(ms, sh.kind === "nightside", 1)] : null) };
     }).filter(function (d) { return d.rings; });
   }
@@ -502,25 +525,26 @@
       else if (!st.ok) add("span", "lg-h", "Modelled S4 nowcast (ESA), a model output: no current reading");
       else {
         var n = st.nowcast;
-        add("span", "lg-h", (n.label || S4_LABEL) + ". Highest value per sector" + (n.valid ? ", valid " + o.time(n.valid) : "") + ":");
+        add("span", "lg-h", (n.label || S4_LABEL) + ". Highest value per sector" + (n.valid ? ", valid " + o.time(n.valid) : "") +
+          (o.hour >= 0 ? " (the present, not the hour chosen)" : "") + ":");
         S4_CLASSES.forEach(function (t, k) { item("border:1px dashed " + c.s4 + ";background:" + mix(c.s4, S4_ALPHA[k] + 0.08), t); });
         add("span", "lg-note", "The shading steps are display choices, not alert levels." + (n.credit ? " " + n.credit : ""));
       }
     }
     if (S.on.ia) {
       add("span", "lg-break");
-      add("span", "lg-h", "ICAO space weather advisory areas, in the issuing centre's codes:");
+      add("span", "lg-h", "ICAO space weather advisory areas" + (o.hour >= 0 ? " in force in the hour chosen" : "") + ", in the issuing centre's codes:");
       item("border:1.5px solid " + c.icao + ";background:" + stripes(c.icao, 6), "MOD (moderate)");
       item("border:1.5px solid " + c.icao + ";background:" + stripes(c.icao, 3.4), "SEV (severe)");
       if (S.doc !== null) {
-        var ast = advisoryState(S.doc, o.now), shown = ast.ok || ast.why === "unread-list" ? advisoryList(S.doc, o.day, o.latest, o.now) : [];
+        var ast = advisoryState(S.doc, o.now), shown = ast.ok || ast.why === "unread-list" ? advisoryList(S.doc, o.day, o.latest, o.now, o.hour) : [];
         if (!shown.length) add("span", "lg-note", advisoryNote(S.doc, o));
       }
     }
     if (S.on.dn) {
       var ms = dnTime();
       add("span", "lg-break");
-      add("span", "lg-h", "Day and night at " + o.time(new Date(ms).toISOString()) + (o.latest ? ", now:" : ", 12:00 UTC on the day shown:"));
+      add("span", "lg-h", "Day and night at " + o.time(new Date(ms).toISOString()) + ", " + dayNightWhen(o) + ":");
       item("border:1px solid " + mix(c.line, 0.5) + ";background:" + mix(c.night, 0.3), "Night side");
       item("height:0;border-top:2px solid " + c.line + ";outline:0;border-radius:0", "Sun on the horizon at ground level");
       add("span", "lg-note", WHY_DAY_NIGHT);

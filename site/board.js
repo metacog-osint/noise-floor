@@ -71,6 +71,12 @@
       (k ? '<rect width="' + w + '" height="8" rx="2" style="fill: var(--ramp-' + k + ')"/>' : "") + "</svg>";
   }
   function set(id, html) { var el = $(id); if (el) el.innerHTML = html; }
+  function _list(xs, k) {                  // "a, b and c", at most k (default 5) names and "N more"
+    xs = (xs || []).slice(); k = k || 5;
+    var rest = xs.length - k;
+    if (rest > 0) { xs = xs.slice(0, k); xs.push(rest + " more"); }
+    return xs.length < 2 ? (xs[0] || "") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+  }
 
   function render(b) {
     var h = b.hotspots, c = b.changes, day = (h && h.day) || (c && c.day) || "";
@@ -104,6 +110,23 @@
           '<td class="num sec">' + pct(a.median30) + '</td><td class="num sec">' + signed(a.change) + "</td><td>" + spark(a.series || []) + "</td></tr>";
       }).join(""));
     }
+    // standing interference (tools/standing.py): areas that stay high, against a fixed background level
+    var sd = b.standing;
+    if (sd && sd.rows && sd.rows.length) {
+      $("sd").hidden = false;
+      set("sd-day", ", " + esc(dayShort(sd.day)));
+      set("sd-ref", esc(sd.reference_pct + "%"));
+      $("sd-link").href = "/map#day=" + sd.day + "&m=jam";
+      var COVS = { not_covered: "; not covered that day", thin: "; thin coverage that day" };
+      set("sd-body", sd.rows.map(function (r) {
+        var name = r.label || (r.near ? (r.near_kind === "country" || r.near_kind === "sea" ? r.near + (r.near_ref ? " (" + r.near_ref + ")" : "") : r.near) : "Unnamed area");
+        var since = dayShort(r.listed_since) + " " + r.listed_since.slice(0, 4) + (r.since_first_read ? " or earlier" : "");
+        return '<tr><td><a href="' + mapHref(sd.day, r.lat, r.lon, 5) + '">' + esc(cap(name)) + "</a><small>" + n(r.aircraft_day) + " aircraft-cells a day" + esc(COVS[r.coverage] || "") + "</small></td>" +
+          '<td class="num">' + n(r.days_over) + " of " + n(r.window_days || 30) + "</td>" +
+          '<td class="num"><span class="val">' + bar(r.share30_pct) + "<span>" + pct(r.share30_pct) + "</span></span></td>" +
+          "<td>" + esc(since) + "</td><td>" + spark(r.series || []) + "</td></tr>";
+      }).join(""));
+    }
     var te = b.top_events;
     if (te) {
       set("ev-day", ", " + esc(dayShort(te.day)));
@@ -127,12 +150,33 @@
       set("ev-more", more.length ? "Also that day: " + esc(more.join("; ")) + "." : "");
     }
 
+    // where Noisefloor can't see (tools/board.py coverage, from the newest day's map file)
+    var cv = b.coverage;
+    if (cv && cv.line) {
+      $("cov").hidden = false;
+      set("cov-day", " · " + esc(dayShort(cv.day)));
+      set("cov-line", esc(cv.line));
+      var CAL = {
+        position_loss: function (x) { return "Reads low near " + _list(x.where) + ": many aircraft there sent no GNSS position, so they drop out of the count and the share with severe GPS error reads low."; },
+        sbas: function (x) { return "The 10 m accuracy measure reads high over the " + _list(x.areas || x.where) + " service area" + ((x.areas || []).length > 1 ? "s" : "") + " in the hours its satellite augmentation service (SBAS) was flagged; the 93 m measure is not affected."; }
+      };
+      var cal = (cv.calibration || []).filter(function (x) { return CAL[x.id] && (x.where || []).length; });
+      set("cov-cal", cal.map(function (x) { return "<li>" + esc(CAL[x.id](x)) + "</li>"; }).join(""));
+      $("cov-cal").hidden = !cal.length;
+      var all = (cv.not_covered || []).map(function (x) { return x.name; }), th = (cv.thin || []).map(function (x) { return x.name; });
+      set("cov-all", (all.length ? "<p><strong>No aircraft data (" + n(all.length) + "):</strong> " + esc(all.join(", ")) + ".</p>" : "") +
+        (th.length ? "<p><strong>Few aircraft heard (" + n(th.length) + "):</strong> " + esc(th.join(", ")) + ".</p>" : "") +
+        "<p>Nearest first to an area at jamming scale in the last 30 days.</p>");
+      $("cov-more").hidden = !(all.length + th.length);
+    }
+
     // this week
     if (c) {
       // The list holds at most eight areas and an area may have no named place, so the rest of the count is said:
       // "…, and 1 more".
+      var COV = { not_covered: " (not covered that day)", thin: " (thin coverage that day)" };
       var names = function (xs, count) {
-        var named = xs.filter(function (r) { return r.label || r.near; }).map(function (r) { return r.label || r.near; });
+        var named = xs.filter(function (r) { return r.label || r.near; }).map(function (r) { return (r.label || r.near) + (COV[r.coverage] || ""); });
         var rest = (count || 0) - named.length;
         if (rest > 0) named.push(named.length ? "and " + n(rest) + " more" : n(rest) + " with no named place nearby");
         return named.join(", ") || "None";
@@ -202,4 +246,30 @@
     if (b) render(b);
     else set("brief-h", "Today's briefing could not be loaded.");
   });
+})();
+
+/* "Elsewhere today" (tic-related.js from the hub): the other programs' findings in the countries Noisefloor's own
+   current items name. Countries with unusual readings come first, then the rest, each group by how many items name
+   it; at most eight. The card stays hidden when the feed or COP's picture cannot be read. */
+(function () {
+  "use strict";
+  function go() {
+    var box = document.getElementById("tic-related");
+    if (!box || !window.TicRelated) return;
+    fetch("/data/feed.geojson", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (f) {
+      if (!f || !f.features) return;
+      var score = {};
+      f.features.forEach(function (x) {
+        var p = x.properties || {}, w = p.tier === "anomaly" ? 1000 : 1;
+        (p.countries || []).forEach(function (cc) {
+          if (/^[A-Z]{2}$/.test(cc)) score[cc] = (score[cc] || 0) + w;
+        });
+      });
+      var ccs = Object.keys(score).sort(function (a, b) { return score[b] - score[a] || (a < b ? -1 : 1); }).slice(0, 8);
+      if (ccs.length) window.TicRelated.render(box, { countries: ccs, here: "noisefloor", level: 2 });
+    }).catch(function () {});
+  }
+  // Deferred scripts run in order before DOMContentLoaded, and tic-related.js comes after this file.
+  if (document.readyState === "complete") go();
+  else document.addEventListener("DOMContentLoaded", go);
 })();

@@ -40,6 +40,7 @@ SECTIONS = {   # tab -> sub-pages shown in the section bar: (page key, label, hr
     # the GEO belt moved to Orbit on 18 Nov 2026 (Orbit owns objects in orbit; Noisefloor keeps sun outages)
     "space": [("space", "Space weather", "space", ""), ("sun", "Sun outages", "sun", ""), ("orbit-geo", "GEO belt (Orbit)", ORBIT_GEO, "")],
     "about": [("guide", "Plain-language guide", "guide", "What the site shows, in everyday words"),
+              ("balloons", "Weather balloons", "balloons", "What weather balloons can and can't show about GPS interference"),
               ("methods", "Methods", "methods", "How each measure works and what it can't see"),
               ("validation", "Validation", "validation", "What was tested, including what failed"),
               ("data", "Data and downloads", "data", "Daily files, their columns and licences"),
@@ -86,6 +87,9 @@ PAGE = """<!doctype html>
 <script defer src="/tic-fold.js"></script>
 <script defer src="/site.js"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
+<link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
+<link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
 {head}
 <script defer src="/tic-init.js"></script>
 </head>
@@ -108,7 +112,7 @@ PAGE = """<!doctype html>
 <p>A daily, open picture of interference with satellite navigation and communications, from licence-clean sources. It measures effects, not causes, and no grade names a perpetrator.</p>
 <p class="small">Aircraft data: <a href="https://www.adsb.lol/">adsb.lol</a> contributors (ODbL 1.0); derived data is published under ODbL. NISAR data: NASA/JPL-ISRO via ASF DAAC. Every source and its licence: <a href="/sources">Sources and licences</a>.</p>
 </div>
-<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="/terms">Terms</a><a href="{repo}">Source code (AGPL-3.0)</a></nav>
+<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="https://theintelligence.company/tradecraft/">Tradecraft</a><a href="/terms">Terms</a><a href="{repo}">Source code (AGPL-3.0)</a></nav>
 </div></footer>
 </body>
 </html>
@@ -152,7 +156,7 @@ def read_page(name):
     return json.loads(m.group(1)), raw[m.end():]
 
 
-ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js")
+ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "balloons.js")
 FONTS = os.path.join(SRC, "fonts")     # IBM Plex (SIL OFL 1.1, fonts/OFL.txt), served from this site so no visit contacts a font service
 ASSET_V = {}            # file -> short content hash; pages ask for /file?v=hash, so browsers can cache assets for a year
 
@@ -321,6 +325,45 @@ def _day(d):
     return f"{int(d[8:10])} {MONTHS[int(d[5:7]) - 1]} {d[:4]}"
 
 
+def sonde_sites_fills(top=30):
+    """The ranked launch-site table on /balloons, from site/data/sonde-sites.json (tools/sonde_site_rank.py)."""
+    path = os.path.join(OUT, "data", "sonde-sites.json")
+    if not os.path.exists(path):
+        sys.exit("site/data/sonde-sites.json missing: run tools/sonde_site_rank.py first")
+    d = json.load(open(path, encoding="utf-8"))
+    areas = {a["id"]: a["name"] for a in d.get("areas") or []}
+    feats = [f["properties"] for f in d["features"]]
+    ranked = sorted((p for p in feats if p.get("rank")), key=lambda p: p["rank"])
+
+    def why(p):
+        if p["measured"] >= p["suspected"]:
+            return f'measured {p["measured_km"]:,} km away'
+        a = areas.get(p["area"], p["area"])
+        return f"inside: {a}" if not p["area_km"] else f'{p["area_km"]:,} km from: {a}'
+
+    def heard(p):
+        h = p.get("heard")
+        return "not checked" if h is None else (f"heard: {h} flights" if h else "not heard")
+    rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+             why(p), heard(p)] for p in ranked[:top]]
+    heard_rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+                   why(p), heard(p)] for p in ranked if p.get("heard")][:top]
+    n_heard = sum(1 for p in ranked if p.get("heard"))
+    head = ["Rank", "Launch site", "Value (0–100)", "Ground within 300 km with aircraft", "Interference", "SondeHub, 7 days"]
+    num = (0, 2, 3)
+
+    def table(rs):
+        th = "".join(f'<th scope="col"{" class=\"num\"" if i in num else ""}>{e(h)}</th>' for i, h in enumerate(head))
+        body = "".join("<tr>" + "".join(f'<td{" class=\"num\"" if i in num else ""}>{e(str(v))}</td>' for i, v in enumerate(r))
+                       + "</tr>" for r in rs)
+        return f'<div class="tw"><table data-tic-fold><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+    return {"{{SONDE_SITES_TOP}}": table(rows), "{{SONDE_SITES_HEARD}}": table(heard_rows),
+            "{{SONDE_SITES_RANKED}}": f"{len(ranked):,}", "{{SONDE_SITES_HEARD_N}}": f"{n_heard:,}",
+            "{{SONDE_SITES_NOT_HEARD_N}}": f"{len(ranked) - n_heard:,}",
+            "{{SONDE_SITES_AIRCRAFT}}": f'{_day(d["aircraft_days"][0])} – {_day(d["aircraft_days"][1])}',
+            "{{SONDE_SITES_HEARD_DAYS}}": f'{_day(d["heard_days"][0])} – {_day(d["heard_days"][1])}'}
+
+
 def events_fills():
     """Graded-event counts by UTC month (site/data/events-monthly.json, written by tools/events.py publish)."""
     path = os.path.join(OUT, "data", "events-monthly.json")
@@ -362,15 +405,16 @@ def main():
              "{{SOURCE_COUNT}}": str(len(rows)), "{{VESSELS_V}}": data_version("vessels")}
     fills.update(chart_fills())
     fills.update(events_fills())
+    fills.update(sonde_sites_fills())
     written = []
-    for name in ("index.html", "map.html", "sea.html", "space.html", "sun.html", "charts.html", "guide.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html"):
+    for name in ("index.html", "map.html", "sea.html", "space.html", "sun.html", "charts.html", "guide.html", "balloons.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html"):
         meta, body = read_page(name)
         for k, v in fills.items():
             body = body.replace(k, v)
         if "{{" in body:
             sys.exit(f"{name}: unfilled placeholder")
         open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n").write(
-            render(meta, body, updated, narrow=name in ("guide.html", "methods.html", "terms.html", "404.html"),
+            render(meta, body, updated, narrow=name in ("guide.html", "balloons.html", "methods.html", "terms.html", "404.html"),
                    path="" if name == "index.html" else name[:-5]))
         written.append(name)
     open(os.path.join(OUT, "lanes.html"), "w", encoding="utf-8", newline="\n").write(render(
@@ -403,13 +447,14 @@ def main():
                                                                   "events-monthly.json", "board.json",
                                                                   "today-map.svg", "today-map-dark.svg")]
     rules += [("/feed.xml", f"Cache-Control: {short}")]
+    rules += [("/feeds/*", f"Cache-Control: {short}")]                        # written at deploy (site_feeds.py)
     open(os.path.join(OUT, "_headers"), "w", newline="\n").write("".join(f"{p}\n  {h}\n" for p, h in rules))
     for name in written:                      # a duplicate id once broke the charts page (two elements, one anchor)
         ids = re.findall(r'\sid="([^"]+)"', open(os.path.join(OUT, name), encoding="utf-8").read())
         dup = sorted({i for i in ids if ids.count(i) > 1})
         if dup:
             sys.exit(f"{name}: duplicate ids {dup}")
-    expected = set(written) | set(ASSETS) | {"robots.txt", "favicon.ico", "og-card.png", "_headers", "data", "fonts", "feed.xml"}   # feed.xml: written at deploy (site_days.py)
+    expected = set(written) | set(ASSETS) | {"robots.txt", "favicon.ico", "og-card.png", "_headers", "data", "fonts", "feed.xml", "feeds"}   # written at deploy: feed.xml (site_days.py), feeds/ (site_feeds.py)
     stray = sorted(set(os.listdir(OUT)) - expected)
     if stray:
         sys.exit(f"unexpected files in site/: {stray} (remove them, or add them to the build)")

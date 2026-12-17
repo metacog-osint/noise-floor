@@ -34,14 +34,14 @@
   function getJson(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
 
   var data = null, span = 24, colors = {};
-  var on = { shown: true, were: true, cov: false, borders: true };
+  var on = { shown: true, were: true, cov: false, off: false, borders: true };
   try { var saved = JSON.parse(localStorage.getItem("nf-sea2-layers") || "null"); if (saved) on = Object.assign(on, saved); } catch (e) { /* defaults */ }
   var h = /(?:^|[#&])span=(\d+)/.exec(location.hash);
   if (h) span = +h[1];
 
   function readColors() {
     colors = { ocean: css("--map-ocean"), land: css("--map-land"), coast: css("--map-coast"), border: css("--map-border"),
-               shown: css("--sea-shown") || css("--sea-gnss"), were: css("--sea-were") || css("--fg"), cov: css("--mut"),
+               shown: css("--sea-shown") || css("--sea-gnss"), were: css("--sea-were") || css("--fg"), cov: css("--mut"), off: css("--sea-off"),
                card: css("--card"), fg: css("--fg") };
     if (mapEl) mapEl.style.background = colors.ocean;
   }
@@ -59,12 +59,12 @@
 
   // ---------- map
   var map = null, canvas = null, landLayer = null, borderLayer = null;
-  var layers = { shown: null, were: null, cov: null };
+  var layers = { shown: null, were: null, cov: null, off: null };
   if (mapEl && window.L) {
     map = L.map(mapEl, { minZoom: 2, maxZoom: 11, zoomSnap: 0.5, preferCanvas: true, worldCopyJump: true });
     map.attributionControl.setPrefix(false);
     canvas = L.canvas({ padding: 0.3 });
-    layers.shown = L.layerGroup(); layers.were = L.layerGroup(); layers.cov = L.layerGroup();
+    layers.shown = L.layerGroup(); layers.were = L.layerGroup(); layers.cov = L.layerGroup(); layers.off = L.layerGroup([], { attribution: '<a href="https://globalfishingwatch.org">Powered by Global Fishing Watch</a>' });
     map.setView([50, 20], 3, { animate: false });
   }
   function styleBase() {
@@ -73,7 +73,7 @@
   }
   function applyLayers() {
     if (!map) return;
-    ["shown", "were", "cov"].forEach(function (k) { if (on[k]) layers[k].addTo(map); else map.removeLayer(layers[k]); });
+    ["shown", "were", "cov", "off"].forEach(function (k) { if (on[k]) layers[k].addTo(map); else map.removeLayer(layers[k]); });
     if (borderLayer) { if (on.borders) borderLayer.addTo(map); else map.removeLayer(borderLayer); }
     try { localStorage.setItem("nf-sea2-layers", JSON.stringify(on)); } catch (e) { /* private mode */ }
   }
@@ -111,6 +111,26 @@
       drawMap.fitted = true;
       map.fitBounds(L.latLngBounds(pts).pad(0.4), { maxZoom: 6, animate: false });
     }
+  }
+
+  // ---------- ships that stopped reporting offshore (/data/sea/ais-off.json, tools/ais_off.py): its own 30 days
+  var offData = null;
+  function renderOff() {
+    if (!offData) return;
+    var w = offData.window || {};
+    $("off-asof").textContent = n(offData.total) + " events that ended in the " + w.days + " days before the last read, the newest on " +
+      both(w.newest_event_end) + "; " + n(offData.fishing) + " of them fishing vessels. The data run about four days behind.";
+    fill("off-areas", (offData.areas || []).map(function (a) {
+      return "<tr><td>" + esc(a.name.charAt(0).toUpperCase() + a.name.slice(1)) + "</td><td>" + n(a.events) + "</td><td>" + n(a.fishing) +
+        "</td><td>" + esc(both(a.last_end)) + "</td></tr>";
+    }).join(""), "No events in the data.", 4);
+    if (!map) return;
+    layers.off.clearLayers();
+    (offData.events || []).forEach(function (x) {
+      layers.off.addLayer(L.circleMarker(x.off, { renderer: canvas, radius: 3.5, color: colors.off, weight: 1.4, fillColor: colors.card,
+        fillOpacity: 0.8 }).bindTooltip("Last heard " + utc(x.t0) + (x.area ? " in " + x.area : "") + "; heard again " + utc(x.t1) + " at " +
+        ll(x.on) + ", " + n(Math.round(x.hours)) + " hours and " + n(Math.round(x.km)) + " km later"));
+    });
   }
 
   // ---------- tables and chart
@@ -228,7 +248,7 @@
     if (map) map.attributionControl.addAttribution((data.sources || []).filter(function (x) { return x.windows_with_data; })
       .map(function (x) { return esc(x.credit); }).join(" · ") + " · Derived data ODbL · Land: Natural Earth");
   }
-  function renderAll() { if (!data) return; renderHead(); renderChart(); renderTables(); drawMap(); }
+  function renderAll() { renderOff(); if (!data) return; renderHead(); renderChart(); renderTables(); drawMap(); }
 
   // ---------- downloads
   function csv() {
@@ -257,7 +277,7 @@
       renderTables(); drawMap();
     });
   });
-  [["shown", "lyr-shown"], ["were", "lyr-were"], ["cov", "lyr-cov"], ["borders", "lyr-borders"]].forEach(function (p) {
+  [["shown", "lyr-shown"], ["were", "lyr-were"], ["cov", "lyr-cov"], ["off", "lyr-off"], ["borders", "lyr-borders"]].forEach(function (p) {
     var el = $(p[1]);
     if (!el) return;
     el.checked = !!on[p[0]];
@@ -286,6 +306,10 @@
       styleBase(); applyLayers();
     }).catch(function () { /* the map works without borders */ });
   }
+  getJson(vdata("/data/sea/ais-off.json")).then(function (d) { offData = d; renderOff(); }).catch(function () {
+    $("off-asof").textContent = "These events could not be read at the last site update. They return at the next update.";
+    fill("off-areas", "", "Not available.", 4);
+  });
   getJson(vdata("/data/sea/sea.json")).then(function (d) { data = d; renderAll(); }).catch(function () {
     getJson("/data/board.json").then(function (b) {
       var failed = (b.stale || []).some(function (s) { return s.key === "sea"; });

@@ -37,6 +37,14 @@
   Cache-Control: public, max-age=31536000, immutable
 /map-select.js
   Cache-Control: public, max-age=31536000, immutable
+/map-layers.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-hot.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-sondesites.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-card.js
+  Cache-Control: public, max-age=31536000, immutable
 /sunoutage.js
   Cache-Control: public, max-age=31536000, immutable
 /sun.js
@@ -68,6 +76,12 @@
 /map-swx.css
   Cache-Control: public, max-age=31536000, immutable
 /map-swx.js
+  Cache-Control: public, max-age=31536000, immutable
+/tic-related.js
+  Cache-Control: public, max-age=31536000, immutable
+/tic-related.css
+  Cache-Control: public, max-age=31536000, immutable
+/balloons.js
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
@@ -107,4 +121,6 @@
 /data/today-map-dark.svg
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
 /feed.xml
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+/feeds/*
   Cache-Control: public, max-age=300, stale-while-revalidate=3600

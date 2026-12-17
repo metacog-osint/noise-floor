@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""site_layers.py: the map page's spoofing, CYGNSS, NISAR, Sentinel-6, SMAP, COSMIC-2, Sentinel-1, limb S4 and ROTI layers, at deploy.
+"""site_layers.py: the map page's spoofing, CYGNSS, NISAR, Sentinel-6, SMAP, COSMIC-2, Sentinel-1, limb S4, ROTI and weather balloon layers, at deploy.
 
   python3 tools/site_layers.py RELEASE_DIR [SITE]
 
@@ -23,6 +23,8 @@ Copies RELEASE_DIR/<day>.<kind>.json -> SITE/data/<folder>/<day>.json and writes
   tools/swx_site.py (limb_map, roti_map), from the swx-data releases (approved 16 Nov 2026). Limb S4 is measured
   along radio-occultation paths and reads higher than a ground receiver's S4; ROTI is a measured TEC fluctuation index
   at fixed stations, never an S4 value. Neither is read against S4 alert levels.
+- sonde -> data/sonde (files with a "flights" list, even an empty one). tools/sonde_daily.py, from the sonde-data
+  release (derived from SondeHub radiosonde telemetry, CC BY-SA 2.0; docs/validation/radiosonde.md). No receiver data.
 Standard library only.
 """
 import glob
@@ -43,7 +45,9 @@ KINDS = {"spoof": ("spoof", "ODbL 1.0; derived from adsb.lol", "cells", True),
                 "cells", False),
          "cosmic2-limb-s4": ("limbs4", "CC BY 4.0. Derived from UCAR CDAAC COSMIC-2 data", "hours", False),
          "ground-roti": ("roti", "CC BY 4.0. Derived from IGS station data via BKG; credit the IGS and the station "
-                         "operators", "hours", False)}
+                         "operators", "hours", False),
+         "sonde": ("sonde", "CC BY-SA 2.0. Derived from SondeHub radiosonde telemetry; credit SondeHub and its receiver operators",
+                   "flights", False)}
 SLIM = {"cosmic2-limb-s4": "limb_map", "ground-roti": "roti_map"}    # swx_site.py: the map needs a day summary only
 
 

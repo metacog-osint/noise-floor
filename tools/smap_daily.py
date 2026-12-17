@@ -29,6 +29,7 @@ from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import layer_release as LR  # noqa: E402
 OUT = os.path.join(ROOT, "data", "smap", "daily")
 REPO = "metacog-osint/noise-floor"
 TAG = "smap-data"
@@ -154,6 +155,8 @@ def main(argv=None):
     ap.add_argument("--day")
     ap.add_argument("--no-upload", action="store_true")
     ap.add_argument("--resummarise", action="store_true")
+    ap.add_argument("--work", action="store_true",
+                    help="keep each day's working table in the layer-work release between runs (GitHub Actions)")
     a = ap.parse_args(argv)
     print(f"=== smap_daily {datetime.now(timezone.utc):%Y-%m-%dT%H:%MZ}")
     if a.resummarise:
@@ -166,6 +169,14 @@ def main(argv=None):
         return 0
     today = datetime.now(timezone.utc).date()
     days = [a.day] if a.day else [(today - timedelta(days=k)).isoformat() for k in range(LOOKBACK, 1, -1)]
+    if not a.day and not LR.adopt_or_stop(TAG, OUT, ".smap.json", days):
+        return 1
+    span = work_span(days, lambda d: os.path.exists(os.path.join(OUT, f"{d}.smap.json")) and not a.day)
+    if a.work and span:
+        try:
+            LR.pull_work("smap", M.DAYS_DIR, span)
+        except LR.ReleaseError as e:
+            print(f"working days not read ({e}); fetching them from NSIDC instead")
     for day in days:
         if os.path.exists(os.path.join(OUT, f"{day}.smap.json")) and not a.day:
             continue
@@ -176,7 +187,18 @@ def main(argv=None):
                 continue
         if run_day(day):
             write(day, a.no_upload)
+    if a.work and span:
+        try:
+            LR.push_work("smap", M.DAYS_DIR, span)
+        except LR.ReleaseError as e:
+            print(f"working days not kept: {e}")
+            return 1
     return 0
+
+
+def work_span(days, done):
+    """Every window day of the days still to make: the working tables a run may read."""
+    return sorted({d for day in days if not done(day) for d in window_days(day)})
 
 
 if __name__ == "__main__":

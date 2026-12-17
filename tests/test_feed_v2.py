@@ -18,11 +18,12 @@ BOARD = {
                 "ended": [{"region": "822d27fffffffff", "lat": 41.0, "lon": 29.0, "near": None, "days_in_prior30": 9,
                            "share7_pct": 0.4, "min_aircraft": 900}],
                 "below": [{"region": "825367fffffffff", "lat": 27.71, "lon": 49.21, "near": "Manama", "days_in_prior30": 11,
-                           "share7_pct": 2.11, "min_aircraft": 5067}],
-                "standing": [{"region": "821f07fffffffff", "lat": 54.9, "lon": 21.0, "near": "Kaliningrad",
-                              "share30_pct": 15.2, "aircraft_day": 539, "days_counted": 30, "listed_since": "2026-09-30",
-                              "since_first_read": True}],
-                "standing_reference_pct": 1.0, "standing_rule": "test standing rule"},
+                           "share7_pct": 2.11, "min_aircraft": 5067}]},
+    "standing": {"day": "2026-10-29", "count": 1, "reference_pct": 1.0, "enter_pct": 10.0, "first_day": "2025-10-01",
+                 "rule": "test standing rule",
+                 "rows": [{"region": "821f07fffffffff", "lat": 54.9, "lon": 21.0, "near": "Kaliningrad",
+                           "share30_pct": 15.2, "aircraft_day": 539, "days_counted": 30, "listed_since": "2025-10-30",
+                           "since_first_read": True, "days_over": 26, "window_days": 30}]},
     "hotspots": {"day": "2026-10-29", "areas": [
         {"name": "Gulf of Finland / Estonia–Russia border", "box": [58.5, 60.5, 24.0, 32.0], "today": 41.0, "median30": 30.0, "change": 11.0},
         {"name": "Caucasus", "box": [40.0, 43.5, 41.0, 49.0], "today": 2.0, "median30": 1.0, "change": 1.0}]},
@@ -51,8 +52,10 @@ def main():
     assert sd["title"] == "Standing GPS interference near Kaliningrad" and sd["tier"] == "routine", sd["title"]
     assert sd["baseline_ref"]["type"] == "both" and sd["last_change"] == "none" and "signal" not in sd, sd
     assert sd["measure"] == {"name": "median_severe_share_pct_30d", "value": 15.2, "expected": 1.0}, sd["measure"]
-    assert "15.2%" in sd["summary"] and "539 aircraft-cells a day" in sd["summary"] and "30 Sep 2026" in sd["summary"]
-    assert "rose" not in sd["summary"] and "may have been longer" in sd["summary"], sd["summary"]
+    assert sd["summary"].startswith("On 26 of the last 30 days, 10% or more of aircraft here had severe GPS error"), sd["summary"]
+    assert "15.2%" in sd["summary"] and "539 aircraft-cells a day" in sd["summary"], sd["summary"]
+    assert "on the standing list since 30 Oct 2025 or earlier: the data begin on 1 Oct 2025" in sd["summary"], sd["summary"]
+    assert "rose" not in sd["summary"], sd["summary"]
     rise = next(p for i, p in by.items() if i.startswith("noisefloor-rise-"))
     assert {"EE", "RU"} <= set(rise["countries"]), rise["countries"]
     assert rise["tier"] == "anomaly" and rise["baseline_ref"]["type"] == "rolling"
@@ -72,6 +75,7 @@ def main():
             continue
         assert p["data_as_of_precision"] == "day", i
         assert p["data_as_of"] == "2026-10-29T00:00:00Z", (i, p["data_as_of"])
+    coverage_fields()
     country_tags()
     event_tiers()
     event_place_unit_time()
@@ -79,6 +83,37 @@ def main():
     rev21_fields()
     history_across_days()
     print("test_feed_v2: all passed")
+
+
+def coverage_fields():
+    """Additive coverage fields: the summary item's `coverage`, a region item's `coverage_class`, an event's
+    `calibration`, and a below item that says when its region was not covered."""
+    import copy
+    b = copy.deepcopy(BOARD)
+    b["coverage"] = {"day": "2026-10-29", "version": "coverage/2", "rule": "r", "country_rule": "c", "line": "No aircraft data over Ethiopia.",
+                     "not_covered": [{"cc": "ET", "name": "Ethiopia"}], "thin": [{"cc": "IR", "name": "Iran"}],
+                     "cities_not_covered": [{"name": "Riyadh"}], "file": "/data/gnss/2026-10-29.json",
+                     "calibration": [{"id": "position_loss", "measure": "bad_live", "direction": "under", "text": "t",
+                                      "where": ["Kaliningrad"]}]}
+    b["changes"]["below"][0]["coverage"] = "not_covered"
+    b["changes"]["new"][0]["coverage"] = "covered"
+    b["standing"]["rows"][0]["coverage"] = "thin"
+    b["top_events"]["events"][0]["calibration"] = [{"id": "position_loss", "text": "reads low", "affects": True}]
+    feed = feed_v2.build(b, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+    assert not feed_v2.check(feed)
+    by = {f["properties"]["id"]: f["properties"] for f in feed["features"]}
+    cov = by["noisefloor-summary-2026-10-29"]["coverage"]
+    assert cov["not_covered_countries"] == ["ET"] and cov["thin_countries"] == ["IR"] and cov["cities_not_covered"] == ["Riyadh"]
+    assert cov["file"] == "https://noisefloor.theintelligence.company/data/gnss/2026-10-29.json"
+    assert cov["calibration"][0]["where"] == ["Kaliningrad"]
+    below = by["noisefloor-below-825367fffffffff-2026-10-29"]
+    assert below["coverage_class"] == "not_covered" and "(not covered)" in below["summary"], below["summary"]
+    assert next(p for i, p in by.items() if i.startswith("noisefloor-new-"))["coverage_class"] == "covered"
+    assert by["noisefloor-standing-821f07fffffffff-2026-10-29"]["coverage_class"] == "thin"
+    ev = next(p for i, p in by.items() if i.startswith("noisefloor-event-"))
+    assert ev["calibration"] == [{"id": "position_loss", "text": "reads low"}]
+    plain = feed_v2.build(BOARD, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+    assert all("coverage" not in f["properties"] and "coverage_class" not in f["properties"] for f in plain["features"])
 
 
 def event_tiers():
@@ -116,6 +151,9 @@ def country_tags():
     # Coastal and divided-city points the kit's thinned outlines miss fall back to the commonest country nearby.
     assert feed_v2.place_country([26.24, 50.58]) == "BH" and feed_v2.place_country([35.17, 33.37]) == "CY"
     assert feed_v2.place_country([0.0, -30.0]) is None       # open ocean: nothing
+    # a coast town the thinned outlines miss still gets its country (kit 0.6.30 within_km); open sea stays empty
+    assert feed_v2.geo.country_at(35.34, 33.32, within_km=5) == "CY" and feed_v2.place_country([35.34, 33.32]) == "CY"
+    assert feed_v2.geo.country_at(34.0, 32.0, within_km=5) is None
 
 
 def event_place_unit_time():

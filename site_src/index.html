@@ -1,4 +1,4 @@
-<!--{"title": "Noisefloor", "description": "A daily, open picture of interference with satellite navigation and communications: where aircraft lost GPS, spoofing, ships at sea, space weather, sun outages and the evidence behind each.", "nav": "home", "layout": "home", "head": "<script defer src=\"/sunoutage.js\"></script><script defer src=\"/swx-hours.js\"></script><script defer src=\"/dash.js\"></script><script defer src=\"/board.js\"></script>"}-->
+<!--{"title": "Noisefloor", "description": "A daily, open picture of interference with satellite navigation and communications: where aircraft lost GPS, spoofing, ships at sea, space weather, sun outages and the evidence behind each.", "nav": "home", "layout": "home", "head": "<script defer src=\"/sunoutage.js\"></script><script defer src=\"/swx-hours.js\"></script><script defer src=\"/dash.js\"></script><script defer src=\"/board.js\"></script><link rel=\"stylesheet\" href=\"/tic-related.css\"><script defer src=\"/tic-related.js\"></script>"}-->
 <section class="brief" aria-labelledby="brief-h">
   <p class="intro">Noisefloor maps GPS jamming and spoofing around the world every day, from the positions aircraft and ships report and from satellites that listen for interference. It shows where satellite navigation was disrupted and how unusual that is for each place, not who caused it. <a href="/guide">New here? Start with the plain-language guide.</a></p>
   <p class="dateline" id="brief-day">Daily briefing</p>
@@ -31,6 +31,17 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="cov-h" id="cov" hidden>
+      <div class="panel-head">
+        <h2 id="cov-h">Where Noisefloor can't see<span id="cov-day"></span></h2>
+        <a class="more" href="/map">Thin coverage on the map →</a>
+      </div>
+      <p id="cov-line"></p>
+      <ul class="small" id="cov-cal" hidden></ul>
+      <details class="small" id="cov-more" hidden><summary>Every country and territory without coverage</summary><div id="cov-all"></div></details>
+      <p class="small">An area about 300 km across is <strong>not covered</strong> when fewer than 3 of its map cells had 5 or more aircraft: Noisefloor cannot reach its jamming-scale test there, so no reading means not seen, not quiet. <strong>Thin</strong>: fewer than 10 of its 49 cells had 3 or more aircraft. A country counts as not covered when every one of its listed cities lies in such an area. <a href="/validation#coverage">How the rule was tested</a></p>
+    </section>
+
     <section class="panel" aria-labelledby="wa-h">
       <div class="panel-head">
         <h2 id="wa-h">Watched areas</h2>
@@ -43,6 +54,21 @@
           <tbody id="wa-body"><tr><td colspan="5" class="loading">Loading…</td></tr></tbody>
         </table>
       </div>
+    </section>
+
+    <section class="panel" aria-labelledby="sd-h" id="sd" hidden>
+      <div class="panel-head">
+        <h2 id="sd-h">Standing GPS interference<span id="sd-day"></span></h2>
+        <a class="more" id="sd-link" href="/map">On the map →</a>
+      </div>
+      <p class="sub">Areas with GPS interference day after day. Against their own last 30 days they read “near usual”, so they are listed here against a fixed background level of <span id="sd-ref">1%</span> of aircraft.</p>
+      <div class="wa-wrap">
+        <table class="wa sd">
+          <thead><tr><th scope="col">Area</th><th scope="col" class="num">Days at 10% or more</th><th scope="col" class="num">30-day median</th><th scope="col">Listed since</th><th scope="col">Last 30 days</th></tr></thead>
+          <tbody id="sd-body"></tbody>
+        </table>
+      </div>
+      <p class="small">An area about 300 km across is listed when the median share of aircraft with severe GPS error (worse than 93 m) over its last 30 days of data is 10% or more, from 50 or more aircraft-cells a day; it stays listed until that median drops below 8%. The data begin on 1 Oct 2025, so a date of 30 Oct 2025 means that day or earlier. Under each area: how many aircraft-cells a day the share rests on. <a href="/methods#standing">How it works</a> · <a href="/data/standing.json">Data (ODbL)</a></p>
     </section>
 
     <section class="panel" aria-labelledby="ev-h">
@@ -88,7 +114,10 @@
     <section class="panel" aria-labelledby="fresh-h">
       <h2 id="fresh-h">Latest data</h2>
       <div class="fresh" id="fresh"><p class="loading">Loading…</p></div>
-      <p class="small">Dates and times in UTC. <a href="/feed.xml">Daily feed (Atom)</a></p>
+      <p class="small">Dates and times in UTC. <a href="/feed.xml">Daily feed (Atom)</a>. <a href="/data#subscribe">Subscribe to new items</a> by kind or country.</p>
     </section>
   </aside>
 </div>
+
+<!-- Elsewhere today: the other programs' findings in the countries Noisefloor's current items name (tic-related.js from the hub) -->
+<section class="panel related" id="tic-related" hidden></section>

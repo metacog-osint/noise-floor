@@ -137,5 +137,33 @@ const dn = S.dayNightNote(o("2026-12-10", false), T("2026-12-10T12:00:00Z"));
 ok(/12:00 UTC on the day shown/.test(dn) && /now; redrawn/.test(S.dayNightNote(o("2026-12-10", true), now)), "day-night note names its time");
 ok(/general background, not the reason for anything/.test(S.WHY_DAY_NIGHT), "background, not a cause");
 
+// ---- the map's hour setting (state.hour in map.js, -1 the whole day), handed over through attach() as hour()
+// advisories: only those in force at some time in that UTC hour, and on the newest day no longer every one in force now
+const hids = (day, latest, h) => S.advisoryList(fx, day, latest, now, h).map((a) => a.id).sort().join(" ");
+ok(hids("2026-12-10", false, 1) === "" && hids("2026-12-10", false, 2) === "PECASUS-2026/201" && hids("2026-12-10", false, 6) === "PECASUS-2026/201" &&
+   hids("2026-12-10", false, 7) === "", "an advisory from 02:16 to 06:26 is in force in the hours 02 to 06 only", [1, 2, 6, 7].map((h) => hids("2026-12-10", false, h)));
+ok(hids("2026-12-10", true, 3) === "PECASUS-2026/201", "on the newest day an hour drops the advisories in force now but not then", hids("2026-12-10", true, 3));
+ok(hids("2026-12-11", false, 0) === "" && hids("2026-12-11", false, 1) === "ACFJ-2026/300 CRC-2026/55 SWPC-2026/41" && hids("2026-12-11", false, 23) === "",
+   "advisories in force from 01:13 with no end: listed from that hour up to the file's own time, not after it", [0, 1, 23].map((h) => hids("2026-12-11", false, h)));
+ok(hids("2026-12-10", false, -1) === ids("2026-12-10", false) && hids("2026-12-10", true, undefined) === ids("2026-12-10", true), "no hour: the whole day, as before");
+// the day-night line: the middle of the chosen hour; with none, now on the newest day and 12:00 UTC before it
+ok(S.dayNightTime("2026-12-10", false, 14, now) === T("2026-12-10T14:30:00Z") && S.dayNightTime("2026-12-10", true, 0, now) === T("2026-12-10T00:30:00Z") &&
+   S.dayNightTime("2026-12-10", false, -1, now) === T("2026-12-10T12:00:00Z") && S.dayNightTime("2026-12-10", true, -1, now) === now, "day-night time");
+const ho = (day, latest, h) => ({ ...o(day, latest), hour: h });
+ok(/at 2026-12-10T14:30Z \(the middle of the hour chosen\)/.test(S.dayNightNote(ho("2026-12-10", true, 14), S.dayNightTime("2026-12-10", true, 14, now))) &&
+   !/now/.test(S.dayNightNote(ho("2026-12-10", true, 14), 0)), "day-night note with an hour");
+ok(/1 area drawn, in force at some time in the hour from 2026-12-10T02:00Z/.test(S.advisoryNote(fx, ho("2026-12-10", false, 2))), "advisory note with an hour", S.advisoryNote(fx, ho("2026-12-10", false, 2)));
+ok(S.advisoryNote(fx, ho("2026-12-10", true, 9)).startsWith("No ICAO space weather advisory in force in the hour from 2026-12-10T09:00Z is listed"), "none in that hour", S.advisoryNote(fx, ho("2026-12-10", true, 9)));
+// ROTI: that hour's 95th percentile instead of the day's highest; a station with no value that hour is not drawn.
+// The station is ACRG00GHA (Ghana) as /data/roti/2026-12-15.json carries it.
+const acrg = { id: "ACRG00GHA", place: "Ghana", lat: 5.641, lon: -0.207, max_p95: 0.767, hour: 0, lst: 0.49, hours: 24,
+  p95: [0.767, 0.432, 0.236, 0.118, 0.078, 0.069, 0.067, 0.069, 0.075, 0.059, 0.082, 0.076, 0.081, 0.073, 0.061, 0.075, 0.066, 0.062, 0.072, 0.068, 0.08, 0.071, 0.09, 0.079] };
+const pk = (st, h) => JSON.stringify(S.rotiPick(st, h));
+ok(pk(acrg, -1) === '{"v":0.767,"hour":0,"whole":true}' && pk(acrg, undefined) === pk(acrg, -1), "no hour: the day's highest, in its own hour");
+ok(pk(acrg, 1) === '{"v":0.432,"hour":1,"whole":false}' && pk(acrg, 9) === '{"v":0.059,"hour":9,"whole":false}' && pk(acrg, 23) === '{"v":0.079,"hour":23,"whole":false}', "an hour: that hour's value");
+const gap = { ...acrg, p95: acrg.p95.map((v, i) => (i === 5 ? null : i === 6 ? 0 : v)) };
+ok(S.rotiPick(gap, 5) === null && pk(gap, 6) === '{"v":0,"hour":6,"whole":false}', "no value that hour: nothing; zero is a value");
+ok(S.rotiPick({ ...acrg, max_p95: null }, -1) === null && S.rotiPick({ ...acrg, p95: undefined }, 3) === null && S.rotiPick(null, 3) === null, "no value at all");
+
 console.log(bad ? `test_map_swx: ${bad} of ${n} failed` : `test_map_swx: ok (${n} checks; sun within ${dDec.toFixed(4)} deg declination, ${dLon.toFixed(4)} deg longitude of sunoutage.js)`);
 process.exit(bad ? 1 : 0);

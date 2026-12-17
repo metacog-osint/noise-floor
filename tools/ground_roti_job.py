@@ -9,8 +9,9 @@ by 14:00 UTC on D+1.
 
 For each day (default: yesterday and the --refresh-days days before it, UTC, oldest first):
   1. Gate. If the day file is already in its release: skip it when it lists no station to look at again (missing,
-     or failed on a network error), or when the day is more than --refresh-days old; otherwise look at BKG again and,
-     if such a station is posted, remake the whole day and replace the file, unless the new file has fewer stations
+     or failed on a network error), or when the day is more than --refresh-days old; otherwise look at BKG (and, for a
+     station BKG does not list, NASA CDDIS) again and, if such a station is posted, remake the day, reading only the
+     stations the file lacks, and replace the file, unless the new file has fewer stations
      (then the published one stays; 17 Nov 2026 lost MOIU00KEN, SEY200SYC and UNSA00ARG to download timeouts, and
      before this they were never tried again). So extra starts of the workflow cost about a minute. A published day
      that needs no new look is skipped without asking BKG; when BKG can't be reached while a published day is looked
@@ -36,6 +37,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cosmic2_job as J  # noqa: E402  (release helpers shared with the COSMIC-2 job)
+import ground_interference as GI  # noqa: E402
 import ground_roti as R  # noqa: E402
 
 POLL_S = 600
@@ -46,6 +48,23 @@ def default_days(today, refresh_days):
     """Yesterday and the refresh_days days before it, oldest first: a published day that is complete costs one
     request, and one with missing stations is remade when they turn up."""
     return [(today - timedelta(days=k)).isoformat() for k in range(refresh_days + 1, 0, -1)]
+
+
+def previous_pilot(day, n=GI.REF_DAYS):
+    """{days back: published ground-interference file} for the n days before `day` (the pilot's reference); a day
+    whose file is missing or unreadable is left out."""
+    out = {}
+    d0 = date.fromisoformat(day)
+    for k in range(1, n + 1):
+        dk = (d0 - timedelta(days=k)).isoformat()
+        try:
+            doc = published_doc(J.s4_tag(dk), f"{dk}.{GI.FEED}.json")
+        except Exception as e:                      # noqa: BLE001
+            log(f"{day}: pilot reference {dk} not read ({str(e)[:100]})")
+            doc = None
+        if doc and doc.get("profiles"):
+            out[k] = doc
+    return out
 
 
 def published_doc(tag, name):
@@ -129,7 +148,23 @@ def run_day(day, a, now=None, sleep=time.sleep):
             log(f"{day}: {len(have)}/{len(stations)} stations posted; looking again in {POLL_S // 60} min")
             sleep(POLL_S)
             have, nav, _ = R.available(day, stations)
-    doc_new, path = R.make_day(day, stations, log=log)
+    # A refresh reads only the stations the published file lacks; the others are taken from it as they are. The same
+    # read makes the L1-drop pilot's file (tools/ground_interference.py), against the 7 published days before.
+    gname = f"{day}.{GI.FEED}.json"
+    gpath = os.path.join(GI.OUT, gname)
+    if os.path.exists(gpath):
+        os.remove(gpath)
+    pilot = None
+    if a.pilot:
+        try:
+            pilot = {"prev": previous_pilot(day),
+                     "keep": published_doc(tag, gname) if what == "refresh" else None}
+        except Exception as e:                      # noqa: BLE001  (the pilot never stops the ROTI file)
+            log(f"{day}: L1-drop pilot skipped ({str(e)[:160]})")
+    kw = {"keep": doc} if what == "refresh" else {}
+    if pilot is not None:
+        kw["interference"] = pilot
+    doc_new, path = R.make_day(day, stations, log=log, **kw)
     c = doc_new["counts"]
     if not c["stations"]:
         raise RuntimeError(f"{day}: no station could be read ({doc_new['failed']})")
@@ -143,6 +178,12 @@ def run_day(day, a, now=None, sleep=time.sleep):
     if not a.no_upload:
         J.upload(tag, path, J.S4_TITLE.format(month=day[:7]), J.S4_NOTES.format(month=day[:7]))
         log(f"{day}: uploaded {name} to {tag}")
+        if os.path.exists(gpath):
+            try:
+                J.upload(tag, gpath, J.S4_TITLE.format(month=day[:7]), J.S4_NOTES.format(month=day[:7]))
+                log(f"{day}: uploaded {gname} to {tag}")
+            except Exception as e:                  # noqa: BLE001
+                log(f"{day}: WARNING {gname} not uploaded ({str(e)[:160]})")
     done = "refreshed" if what == "refresh" else "published"
     summary(f"- {day}: ROTI file `{name}` -> `{tag}` ({done}): {c['stations']} stations, {c['station_hours']} "
             f"station-hours; missing: {', '.join(doc_new['missing']) or 'none'}; problems: "
@@ -159,6 +200,8 @@ def main(argv=None):
     ap.add_argument("--publish-hour", type=int, default=9,
                     help="UTC hour from which the newest day is published even if stations are missing")
     ap.add_argument("--deadline-hour", type=int, default=13, help="UTC hour from which nothing posted is an error")
+    ap.add_argument("--no-pilot", dest="pilot", action="store_false",
+                    help="don't make the L1-drop pilot file (<day>.ground-interference.json)")
     ap.add_argument("--refresh-days", type=int, default=2,
                     help="days after D+1 during which a file with missing stations is remade when they turn up")
     a = ap.parse_args(argv)

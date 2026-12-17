@@ -5,6 +5,7 @@ import gzip
 import math
 import os
 import sys
+import json
 import tempfile
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -188,7 +189,9 @@ def test_build_day_file():
 
 
 def test_station_table():
-    assert len(R.STATIONS) == 17 and all(len(s) == 9 for s in R.STATIONS)
+    assert len(R.STATIONS) == 33 and all(len(s) == 9 for s in R.STATIONS)
+    assert len(R.VALIDATED) == 17 and "NTUS00SGP" not in R.VALIDATED and "HUMG00VNM" in R.VALIDATED
+    assert set(R.REGION_OF) == set(R.STATIONS) and sum(len(v) for v in R.REGIONS.values()) == len(R.STATIONS)
     for s in ("CPVG00CPV", "ACRG00GHA", "NKLG00GAB", "ASCG00SHN", "DJIG00DJI", "SEY200SYC", "VOIM00MDG", "DGAR00GBR"):
         assert s in R.STATIONS
     assert len(K.PARTNERS) == 10 and K.PARTNERS["mal0p"] == "MAL200KEN"
@@ -196,6 +199,40 @@ def test_station_table():
     for code, sta in K.PARTNERS.items():                                   # every pair within 500 km
         assert R.km(*G.STATIONS[code][1:3], *R.STATIONS[sta][1:3]) < 500
     assert sorted(K.far_pairs()) == [("DJIG00DJI", "mal0p"), ("DJIG00DJI", "nai0p"), ("NKLG00GAB", "lag0p")]
+
+
+def test_kept_and_cddis_fallback():
+    doc = R.build(DAY, {"ACRG00GHA": ({3: ["ACRG00GHA", 5.6, -0.2, 30, 8, 0.1, 0.2, 5.0, 0.0, 3.5, 0]},
+                                       {"id": "ACRG00GHA", "file": "f"})}, ["CPVG00CPV"], {}, "nav")
+    k = R.kept(doc)
+    assert list(k) == ["ACRG00GHA"] and k["ACRG00GHA"][0][3][3] == 30 and R.kept(None) == {}
+    real = (R.bkg_listing, R.SC.cddis_headers, R.SC.cddis_obs_url)
+    R.bkg_listing = lambda day, kind="obs": ({"ACRG00GHA_R_20263170000_01D_30S_MO.crx.gz": ""} if kind == "obs" else
+                                             {"BRDC00IGS_R_20263170000_01D_MN.rnx.gz": ""})
+    try:
+        R.SC.cddis_headers = lambda: None
+        have, nav, _ = R.available(DAY, ["ACRG00GHA", "MOIU00KEN"])
+        assert list(have) == ["ACRG00GHA"] and nav                      # no token: BKG only
+        R.SC.cddis_headers = lambda: {"Authorization": "x"}
+        R.SC.cddis_obs_url = lambda s, d: f"{R.SC.CDDIS}/2026/317/26d/{s}_R_x.crx.gz" if s == "MOIU00KEN" else None
+        have, _, _ = R.available(DAY, ["ACRG00GHA", "MOIU00KEN", "CPVG00CPV"])
+        assert have["MOIU00KEN"].startswith(R.SC.CDDIS) and "CPVG00CPV" not in have
+    finally:
+        R.bkg_listing, R.SC.cddis_headers, R.SC.cddis_obs_url = real
+
+
+def test_space_page_coverage():
+    import swx_now
+    doc = R.build(DAY, {"ACRG00GHA": ({}, {"id": "ACRG00GHA", "file": "f"}),
+                        "NTUS00SGP": ({}, {"id": "NTUS00SGP", "file": "f"})}, ["MOIU00KEN"], {}, "nav")
+    path = os.path.join(tempfile.gettempdir(), f"{DAY}.ground-roti.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(doc, f)
+    c = swx_now.roti_coverage(path)
+    assert c["stations"] == 2 and c["missing"] == ["Eldoret, Kenya"]
+    assert c["regions"] == [{"region": "West Africa and the Atlantic", "places": ["Ghana"]},
+                            {"region": "Southeast Asia and Taiwan", "places": ["Singapore"]}]
+    assert swx_now.roti_coverage(path + ".nope") is None
 
 
 def bkg_html(names):
@@ -228,7 +265,8 @@ def test_listing_parse():
 
 
 def args(**kw):
-    a = dict(force=False, no_upload=False, wait_minutes=30, publish_hour=9, deadline_hour=13, refresh_days=2)
+    a = dict(force=False, no_upload=False, wait_minutes=30, publish_hour=9, deadline_hour=13, refresh_days=2,
+             pilot=False)
     a.update(kw)
     return SimpleNamespace(**a)
 
@@ -267,7 +305,8 @@ def test_job_run_day():
     saved = (GJ.published_doc, R.available, R.make_day, J.upload)
     state = {"doc": None, "have": {"ACRG00GHA": "f"}}
 
-    def fake_make(day, stations, log=print):
+    def fake_make(day, stations, log=print, keep=None):
+        calls.append(("keep", day, keep is not None))
         doc = {"counts": {"stations": len(state["have"]), "station_hours": 24, "with_p95": 20},
                "missing": [s for s in stations if s not in state["have"]], "failed": {}, "problems": []}
         calls.append(("make", day))
@@ -280,6 +319,7 @@ def test_job_run_day():
         now = datetime(2026, 11, 14, 3, 0, tzinfo=timezone.utc)
         # newest day, an old (backfill) day, and the sleep loop: use a fixed clock through decide's `hour`
         assert GJ.run_day("2026-10-20", args(), now) == "published"
+        assert ("keep", "2026-10-20", False) in calls                    # a first publish reads every station
         assert calls[-1] == ("upload", "swx-data-2026-10", "2026-10-20.ground-roti.json")
         state["doc"] = {"missing": []}
         assert GJ.run_day("2026-10-20", args(), now) == "skipped"
@@ -292,7 +332,7 @@ def test_job_run_day():
         state["doc"]["counts"]["stations"] = 5
         n = len(calls)
         assert GJ.run_day("2026-11-13", args(), now) == "skipped"
-        assert calls[n:] == [("make", "2026-11-13")]                      # remade, not uploaded
+        assert calls[n:] == [("keep", "2026-11-13", True), ("make", "2026-11-13")]   # remade, not uploaded
         # BKG unreachable: a complete or too-old published day asks BKG nothing; one with missing stations keeps
         # its file and is skipped with a warning; a day not yet published still fails
         def down(day, stations):

@@ -13,8 +13,10 @@ scintillation nowcast. Every section is built on its own: a source that fails le
 Sections: summary (one line), hotspots (named areas: today, against the 30 days before, 30-day series), changes (H3
 res-2 regions at jamming scale: new, fell below, ended, long-running), declared (announced US GPS tests, official notices, EASA
 FIRs), loss (aircraft heard by MLAT but sending no position), scintillation, spoofing, cygnss, sentinel6, smap, events (this month's
-graded counts), freshness. Aggregates only; licences are stated in the file.
+graded counts), outside_check (agreement with GPSJam by region and day, from tools/agreement.py's
+SITE/data/agreement/index.json), freshness. Aggregates only; licences are stated in the file.
 """
+import bisect
 import glob
 import json
 import math
@@ -65,10 +67,25 @@ class Places:
         except Exception:
             self.pl = []
 
+    def _by_lat(self):
+        """(list indices sorted by latitude, their latitudes), rebuilt when the list changes."""
+        if getattr(self, "_ix_of", None) is not self.pl or self._ix_n != len(self.pl):
+            order = sorted(range(len(self.pl)), key=lambda i: self.pl[i][1])
+            self._ix, self._ix_of, self._ix_n = (order, [self.pl[i][1] for i in order]), self.pl, len(self.pl)
+        return self._ix
+
     def nearest(self, lat, lon, limit=350):
-        """(name, [lat, lon]) of the nearest listed place within `limit` km, or (None, None)."""
+        """(name, [lat, lon]) of the nearest listed place within `limit` km, or (None, None). Only the places within
+        `limit` km of latitude can be nearer than `limit` (a degree of latitude is 111.2 km on km()'s sphere), so only
+        they are measured, in list order, which keeps the first of equally near places as before."""
         best, hit = limit, (None, None)
-        for p in self.pl:
+        try:
+            order, lats = self._by_lat()
+            d = limit / 111.0 + 0.01
+            rows = [self.pl[i] for i in sorted(order[bisect.bisect_left(lats, lat - d):bisect.bisect_right(lats, lat + d)])]
+        except TypeError:                     # a place without a numeric latitude: measure them all, as before
+            rows = self.pl
+        for p in rows:
             d = km((lat, lon), (p[1], p[2]))
             if d < best:
                 best, hit = d, (p[0], [p[1], p[2]])
@@ -185,54 +202,6 @@ def ended_check(r, last7, before, totals):
     return covered and share is not None and share <= ENDED_MAX_SHARE, share, min(ac)
 
 
-# Standing interference: a region whose 30-day median severe-error share stays high. Each region is otherwise compared
-# with its own 30-day median, so a region jammed every day reads "near its usual level" and never shows as a change.
-# Thresholds measured on the published day maps, 1 Oct 2025 to 14 Dec 2026, summed to H3 res-2 regions: of the 820
-# regions with 50+ aircraft-cells a day, the median region's 30-day median share was 0.0%, the 90th percentile 1.2%
-# and the 95th 3.3%. Entering at 10% and leaving below 8% (or below 40 aircraft-cells a day) gave 14 entries and 13
-# exits over 120 days, against 23 and 24 with one mark at 10%; 11 to 17 regions were listed on any day.
-STANDING_IN, STANDING_OUT = 10.0, 8.0                  # 30-day median severe-error share, %: enter at, leave below
-STANDING_MIN_AIRCRAFT, STANDING_OUT_AIRCRAFT = AREA_MIN_SAMPLE, 40   # median aircraft-cells a day: enter at, leave below
-STANDING_MIN_DAYS, STANDING_WINDOW = 20, 30            # days in the window with AREA_MIN_SAMPLE+ aircraft-cells; window
-STANDING_REFERENCE = ENDED_MAX_SHARE                   # the fixed reference: background level, as in ended_check
-
-
-def standing_stats(r, window, totals):
-    """(median aircraft-cells a day, median of the daily severe-error shares on days with AREA_MIN_SAMPLE+ aircraft-
-    cells or None with fewer than STANDING_MIN_DAYS of them, that number of days) for a region over `window`."""
-    v = [totals.get(d, {}).get(r, [0, 0]) for d in window]
-    sh = [100 * b / a for a, b in v if a >= AREA_MIN_SAMPLE]
-    return (statistics.median(a for a, _ in v) if v else 0,
-            statistics.median(sh) if len(sh) >= STANDING_MIN_DAYS else None, len(sh))
-
-
-def standing(ds, totals):
-    """Regions with standing interference on the newest day, as {region: facts}. The list is replayed day by day over
-    the days read, each day's window the STANDING_WINDOW days to it, so the leave mark (below STANDING_OUT %, or below
-    STANDING_OUT_AIRCRAFT aircraft-cells a day) needs no stored state. `listed_since` is the first day of the region's
-    current run; `since_first_read` says the run reaches back to the first day the replay can judge, so it may be
-    older."""
-    if len(ds) < STANDING_WINDOW:
-        return {}
-    cand = {r for d in ds for r, (a, b) in totals.get(d, {}).items() if a >= AREA_MIN_SAMPLE and 100 * b / a >= STANDING_OUT}
-    on, start, stats = set(), {}, {}
-    first = ds[STANDING_WINDOW - 1]
-    for i in range(STANDING_WINDOW - 1, len(ds)):
-        win = ds[i - STANDING_WINDOW + 1:i + 1]
-        now = set()
-        for r in cand:
-            a, s, n = standing_stats(r, win, totals)
-            if s is not None and ((s >= STANDING_IN and a >= STANDING_MIN_AIRCRAFT)
-                                  or (r in on and s >= STANDING_OUT and a >= STANDING_OUT_AIRCRAFT)):
-                now.add(r)
-                stats[r] = (a, s, n)
-        for r in now - on:
-            start[r] = ds[i]
-        on = now
-    return {r: {"share30_pct": round(stats[r][1], 1), "aircraft_day": int(stats[r][0]), "days_counted": stats[r][2],
-                "listed_since": start[r], "since_first_read": start[r] == first} for r in on}
-
-
 def changes(site, days, places):
     import h3
     recent = [d["day"] for d in days][-LOOKBACK:]
@@ -274,26 +243,130 @@ def changes(site, days, places):
     ended.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
     below.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
     # All map cells together: the share of aircraft with severe GPS error, worldwide, and its usual level.
-    st = standing(ds, totals)
-    standing_rows = sorted((row(r, f) for r, f in st.items()), key=lambda x: (-x["share30_pct"], x["region"]))
     world = [[sum(t[k] for t in totals[d].values()) for k in (0, 1)] for d in ds]
     shares = [round(100 * bad / n, 2) if n else None for n, bad in world]
     return {"day": ds[-1], "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
             "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0]}, "new": new[:8], "new_count": len(new),
             "below": below[:8], "below_count": len(below), "ended": ended[:8], "ended_count": len(ended),
             "long_running": len(long_running), "long_running_days": len(span),
-            "standing": standing_rows, "standing_count": len(standing_rows), "standing_reference_pct": STANDING_REFERENCE,
-            "standing_rule": f"standing interference = an H3 res-2 region whose median daily severe-error share over the "
-                             f"{STANDING_WINDOW} days to the latest is {STANDING_IN:g}% or more, from a median of "
-                             f"{STANDING_MIN_AIRCRAFT}+ aircraft-cells a day and {STANDING_MIN_DAYS}+ days with "
-                             f"{AREA_MIN_SAMPLE}+; it stays listed until that share is below {STANDING_OUT:g}% or the "
-                             f"median below {STANDING_OUT_AIRCRAFT} aircraft-cells a day; fixed reference "
-                             f"{STANDING_REFERENCE:g}% (background)",
             "rule": f"an H3 res-2 region with {REGION_HEXES}+ hexes at jamming scale; new = in the last 7 days and none of "
                     "the 30 before; fell below jamming scale = on 3+ of those 30 days and none of the last 7; ended = "
                     f"fell below it, with {ENDED_MIN_AIRCRAFT}+ aircraft-hexes (and half the region's usual number) on each "
                     f"of the last 7 days and a 7-day severe-error share of {ENDED_MAX_SHARE:g}% or less (background); "
                     f"long-running = 90% of the days read ({len(span)})"}
+
+
+def region_row(places, r, extra):
+    """A region's board row: its centre and place names (as changes() writes them), plus `extra`."""
+    import h3
+    la, lo = h3.cell_to_latlng(r)
+    name, at, kind, ref = places.area_kind(la, lo, [r])
+    return {"region": r, "lat": round(la, 2), "lon": round(lo, 2), "near": name, "near_at": at,
+            "near_kind": kind, "near_ref": ref, "where": places.where(la, lo, [r]), **places.label(la, lo, [r]), **extra}
+
+
+def standing_section(release, site, days, places):
+    """Standing interference (tools/standing.py): regions whose 30-day median severe-error share stays high, which
+    read "near their usual level" against their own median. Replayed over every map day since 1 Oct 2025, with each
+    day's region totals kept in the deploy's build cache; also writes site/data/standing.json."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import standing
+    cache = os.path.join(release, "build-cache") if release and os.path.isdir(release) else None
+    return standing.build(site, [d["day"] for d in days], cache, row=lambda r, f: region_row(places, r, f))
+
+
+COVER_NAMED = 6            # countries named in the coverage line; the rest are counted (all are in the lists)
+COVER_DAYS = 30            # map days read for "nearest to interference"
+COVER_CITY_RANK = 1        # places.json rank (Natural Earth scale rank) of the big cities named when not covered
+
+
+def _list(names, n=COVER_NAMED, more="more"):
+    names = list(names)
+    if len(names) <= n:
+        return _and(names)
+    return ", ".join(names[:n]) + f" and {len(names) - n} {more}"
+
+
+def coverage(site, day, places, days=()):
+    """Where Noisefloor could not see on the newest map day (tools/feeder_coverage.py, coverage/2): countries whose
+    listed cities all lie in not-covered regions, countries with no city in a covered region (thin), big cities
+    without coverage elsewhere, and the day's calibration flags with where they apply. Countries are named nearest
+    first to a region at jamming scale on any of the last COVER_DAYS map days (Noisefloor's own readings), so the
+    blind spots beside known interference lead; Antarctica is left out."""
+    import h3
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import feeder_coverage as C
+    import area_names as A
+    m = load(os.path.join(site, "data", "gnss", f"{day}.json"))
+    if not m or not m.get("cells"):
+        raise ValueError(f"no map file for {day}")
+    blk = m.get("coverage") or C.site_block(m)
+    cls = C.class_of(blk)
+    cs = C.countries(cls, os.path.join(site, "data", "places.json"))
+    cs.pop("AQ", None)
+    jam = set()
+    for d in [x["day"] for x in days][-COVER_DAYS:]:
+        dm = load(os.path.join(site, "data", "gnss", f"{d}.json"))
+        if dm and dm.get("cells"):
+            jam |= set(jam_regions(dm["cells"], dm["cols"]))
+    centres = [h3.cell_to_latlng(r) for r in sorted(jam)]
+    pl = [p for p in (load(os.path.join(site, "data", "places.json"), {}) or {}).get("places", []) if len(p) > 3]
+    where_cc = {}
+    for p in pl:
+        cc = A._place_country(p[1], p[2])
+        if cc:
+            where_cc.setdefault(cc, []).append(p)
+
+    def dist(cc):
+        ds = [km((p[1], p[2]), c) for p in where_cc.get(cc, []) for c in centres]
+        return round(min(ds)) if ds else None
+
+    order = sorted(cs.items(), key=lambda kv: (dist(kv[0]) if dist(kv[0]) is not None else 1e9, -kv[1]["places"], kv[1]["name"]))
+    nc = [{"cc": cc, "name": c["name"], "cities": c["not_covered"], "km_to_interference": dist(cc)}
+          for cc, c in order if c["class"] == "not_covered"]
+    thin = [{"cc": cc, "name": c["name"], "cities_not_covered": c["not_covered"], "cities_thin": c["thin"],
+             "km_to_interference": dist(cc)} for cc, c in order if c["class"] == "thin"]
+    gone = {x["cc"] for x in nc} | {x["cc"] for x in thin} | {"AQ"}
+    cities = []
+    for cc, ps in where_cc.items():
+        for p in ps:
+            if cc not in gone and isinstance(p[3], (int, float)) and p[3] <= COVER_CITY_RANK and \
+                    cls.get(h3.latlng_to_cell(p[1], p[2], 2), "not_covered") == "not_covered":
+                ds = [km((p[1], p[2]), c) for c in centres]
+                cities.append({"name": p[0], "cc": cc, "country": cs.get(cc, {}).get("name") or A.country_name(cc),
+                               "km_to_interference": round(min(ds)) if ds else None})
+    cities.sort(key=lambda c: (c["km_to_interference"] if c["km_to_interference"] is not None else 1e9, c["name"]))
+    cal = []
+    for fid, f in (blk.get("flags") or {}).items():
+        hit = {r: next(x for x in v if x.get("id") == fid) for r, v in (blk.get("calibration") or {}).items()
+               if any(x.get("id") == fid for x in v)}
+        regs = sorted(hit, key=lambda r: (-(hit[r].get("share") or 0), r))      # position loss: highest share first
+        names = []
+        for r in regs:
+            la, lo = h3.cell_to_latlng(r)
+            nm = places.area(la, lo, [r])[0]
+            if nm and nm not in names:
+                names.append(nm)
+        row = {"id": fid, "measure": f["measure"], "direction": f["direction"], "text": f["text"], "basis": f["basis"],
+               "regions": regs, "where": names}
+        if fid == "sbas":
+            row["areas"] = sorted({x["area"] for r in regs for x in blk["calibration"][r] if x.get("id") == "sbas"})
+        cal.append(row)
+    parts = []
+    if nc:
+        parts.append(f"No aircraft data over {_list([x['name'] for x in nc], more='more countries and territories')}: "
+                     "Noisefloor can't see interference there.")
+    if thin:
+        parts.append(f"Few aircraft heard over {_list([x['name'] for x in thin])}: a quiet reading there is not a clear one.")
+    if cities:
+        parts.append(f"No aircraft data either near {_list([c['name'] + ' (' + c['country'] + ')' for c in cities], 8)}.")
+    return {"day": day, "version": C.VERSION, "rule": blk.get("rule") or C.SITE_RULE,
+            "country_rule": "a country is not covered when every one of its listed cities (Natural Earth populated "
+                            "places) lies in a not-covered region, and thin when none lies in a covered one",
+            "classes": {k: len(blk.get(k) or []) for k in ("covered", "thin", "not_covered")},
+            "not_covered": nc, "thin": thin, "cities_not_covered": cities, "calibration": cal,
+            "order": f"nearest first to a region at jamming scale on any of the last {COVER_DAYS} map days",
+            "line": " ".join(parts), "file": f"/data/gnss/{day}.json"}
 
 
 def top_events(site, day, places):
@@ -310,6 +383,16 @@ def top_events(site, day, places):
                          "where": places.where(e["lat"], e["lon"], e.get("cells") or [], event=True),
                          **places.label(e["lat"], e["lon"], e.get("cells") or [], event=True), "aircraft": e.get("n"),
                          "cells": e.get("cells") or [], "heavy_share": e.get("hs"), "test": e.get("test")})
+    try:                                # calibration flags where an event lies (tools/feeder_coverage.py)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import feeder_coverage as C
+        blk = C.read_block(os.path.join(site, "data", "gnss", f"{day}.json"))
+        for r in rows if blk else []:
+            cal = C.notes(blk, r["cells"])[1]
+            if cal:
+                r["calibration"] = cal
+    except Exception:  # noqa: BLE001      # a note, not the event
+        pass
     rows.sort(key=lambda r: r["tier"] != "major")    # majors first, each tier in the analysis's own order (stable)
     # Every major and notable event, not the first six: a cap of six fired exactly six event items a day, 31 Oct to
     # 13 Nov, and cut a Baltic event (suite review 15 Nov 2026, Mistake 3). The feed tiers them; the page shows six.
@@ -440,7 +523,10 @@ def scintillation():
 
 
 # ---------------------------------------------------------------- phase C: spoofing and CYGNSS
-def spoofing(release, places):
+def spoofing(release, places, made=None):
+    """The spoofing card. made: site/data/spoof/history.json as tools/spoof_site.py wrote it at this deploy, whose
+    `new`, `targets` and `regions` are the same values new_targets(), track() and regions_now() return here, so the
+    board reads them instead of working them out again; None works them out."""
     files = sorted(glob.glob(os.path.join(release, "*.spoof.json")))
     if not files:
         raise ValueError("no spoofing summaries yet")
@@ -461,9 +547,9 @@ def spoofing(release, places):
             "spoofed_to": [p for p in (last.get("spoofed_to_top") or [])        # 0°, 0° is a default, not a place
                            if not _at_zero(p)][:5],
             "series": [{"day": s["day"], "active": s.get("active")} for s in days[-30:]],
-            "new_places": _new_places(release, places),
-            "place_levels": _place_levels(release, places),
-            "region_levels": _region_levels(files, places),
+            "new_places": made["new"] if made else _new_places(release, places),
+            "place_levels": _place_levels(release, places, made["targets"] if made else None),
+            "region_levels": made["regions"] if made else _region_levels(files, places),
             "note": "Where receivers were, not where a transmitter is. Offset tracks with no jump are missed."}
     for r in (out["region_levels"] or {}).get("above") or []:
         r.update(places.label(r["lat"], r["lon"], [r["region"]]))
@@ -536,14 +622,14 @@ def _new_places(release, places):
         return None
 
 
-def _place_levels(release, places):
+def _place_levels(release, places, t=None):
     """Spoofed-to places above their own usual level on the newest targets day, and all places together
-    (tools/spoof_site.py track()); None without files."""
+    (tools/spoof_site.py track(), or t, its result as spoof_site.py wrote it); None without files."""
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import spoof_site
         import h3
-        t = spoof_site.track(spoof_site.target_days(release), places)
+        t = t if t is not None else spoof_site.track(spoof_site.target_days(release), places)
         if not t.get("to"):
             return None
         above = []
@@ -700,6 +786,11 @@ def brief(b):
        ("in Turkey" when every name is a country, "near Doha" otherwise); a country carries its reference in
        brackets, "Saudi Arabia (330 km W of Abu Dhabi)" (area_names.ref, 18 Nov 2026), and a city its country,
        "Doha (Qatar)" (area_names.page_name, 14 Dec 2026).
+    3. Standing interference (standing_section, tools/standing.py), last: the regions whose median share of aircraft
+       with severe GPS error over the last 30 days reached 10% and has not dropped below 8%, which read "near their
+       usual level" in (1) and (2). "Went on", never "rose": it says the level held. Up to two are named, highest
+       share first, and the sentence gives the range of the listed areas' medians (an area held by the 8% mark is
+       under 10%).
     A section that is missing leaves its sentence out."""
     out = []
     areas = [a for a in ((b.get("hotspots") or {}).get("areas") or [])
@@ -737,6 +828,15 @@ def brief(b):
             out.append("GPS interference has not started or fallen below jamming scale in any area this week.")
     if started_first:
         out.insert(0, out.pop())
+    st = b.get("standing") or {}
+    k = st.get("count") or 0
+    if k:
+        rows = [r for r in st.get("rows") or [] if r.get("near")][:2]
+        sh = [r["share30_pct"] for r in st.get("rows") or [] if r.get("share30_pct") is not None]
+        span = (f"{min(sh):g}%" if min(sh) == max(sh) else f"{min(sh):g}% to {max(sh):g}%") if sh else ""
+        out.append(f"Standing GPS interference went on in {_num(k)} area{'' if k == 1 else 's'}"
+                   f"{_named([_brief_name(r) for r in rows], k, ', among them ', _countries(rows))}"
+                   + (f": a median of {span} of aircraft there had severe GPS error over the last 30 days." if span else "."))
     return " ".join(out)
 
 
@@ -788,6 +888,22 @@ def skipped_builders(path):
     return out
 
 
+def outside_check(site):
+    """The lane's outside check: tools/agreement.py's last 30 scored days and the whole period, against GPSJam.
+    None when the agreement builder did not run at this deploy (its files are not in git)."""
+    idx = load(os.path.join(site, "data", "agreement", "index.json"))
+    if not idx or not idx.get("line"):
+        return None
+    rec, al = idx["recent"], idx["all"]
+    return {"source": "GPSJam", "line": idx["line"], "first_day": rec["first_day"], "last_day": rec["last_day"],
+            "recent": {**rec["rates"], "kappa_linear": rec["levels"]["kappa_linear"], **rec["region_days"]},
+            "since": idx["first_day"],
+            "all": {**al["rates"], "kappa_linear": al["levels"]["kappa_linear"], **al["region_days"]},
+            "pass_marks": {k: v["result"] for k, v in idx["pass_marks"].items()},
+            "method": "/validation#agreement", "data": "/data/agreement/index.json", "credit": idx["credit"],
+            "planned": idx.get("planned")}
+
+
 def build(release, site, now=None, skipped=None):
     now = now or datetime.now(timezone.utc)
     places = Places(site)
@@ -811,13 +927,33 @@ def build(release, site, now=None, skipped=None):
         section("hotspots", hotspots, trend)
     if days:
         section("changes", changes, site, days, places)
+        section("standing", standing_section, release, site, days, places)
         section("top_events", top_events, site, days[-1]["day"], places)
+        section("coverage", coverage, site, days[-1]["day"], places, days)
+        cls = {}
+        try:                            # each new, below and ended region carries its coverage class on the newest day
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import feeder_coverage as C
+            m = load(os.path.join(site, "data", "gnss", f"{days[-1]['day']}.json")) or {}
+            cls = C.class_of(m.get("coverage") or C.site_block(m)) if m.get("cells") else {}
+        except Exception as e:  # noqa: BLE001
+            board["problems"].append(f"coverage classes: {type(e).__name__}: {str(e)[:160]}")
+        for key in ("new", "below", "ended"):
+            for r in ((board.get("changes") or {}).get(key) or []) if cls else []:
+                r["coverage"] = cls.get(r["region"], "not_covered")
+        for r in ((board.get("standing") or {}).get("rows") or []) if cls else []:
+            r["coverage"] = cls.get(r["region"], "not_covered")
     section("declared", declared, release, site, now)
     section("easa", easa_firs)
     if trend:
         section("loss", position_loss, release, trend)
     section("scintillation", scintillation)
-    section("spoofing", spoofing, release, places)
+    # spoof_site.py's history from this deploy (site/data/spoof is not in git, so the file exists only when it ran);
+    # not when that builder failed
+    made = None if any(s.get("key") == "spoofing" for s in board["stale"]) else \
+        load(os.path.join(site, "data", "spoof", "history.json"))
+    made = made if isinstance(made, dict) and all(k in made for k in ("new", "targets", "regions")) else None
+    section("spoofing", spoofing, release, places, made)
     section("cygnss", cygnss, release, places)
     section("sentinel6", sentinel6, release, places)
     section("smap", smap, release, places)
@@ -830,6 +966,10 @@ def build(release, site, now=None, skipped=None):
                 "effect_verdict": m["effect_verdict"], "version": em.get("version"), "last_day": em.get("last_day")}
     if em and em.get("months"):
         section("events", events_card)
+    if not any(s.get("key") == "agreement" for s in board["stale"]):
+        section("outside_check", outside_check, site)
+    if board.get("outside_check") is None:
+        board.pop("outside_check", None)
     sea = load(os.path.join(site, "data", "sea", "sea.json"))
     board["freshness"] = {
         "aircraft_day": days[-1]["day"] if days else None,
@@ -843,6 +983,7 @@ def build(release, site, now=None, skipped=None):
         "smap_day": (board.get("smap") or {}).get("day"),
         "limb_s4_day": ((board.get("swx") or {}).get("limb") or {}).get("day"),
         "roti_day": ((board.get("swx") or {}).get("roti") or {}).get("day"),
+        "outside_check_day": (board.get("outside_check") or {}).get("last_day"),
         "board_built": board["built_utc"],
     }
     board["summary"] = summary_line(board)

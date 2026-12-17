@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Add the daily map and event files to the site's data and rebuild the day index. Standard library only.
+"""Add the daily map and event files to the site's data and rebuild the day index. Standard library only, except
+the coverage block of each map day file (h3, pyarrow: skipped without them).
 
 The 20 validated days are committed in site/data/gnss/ and site/data/events/. Days made by the daily workflow are
 stored as assets on this repo's pnt-data-YYYY-MM releases. The deploy job downloads them and runs
 
-  python3 tools/site_days.py DIR [SITE]   # DIR/<day>.map.json -> SITE/data/gnss/<day>.json, rebuild days.json;
+  python3 tools/site_days.py DIR [SITE]   # DIR/<day>.map.json -> SITE/data/gnss/<day>.json (with a coverage block),
+                                          # rebuild days.json;
                                           # DIR/<day>.{anomalies,bursts,sbas}.json -> SITE/data/events/<day>.json;
                                           # DIR/<day>.hotspots.json (every day) -> SITE/data/trend.json;
                                           # DIR/faa_gps_tests.json -> announced tests in every events file
@@ -104,6 +106,39 @@ def write_events(day, folder, out_dir):
     with open(os.path.join(out_dir, f"{day}.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(events(day, loaded["anomalies"], loaded["bursts"], loaded["sbas"]), f, separators=(",", ":"), ensure_ascii=False)
     return True
+
+
+def copy_day(src, day, store=None):
+    """SRC/<day>.map.json -> GNSS/<day>.json, with a `coverage` block (tools/feeder_coverage.py site_block: the coverage
+    class of each region with aircraft and the calibration flags, from the day's sbas.json and loss_daily.parquet when
+    the release has them). Blocks are kept in STORE (tools/build_cache.py), keyed by the code and the input bytes.
+    Without h3 or on any error the file is copied as it is."""
+    path, out = os.path.join(src, f"{day}.map.json"), os.path.join(GNSS, f"{day}.json")
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        sys.path.insert(0, here)
+        import build_cache
+        with open(path, "rb") as f:
+            raw = f.read().rstrip()
+        sb, lp = os.path.join(src, f"{day}.sbas.json"), os.path.join(src, f"{day}.loss_daily.parquet")
+        extra = [open(p, "rb").read() if os.path.exists(p) else b"" for p in (sb, lp)]
+        k = build_cache.key(build_cache.code_hash(os.path.join(here, "feeder_coverage.py")), raw, *extra)
+        block = store.get(k, ".json") if store else None
+        if block is None:
+            import feeder_coverage as C
+            obj = json.loads(raw)
+            loss = C.loss_regions(lp) if extra[1] else None
+            block = json.dumps(C.site_block(obj, loss=loss, sbas=json.loads(extra[0]) if extra[0] else None),
+                               separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+            if store:
+                store.put(k, block, ".json")
+        if not raw.endswith(b"}") or b'"coverage":' in raw:
+            raise ValueError("unexpected map file shape")
+        with open(out, "wb") as f:
+            f.write(raw[:-1] + b',"coverage":' + block + b"}\n")
+    except Exception as e:  # noqa: BLE001
+        print(f"{day}: coverage block skipped ({type(e).__name__}: {str(e)[:120]})")
+        shutil.copyfile(path, out)
 
 
 def write_trend(days, folder, path):
@@ -397,12 +432,23 @@ def main():
     with open(index_path, encoding="utf-8") as f:
         committed = {d["day"]: d for d in json.load(f)}
     added = []
+    store = None
+    if os.path.isdir(os.path.join(src, "build-cache")):     # the deploy's kept builder results (tools/build_cache.py)
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import build_cache
+            store = build_cache.Store(os.path.join(src, "build-cache"), "coverage_block")
+        except Exception:  # noqa: BLE001
+            store = None
     for name in sorted(os.listdir(src)) if os.path.isdir(src) else []:
         m = MAP_FILE.match(name)
         if not m or m.group(1) in committed:
             continue
-        shutil.copyfile(os.path.join(src, name), os.path.join(GNSS, f"{m.group(1)}.json"))
+        copy_day(src, m.group(1), store)
         added.append(m.group(1))
+    if store:
+        store.prune()
+        print(f"coverage blocks: {store.hits} kept, {store.misses} built")
     with_events = [d for d in added if write_events(d, src, EVENTS)]
     hot_days = sorted(m.group(1) for m in map(HOT_FILE.match, os.listdir(src) if os.path.isdir(src) else []) if m)
     trend = write_trend(hot_days, src, os.path.join(os.path.dirname(GNSS), "trend.json"))   # every day, validated too

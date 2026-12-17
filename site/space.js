@@ -554,9 +554,16 @@
       var day = /^\d{4}-\d{2}-\d{2}$/.test(d.day || "") ? d.day : null, file = /^https:\/\//.test(d.file || "") ? d.file : null;
       return '<div class="swx-own"><h3>' + esc(k[2]) + "</h3><p><strong>" + esc(d.label) + ".</strong></p>" + (d.note ? "<p>" + esc(d.note) + "</p>" : "") +
         "<p>" + (day ? "Newest day: " + esc(isoDayText(day)) + ". " + '<a href="/map#day=' + day + "&amp;" + k[1] + '=1">Open that day\'s map layer</a>' : "") +
-        (file ? (day ? " · " : "") + '<a href="' + esc(file) + '">Day file (JSON)</a>' : "") + "</p></div>";
+        (file ? (day ? " · " : "") + '<a href="' + esc(file) + '">Day file (JSON)</a>' : "") + "</p>" + coverage(d.coverage) + "</div>";
     }).join("");
     if (own) more += '<div class="swx-two">' + own + "</div>";
+    function coverage(c) {                              // the ROTI stations by region (swx_now.py roti_coverage)
+      if (!c || !c.regions || !c.regions.length) return "";
+      return '<details class="table-view"><summary>Where the ' + esc(num(c.stations)) + " stations are</summary>" +
+        table(["Region", "Stations"], c.regions.map(function (r) { return [esc(r.region), esc((r.places || []).join("; "))]; }), [], "roti-stations") +
+        (c.missing && c.missing.length ? '<p class="small">Not posted when the day file was made: ' + esc(c.missing.join("; ")) + ".</p>" : "") +
+        '<p class="small">Each station sees the ionosphere within about 550 km of it (30 degrees above the horizon and up).</p></details>';
+    }
     set("scint-more", more);
   }
 
@@ -749,10 +756,38 @@
       (kinds.length ? ", for " + esc(kinds.join(", ")) : "") + ': <a href="#notices">the advisories</a>.' : "") + "</p>" + w +
       '<p class="swx-go"><a href="#radiation">Radiation, at the ground and at flight altitudes →</a></p>';
   }
+  // Under an effect line: one measured reading behind it, when the file has a current one, with a link to the part
+  // that holds the rest. Measured values only, each with where and when; never a level of NOAA's. No reading, no line:
+  // every part is in the list under the four blocks.
+  function groundS4() {                    // the highest newest S4 among INGV's ground receivers, or null
+    var g = F && !fileStale() && F.scintillation && F.scintillation.ground_s4, best = null;
+    if (!g || g.stale) return null;
+    (g.stations || []).forEach(function (st) {
+      var n = st && !st.stale && st.newest, v = n ? num(n.measured_s4) : null;
+      if (v !== null && (!best || v > best.v)) best = { v: v, st: st, t: ms(n.time) };
+    });
+    return best;
+  }
+  function behind(key, elec) {
+    var h = "", go = "";
+    if (key === "gnss") {                  // satellite links share this reading; it is shown once
+      var b = groundS4();
+      if (b) { h = "Measured signal flicker (S4) at most " + b.v.toFixed(2) + ", at " + esc(b.st.name) + (b.st.place ? " (" + esc(b.st.place) + ")" : "") +
+        ", one ground receiver" + (b.t !== null ? ", " + esc(hm(new Date(b.t)) + " UTC" + local(new Date(b.t))) : "") + "; ICAO's moderate level is 0.5."; go = '<a href="#scintillation">Scintillation →</a>'; }
+    }
+    if (key === "spacecraft" && elec && elec.src === "live" && num(elec.v) !== null && elec.alert) {
+      h = "Measured electrons at 2 MeV and above at geostationary orbit: " + esc(flux(elec.v)) + " pfu, " + (elec.v >= elec.alert ? "over" : "under") +
+        " NOAA's alert level of " + elec.alert.toLocaleString("en-US") + " pfu.";
+      go = '<a href="#geostationary">Geostationary orbit →</a>';
+    }
+    return h ? '<p class="small swx-read">' + h + " " + go + "</p>" : "";
+  }
   function renderEffects(sc, elec) {
     var ft = fileTime(), ok = F && F.effects && F.effects.stale !== true && ft !== null, av = aviation(sc);
-    var rows = [effect("gnss", "Satellite navigation", "GSR", sc, null, /navigation/i, true), effect("hf", "HF radio (shortwave, 3 to 30 MHz)", "R", sc, null, null, true),
-      effect("satcom", "Satellite links", "G", sc, null, null, true), effect("spacecraft", "Satellite operations", "GS", sc, elec, /^(spacecraft|satellite) operations/i, true)];
+    var rows = [effect("gnss", "Satellite navigation", "GSR", sc, null, /navigation/i, true) + behind("gnss"),
+      effect("hf", "HF radio (shortwave, 3 to 30 MHz)", "R", sc, null, null, true) + behind("hf"),
+      effect("satcom", "Satellite links", "G", sc, null, null, true) + behind("satcom"),
+      effect("spacecraft", "Satellite operations", "GS", sc, elec, /^(spacecraft|satellite) operations/i, true) + behind("spacecraft", elec)];
     if (av) rows.push(av);
     set("eff-body", '<div class="swx-eff">' + rows.map(function (r) { return "<div>" + r + "</div>"; }).join("") + "</div>" +
       '<p class="small">What NOAA says these levels do' + (ok ? ", written " + esc(bothShort(ft)) : "") +
