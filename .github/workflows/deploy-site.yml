@@ -117,6 +117,9 @@ jobs:
         if: steps.pick.outputs.sha != ''
         continue-on-error: true
         run: python3 tools/site_feeds.py site
+      - name: Lint the feed (kit linter: NaN and Infinity, schema, revision rules)
+        if: steps.pick.outputs.sha != ''
+        run: python3 doctrine/kit/tic.py lint site/data/feed.geojson --doctrine doctrine
       - name: Save the release-file cache
         if: steps.files.outputs.changed == 'true' || steps.files.outputs.built == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
