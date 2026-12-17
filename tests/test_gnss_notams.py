@@ -105,4 +105,32 @@ with tempfile.TemporaryDirectory() as tmp:
     assert [x["day"] for x in days] == ["2026-11-18"] and days[0]["n"] == 2
     assert os.path.exists(os.path.join(out, "data", "notams", "2026-11-18.json"))
 
+# the move to Cordon: Cordon's index first; Launch's while Cordon's is not published; a Cordon day file is valid; a day
+# Cordon carried over as Launch published it (same written_at) is not copied again
+with tempfile.TemporaryDirectory() as tmp:
+    launch_day = day_file("2026-12-15", [notice("G9/26", "GNSS UNRELIABLE")], written="2026-12-16T00:11:00Z")
+    site = {G.FALLBACK_BASE + "index.json": {"source_note": NOTE, "rule": "gnss-1.0", "days": [
+                {"day": "2026-12-15", "written_at": "2026-12-16T00:11:00Z", "revised_at": None,
+                 "url": G.FALLBACK_BASE + "2026-12-15.json"}]},
+            G.FALLBACK_BASE + "2026-12-15.json": launch_day}
+
+    def fetch(url):
+        if url not in site:
+            raise OSError("404 " + url)
+        return json.loads(json.dumps(site[url]))
+
+    now = datetime(2026, 12, 16, 6, 0, tzinfo=timezone.utc)
+    assert G.archive(tmp, fetch=fetch, now=now) == ["2026-12-15"]          # Cordon not published yet: Launch's
+    assert json.load(open(os.path.join(tmp, G.INDEX), encoding="utf-8"))["from"] == G.FALLBACK_BASE
+    cordon_day = dict(launch_day, program="cordon")
+    site[G.BASE + "index.json"] = {"source_note": NOTE, "rule": "gnss-1.0", "days": [
+        {"day": "2026-12-15", "written_at": "2026-12-16T00:11:00Z", "revised_at": None, "url": G.BASE + "2026-12-15.json"},
+        {"day": "2026-12-16", "written_at": "2026-12-17T00:20:00Z", "revised_at": None, "url": G.BASE + "2026-12-16.json"}]}
+    site[G.BASE + "2026-12-16.json"] = dict(day_file("2026-12-16", [], written="2026-12-17T00:20:00Z"), program="cordon")
+    site[G.BASE + "2026-12-15.json"] = cordon_day
+    assert G.archive(tmp, fetch=fetch, now=now) == ["2026-12-16"]          # carried-over day not copied again
+    assert json.load(open(os.path.join(tmp, G.INDEX), encoding="utf-8"))["from"] == G.BASE
+    assert G.valid_day(cordon_day, "2026-12-15") is None
+    assert G.valid_day(dict(cordon_day, program="orbit"), "2026-12-15")
+
 print("ok: gnss_notams archive, geometry, grouping and reading groups")
