@@ -51,15 +51,16 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PYTHONUNBUFFERED: "1"
       LAYERS: ${{ inputs.layers || 'cygnss s6 smap s1' }}
-      DAY: ${{ inputs.day || (github.event_name == 'push' && 'cygnss=2026-12-12 s6=2026-12-14 smap=2026-12-14 s1=2026-11-25' || '') }}
+      DAY: ${{ inputs.day || (github.event_name == 'push' && '' || '') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
-      # h5py reads CYGNSS and SMAP HDF5; requests fetches; scipy, shapely and pyproj as in cosmic2.yml (place names)
-      - run: pip install -r requirements.txt h5py scipy requests shapely pyproj
+      # h5py reads CYGNSS and SMAP HDF5; requests fetches; matplotlib's path test makes CYGNSS's land mask; scipy,
+      # shapely and pyproj as in cosmic2.yml (place names)
+      - run: pip install -r requirements.txt h5py scipy requests matplotlib shapely pyproj
       - name: Day and run helper
         run: |
           for t in $DAY; do

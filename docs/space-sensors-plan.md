@@ -125,6 +125,16 @@ Six tuning days: pooled AUC 0.957 against the aircraft map. Held-out checks pre-
     daily from the 06:30 collectors task and fills the `s1-data` release (28-day windows, res-3 cells with 4+ passes,
     shaded at a quarter, half and three quarters of passes). The note says the band isn't GPS and shows regions, not sites.
 
+### Where the daily layer jobs run
+
+`.github/workflows/layers.yml` runs the CYGNSS, Sentinel-6A, SMAP and Sentinel-1 daily jobs on GitHub Actions, each in
+its own step, and starts a site deploy when one uploads a day; COSMIC-2's map file comes from `cosmic2.yml`. Each job
+first copies in the day files its release already holds and skips those days (`tools/layer_release.py`), so the
+collectors task on the PC can run the same jobs alongside without making a day twice or replacing a published day.
+Sentinel-1 and SMAP keep each day's working table in the `layer-work` release between runs. The NISAR public export
+stays with the NISAR run, which builds the area states it reads. The step E receiver products are not published and
+stay off GitHub.
+
 ### E: Sentinel-1, -2 and -3 navigation receivers (GPS L1/L2, Galileo E1/E5a; near-global)
 
 - **The method follows SAT-JAM** (K. Bostani Nezhad, DTU; sat-jam.com), which maps the share of weak-signal
