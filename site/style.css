@@ -765,6 +765,7 @@ details.more-detail th, details.more-detail td { padding: .3rem .4rem; }
 .fresh div { display: flex; justify-content: space-between; gap: .75rem; padding: .375rem 0; font-size: var(--fs-sm); }
 .fresh div span:first-child { color: var(--ink-2); }
 .fresh div span:last-child { font-family: var(--mono); font-size: var(--fs-xs); text-align: right; padding-top: .125rem; }
+.fresh .late { color: var(--st-failed); font-family: var(--sans); font-weight: 600; margin-left: .375rem; }
 .loading { color: var(--mut); font-size: var(--fs-sm); }
 @media (max-width: 34rem) {
   .brief { padding-top: 1.75rem; }
