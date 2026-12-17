@@ -209,7 +209,11 @@ def test_build_end_to_end():
             cells = [[c, 20, 0, 0, 20, 0, 0, 0, 0] for c in kids[:20]]
             if k == len(DAYS) - 1:
                 cells = [[c, 20, 8, 8, 20, 0, 8, 0, 0] for c in kids[:6]] + cells[6:]
-            write(os.path.join(site, "data", "gnss", f"{d}.json"), {"day": d, "cols": COLS, "cells": cells})
+            doc = {"day": d, "cols": COLS, "cells": cells}
+            if k == len(DAYS) - 1:               # the day's coverage block (tools/feeder_coverage.py site_block)
+                doc["coverage"] = {"covered": [A], "thin": [], "not_covered": [], "flags": {},
+                                   "calibration": {A: [{"id": "position_loss", "share": 40.0, "heard": 900}]}}
+            write(os.path.join(site, "data", "gnss", f"{d}.json"), doc)
         last = DAYS[-1]
         write(os.path.join(site, "data", "events", f"{last}.json"),
               {"anomalies": [{"m": "jam", "tier": "major", "excess": 30.0, "h0": 4, "h1": 6, "cells": [A]}]})
@@ -226,6 +230,9 @@ def test_build_end_to_end():
         assert H.LANE["event"] in p["lanes"] and H.LANE["cosmic2"] in p["lanes"] and p["lanes"][0] == H.LANE["aircraft"]
         assert H.LANE["sonde"] in p["lanes"] and any(x.startswith("Weather balloons agree: a weather balloon from Testsite") for x in p["reasons"]), p
         assert p["score"] == 8                                                # agreement still stops at 2
+        # a place in a region flagged for calibration says so, and says whether the flag touches its measure
+        assert p["coverage"] == "covered" and [c["id"] for c in p["calibration"]] == ["position_loss"], p
+        assert p["calibration"][0]["affects"] is True and "reads low" in p["calibration"][0]["text"]
         assert "SondeHub" in doc["licence"]
         assert json.load(open(os.path.join(site, "data", "hotspots", "index.json")))["days"] == DAYS
         # a second run reads the cache: the day maps are not parsed again

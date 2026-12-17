@@ -41,3 +41,90 @@ Caucasus 19 / 31. False flags: 0-7 per area.
   there costs little.
 - GPSJam's files were used only to score the rule (as in the source registry: validation comparison only). Nothing
   from them is in the published file.
+
+# Coverage classes and calibration flags (coverage/2, 17 Dec 2026)
+
+## Why
+`thin` alone could not say where Noisefloor sees nothing at all. A reader of the board, the feed or the release files
+needs to write "not covered" where that is true, not imply quiet.
+
+## The classes
+Per H3 res-2 region and UTC day (`tools/feeder_coverage.py`):
+
+- **not covered**: fewer than 3 of the region's res-4 cells have 5 or more aircraft. Noisefloor's region test (jamming
+  scale: 3 or more such cells reading about 10% or more severe GPS error, `tools/events.py` `LEVEL_MIN_HEXES`,
+  `LEVEL_MIN_AIRCRAFT`) cannot fire below that, so the floor is the method's own.
+- **thin**: otherwise, fewer than 10 of its 49 res-4 cells have 3 or more aircraft (the rule above).
+- **covered**: the rest.
+
+`<day>.coverage.json` lists every region that holds land (`site/data/cell_countries.json`) and every region where
+aircraft were heard: columns `h3_2, covered, thin, cells_5, class, aircraft_hours, calibration`. The first three keep
+their coverage/1 meaning. `aircraft_hours` is distinct aircraft summed over the day's UTC hours
+(`<day>.region_hourly.parquet`, made from 17 Nov 2026); it is null when that file is missing. A `countries` block gives,
+per country, the class of each listed city (`site/data/places.json`, Natural Earth populated places): **not covered**
+when every listed city lies in a not-covered region, **thin** when none lies in a covered one, **partly** when some do
+and some lie in not-covered regions.
+
+## Test (criteria written in the test script before it ran)
+Truth, for testing only: GPSJam's daily files (validation comparison only, as in the source registry). Days: 18, 20,
+24 and 26 Nov and 1, 3, 5, 8, 10, 12 and 14 Dec 2026; 16,251 region-days where GPSJam covers at least one cell (3 or
+more aircraft). GPSJam saw interference in a region-day when 3 or more of its cells read more than 10% bad; Noisefloor
+showed it when 1 or more of its cells with 5 or more aircraft read more than 10% on `bad_any`. Pass: Noisefloor shows
+it on 20% or fewer of GPSJam's interference region-days in not-covered regions, and on 70% or more in covered ones.
+
+| Class | Region-days | Noisefloor covers, of GPSJam's cells | GPSJam interference region-days | Noisefloor shows it |
+|---|---|---|---|---|
+| covered | 8,266 | 86% | 448 | 98% |
+| thin | 1,315 | 30% | 68 | 97% |
+| not covered | 6,670 | 4% | 414 | 19% |
+
+**Passed**, narrowly on the not-covered side: in 19% of those region-days Noisefloor had one or two high cells, never
+the three its region test needs. A second floor was tried with it, fewer than 24 aircraft-hours in the day: it moved
+284 more region-days (1.7%) to not covered, one of them with GPSJam interference, so it is not part of the rule. The
+class needs only the map file, which every published day has, and the map's click card applies the same rule.
+
+## The named gaps, 17 Nov to 14 Dec 2026 (28 days)
+Regions holding Ethiopian land; the Volga-Urals box (50-58°N, 44-60°E); western Russia (Russian land in 52-60°N,
+28.5-40°E); Pakistani land and Indian land north of 23°N.
+
+| Area | Regions | Region-days | Not covered | Thin | Covered |
+|---|---|---|---|---|---|
+| Ethiopia | 25 | 700 | 100% | 0% | 0% |
+| Volga-Urals | 10 | 280 | 97.5% | 2.5% | 0% |
+| Western Russia | 7 | 196 | 87.8% | 12.2% | 0% |
+| Pakistan / northern India | 49 | 1,372 | 60.6% | 8.9% | 30.5% |
+
+Moscow's region reads 351 aircraft-hours a day (median) but only about 5 covered cells: the aircraft are heard near a
+few receivers. On 14 Dec 2026, 75 countries and territories had every listed city in a not-covered region (among them
+Ukraine, whose airspace is closed, Ethiopia, Sudan and Yemen), 16 more had none in a covered region (among them Iran,
+Iraq and Kazakhstan), and big cities such as Riyadh, Shanghai and Chengdu were not covered either.
+
+## Calibration flags
+Per region-day, in `calibration` (ids) and the top-level `calibration` and `calibration_flags` blocks:
+
+- `bad_any_busy_traffic` (over-reads `bad_any`): every region whose centre lies in 18-37°N, 118-96°W, on days whose
+  map has the column (`bad-any.md`, "Known over-read"). Static: the over-read showed on every day checked. The milder
+  over-reads `bad-any.md` names for the Baltic, Latvia / Estonia and Myanmar (1.2-1.5 times GPSJam) are not flagged:
+  they are within the spread between the two sources elsewhere.
+- `position_loss` (under-reads the severe share): 25% or more of the aircraft heard in the region (300 or more
+  aircraft-cells) sent no GNSS position (`<day>.loss_daily.parquet`, `position-loss.md`). The controls there read 1-2%
+  across central Europe and up to 18% in central Poland. On 10 days (18, 22, 26 Nov; 1, 3, 5, 8, 10, 12, 14 Dec 2026)
+  6,293 region-days had 300 or more heard; the 99th percentile was 25.4%, and the 65 region-days at 25% or more lay in
+  Kaliningrad, Lithuania, north-eastern Poland, southern Finland, Estonia and the Gulf of Finland, with single days in
+  south-eastern Poland, Romania, Hungary and over Gotland.
+- `sbas` (over-reads the 10 m measure, `capable_bad10`): the day's `sbas.json` flagged hours (outage or degraded) in
+  an SBAS service box (`pipeline/pnt_analysis.py` `SBAS_AREAS`), with the hours. Method card, "SBAS outages". On each
+  of those 10 days some area had flagged hours, mostly SouthPAN for 1-4 hours.
+
+## Where it shows
+- `site/data/gnss/<day>.json` (the map's day file) gains a `coverage` block: `covered`, `thin` and `not_covered`
+  region lists (regions with a cell of 3 or more aircraft; a region in no list is not covered), `flags` and
+  `calibration`.
+- `board.json` `coverage`: the newest day's not-covered and thin countries (nearest first to an area at jamming scale
+  in the last 30 days), big cities not covered elsewhere, the calibration flags with where they apply, and `line`, the
+  Today page's sentence. Rows in `changes.new`, `below` and `ended` carry `coverage`, their region's class.
+- Feed (`tic-feed/2`, additive): the summary item's `coverage` object; `coverage_class` on new, below and ended region
+  items (a below item in a not-covered or thin region says so in its summary); `calibration` on events in a flagged
+  region.
+- Notable places (`site/data/hotspots/<day>.json`): `coverage` (the worst class among the place's regions) and
+  `calibration` (each flag's text and whether it touches the severe share the ranking uses).

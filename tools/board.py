@@ -255,6 +255,100 @@ def changes(site, days, places):
                     f"long-running = 90% of the days read ({len(span)})"}
 
 
+COVER_NAMED = 6            # countries named in the coverage line; the rest are counted (all are in the lists)
+COVER_DAYS = 30            # map days read for "nearest to interference"
+COVER_CITY_RANK = 1        # places.json rank (Natural Earth scale rank) of the big cities named when not covered
+
+
+def _list(names, n=COVER_NAMED, more="more"):
+    names = list(names)
+    if len(names) <= n:
+        return _and(names)
+    return ", ".join(names[:n]) + f" and {len(names) - n} {more}"
+
+
+def coverage(site, day, places, days=()):
+    """Where Noisefloor could not see on the newest map day (tools/feeder_coverage.py, coverage/2): countries whose
+    listed cities all lie in not-covered regions, countries with no city in a covered region (thin), big cities
+    without coverage elsewhere, and the day's calibration flags with where they apply. Countries are named nearest
+    first to a region at jamming scale on any of the last COVER_DAYS map days (Noisefloor's own readings), so the
+    blind spots beside known interference lead; Antarctica is left out."""
+    import h3
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import feeder_coverage as C
+    import area_names as A
+    m = load(os.path.join(site, "data", "gnss", f"{day}.json"))
+    if not m or not m.get("cells"):
+        raise ValueError(f"no map file for {day}")
+    blk = m.get("coverage") or C.site_block(m)
+    cls = C.class_of(blk)
+    cs = C.countries(cls, os.path.join(site, "data", "places.json"))
+    cs.pop("AQ", None)
+    jam = set()
+    for d in [x["day"] for x in days][-COVER_DAYS:]:
+        dm = load(os.path.join(site, "data", "gnss", f"{d}.json"))
+        if dm and dm.get("cells"):
+            jam |= set(jam_regions(dm["cells"], dm["cols"]))
+    centres = [h3.cell_to_latlng(r) for r in sorted(jam)]
+    pl = [p for p in (load(os.path.join(site, "data", "places.json"), {}) or {}).get("places", []) if len(p) > 3]
+    where_cc = {}
+    for p in pl:
+        cc = A._place_country(p[1], p[2])
+        if cc:
+            where_cc.setdefault(cc, []).append(p)
+
+    def dist(cc):
+        ds = [km((p[1], p[2]), c) for p in where_cc.get(cc, []) for c in centres]
+        return round(min(ds)) if ds else None
+
+    order = sorted(cs.items(), key=lambda kv: (dist(kv[0]) if dist(kv[0]) is not None else 1e9, -kv[1]["places"], kv[1]["name"]))
+    nc = [{"cc": cc, "name": c["name"], "cities": c["not_covered"], "km_to_interference": dist(cc)}
+          for cc, c in order if c["class"] == "not_covered"]
+    thin = [{"cc": cc, "name": c["name"], "cities_not_covered": c["not_covered"], "cities_thin": c["thin"],
+             "km_to_interference": dist(cc)} for cc, c in order if c["class"] == "thin"]
+    gone = {x["cc"] for x in nc} | {x["cc"] for x in thin} | {"AQ"}
+    cities = []
+    for cc, ps in where_cc.items():
+        for p in ps:
+            if cc not in gone and isinstance(p[3], (int, float)) and p[3] <= COVER_CITY_RANK and \
+                    cls.get(h3.latlng_to_cell(p[1], p[2], 2), "not_covered") == "not_covered":
+                ds = [km((p[1], p[2]), c) for c in centres]
+                cities.append({"name": p[0], "cc": cc, "country": cs.get(cc, {}).get("name") or A.country_name(cc),
+                               "km_to_interference": round(min(ds)) if ds else None})
+    cities.sort(key=lambda c: (c["km_to_interference"] if c["km_to_interference"] is not None else 1e9, c["name"]))
+    cal = []
+    for fid, f in (blk.get("flags") or {}).items():
+        hit = {r: next(x for x in v if x.get("id") == fid) for r, v in (blk.get("calibration") or {}).items()
+               if any(x.get("id") == fid for x in v)}
+        regs = sorted(hit, key=lambda r: (-(hit[r].get("share") or 0), r))      # position loss: highest share first
+        names = []
+        for r in regs:
+            la, lo = h3.cell_to_latlng(r)
+            nm = places.area(la, lo, [r])[0]
+            if nm and nm not in names:
+                names.append(nm)
+        row = {"id": fid, "measure": f["measure"], "direction": f["direction"], "text": f["text"], "basis": f["basis"],
+               "regions": regs, "where": names}
+        if fid == "sbas":
+            row["areas"] = sorted({x["area"] for r in regs for x in blk["calibration"][r] if x.get("id") == "sbas"})
+        cal.append(row)
+    parts = []
+    if nc:
+        parts.append(f"No aircraft data over {_list([x['name'] for x in nc], more='more countries and territories')}: "
+                     "Noisefloor can't see interference there.")
+    if thin:
+        parts.append(f"Few aircraft heard over {_list([x['name'] for x in thin])}: a quiet reading there is not a clear one.")
+    if cities:
+        parts.append(f"No aircraft data either near {_list([c['name'] + ' (' + c['country'] + ')' for c in cities], 8)}.")
+    return {"day": day, "version": C.VERSION, "rule": blk.get("rule") or C.SITE_RULE,
+            "country_rule": "a country is not covered when every one of its listed cities (Natural Earth populated "
+                            "places) lies in a not-covered region, and thin when none lies in a covered one",
+            "classes": {k: len(blk.get(k) or []) for k in ("covered", "thin", "not_covered")},
+            "not_covered": nc, "thin": thin, "cities_not_covered": cities, "calibration": cal,
+            "order": f"nearest first to a region at jamming scale on any of the last {COVER_DAYS} map days",
+            "line": " ".join(parts), "file": f"/data/gnss/{day}.json"}
+
+
 def top_events(site, day, places):
     ev = load(os.path.join(site, "data", "events", f"{day}.json"))
     if not ev:
@@ -269,6 +363,16 @@ def top_events(site, day, places):
                          "where": places.where(e["lat"], e["lon"], e.get("cells") or [], event=True),
                          **places.label(e["lat"], e["lon"], e.get("cells") or [], event=True), "aircraft": e.get("n"),
                          "cells": e.get("cells") or [], "heavy_share": e.get("hs"), "test": e.get("test")})
+    try:                                # calibration flags where an event lies (tools/feeder_coverage.py)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import feeder_coverage as C
+        blk = C.read_block(os.path.join(site, "data", "gnss", f"{day}.json"))
+        for r in rows if blk else []:
+            cal = C.notes(blk, r["cells"])[1]
+            if cal:
+                r["calibration"] = cal
+    except Exception:  # noqa: BLE001      # a note, not the event
+        pass
     rows.sort(key=lambda r: r["tier"] != "major")    # majors first, each tier in the analysis's own order (stable)
     # Every major and notable event, not the first six: a cap of six fired exactly six event items a day, 31 Oct to
     # 13 Nov, and cut a Baltic event (suite review 15 Nov 2026, Mistake 3). The feed tiers them; the page shows six.
@@ -774,6 +878,18 @@ def build(release, site, now=None, skipped=None):
     if days:
         section("changes", changes, site, days, places)
         section("top_events", top_events, site, days[-1]["day"], places)
+        section("coverage", coverage, site, days[-1]["day"], places, days)
+        cls = {}
+        try:                            # each new, below and ended region carries its coverage class on the newest day
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import feeder_coverage as C
+            m = load(os.path.join(site, "data", "gnss", f"{days[-1]['day']}.json")) or {}
+            cls = C.class_of(m.get("coverage") or C.site_block(m)) if m.get("cells") else {}
+        except Exception as e:  # noqa: BLE001
+            board["problems"].append(f"coverage classes: {type(e).__name__}: {str(e)[:160]}")
+        for key in ("new", "below", "ended"):
+            for r in ((board.get("changes") or {}).get(key) or []) if cls else []:
+                r["coverage"] = cls.get(r["region"], "not_covered")
     section("declared", declared, release, site, now)
     section("easa", easa_firs)
     if trend:

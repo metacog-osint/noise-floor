@@ -30,7 +30,7 @@
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/dash.js?v=e063144c55"></script><script defer src="/board.js?v=937c363aae"></script><link rel="stylesheet" href="/tic-related.css?v=76d9c948fd"><script defer src="/tic-related.js?v=44a2847dad"></script>
+<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/dash.js?v=e063144c55"></script><script defer src="/board.js?v=0dd083749d"></script><link rel="stylesheet" href="/tic-related.css?v=76d9c948fd"><script defer src="/tic-related.js?v=44a2847dad"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -74,6 +74,17 @@
         <span><i style="background: var(--ramp-3)"></i>10–25%</span>
         <span><i style="background: var(--ramp-4)"></i>25% or more</span>
       </div>
+    </section>
+
+    <section class="panel" aria-labelledby="cov-h" id="cov" hidden>
+      <div class="panel-head">
+        <h2 id="cov-h">Where Noisefloor can't see<span id="cov-day"></span></h2>
+        <a class="more" href="/map">Thin coverage on the map →</a>
+      </div>
+      <p id="cov-line"></p>
+      <ul class="small" id="cov-cal" hidden></ul>
+      <details class="small" id="cov-more" hidden><summary>Every country and territory without coverage</summary><div id="cov-all"></div></details>
+      <p class="small">An area about 300 km across is <strong>not covered</strong> when fewer than 3 of its map cells had 5 or more aircraft: Noisefloor cannot reach its jamming-scale test there, so no reading means not seen, not quiet. <strong>Thin</strong>: fewer than 10 of its 49 cells had 3 or more aircraft. A country counts as not covered when every one of its listed cities lies in such an area. <a href="/validation#coverage">How the rule was tested</a></p>
     </section>
 
     <section class="panel" aria-labelledby="wa-h">

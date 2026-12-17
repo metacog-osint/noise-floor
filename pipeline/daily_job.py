@@ -52,7 +52,8 @@ NOTES = """GNSS degradation outputs for {month}, one set per UTC day, made autom
 Per day: `<day>.parquet` (per hex), `.hourly.parquet`, `.minute.parquet`, `.summary.json` (run details and method
 parameters), `.sbas.json`, `.anomalies.json`, `.bursts.json`, `.hotspots.json` (shares in the named areas) and
 `.map.json` (the site's map file); from 17 Nov 2026 `.coverage.json` (feeder coverage per H3 res-2 region and a
-`thin` flag, docs/validation/coverage-flag.md).
+`thin` flag; from 17 Dec 2026 version coverage/2: covered / thin / not covered, aircraft-hours and calibration flags,
+docs/validation/coverage-flag.md).
 Method: [method card](https://github.com/metacog-osint/noise-floor/blob/main/docs/method-card.md)."""
 
 
@@ -350,7 +351,9 @@ def process(day, a):
     cov = []
     try:                                     # per-region feeder coverage (tools/feeder_coverage.py); never fatal
         import feeder_coverage as C
-        C.write(os.path.join(SITE, f"{day}.map.json"), os.path.join(SITE, f"{day}.coverage.json"))
+        C.write(os.path.join(SITE, f"{day}.map.json"), os.path.join(SITE, f"{day}.coverage.json"),
+                hours_path=os.path.join(DAILY, f"{day}.region_hourly.parquet"),
+                loss_path=os.path.join(DAILY, f"{day}.loss_daily.parquet"), sbas_path=os.path.join(ANALYSIS, f"{day}.sbas.json"))
         cov = [os.path.join(SITE, f"{day}.coverage.json")]
     except Exception as e:  # noqa: BLE001
         print(f"{day}: coverage file skipped: {e}", flush=True)

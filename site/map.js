@@ -39,7 +39,9 @@
   var layersOn = { borders: true, places: true, areas: false, thin: true };
   // Thin coverage: the rule of tools/feeder_coverage.py (<day>.coverage.json), applied to the day's own cells, which all
   // have 3+ aircraft: an H3 res-2 area with fewer than THIN_MIN of its 49 res-4 cells covered is thin. Keep the two equal.
-  var THIN_MIN = 10, thinPattern = null;
+  // Not covered (coverage/2): fewer than NC_MIN of an area's cells had 5 or more aircraft, so the jamming-scale test
+  // can't fire there (tools/feeder_coverage.py NC_HEXES, NC_AIRCRAFT). Keep equal too.
+  var THIN_MIN = 10, NC_MIN = 3, thinPattern = null;
   var imagery = { on: false, want: false, key: null, layer: null };   // Esri World Imagery under the hexes (not remembered between visits)
   var BASE_MAX_ZOOM = 7, IMG_MAX_ZOOM = 10;                            // imagery is worth a closer look
   // Sentinel-1 radar imagery for the selected day (imagery.js); its tiles start at zoom 10 and are 10 m pixels
@@ -828,10 +830,23 @@
     var e = d[1] >= HOUR_FLOOR ? evaluate(d) : null;
     lines.push(["Share", e && e.share !== null ? e.share.toFixed(1) + "% (" + (e.bad - 1) + " of " + e.n + ": one degraded aircraft is not counted)"
                                                : "fewer than " + HOUR_FLOOR + " aircraft this hour: hatched, not coloured"]);
-    var tr2 = state.thin ? state.thin[h3.cellToParent(h, 2)] : undefined;
-    if (tr2 !== undefined) lines.push(["Coverage", "thin that day: " + tr2 + " of this area's 49 cells had 3 or more aircraft"]);
+    lines = lines.concat(coverLines(h));
     lines.push(["", "Replay of a finished day, not live. Click for this area's history"]);
     return lines;
+  }
+  // the day's coverage class of the area about 300 km across that holds cell h, and the calibration flags that touch
+  // the measure shown (tools/feeder_coverage.py; docs/validation/coverage-flag.md)
+  function coverLines(h) {
+    var r = h3.cellToParent(h, 2), out = [], k = state.cls ? state.cls[r] : null, n = state.thin ? state.thin[r] : undefined;
+    if (k === "not_covered") out.push(["Coverage", "not covered that day: fewer than " + NC_MIN + " cells in this area about 300 km across had 5 or more aircraft, so Noisefloor can't see interference across most of it; an empty or clear cell here means not seen, not quiet"]);
+    else if (n !== undefined) out.push(["Coverage", "thin that day: few aircraft heard in this area (" + n + " of its 49 cells had 3 or more), so most of it goes unmeasured"]);
+    (state.cal && state.cal[r] || []).forEach(function (f) {
+      if (f.id === "position_loss" && state.measure !== "miss")
+        out.push(["Reads low", Math.round(f.share) + "% of the aircraft heard in this area sent no GNSS position, so they drop out of the count and the share with severe GPS error reads low"]);
+      else if (f.id === "sbas" && state.measure === "acc")
+        out.push(["Reads high", "the " + f.area + " augmentation service was flagged in " + f.hours.length + " hour" + (f.hours.length === 1 ? "" : "s") + " that day: the 10 m measure reads high then"]);
+    });
+    return out;
   }
   // what the area layers that are on say at res-4 cell h (its parents for the coarser layers) and point ll: the cell
   // tip and the click card share it
@@ -910,8 +925,7 @@
       lines.push(["Share", e && e.share !== null ? e.share.toFixed(1) + "%" + (e.bad > 0 ? " (" + (e.bad - 1) + " of " + e.n + ": one degraded aircraft is not counted, so a single faulty receiver can't colour a cell)" : "") :
         (e && e.nobase ? "no usual level yet (fewer than 5 earlier days)" : e ? "low coverage (3–4 aircraft)" : "too few aircraft")]);
     }
-    var tr2 = state.thin ? state.thin[h3.cellToParent(h, 2)] : undefined;
-    if (tr2 !== undefined) lines.push(["Coverage", "thin: few aircraft heard in this area (" + tr2 + " of its 49 cells have 3 or more), so most of it goes unmeasured"]);
+    lines = lines.concat(coverLines(h));
     lines = lines.concat(areaLines(h, ll));
     lines.push(["", "Click for this area's history"]);
     return lines;
@@ -2264,10 +2278,16 @@
         var c = { h: d[0], d: d, s: sh }; cells[d[0]] = c; cellList.push(c);
       });
       dayCells = cells; dayCellList = cellList; state.hourData = null; state.hourShown = -1;
-      var cov = {};                                   // covered res-4 cells per res-2 area (every cell here has 3+ aircraft)
-      j.cells.forEach(function (d) { if (d[1] >= 3) { var r = h3.cellToParent(d[0], 2); cov[r] = (cov[r] || 0) + 1; } });
-      state.thin = {};
-      Object.keys(cov).forEach(function (r) { if (cov[r] < THIN_MIN) state.thin[r] = cov[r]; });
+      var cov = {}, c5 = {};                          // covered res-4 cells per res-2 area (every cell here has 3+ aircraft)
+      j.cells.forEach(function (d) {
+        if (d[1] >= 3) { var r = h3.cellToParent(d[0], 2); cov[r] = (cov[r] || 0) + 1; if (d[1] >= 5) c5[r] = (c5[r] || 0) + 1; }
+      });
+      state.thin = {}; state.cls = {};
+      Object.keys(cov).forEach(function (r) {
+        if (cov[r] < THIN_MIN) state.thin[r] = cov[r];
+        state.cls[r] = (c5[r] || 0) < NC_MIN ? "not_covered" : cov[r] < THIN_MIN ? "thin" : "covered";
+      });
+      state.cal = (j.coverage && j.coverage.calibration) || {};     // calibration flags, from the day file (site_days.py)
       state.iu = (j.cols || []).indexOf("usual");
       document.getElementById("mp-chg-wrap").classList.toggle("off", state.iu < 0);
       document.querySelector('input[name="measure"][value="chg"]').disabled = state.iu < 0;

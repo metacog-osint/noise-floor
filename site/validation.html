@@ -154,6 +154,18 @@
 <p>Version 0.5 (the default from late Oct 2026) also lets indicated airspeed, from air data rather than GNSS, qualify an aircraft for these tests. A spoofer controls GNSS ground speed, so an aircraft spoofed for its whole visible flight was never tested before. Over 41 days it finds 13% more episodes, mostly at Russian points the published lists don't name; the controls stay at 0.002% and all five held-out checks still pass, though two of those 12 days were seen while designing the change.</p>
 <p>Spoofing and jamming are mostly separate: the Black Sea is mostly jammed, Egypt and Jordan mostly spoofed with clean accuracy values. Not on the public map yet: offset-track spoofing is missed, and a map layer needs approval. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing.md">Full spoofing report</a></p>
 
+<h2 id="coverage">Where Noisefloor can't see: coverage classes (tested)</h2>
+<p>Noisefloor sees only where adsb.lol's volunteer receivers hear aircraft. Each day, each area about 300 km across is <strong>not covered</strong> when fewer than 3 of its map cells had 5 or more aircraft (below that, Noisefloor's jamming-scale test cannot fire), <strong>thin</strong> when fewer than 10 of its 49 cells had 3 or more aircraft, and <strong>covered</strong> otherwise. Tested on 11 days, 18 Nov – 14 Dec 2026, against GPSJam's daily files (used only to score the rule), with the pass marks written before the test ran:</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr><td>Covered areas: Noisefloor shows interference where GPSJam saw it (70% or more)</td><td>98% of 448 area-days; Noisefloor covers 86% of GPSJam's cells there</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Not-covered areas: Noisefloor shows little of what GPSJam saw (20% or less)</td><td>19% of 414 area-days, never with the 3 cells its area test needs; Noisefloor covers 4% of GPSJam's cells there</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Thin areas (no pass mark)</td><td>97% of 68 area-days; 30% of GPSJam's cells</td><td><span class="chip st-partial">Read with care</span></td></tr>
+  </tbody>
+</table></div>
+<p>Over 28 days (17 Nov – 14 Dec 2026), Ethiopia was not covered on every day, the Volga–Urals on 97.5% of area-days, western Russia on 88% (thin on the rest) and Pakistan with northern India on 61% (thin 9%, covered 31%). On 14 Dec 2026, 75 countries and territories had every listed city in a not-covered area, among them Ukraine, Ethiopia, Sudan and Yemen. Where a measure is known to read high or low, the day's files say so: the share with severe GPS error reads low where 25% or more of the aircraft heard sent no GNSS position (Kaliningrad, the Baltic states, north-eastern Poland, southern Finland on most days); the 10 m measure reads high in hours an SBAS was flagged; the any-report count reads high in busy daytime traffic over the south-western US. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/coverage-flag.md">Full coverage report</a></p>
+
 <h2 id="nisar">L-band emitters from NISAR</h2>
 <div class="tw"><table data-tic-fold>
   <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>

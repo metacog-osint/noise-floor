@@ -29,15 +29,22 @@
     });
     g.restore();
   }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function name(p) { return p.label || p.where || (Math.abs(p.lat).toFixed(1) + "°" + (p.lat >= 0 ? "N" : "S") + " " + Math.abs(p.lon).toFixed(1) + "°" + (p.lon >= 0 ? "E" : "W")); }
   var KIND = { "new": "New", above: "Above its usual level", growing: "Growing", spoofing: "Spoofing above usual", ended: "Ended" };
   function kinds(p) { return (p.kinds || []).map(function (k) { return KIND[k] || k; }).join(" · "); }
+  // coverage and calibration where the place lies (tools/hotspots.py, from the day's coverage block)
+  var COVER = { not_covered: "part of this place was not covered that day: too few aircraft to see interference there",
+                thin: "thin that day in part of this place: few aircraft heard, so some of it goes unmeasured" };
+  function calText(c) { return c.text + (c.affects ? " This touches the measure the ranking uses." : " The ranking does not use that measure."); }
   // tip rows ([label, value]) for map.js renderTip
   function describe(p) {
     var out = [["", "Notable place " + p.rank + " · " + name(p)], ["What changed", kinds(p)]];
     (p.reasons || []).forEach(function (r, i) { out.push([i ? "" : "Why it is listed", r]); });
     if (p.unusual) out.push(["Against its own normal", p.unusual]);
     out.push(["Measured by", (p.lanes || []).join("; ")]);
+    if (COVER[p.coverage]) out.push(["Coverage", COVER[p.coverage]]);
+    (p.calibration || []).forEach(function (c) { out.push(["Calibration", calText(c)]); });
     out.push(["", "Ranked against this place's own usual level: a measurement, not a warning or a prediction"]);
     out.prose = true;
     return out;
@@ -64,6 +71,8 @@
       var u = doc.createElement("p"); u.className = "hot-why"; u.textContent = (p.reasons || [])[0] || "";
       var m = doc.createElement("p"); m.className = "hot-meta"; m.textContent = (p.unusual ? p.unusual + " " : "") + "Measured by: " + (p.lanes || []).join("; ") + ".";
       t.appendChild(h); t.appendChild(doc.createTextNode(" ")); t.appendChild(k); t.appendChild(u); t.appendChild(m);
+      var notes = (COVER[p.coverage] ? [cap(COVER[p.coverage]) + "."] : []).concat((p.calibration || []).map(function (c) { return "Calibration: " + calText(c); }));
+      if (notes.length) { var w = doc.createElement("p"); w.className = "hot-meta hot-cal"; w.textContent = notes.join(" "); t.appendChild(w); }
       li.appendChild(b); li.appendChild(t); el.appendChild(li);
     });
     return places.length;
