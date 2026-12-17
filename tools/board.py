@@ -905,7 +905,7 @@ def outside_check(site):
 
 
 # ---------------------------------------------------------------- freshness by layer
-# Each layer's newest data against the lag it normally runs at, so a layer that has stopped is named (ideas#1195).
+# Each layer's newest data against the lag it normally runs at, so a layer that has stopped is named.
 # (key, name, where its newest day or time comes from, unit, allowed age). Days: stale when the newest day is more than
 # that many UTC days before today. Hours: stale when the newest time is more than that many hours old. The allowances
 # are the usual lag plus about one missed run: the daily job writes day D on D+1 (often hours late); CYGNSS comes
