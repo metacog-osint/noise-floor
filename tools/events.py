@@ -15,8 +15,16 @@ Commands
   python tools/events.py build --days 2025-10-01..2026-10-21   (or --days D1,D2,... or --all)
   python tools/events.py show --day 2026-03-10 [--limit 40]    or   show --event EV-20260310-ab12cd
   python tools/events.py stats
-  python tools/events.py publish                  monthly counts by grade -> site/data/events-monthly.json. Aggregates
-                                                   only: no event, place or observation from the register is published
+  python tools/events.py publish [--base FILE]    monthly counts by grade -> site/data/events-monthly.json. Aggregates
+                                                   only: no event, place or observation from the register is published.
+                                                   With --base, the months of an earlier published file are kept for its
+                                                   days, and the register adds only the days after its last_day
+  python tools/events.py daily [--upload]         the daily step (collectors/run_daily.cmd): fetches the inputs of the
+                                                   days after BASE_FILE's last_day (site event files, per-hex tables from
+                                                   the pnt-data releases, FAA tests, Kp), builds the days not yet built
+                                                   and the last REBUILD_DAYS (CYGNSS grids arrive days late), publishes
+                                                   with --base BASE_FILE to data/events/events-monthly.json and, with
+                                                   --upload, puts it in release events-data, which the deploy reads
 
 Inputs per UTC day (first found wins):
   anomaly and burst events, SBAS runs   site/data/events/<day>.json, data/events/inputs/<day>.json (fetched), or
@@ -24,13 +32,14 @@ Inputs per UTC day (first found wins):
   per-hex daily table (level check)     data/pnt/daily/<day>.parquet or data/pnt/year/<day>.parquet
   announced GPS tests                   data/declared/faa_gps_tests.json (FAA SPANS flight advisories)
   Kp                                    data/events/kp.json (GFZ Potsdam, fetched)
-  official notices (rule D1)            data/declared/notices.json (curated by hand, each notice cited; see load_notices)
+  official notices (rule D1)            registry/events/notices.json (curated by hand, each notice cited; see load_notices)
   EASA FIR tables (rule D1, v1.1)       data/ism-archive/notices/easa/ (daily copies from tools/notice_capture.py and
                                         Internet Archive copies from tools/easa_history.py) placed with
-                                        data/declared/fir_approx.json (tools/fir_approx.py); see load_easa_notices
+                                        registry/events/fir_approx.json (tools/fir_approx.py); see load_easa_notices
   scintillation nowcast (rule N3)       data/ism-archive/ism/ (ESA SWE ISM hourly grids; public archive, ESA S2P terms)
 
-Output: data/events/register.sqlite (gitignored, like all of data/). Times are UTC.
+Output: data/events/register.sqlite (gitignored, like all of data/). Times are UTC. NF_DATA names another data/ folder
+(a worktree using the main checkout's inputs and register).
 """
 import argparse
 import csv
@@ -56,20 +65,27 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from pnt_analysis import SBAS_AREAS  # noqa: E402  (one source of truth for the SBAS boxes)
 
 VERSION = "events v1.1"
-EVENTS_DIR = os.path.join(ROOT, "data", "events")
+DATA = os.environ.get("NF_DATA") or os.path.join(ROOT, "data")
+EVENTS_DIR = os.path.join(DATA, "events")
 REGISTER = os.path.join(EVENTS_DIR, "register.sqlite")
 INPUTS = os.path.join(EVENTS_DIR, "inputs")
 KP_FILE = os.path.join(EVENTS_DIR, "kp.json")
 SITE_EVENTS = os.path.join(ROOT, "site", "data", "events")
-ANALYSIS = os.path.join(ROOT, "data", "pnt", "analysis")
-DAILY_DIRS = [os.path.join(ROOT, "data", "pnt", "daily"), os.path.join(ROOT, "data", "pnt", "year")]
-FAA_FILE = os.path.join(ROOT, "data", "declared", "faa_gps_tests.json")
-NOTICES_FILE = os.path.join(ROOT, "data", "declared", "notices.json")
-FIR_FILE = os.path.join(ROOT, "data", "declared", "fir_approx.json")
-ISM_DIR = os.environ.get("NF_ISM_DIR") or os.path.join(ROOT, "data", "ism-archive")
+ANALYSIS = os.path.join(DATA, "pnt", "analysis")
+DAILY_DIRS = [os.path.join(DATA, "pnt", "daily"), os.path.join(DATA, "pnt", "year")]
+FAA_FILE = os.path.join(DATA, "declared", "faa_gps_tests.json")
+NOTICES_FILE = os.path.join(ROOT, "registry", "events", "notices.json")      # tracked: the 26 Oct copy in data/ was lost
+FIR_FILE = os.path.join(ROOT, "registry", "events", "fir_approx.json")       # tracked output of tools/fir_approx.py
+BASE_FILE = os.path.join(ROOT, "registry", "events", "monthly-to-2026-10-25.json")   # the first build's published months
+DAILY_OUT = os.path.join(DATA, "events", "events-monthly.json")
+RELEASE_TAG = "events-data"
+REPO = "metacog-osint/noise-floor"
+REBUILD_DAYS = 10         # the daily step rebuilds the newest days this far back (CYGNSS grids come about 6 days late)
+KEEP_TABLES_DAYS = 14     # per-hex tables older than this (from the newest day) are removed after a daily build
+ISM_DIR = os.environ.get("NF_ISM_DIR") or os.path.join(DATA, "ism-archive")
 ISM_REPO = "https://github.com/metacog-osint/noise-floor-data.git"   # public; its README states ESA's terms as a condition of use
 MONTHLY_OUT = os.path.join(ROOT, "site", "data", "events-monthly.json")
-CYGNSS_GRID = os.path.join(ROOT, "data", "cygnss", "grid")
+CYGNSS_GRID = os.path.join(DATA, "cygnss", "grid")
 PLACES = os.path.join(ROOT, "site", "data", "places.json")
 SITE_URL = "https://noisefloor.theintelligence.company"
 KP_URL = "https://kp.gfz.de/app/json/?start={0}T00:00:00Z&end={1}T23:59:59Z&index=Kp"
@@ -1571,43 +1587,218 @@ PUBLIC_SOURCES = [
 ]
 
 
-def monthly(db):
-    """Counts by UTC month: all events by signal type; EFFECT events by support, verdict and attribution."""
-    days = dict(db.execute("SELECT substr(day,1,7), COUNT(*) FROM day_inputs GROUP BY 1"))
+def monthly(db, after=""):
+    """Counts by UTC month: all events by signal type; EFFECT events by support, verdict and attribution. Only days after
+    `after` (ISO day) count. cygnss_days: days with a CYGNSS grid (the "multiple sources" pairing needs one)."""
+    days = dict(db.execute(f"SELECT substr(day,1,7), COUNT(*) FROM day_inputs WHERE day > ? GROUP BY 1", (after,)))
+    cyg = dict(db.execute(f"SELECT substr(day,1,7), COUNT(*) FROM day_inputs WHERE day > ? AND cygnss_src IS NOT NULL "
+                          "GROUP BY 1", (after,)))
     out = []
     for m in sorted(days):
         def cnt(field, effect_only):
-            return dict(db.execute(f"SELECT {field}, COUNT(*) FROM events WHERE substr(day,1,7)=?"
-                                   + (" AND signal_type='EFFECT'" if effect_only else "") + f" GROUP BY {field}", (m,)))
+            return dict(db.execute(f"SELECT {field}, COUNT(*) FROM events WHERE substr(day,1,7)=? AND day > ?"
+                                   + (" AND signal_type='EFFECT'" if effect_only else "") + f" GROUP BY {field}", (m, after)))
         sig, sup, ver, att = cnt("signal_type", False), cnt("support", True), cnt("verdict", True), cnt("attribution_status", True)
-        out.append({"month": m, "days": days[m], "events": sum(sig.values()),
+        out.append({"month": m, "days": days[m], "cygnss_days": cyg.get(m, 0), "events": sum(sig.values()),
                     "signal_type": {x: sig.get(x, 0) for x in SIGNAL}, "effect_support": {x: sup.get(x, 0) for x in SUPPORT},
                     "effect_verdict": {x: ver.get(x, 0) for x in VERDICT},
                     "effect_attribution": {x: att.get(x, 0) for x in ATTRIB}})
     return out
 
 
-def cmd_publish(a):
-    """Monthly aggregates for the public site. Never the register: no event, place or observation leaves it."""
-    db = connect()
+def merge_months(base, new):
+    """Months of an earlier published file plus months counted after its last day; counts add, month by month. A month
+    that has days from both keeps cygnss_days only when the earlier part has it (the first build didn't record it)."""
+    out = {m["month"]: json.loads(json.dumps(m)) for m in base}
+    for m in new:
+        if m["month"] not in out:
+            out[m["month"]] = m
+            continue
+        o = out[m["month"]]
+        o["days"] += m["days"]
+        o["events"] += m["events"]
+        for f in ("signal_type", "effect_support", "effect_verdict", "effect_attribution"):
+            for k, v in m[f].items():
+                o[f][k] = o[f].get(k, 0) + v
+        o["cygnss_days"] = o["cygnss_days"] + m["cygnss_days"] if o.get("cygnss_days") is not None else None
+    for m in out.values():
+        m.setdefault("cygnss_days", None)
+    return [out[k] for k in sorted(out)]
+
+
+NOTE = ("Aggregate counts only. Grades describe the strength of evidence; they never name a perpetrator. "
+        "deliberate_suspected needs an official notice reporting jamming or spoofing, or (from v1.1) EASA's "
+        "weekly table listing spoofing in the FIR, covering a time-resolved effect (rule D1). EASA tables exist "
+        "for only some weeks, so monthly deliberate_suspected counts follow which weeks have a table, not how "
+        "much spoofing there was. The rules are frozen but not yet validated.")
+NOTE_PARTS = (" Days to {base_last} are the first build's counts (built {base_built}); later days come from the daily "
+              "build, with the official notices' circles redrawn on 17 Dec 2026 and CYGNSS only on days whose grid is "
+              "kept (cygnss_days, null where not recorded). Days without a CYGNSS grid have no 'Multiple sources' events.")
+
+
+def published(db, base=None):
+    """The public monthly file: from the register alone, or (base) the earlier file's months plus the register's days
+    after its last day."""
     meta = dict(db.execute("SELECT key, value FROM meta"))
     if meta.get("version") != VERSION:
         sys.exit(f"register built by {meta.get('version')}, not {VERSION}: run `build --all` first")
-    first, last = db.execute("SELECT MIN(day), MAX(day) FROM day_inputs").fetchone()
+    after = base["last_day"] if base else ""
+    first, last = db.execute("SELECT MIN(day), MAX(day) FROM day_inputs WHERE day > ?", (after,)).fetchone()
+    months = monthly(db, after)
     out = {"version": VERSION, "register_built_utc": meta.get("built_at"), "first_day": first, "last_day": last,
            "unit": "events per UTC month", "licence": "ODbL 1.0 (derived from the adsb.lol archive); attribution below",
            "method": "https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md",
-           "note": "Aggregate counts only. Grades describe the strength of evidence; they never name a perpetrator. "
-                   "deliberate_suspected needs an official notice reporting jamming or spoofing, or (from v1.1) EASA's "
-                   "weekly table listing spoofing in the FIR, covering a time-resolved effect (rule D1). EASA tables exist "
-                   "for only some weeks, so monthly deliberate_suspected counts follow which weeks have a table, not how "
-                   "much spoofing there was. The rules are frozen but not yet validated.",
-           "sources": PUBLIC_SOURCES, "months": monthly(db)}
-    os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    with open(a.out, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(out, f, indent=1, ensure_ascii=False)
+           "note": NOTE, "sources": PUBLIC_SOURCES, "months": months}
+    if base:
+        if base.get("version") != VERSION:
+            sys.exit(f"base file is {base.get('version')}, not {VERSION}")
+        out["first_day"] = base["first_day"]
+        out["last_day"] = last or base["last_day"]
+        out["months"] = merge_months(base["months"], months)
+        out["note"] = NOTE + NOTE_PARTS.format(base_last=base["last_day"], base_built=base["register_built_utc"])
+        out["parts"] = [{"first_day": base["first_day"], "last_day": base["last_day"],
+                         "built_utc": base["register_built_utc"]}]
+        if first:
+            out["parts"].append({"first_day": first, "last_day": last, "built_utc": meta.get("built_at")})
+    return out
+
+
+def write_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(obj, f, indent=1, ensure_ascii=False)
         f.write("\n")
-    print(f"wrote {a.out}: {len(out['months'])} months, {first} to {last}")
+
+
+def cmd_publish(a):
+    """Monthly aggregates for the public site. Never the register: no event, place or observation leaves it."""
+    base = None
+    if getattr(a, "base", None):
+        with open(a.base, encoding="utf-8") as f:
+            base = json.load(f)
+    out = published(connect(), base)
+    write_json(a.out, out)
+    print(f"wrote {a.out}: {len(out['months'])} months, {out['first_day']} to {out['last_day']}")
+
+
+# ---------------------------------------------------------------- daily step
+def _get(url, timeout=120):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+        return r.read()
+
+
+def release_url(tag, name):
+    return f"https://github.com/{REPO}/releases/download/{tag}/{name}"
+
+
+def fetch_kp(d0, d1):
+    kp = json.loads(_get(KP_URL.format(d0, d1), timeout=60))
+    kp["fetched_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    kp["source"] = "GFZ Potsdam Kp index (CC BY 4.0), kp.gfz.de"
+    os.makedirs(os.path.dirname(KP_FILE), exist_ok=True)
+    with open(KP_FILE, "w", encoding="utf-8") as f:
+        json.dump(kp, f)
+    return kp
+
+
+def daily_days(listed, built, base_last, rebuild=REBUILD_DAYS):
+    """Days the daily step builds: every listed day after base_last not yet in the register, and the newest `rebuild`
+    listed days again (inputs that arrive late, such as CYGNSS grids, then count)."""
+    after = sorted(d for d in listed if d > base_last)
+    return sorted(set(d for d in after if d not in built) | set(after[-rebuild:] if rebuild else []))
+
+
+def daily_inputs(days, log=print):
+    """Event files, per-hex tables and the FAA test list for `days`. A day whose event file and table are both missing is
+    left for a later run; the per-hex table is optional (the level check)."""
+    os.makedirs(INPUTS, exist_ok=True)
+    tables = DAILY_DIRS[0]
+    os.makedirs(tables, exist_ok=True)
+    got = Counter()
+    for d in days:
+        p = os.path.join(INPUTS, f"{d}.json")
+        if not os.path.exists(os.path.join(SITE_EVENTS, f"{d}.json")):
+            try:
+                data = _get(f"{SITE_URL}/data/events/{d}.json", timeout=60)
+                json.loads(data)
+                with open(p, "wb") as f:      # refreshed every time: the deploy re-tags tests and names
+                    f.write(data)
+                got["events"] += 1
+            except Exception as e:  # noqa: BLE001
+                log(f"  {d}: events file: {e}")
+        t = os.path.join(tables, f"{d}.parquet")
+        if not os.path.exists(t):
+            try:
+                data = _get(release_url(f"pnt-data-{d[:7]}", f"{d}.parquet"))
+                with open(t + ".part", "wb") as f:
+                    f.write(data)
+                os.replace(t + ".part", t)
+                got["tables"] += 1
+            except Exception as e:  # noqa: BLE001
+                log(f"  {d}: per-hex table: {e}")
+    try:
+        data = _get(release_url("declared-data", "faa_gps_tests.json"))
+        json.loads(data)
+        os.makedirs(os.path.dirname(FAA_FILE), exist_ok=True)
+        with open(FAA_FILE, "wb") as f:
+            f.write(data)
+        got["faa"] = 1
+    except Exception as e:  # noqa: BLE001
+        log(f"  FAA test list: {e} (the copy tagged into each events file is used)")
+    return got
+
+
+def prune_tables(newest, keep=KEEP_TABLES_DAYS):
+    """Remove downloaded per-hex tables older than `keep` days before `newest` (they are in the releases)."""
+    cut = (date.fromisoformat(newest) - timedelta(days=keep)).isoformat()
+    folder, n = DAILY_DIRS[0], 0
+    for name in os.listdir(folder) if os.path.isdir(folder) else []:
+        if name.endswith(".parquet") and name.count(".") == 1 and name[:10] < cut:
+            os.remove(os.path.join(folder, name))
+            n += 1
+    return n
+
+
+def upload(path, tag=RELEASE_TAG):
+    """Put the file in the release (replacing the earlier copy); create the release the first time."""
+    def gh(*args):
+        return subprocess.run(["gh", *args], capture_output=True, text=True)
+    if gh("release", "view", tag, "-R", REPO, "--json", "tagName").returncode:
+        r = gh("release", "create", tag, "-R", REPO, "--latest=false", "--title", "Graded events: monthly counts",
+               "--notes", "events-monthly.json: graded-event counts by UTC month (tools/events.py daily). Aggregates "
+               "only; derived from the adsb.lol archive, ODbL 1.0, with the other sources credited in the file. The "
+               "site's Validation page reads it at each deploy.")
+        if r.returncode:
+            raise RuntimeError(f"gh release create {tag}: {(r.stderr or r.stdout).strip()[:300]}")
+    r = gh("release", "upload", tag, "-R", REPO, path, "--clobber")
+    if r.returncode:
+        raise RuntimeError(f"gh release upload {tag}: {(r.stderr or r.stdout).strip()[:300]}")
+
+
+def cmd_daily(a):
+    with open(BASE_FILE, encoding="utf-8") as f:
+        base = json.load(f)
+    listed = sorted(d["day"] for d in json.loads(_get(f"{SITE_URL}/data/gnss/days.json", timeout=60)))
+    db = connect()
+    built = {r[0] for r in db.execute("SELECT day FROM day_inputs")}
+    db.close()
+    days = daily_days(listed, built, base["last_day"], a.rebuild)
+    if a.until:
+        days = [d for d in days if d <= a.until]
+    print(f"events daily: {len(days)} day(s) to build" + (f", {days[0]} to {days[-1]}" if days else ""))
+    if days:
+        got = daily_inputs(days)
+        print(f"inputs: {got['events']} events file(s), {got['tables']} per-hex table(s), FAA list {'yes' if got['faa'] else 'no'}")
+        d0 = (date.fromisoformat(days[0]) - timedelta(days=2)).isoformat()
+        fetch_kp(d0, datetime.now(timezone.utc).date().isoformat())
+        cmd_build(argparse.Namespace(all=False, days=",".join(days), max_km=None, verbose=a.verbose))
+        print(f"removed {prune_tables(days[-1])} old per-hex table(s)")
+    out = published(connect(), base)
+    write_json(DAILY_OUT, out)
+    print(f"wrote {DAILY_OUT}: {out['first_day']} to {out['last_day']}")
+    if a.upload:
+        upload(DAILY_OUT)
+        print(f"uploaded to release {RELEASE_TAG}")
 
 
 def main():
@@ -1635,8 +1826,15 @@ def main():
     sub.add_parser("stats")
     p = sub.add_parser("publish")
     p.add_argument("--out", default=MONTHLY_OUT)
+    p.add_argument("--base", help="an earlier published file whose months stand for its days")
+    dl = sub.add_parser("daily")
+    dl.add_argument("--upload", action="store_true", help=f"put the file in release {RELEASE_TAG}")
+    dl.add_argument("--rebuild", type=int, default=REBUILD_DAYS, help="newest days to build again")
+    dl.add_argument("--until", help="build no day after this one")
+    dl.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
-    {"fetch": cmd_fetch, "build": cmd_build, "show": cmd_show, "stats": cmd_stats, "publish": cmd_publish}[a.cmd](a)
+    {"fetch": cmd_fetch, "build": cmd_build, "show": cmd_show, "stats": cmd_stats, "publish": cmd_publish,
+     "daily": cmd_daily}[a.cmd](a)
 
 
 if __name__ == "__main__":

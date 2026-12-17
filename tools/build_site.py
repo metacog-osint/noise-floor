@@ -364,6 +364,20 @@ def sonde_sites_fills(top=30):
             "{{SONDE_SITES_HEARD_DAYS}}": f'{_day(d["heard_days"][0])} – {_day(d["heard_days"][1])}'}
 
 
+def events_builds(d):
+    """One sentence on how the counts were built: the first full build, then the daily build (events.py daily)."""
+    parts = d.get("parts") or []
+    if len(parts) < 2:
+        return ""
+    later = [m for m in d["months"] if m["month"] >= parts[1]["first_day"][:7]]
+    new_days = sum(m["days"] for m in later if m.get("cygnss_days") is not None)
+    cyg = sum(m["cygnss_days"] for m in later if m.get("cygnss_days") is not None)
+    return (f' Counts to {_day(parts[0]["last_day"])} come from the first full build; from {_day(parts[1]["first_day"])} a '
+            f'daily build adds each new day. CYGNSS grids were kept for {cyg} of the {new_days} days in the months '
+            f'since then whose CYGNSS days were recorded; a day without one has no "Multiple sources" events, so those '
+            f'months read lower in that column.')
+
+
 def events_fills():
     """Graded-event counts by UTC month (site/data/events-monthly.json, written by tools/events.py publish)."""
     path = os.path.join(OUT, "data", "events-monthly.json")
@@ -383,6 +397,7 @@ def events_fills():
     return {
         "{{EVENTS_VERSION}}": e(d["version"]),
         "{{EVENTS_RANGE}}": f'{_day(d["first_day"])} – {_day(d["last_day"])}',
+        "{{EVENTS_BUILDS}}": events_builds(d),
         "{{EVENTS_WARNING}}": n(tot("signal_type", "WARNING")),
         "{{EVENTS_NATURAL}}": n(tot("signal_type", "NATURAL")),
         "{{TABLE:events_support}}": _table(["Month (UTC)", "Days", "Effect events", "Single-source", "Partially corroborated",
@@ -391,7 +406,9 @@ def events_fills():
     }
 
 
-def main():
+def main(only=None):
+    """Build site/ from site_src/. only: render just these pages (the deploy re-renders validation.html after it adds a
+    newer events-monthly.json); nothing else is written."""
     asset_versions()
     data = json.load(open(os.path.join(SRC, "lanes.json"), encoding="utf-8"))
     rows = list(csv.DictReader(open(os.path.join(ROOT, "registry", "sources.csv"), encoding="utf-8")))
@@ -408,6 +425,8 @@ def main():
     fills.update(sonde_sites_fills())
     written = []
     for name in ("index.html", "map.html", "sea.html", "space.html", "sun.html", "charts.html", "guide.html", "balloons.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html"):
+        if only and name not in only:
+            continue
         meta, body = read_page(name)
         for k, v in fills.items():
             body = body.replace(k, v)
@@ -417,6 +436,9 @@ def main():
             render(meta, body, updated, narrow=name in ("guide.html", "balloons.html", "methods.html", "terms.html", "404.html"),
                    path="" if name == "index.html" else name[:-5]))
         written.append(name)
+    if only:
+        print("built:", ", ".join(written))
+        return
     open(os.path.join(OUT, "lanes.html"), "w", encoding="utf-8", newline="\n").write(render(
         {"title": "Roadmap · Noisefloor", "description": "Every Noisefloor lane, built and planned: what it measures, how, which sources, and its limits.",
          "nav": "lanes"}, lanes_page(data), updated, path="lanes"))
@@ -462,4 +484,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[2:] if sys.argv[1:2] == ["--only"] else None)

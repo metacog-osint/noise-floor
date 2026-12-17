@@ -566,5 +566,29 @@ def test_today_page_wording():
         assert said in html, said
 
 
+def test_layer_freshness():
+    """Each layer's newest data against its allowed age: a stopped layer is stale, one inside its lag is ok, an absent one
+    is missing; Sentinel-1 and NISAR are read from the release files."""
+    now = datetime(2026, 12, 17, 22, 0, tzinfo=timezone.utc)
+    fresh = {"aircraft_day": "2026-12-16", "events_last_day": "2026-10-25", "cygnss_day": "2026-12-13",
+             "ships_built": "2026-12-17T21:15:13Z", "scintillation_valid": "2026-12-17 01:00Z"}
+    tmp = tempfile.mkdtemp()
+    try:
+        for name in ("2026-12-14.s1.json", "2026-12-15.s1.json", "2026-12-01.nisar.json"):
+            open(os.path.join(tmp, name), "w").write("{}")
+        rows = {r["key"]: r for r in B.layer_freshness(fresh, tmp, now)}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert rows["aircraft"]["state"] == "ok" and rows["aircraft"]["age"] == 1
+    assert rows["events"]["state"] == "stale" and rows["events"]["age"] == 53 and rows["events"]["allowed"] == 3
+    assert rows["cygnss"]["state"] == "ok"                                  # 4 days late is usual for CYGNSS
+    assert rows["s1"]["newest"] == "2026-12-15" and rows["s1"]["state"] == "ok"
+    assert rows["nisar"]["state"] == "stale"
+    assert rows["ships"]["state"] == "ok" and rows["ships"]["unit"] == "hours"
+    assert rows["scintillation"]["state"] == "stale" and rows["scintillation"]["age"] == 21
+    assert rows["smap"]["state"] == "missing" and rows["smap"]["newest"] is None
+    assert [r[0] for r in B.LAYERS] == list(rows)
+
+
 if __name__ == "__main__":
     main()

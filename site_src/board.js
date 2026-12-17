@@ -224,15 +224,25 @@
 
     // latest data
     var f = b.freshness || {};
-    var fr = [["Aircraft", f.aircraft_day && dayShort(f.aircraft_day)], ["Spoofing", f.spoofing_day && dayShort(f.spoofing_day)],
-      ["Ships at sea (newest capture)", stamp(f.ships_built)],
-      ["Signal flicker in the upper atmosphere (scintillation, ESA)", stamp(f.scintillation_valid)], ["Raised radio noise (CYGNSS)", f.cygnss_day && dayShort(f.cygnss_day)],
-      ["GPS interference from orbit (Sentinel-6)", f.s6_day && dayShort(f.s6_day)], ["Signal flicker measured from orbit (limb S4, COSMIC-2)", f.limb_s4_day && dayShort(f.limb_s4_day)],
-      ["Upper-atmosphere turbulence at ground stations (ROTI)", f.roti_day && dayShort(f.roti_day)], ["L-band radars from orbit (SMAP), 7 days to", f.smap_day && dayShort(f.smap_day)],
-      ["EASA's list of affected airspace", f.easa_table && dayShort(f.easa_table)], ["This page", stamp(f.board_built)]];
+    var lay = {};                                                         // each layer's state against its usual lag (tools/board.py LAYERS)
+    (b.freshness_layers || []).forEach(function (r) { lay[r.key] = r; });
+    var rd = function (k) { var r = lay[k]; return r && r.newest ? dayShort(r.newest) : null; };
+    var fr = [["Aircraft", f.aircraft_day && dayShort(f.aircraft_day), "aircraft"], ["Spoofing", f.spoofing_day && dayShort(f.spoofing_day), "spoofing"],
+      ["Graded events", f.events_last_day && dayShort(f.events_last_day), "events"],
+      ["Ships at sea (newest capture)", stamp(f.ships_built), "ships"],
+      ["Signal flicker in the upper atmosphere (scintillation, ESA)", stamp(f.scintillation_valid), "scintillation"], ["Raised radio noise (CYGNSS)", f.cygnss_day && dayShort(f.cygnss_day), "cygnss"],
+      ["GPS interference from orbit (Sentinel-6)", f.s6_day && dayShort(f.s6_day), "s6"], ["Signal flicker measured from orbit (limb S4, COSMIC-2)", f.limb_s4_day && dayShort(f.limb_s4_day), "limb_s4"],
+      ["Upper-atmosphere turbulence at ground stations (ROTI)", f.roti_day && dayShort(f.roti_day), "roti"], ["L-band radars from orbit (SMAP), 7 days to", f.smap_day && dayShort(f.smap_day), "smap"],
+      ["C-band radars from orbit (Sentinel-1)", rd("s1"), "s1"], ["Radar interference sites (NISAR)", rd("nisar"), "nisar"],
+      ["EASA's list of affected airspace", f.easa_table && dayShort(f.easa_table), "easa"], ["This page", stamp(f.board_built)]];
     var stale = (b.stale || []).map(function (s) { return s.name; });     // deploy builders that failed (tools/board.py)
     if (stale.length) fr.push(["Not rebuilt at the last update", stale.join("; ")]);
-    set("fresh", fr.map(function (r) { return "<div><span>" + esc(r[0]) + "</span><span>" + (r[1] ? esc(r[1]) : "not yet") + "</span></div>"; }).join(""));
+    var late = function (k) {                                             // later than the layer usually runs
+      var r = k && lay[k];
+      if (!r || r.state !== "stale") return "";
+      return ' <span class="late" title="This layer usually runs within ' + r.allowed + " " + (r.unit === "hours" ? "hours" : "days") + '">late</span>';
+    };
+    set("fresh", fr.map(function (r) { return "<div><span>" + esc(r[0]) + "</span><span>" + (r[1] ? esc(r[1]) : "not yet") + late(r[2]) + "</span></div>"; }).join(""));
   }
 
   var img = document.querySelector("#map-thumb img");          // the thumbnail is built at deploy; hide the frame if it isn't there

@@ -102,6 +102,7 @@ jobs:
           # blind spots: GPSJam's jamming-scale region-days where Noisefloor can't score, from the GPSJam days kept above
           python3 tools/blind_spots.py site "$RUNNER_TEMP/release-files" site "$CACHE" || skip blind-spots "Blind spots list"
           python3 tools/map_thumb.py site || skip thumb "Home map thumbnail"
+          python3 tools/events_site.py "$RUNNER_TEMP/release-files" site || skip events "Graded events, newest monthly counts"
           wait "$SWX" || true; cat "$RUNNER_TEMP/swx.log"
           python3 tools/board.py "$RUNNER_TEMP/release-files" site || echo "::warning::status board skipped; the home page shows its loading text"
           if [ -e "$CACHE/.changed" ]; then rm "$CACHE/.changed"; echo "built=true" >> "$GITHUB_OUTPUT"; fi

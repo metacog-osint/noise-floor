@@ -1,0 +1,18 @@
+{
+ "about": "Official notices that tools/events.py reads for rules S2 and D1 (format: load_notices). Each issuer is in registry/sources.csv. Neither notice gives coordinates, so the points are approximate circles along the named sea areas, drawn by Noisefloor and kept mostly at sea (docs/research/2026-10-26-official-gnss-notices.md). Redrawn on 17 Dec 2026 from that description (fourteen 70 km circles; five 50 km circles); the 26 Oct 2026 copy was not kept.",
+ "notices": [
+  {"id": "BALTIC SEA NAV WARN 030/26", "source": "Swedish Maritime Administration (BALTICO)",
+   "url": "https://navvarn.sjofartsverket.se/en/Navigationsvarningar/",
+   "issued_utc": "2026-10-12T09:12Z", "valid_from_utc": "2026-10-12T09:12Z",
+   "text": "BALTIC SEA NAV WARN 030/26 SOUTHERN, SOUTHEASTERN, CENTRAL AND NORTHERN BALTIC, GULF OF FINLAND, GULF OF RIGA AND SEA OF AALAND. GNSS, AIS, RADAR AND DGPS INTERFERENCE OBSERVED IN AREA. MARINERS ADVISED TO EXERCISE CAUTION AND BE PREPARED FOR NAVIGATION IMPACTS.",
+   "class": "interference", "shape": "points", "radius_km": 70,
+   "points": [[55.2, 14.8], [55.3, 16.8], [55.0, 18.6], [55.6, 19.8], [56.3, 20.2], [56.9, 19.6], [57.8, 19.9],
+              [58.6, 20.4], [59.3, 21.2], [59.9, 19.8], [59.7, 23.5], [59.9, 25.6], [57.9, 23.5], [57.3, 23.4]]},
+  {"id": "Estonia-Finland navigation warning", "source": "Estonian Transport Administration and Finland (joint warning)",
+   "url": "https://transpordiamet.ee/en/news/eesti-ja-soome-hoiatavad-laevu-soome-lahes-sagenenud-gnss-hairete-eest",
+   "issued_utc": "2025-06-17T11:02Z", "valid_from_utc": "2025-06-17T11:02Z",
+   "text": "Estonia and Finland warn vessels of increased GNSS interference in the Gulf of Finland, in both countries' territorial waters and EEZs. Still in force per Finnish Notices to Mariners *182/2026.",
+   "class": "interference", "shape": "points", "radius_km": 50,
+   "points": [[59.55, 22.9], [59.7, 23.9], [59.85, 24.9], [59.95, 25.9], [60.05, 26.8]]}
+ ]
+}
