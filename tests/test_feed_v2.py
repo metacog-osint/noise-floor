@@ -136,6 +136,9 @@ def country_tags():
     # Coastal and divided-city points the kit's thinned outlines miss fall back to the commonest country nearby.
     assert feed_v2.place_country([26.24, 50.58]) == "BH" and feed_v2.place_country([35.17, 33.37]) == "CY"
     assert feed_v2.place_country([0.0, -30.0]) is None       # open ocean: nothing
+    # a coast town the thinned outlines miss still gets its country (kit 0.6.30 within_km); open sea stays empty
+    assert feed_v2.geo.country_at(35.34, 33.32, within_km=5) == "CY" and feed_v2.place_country([35.34, 33.32]) == "CY"
+    assert feed_v2.geo.country_at(34.0, 32.0, within_km=5) is None
 
 
 def event_place_unit_time():
