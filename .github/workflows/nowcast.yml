@@ -4,8 +4,7 @@ name: nowcast
 # files. Started by hand only. The reading goes to this run's artifact and job summary; nothing is uploaded to a
 # release or the site, and the daily file for the same UTC day replaces it. Snapshots kept on the runner carry no
 # aircraft identifiers and are not uploaded. Method: docs/validation/nowcast.md.
-# Requests per run: circles x passes. The keyless API allows 500 a day per IP address; an optional ADSBLOL_API_KEY
-# secret is sent as x-api-key when set.
+# Requests per run: circles x passes. It reads the keyless API, which allows 500 requests a day per IP address.
 on:
   workflow_dispatch:
     inputs:
@@ -36,7 +35,6 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Nowcast
         env:
-          ADSBLOL_API_KEY: ${{ secrets.ADSBLOL_API_KEY }}
           CIRCLES: ${{ inputs.circles }}
           PASSES: ${{ inputs.passes }}
           GAP: ${{ inputs.gap }}
