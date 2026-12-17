@@ -51,9 +51,10 @@ difference in points. The nowcast stays provisional until enough of these checks
 
 ## Requests and data
 
-Requests per run are circles × passes (60 by default), capped by `--max-requests` (120); the run stops at the first
-429. The keyless API allows 500 requests a day per IP address; an optional `ADSBLOL_API_KEY` is sent as
-`x-api-key`. Saved snapshots keep only the fields the tool reads, with each ICAO address replaced by a hash salted
+Requests per run are circles × passes (60 by default), capped by `--max-requests` (120), and go out 5 s apart: the
+API limits short bursts as well as the day (the first run, on 17 Dec 2026, got a 429 after 13 requests sent back to
+back). A 429 with a Retry-After of 2 minutes or less is waited out once; a second one stops the run. The keyless API
+allows 500 requests a day per IP address; an optional `ADSBLOL_API_KEY` is sent as `x-api-key`. Saved snapshots keep only the fields the tool reads, with each ICAO address replaced by a hash salted
 per run, and are not uploaded. The reading holds counts per region only.
 
 Contains data from adsb.lol (live API), ODbL 1.0.

@@ -256,6 +256,25 @@ def changes(site, days, places):
                     f"long-running = 90% of the days read ({len(span)})"}
 
 
+def region_row(places, r, extra):
+    """A region's board row: its centre and place names (as changes() writes them), plus `extra`."""
+    import h3
+    la, lo = h3.cell_to_latlng(r)
+    name, at, kind, ref = places.area_kind(la, lo, [r])
+    return {"region": r, "lat": round(la, 2), "lon": round(lo, 2), "near": name, "near_at": at,
+            "near_kind": kind, "near_ref": ref, "where": places.where(la, lo, [r]), **places.label(la, lo, [r]), **extra}
+
+
+def standing_section(release, site, days, places):
+    """Standing interference (tools/standing.py): regions whose 30-day median severe-error share stays high, which
+    read "near their usual level" against their own median. Replayed over every map day since 1 Oct 2025, with each
+    day's region totals kept in the deploy's build cache; also writes site/data/standing.json."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import standing
+    cache = os.path.join(release, "build-cache") if release and os.path.isdir(release) else None
+    return standing.build(site, [d["day"] for d in days], cache, row=lambda r, f: region_row(places, r, f))
+
+
 COVER_NAMED = 6            # countries named in the coverage line; the rest are counted (all are in the lists)
 COVER_DAYS = 30            # map days read for "nearest to interference"
 COVER_CITY_RANK = 1        # places.json rank (Natural Earth scale rank) of the big cities named when not covered
@@ -767,6 +786,11 @@ def brief(b):
        ("in Turkey" when every name is a country, "near Doha" otherwise); a country carries its reference in
        brackets, "Saudi Arabia (330 km W of Abu Dhabi)" (area_names.ref, 18 Nov 2026), and a city its country,
        "Doha (Qatar)" (area_names.page_name, 14 Dec 2026).
+    3. Standing interference (standing_section, tools/standing.py), last: the regions whose median share of aircraft
+       with severe GPS error over the last 30 days reached 10% and has not dropped below 8%, which read "near their
+       usual level" in (1) and (2). "Went on", never "rose": it says the level held. Up to two are named, highest
+       share first, and the sentence gives the range of the listed areas' medians (an area held by the 8% mark is
+       under 10%).
     A section that is missing leaves its sentence out."""
     out = []
     areas = [a for a in ((b.get("hotspots") or {}).get("areas") or [])
@@ -804,6 +828,15 @@ def brief(b):
             out.append("GPS interference has not started or fallen below jamming scale in any area this week.")
     if started_first:
         out.insert(0, out.pop())
+    st = b.get("standing") or {}
+    k = st.get("count") or 0
+    if k:
+        rows = [r for r in st.get("rows") or [] if r.get("near")][:2]
+        sh = [r["share30_pct"] for r in st.get("rows") or [] if r.get("share30_pct") is not None]
+        span = (f"{min(sh):g}%" if min(sh) == max(sh) else f"{min(sh):g}% to {max(sh):g}%") if sh else ""
+        out.append(f"Standing GPS interference went on in {_num(k)} area{'' if k == 1 else 's'}"
+                   f"{_named([_brief_name(r) for r in rows], k, ', among them ', _countries(rows))}"
+                   + (f": a median of {span} of aircraft there had severe GPS error over the last 30 days." if span else "."))
     return " ".join(out)
 
 
@@ -894,6 +927,7 @@ def build(release, site, now=None, skipped=None):
         section("hotspots", hotspots, trend)
     if days:
         section("changes", changes, site, days, places)
+        section("standing", standing_section, release, site, days, places)
         section("top_events", top_events, site, days[-1]["day"], places)
         section("coverage", coverage, site, days[-1]["day"], places, days)
         cls = {}
@@ -907,6 +941,8 @@ def build(release, site, now=None, skipped=None):
         for key in ("new", "below", "ended"):
             for r in ((board.get("changes") or {}).get(key) or []) if cls else []:
                 r["coverage"] = cls.get(r["region"], "not_covered")
+        for r in ((board.get("standing") or {}).get("rows") or []) if cls else []:
+            r["coverage"] = cls.get(r["region"], "not_covered")
     section("declared", declared, release, site, now)
     section("easa", easa_firs)
     if trend:

@@ -27,8 +27,9 @@ Steps:
      regions under 5% both now and usually get no level (tools/board.py brief()).
 
 The window is named by its first and last snapshot in UTC; the usual level uses the UTC hour holding the window's
-midpoint. Requests: circles x passes; the keyless API allows 500 requests a day per IP address, so the run stops
-at --max-requests and on the first 429. With ADSBLOL_API_KEY set the key is sent as x-api-key.
+midpoint. Requests: circles x passes, --pace seconds apart; the keyless API allows 500 requests a day per IP address
+and limits short bursts, so a 429 is waited out once (Retry-After up to MAX_WAIT_S) and the run stops at a second
+one or at --max-requests. With ADSBLOL_API_KEY set the key is sent as x-api-key.
 
   python tools/nowcast.py run --out data/nowcast [--circles 30] [--passes 2] [--gap 300]
   python tools/nowcast.py run --snapshots FILE --out DIR    # rebuild from saved snapshots, no API calls
@@ -77,6 +78,8 @@ POST_MIN_KM = 300.0             # pnt_daily.POST_MIN_KM
 PEER_MIN, PEER_BAD_MAX = 2, 0.25  # pnt_daily.PEER_MIN, PEER_BAD_MAX
 DEFAULT_CIRCLES, DEFAULT_PASSES, DEFAULT_GAP_S = 30, 2, 300
 DEFAULT_MAX_REQUESTS = 120
+DEFAULT_PACE_S = 5.0            # seconds between requests: 12 a minute
+MAX_WAIT_S = 120                # longest Retry-After waited out
 
 
 def km(a, b):
@@ -182,7 +185,9 @@ def covered(region, circles):
 
 
 class QuotaStop(Exception):
-    pass
+    def __init__(self, msg, retry_after=None):
+        super().__init__(msg)
+        self.retry_after = retry_after
 
 
 def read_circle(lat, lon, key=None, timeout=30):
@@ -192,34 +197,49 @@ def read_circle(lat, lon, key=None, timeout=30):
         raw = fetch(url, timeout=timeout, headers={"x-api-key": key} if key else None)
     except urllib.error.HTTPError as e:
         if e.code == 429:
-            raise QuotaStop(f"429 from the API; Retry-After {e.headers.get('Retry-After')}")
+            ra = e.headers.get("Retry-After")
+            raise QuotaStop(f"429 from the API; Retry-After {ra}", float(ra) if ra and ra.isdigit() else None)
         raise
     d = json.loads(raw)
     return {"now": d.get("now"), "ac": d.get("ac") or []}
 
 
-def take_snapshots(circles, passes, gap, max_requests, key=None, log=print):
-    """[{"t": unix seconds, "circle": [lat, lon], "now": ms, "ac": [...]}], stopping at max_requests or a 429."""
+def take_snapshots(circles, passes, gap, max_requests, key=None, log=print, pace=DEFAULT_PACE_S, sleep=time.sleep):
+    """[{"t": unix seconds, "circle": [lat, lon], "now": ms, "ac": [...]}]. Requests go out `pace` seconds apart (the
+    API also limits short bursts). A 429 with a Retry-After of MAX_WAIT_S or less is waited out once; a second 429
+    in a row, or a longer wait, stops the run, as does max_requests."""
     out, used, stop = [], 0, None
     salt = os.urandom(16)
     for p in range(passes):
         if p:
-            time.sleep(gap)
+            sleep(gap)
         for la, lo in circles:
             if used >= max_requests:
                 stop = f"stopped at --max-requests {max_requests}"
                 break
-            try:
-                r = read_circle(la, lo, key)
-            except QuotaStop as e:
-                stop = str(e)
-                break
-            except (urllib.error.URLError, TimeoutError, ValueError) as e:
-                log(f"  circle {la},{lo}: {e}")
+            if used:
+                sleep(pace)
+            r, waited = None, False
+            while True:
                 used += 1
-                continue
-            used += 1
-            out.append({"t": time.time(), "pass": p, "circle": [la, lo], "now": r["now"], "ac": [slim(a, salt) for a in r["ac"]]})
+                try:
+                    r = read_circle(la, lo, key)
+                    break
+                except QuotaStop as e:
+                    if waited or e.retry_after is None or e.retry_after > MAX_WAIT_S or used >= max_requests:
+                        stop = str(e)
+                        break
+                    log(f"  {e}: waiting")
+                    sleep(e.retry_after + 1)
+                    waited = True
+                except (urllib.error.URLError, TimeoutError, ValueError) as e:
+                    log(f"  circle {la},{lo}: {e}")
+                    break
+            if stop:
+                break
+            if r is not None:
+                out.append({"t": time.time(), "pass": p, "circle": [la, lo], "now": r["now"],
+                            "ac": [slim(x, salt) for x in r["ac"]]})
         if stop:
             break
     return out, used, stop
@@ -368,7 +388,8 @@ def run(a):
         circles = pick_circles(hot, a.circles)
         print(f"{len(read)} published days read ({read[0] if read else '-'} to {read[-1] if read else '-'}); "
               f"{len(hot)} regions with interference hours; {len(circles)} circles")
-        snaps, used, stop = take_snapshots(circles, a.passes, a.gap, a.max_requests, os.environ.get("ADSBLOL_API_KEY") or None)
+        snaps, used, stop = take_snapshots(circles, a.passes, a.gap, a.max_requests, os.environ.get("ADSBLOL_API_KEY") or None,
+                                           pace=a.pace)
         print(f"{used} requests, {len(snaps)} snapshots{'; ' + stop if stop else ''}")
     os.makedirs(a.out, exist_ok=True)
     if not a.snapshots:
@@ -435,6 +456,7 @@ def main(argv=None):
     r.add_argument("--passes", type=int, default=DEFAULT_PASSES)
     r.add_argument("--gap", type=float, default=DEFAULT_GAP_S, help="seconds between passes")
     r.add_argument("--max-requests", type=int, default=DEFAULT_MAX_REQUESTS)
+    r.add_argument("--pace", type=float, default=DEFAULT_PACE_S, help="seconds between requests")
     r.add_argument("--cache", default="data/nowcast/cache", help="published region_hourly files")
     r.add_argument("--site", default=os.path.join(os.path.dirname(HERE), "site"), help="site folder (place names)")
     r.add_argument("--snapshots", help="build from a saved <day>.nowcast-snapshots.json, with no API calls")

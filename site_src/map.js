@@ -36,7 +36,11 @@
   // one hour's; a cell-hour with fewer than HOUR_FLOOR aircraft is hatched, not coloured
   var hourIdx = null, hourCache = {}, dayCells = {}, dayCellList = [], HOUR_FLOOR = 5;
   var days = [], cells = {}, cellList = [], land = [], colors = {}, borders = [], places = [], areas = [];
-  var layersOn = { borders: true, places: true, areas: false, thin: true };
+  var layersOn = { borders: true, places: true, areas: false, thin: true, standing: true };
+  // Standing interference (tools/standing.py, /data/standing.json): every judged day's list of areas about 300 km across
+  // whose 30-day median severe-error share stays high; drawn as dashed outlines on the day shown
+  var standingAll = null;
+  function standingFor(day) { return standingAll && standingAll.days ? standingAll.days[day] || null : null; }
   // Thin coverage: the rule of tools/feeder_coverage.py (<day>.coverage.json), applied to the day's own cells, which all
   // have 3+ aircraft: an H3 res-2 area with fewer than THIN_MIN of its 49 res-4 cells covered is thin. Keep the two equal.
   // Not covered (coverage/2): fewer than NC_MIN of an area's cells had 5 or more aircraft, so the jamming-scale test
@@ -68,7 +72,7 @@
                focus: css("--fg"), event: css("--map-event"), ring: css("--map-ocean"), test: css("--ink-2"),
                border: css("--map-border"), label: css("--map-label"), halo: css("--map-halo"), area: css("--map-area"),
                spoof: css("--map-spoof"), cyg: css("--map-cyg"), nisar: css("--map-nisar"), s6: css("--map-s6"), smap: css("--map-smap"), c2: css("--map-c2"), s1: css("--map-s1"),
-               ls4: css("--map-ls4"), roti: css("--map-roti"), sonde: css("--map-sonde"), thin: css("--map-thin"), notam: css("--map-notam") };
+               ls4: css("--map-ls4"), roti: css("--map-roti"), sonde: css("--map-sonde"), thin: css("--map-thin"), notam: css("--map-notam"), standing: css("--map-standing") };
     mapEl.style.background = colors.ocean;
     thinPattern = null;                                // rebuilt in the new colour on the next draw
   }
@@ -210,6 +214,7 @@
       drawCells(g, byCls, useRects);
       if (under.length) drawUnder(g, under);
       if (layersOn.thin && state.thin && state.measure !== "spf") drawThin(g, m.getZoom());
+      if (layersOn.standing && state.measure !== "spf") drawStanding(g);
       if (state.focus && cells[state.focus]) {
         g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath();
         trace(g, cells[state.focus].s.m, true); g.stroke();
@@ -608,6 +613,16 @@
     });
     g.fill(); g.restore();
   }
+  function drawStanding(g) {                          // standing interference: dashed outlines of the areas listed that day
+    var sd = standingFor(state.day);
+    if (!sd) return;
+    g.save(); g.setLineDash([6, 4]); g.strokeStyle = colors.standing; g.lineWidth = 1.8; g.beginPath();
+    Object.keys(sd).forEach(function (r) {
+      var sh = shapeOf(r);
+      if (!sh.wrap && onScreen(sh.mb)) trace(g, sh.m, true);
+    });
+    g.stroke(); g.restore();
+  }
   var layer = new Canvas();
 
   // ---------- export the current view (map-export.js)
@@ -840,6 +855,9 @@
     var r = h3.cellToParent(h, 2), out = [], k = state.cls ? state.cls[r] : null, n = state.thin ? state.thin[r] : undefined;
     if (k === "not_covered") out.push(["Coverage", "not covered that day: fewer than " + NC_MIN + " cells in this area about 300 km across had 5 or more aircraft, so Noisefloor can't see interference across most of it; an empty or clear cell here means not seen, not quiet"]);
     else if (n !== undefined) out.push(["Coverage", "thin that day: few aircraft heard in this area (" + n + " of its 49 cells had 3 or more), so most of it goes unmeasured"]);
+    var sd = layersOn.standing ? standingFor(state.day) : null, sv = sd && sd[r];
+    if (sv) out.push(["Standing", "GPS interference day after day: over the 30 days to this day the median share of aircraft with severe GPS error in this area was " +
+                      sv[0] + "% (background 1%); listed since " + fmtDay(sv[1]) + (sv[1] === standingAll.first_judged ? " or earlier (the data begin on " + fmtDay(standingAll.first_day) + ")" : "")]);
     (state.cal && state.cal[r] || []).forEach(function (f) {
       if (f.id === "position_loss" && state.measure !== "miss")
         out.push(["Reads low", Math.round(f.share) + "% of the aircraft heard in this area sent no GNSS position, so they drop out of the count and the share with severe GPS error reads low"]);
@@ -2410,6 +2428,9 @@
 
   function refresh() { state.evFocus = null; layer.redraw(); renderLegend(); renderStats(); renderTable(); renderEvents(); renderTimeline(); writeHash(); }
 
+  fetch("/data/standing.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    standingAll = j; layer.redraw();
+  }).catch(function () { /* the map works without the standing list */ });
   fetch("/data/borders.json").then(function (r) { return r.json(); }).then(function (j) {
     borders = j.lines.map(function (l) { var mm = mercArr(l[1]); return { cls: l[0], m: mm, mb: mercBox(mm) }; });
     layer.redraw();
@@ -2543,7 +2564,7 @@
     if (state.view) map.setView([state.view[0], state.view[1]], state.view[2], { animate: false });
     else map.setView([35, 15], window.innerWidth < 700 ? 1.5 : 2.5);
     map.on("moveend", writeHash);
-    ["borders", "places", "areas", "thin"].forEach(function (k) {
+    ["borders", "places", "areas", "thin", "standing"].forEach(function (k) {
       var box = document.getElementById("lyr-" + k);
       box.checked = layersOn[k];
       box.addEventListener("change", function () {

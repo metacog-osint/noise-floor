@@ -268,6 +268,20 @@ def test_ended_check():
     assert B.ended_check(r, last7, before, {})[0:2] == (False, None)                # no aircraft at all: never "ended"
 
 
+def test_brief_standing():
+    """Standing interference closes the brief: it 'went on', never 'rose', and names up to two areas."""
+    rows = [{"near": "Tver", "label": "Tver (Russia)", "near_kind": "place", "share30_pct": 65.1},
+            {"near": "Kaliningrad", "label": "Kaliningrad (Russia)", "near_kind": "place", "share30_pct": 15.2},
+            {"near": "Samsun", "share30_pct": 8.1}]                   # held by the 8% leave mark: the range says so
+    s = B.brief({"changes": {"new": [], "new_count": 0}, "standing": {"count": 3, "enter_pct": 10.0, "rows": rows}})
+    assert s.endswith("Standing GPS interference went on in three areas, among them Tver (Russia) and Kaliningrad "
+                      "(Russia): a median of 8.1% to 65.1% of aircraft there had severe GPS error over the last 30 days."), s
+    one = B.brief({"standing": {"count": 1, "rows": rows[1:2]}})
+    assert one == ("Standing GPS interference went on in one area, near Kaliningrad (Russia): a median of 15.2% of "
+                   "aircraft there had severe GPS error over the last 30 days."), one
+    assert "rose" not in s and B.brief({"standing": {"count": 0, "rows": []}}) == ""
+
+
 def _places(tmp, rows):
     os.makedirs(os.path.join(tmp, "data"), exist_ok=True)
     json.dump({"places": rows}, open(os.path.join(tmp, "data", "places.json"), "w", encoding="utf-8"))
