@@ -64,3 +64,94 @@ other controls (central Europe, UK and Ireland), where aircraft carried false po
 are known from `spoofing.md`.
 
 If a mark fails, the label is not shown and this file says so; the rule is not retuned on these days.
+
+## Results (17 Dec 2026)
+
+The twelve days were rerun from their caches at v0.6.2 (every summary reads version 0.6.2). Before the full run the
+tool was run on one day (20 Feb 2024) to check that it worked; its numbers were not read. Totals are summed over the
+twelve days; an episode or aircraft seen in two region groups counts in each.
+
+### Pass marks
+
+| # | Check | Result | Mark | Verdict |
+|---|---|---|---|---|
+| M1 | Chance floor in the far controls | 14 of 529 aircraft-hours (2.6%): `us_east` 5 of 180, `us_west` 8 of 288, `australia` 1 of 46, `canada` 0 of 15 | 2% or less | **Fail** |
+| M2 | Testable active episodes in the spoofing groups confirmed by rule E | 171 of 240 (71.3%). The single-pair rule of `spoofing.md` would confirm 218 of 240 (90.8%) | 75% or more | **Fail** |
+| M3 | Testable region-days in the spoofing groups confirmed | 28 of 37 (75.7%) | 75% or more | Pass |
+| M4 | Confirmed region-days in the far controls | 0 | 1 or fewer | Pass |
+
+**Two of four marks failed, so the MLAT-confirmed label is not shown on the spoofing rows, the map or the feed.** The
+rule was not retuned on these days. The existing `mlat` indicator stays as it was: a check on the detector, reported
+in `spoofing.md`, not a label.
+
+What the failures say: where no spoofing was found, in the US, Canada and Australia, MLAT and ADS-B still disagree
+often enough that two disagreeing pairs and a majority fire on about one aircraft-hour in 40 (M1); and the same rule
+misses too many of the spoofing episodes MLAT can see (M2). Of the 69 testable episodes in the spoofing groups that it
+didn't confirm, 50 had a single MLAT pair, 16 had fewer than two disagreeing pairs and 3 had disagreeing pairs under
+half of their pairs.
+
+### Where MLAT can test spoofing (no mark)
+
+| Region group | Active ADS-B episodes | MLAT can test | Region-days with active episodes | Testable rows | Confirmed rows |
+|---|---|---|---|---|---|
+| Middle East | 819 | 1 | 51 | 0 | 0 |
+| Black Sea | 198 | 8 | 38 | 3 | 3 |
+| Baltic and W Russia | 1,288 | 231 (18%) | 107 | 34 | 25 |
+| South Asia | 187 | 0 | 15 | 0 | 0 |
+| Controls (all six) | 26 | 19 | 28 | 5 | 4 |
+| Elsewhere (outside the boxes) | not counted | not counted | 225 | 59 | 53 |
+
+The four confirmed control rows are all in central Europe: eastern Belgium (20 Feb 2025 and 20 Jun 2025), northern
+Bavaria (20 Feb 2025) and southern Czechia (20 Oct 2025), each confirmed by 2 or 3 aircraft. These fit the false
+positions carried west after spoofing further east that `spoofing.md` describes; none is in the far controls.
+
+### How often both positions exist (no mark)
+
+Aircraft (per day) with ADS-B positions in a group, and those with at least one MLAT pair there:
+
+| Region group | Aircraft with ADS-B positions | With an MLAT pair | Share |
+|---|---|---|---|
+| Baltic and W Russia | 18,613 | 1,276 | 6.9% |
+| Middle East | 26,067 | 474 | 1.8% |
+| Black Sea | 18,652 | 6 | 0.03% |
+| South Asia | 6,660 | 0 | 0% |
+| Controls (all six) | 369,027 | 1,125 | 0.3% |
+| Elsewhere | 418,095 | 2,469 | 0.6% |
+
+### Disagreeing pairs at flagged and trusted positions (no mark)
+
+| Region group | Pairs at positions the detector flagged | Disagreeing | Pairs at trusted positions | Disagreeing |
+|---|---|---|---|---|
+| Baltic and W Russia | 2,182 | 1,965 (90.1%) | 7,237 | 1,692 (23.4%) |
+| Middle East | 20 | 10 (50%) | 1,540 | 163 (10.6%) |
+| Black Sea | 1 | 1 | 7 | 0 |
+| Controls (all six) | 1,260 | 1,212 (96.2%) | 8,321 | 1,830 (22.0%) |
+| Elsewhere | 3,477 | 3,161 (90.9%) | 13,134 | 3,120 (23.8%) |
+
+## Answers
+
+1. **Which feeds expose both positions, on what terms.** Of the public feeds, only the adsb.lol archive can feed a
+   published check: it marks each trace point's position source and is ODbL 1.0. airplanes.live, adsb.fi, ADS-B
+   Exchange and OpenSky carry MLAT flags too, but their terms keep them out (table above). Within adsb.lol, both
+   positions exist for the same aircraft within 30 s for 0.03-6.9% of aircraft, depending on the region.
+2. **MLAT over interference areas.** The Baltic and western Russia group is the only one where MLAT tests a useful
+   part of the spoofing (18% of active episodes, 34 of 107 region-days). The Black Sea has very little (8 of 198
+   episodes), and the Middle East and South Asia have essentially none (1 of 819 and 0 of 187 episodes).
+3. **Does the gap separate spoofed from clean aircraft better than the current method?** It separates them: pairs at
+   flagged positions disagree 90-96% of the time against 10-24% at trusted ones. But it can't stand in for the current
+   method, because it exists for few aircraft and almost none outside Europe, and a stricter rule fit to print as a
+   label failed two of its four marks. The trusted pairs that disagree are partly misses (offset tracks over central
+   Europe, as in `spoofing.md`) and partly MLAT error.
+4. **AvDelphi NAC.** Its legal page forbids redistributing its content without permission, and the accuracy fields it
+   maps (NACp, NIC) are the same ones the adsb.lol archive carries, which Noisefloor already reads. It adds nothing that
+   can be published.
+
+## Reproducing
+
+```
+python tools/spoof_cache_release.py fetch --heldout --dest CACHE          # private release: needs read access
+python tools/mlat_check.py rerun 2024-02-20 ... 2025-05-20 --cache CACHE --out OUT
+python tools/mlat_check.py score 2024-02-20 ... 2025-05-20 --out OUT      # writes OUT/mlat-check-result.json
+```
+
+The day caches and episode files hold aircraft addresses, so they stay private; everything above is aggregates.
