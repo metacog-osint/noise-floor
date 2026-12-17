@@ -22,6 +22,8 @@
     t.textContent = s;
     return t;
   }
+  // Rough width of a label in px (IBM Plex Sans averages about 0.52 em a character; 0.55 leaves a margin), for keeping labels inside narrow charts.
+  function textW(s, px) { return String(s).length * px * 0.55; }
   function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
   function niceMax(v) {
     if (!(v > 0)) return 1;
@@ -142,7 +144,13 @@
     for (var k = 0; k <= 4; k++) { var v = ymax * k / 4; el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, g); txt(svg, m.l - 6, Y(v) + 4, String(Math.round(v)), null, "end"); }
     if (o.band) {
       el("rect", { x: m.l + o.band.from * step, y: m.t, width: (o.band.to - o.band.from) * step, height: ih, fill: cssVar("--band") }, svg);
-      txt(svg, m.l + o.band.from * step + 4, m.t + 12, o.band.label, "lbl");
+      var bx = m.l + o.band.from * step + 4, right = W - m.r - 2, lw = textW(o.band.label, 12);
+      if (bx + lw <= right) txt(svg, bx, m.t + 12, o.band.label, "lbl");
+      else if (right - lw >= m.l) txt(svg, right, m.t + 12, o.band.label, "lbl", "end");      // narrow: end at the plot's edge
+      else {                                                                                  // narrower: two lines
+        var cut = o.band.label.indexOf(" ("), lines = cut > 0 ? [o.band.label.slice(0, cut), o.band.label.slice(cut + 1)] : [o.band.label];
+        lines.forEach(function (s, k) { txt(svg, right, m.t + 12 + k * 14, s, "lbl", "end"); });
+      }
     }
     var tip = tooltip(box);
     o.values.forEach(function (v, i) {
@@ -161,8 +169,12 @@
   function barChart(box, o) {
     box.querySelectorAll("svg").forEach(function (s) { s.remove(); });
     var W = Math.max(300, box.clientWidth), row = 30, m = { l: 64, r: 56, t: 8, b: 24 }, n = o.rows.length;
-    var H = m.t + m.b + n * row, iw = W - m.l - m.r;
-    var xmax = niceMax(Math.max.apply(null, o.rows.map(function (r) { return r.v; }))), X = function (v) { return m.l + iw * v / xmax; };
+    var xmax = niceMax(Math.max.apply(null, o.rows.map(function (r) { return r.v; })));
+    o.rows.forEach(function (r) {                    // widen the right margin until every value label ends inside the chart
+      var over = m.l + (W - m.l - m.r) * r.v / xmax + 6 + textW(r.text, 12) - (W - 2);
+      if (over > 0 && r.v > 0) m.r += over * xmax / r.v;
+    });
+    var H = m.t + m.b + n * row, iw = W - m.l - m.r, X = function (v) { return m.l + iw * v / xmax; };
     var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": o.aria });
     var g = el("g", { class: "grid" }, svg);
     for (var k = 0; k <= 4; k++) { var v = xmax * k / 4; el("line", { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b }, g); txt(svg, X(v), H - 6, v + (o.unit || ""), null, "middle"); }
