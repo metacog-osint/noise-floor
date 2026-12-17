@@ -88,22 +88,32 @@ def test_small_samples_get_no_share():
     assert nc["regions"][0]["share_pct"] is None and nc["regions"][0]["level"] is None
 
 
-def test_take_snapshots_stops_on_quota_and_budget():
-    calls = []
+def test_take_snapshots_paces_waits_once_and_stops():
+    calls, slept = [], []
 
     def fake(la, lo, key=None):
         calls.append((la, lo))
-        if len(calls) == 3:
-            raise N.QuotaStop("429 from the API; Retry-After 60")
+        if len(calls) in (3, 5, 6):
+            raise N.QuotaStop("429 from the API; Retry-After 50", 50.0)
         return {"now": 1, "ac": []}
     real = N.read_circle
     N.read_circle = fake
     try:
-        out, used, stop = N.take_snapshots([(1, 1), (2, 2), (3, 3), (4, 4)], 1, 0, 10)
-        assert used == 2 and len(out) == 2 and stop.startswith("429"), (used, stop)
+        # 3rd call: 429, waited out, retried (4th call ok); 5th: 429 again, waited; 6th: 429 straight after: stop
+        out, used, stop = N.take_snapshots([(1, 1), (2, 2), (3, 3), (4, 4)], 1, 0, 20, sleep=slept.append, pace=5)
+        assert len(out) == 3 and used == 6 and stop.startswith("429"), (len(out), used, stop)
+        assert slept == [5, 5, 51, 5, 51], slept
         calls.clear()
-        out, used, stop = N.take_snapshots([(1, 1), (2, 2)], 3, 0, 2)
-        assert used == 2 and stop == "stopped at --max-requests 2"
+        slept.clear()
+        out, used, stop = N.take_snapshots([(1, 1), (2, 2)], 3, 60, 2, sleep=slept.append, pace=5)
+        assert used == 2 and stop == "stopped at --max-requests 2" and slept == [5, 60], (stop, slept)
+        calls.clear()
+
+        def long_wait(la, lo, key=None):
+            raise N.QuotaStop("429 from the API; Retry-After 3600", 3600.0)
+        N.read_circle = long_wait
+        out, used, stop = N.take_snapshots([(1, 1)], 1, 0, 5, sleep=slept.append)
+        assert used == 1 and out == [] and "3600" in stop
     finally:
         N.read_circle = real
 
