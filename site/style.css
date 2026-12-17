@@ -411,7 +411,7 @@ details.ev-how { margin: .4rem 0 1.6rem; font-size: var(--fs-sm); }
 details.ev-how summary { cursor: pointer; color: var(--acc); }
 button.linkish { font: inherit; font-size: var(--fs-sm); color: var(--acc); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .chart-card { background: var(--surface-chart); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.125rem .875rem; margin: 1.25rem 0; }
-.chart-card h3, .chart-card h4 { margin: 0 0 .15rem; font-size: var(--fs-md); font-weight: 600; }
+.chart-card h2, .chart-card h3, .chart-card h4 { margin: 0 0 .15rem; font-size: var(--fs-md); font-weight: 600; }
 .cases-h { margin-top: 3rem; }
 .case-h { margin: 2.25rem 0 .5rem; }
 .chart-card .sub { color: var(--mut); font-size: var(--fs-sm); margin: 0 0 .6rem; max-width: none; }
@@ -436,8 +436,8 @@ button.linkish { font: inherit; font-size: var(--fs-sm); color: var(--acc); back
 .chart-tip .r { display: flex; align-items: center; gap: .45rem; }
 .chart-tip .r i { display: inline-block; width: 12px; height: 2px; border-radius: 1px; }
 .multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem 1rem; }
-.multiples h4 { margin: 0 0 .1rem; font-size: var(--fs-sm); font-weight: 600; }
-.multiples h4 .bx { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--mut); }
+.multiples h3, .multiples h4 { margin: 0 0 .1rem; font-size: var(--fs-sm); font-weight: 600; }
+.multiples h3 .bx, .multiples h4 .bx { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--mut); }
 .trend-ctl { margin: .1rem 0 .9rem; font-size: var(--fs-sm); }
 details.table-view { margin-top: .5rem; }
 details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(--fs-sm); }

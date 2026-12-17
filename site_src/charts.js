@@ -338,7 +338,7 @@
       ticks.push({ i: days.length - 1, label: dayLabel(days[days.length - 1], true), anchor: "end" });
     } else if (days.length > 1) ticks.push({ i: days.length - 1, label: dayLabel(days[days.length - 1]), anchor: "end" });
     names.forEach(function (name) {
-      var r = V.regions[name], cell = document.createElement("div"), h = document.createElement("h4"), box = document.createElement("div");
+      var r = V.regions[name], cell = document.createElement("div"), h = document.createElement("h3"), box = document.createElement("div");
       h.textContent = name;
       if (r.box) { var bx = document.createElement("span"); bx.className = "bx"; bx.textContent = boxLabel(r.box); h.appendChild(bx); }
       box.className = "chart"; cell.appendChild(h); cell.appendChild(box); grid.appendChild(cell);
@@ -561,7 +561,7 @@
     D.forEach(function (d) { groups.forEach(function (g) { all.push((d.cells || {})[g] || 0); }); });
     var ymax = niceMax(Math.max.apply(null, all.concat([1])));
     groups.forEach(function (g) {
-      var cell = document.createElement("div"), h = document.createElement("h4"), box = document.createElement("div");
+      var cell = document.createElement("div"), h = document.createElement("h3"), box = document.createElement("div");
       h.textContent = g; box.className = "chart"; cell.appendChild(h); cell.appendChild(box); grid.appendChild(cell);
       lineChart(box, {
         aria: "Cells where spoofed aircraft really were, " + g, height: 130, x: days, yMax: ymax,
