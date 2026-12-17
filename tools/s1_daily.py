@@ -30,6 +30,7 @@ from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import s1_rfi_global as G  # noqa: E402
+import layer_release as LR  # noqa: E402
 
 OUT = os.path.join(G.OUT, "daily")
 REPO = "metacog-osint/noise-floor"
@@ -138,12 +139,19 @@ def listed(day):
     return len([p for p in S.PC().search([-180, -90, 180, 90], day, day) if p["mode"] == "IW"])
 
 
-def run_day(day):
+def run_day(day, fill=False):
     try:
         G.day(day)
     except RuntimeError as e:            # too many failed reads: no day file, so the next run tries again
         print(e)
         return False
+    if fill and len(held(day)) < MIN_DAYS:
+        for d in window_days(day):       # a runner starts with no window: make the missing days (about 3 min each)
+            if not os.path.exists(os.path.join(G.OUT, f"{d}.parquet")):
+                try:
+                    G.day(d)
+                except RuntimeError as e:
+                    print(e)
     if len(held(day)) < MIN_DAYS:
         print(f"{day}: only {len(held(day))} of {WINDOW} days held, skipped")
         return False
@@ -156,6 +164,10 @@ def main(argv=None):
     ap.add_argument("--day")
     ap.add_argument("--no-upload", action="store_true")
     ap.add_argument("--resummarise", action="store_true")
+    ap.add_argument("--work", action="store_true",
+                    help="keep each day's working table in the layer-work release between runs (GitHub Actions)")
+    ap.add_argument("--fill", action="store_true",
+                    help="make any missing window day, so a map file can be written from an empty data/")
     a = ap.parse_args(argv)
     print(f"=== s1_daily {datetime.now(timezone.utc):%Y-%m-%dT%H:%MZ}")
     if a.resummarise:
@@ -167,6 +179,15 @@ def main(argv=None):
     today = datetime.now(timezone.utc).date()
     days = [a.day] if a.day else [(today - timedelta(days=k)).isoformat()
                                   for k in range(LOOKBACK, MIN_AGE_DAYS - 1, -1)]
+    if not a.day and not LR.adopt_or_stop(TAG, OUT, ".s1.json", days):
+        return 1
+    span = sorted({d for day in days if a.day or not os.path.exists(os.path.join(OUT, f"{day}.s1.json"))
+                   for d in window_days(day)})
+    if a.work and span:
+        try:
+            LR.pull_work("s1", G.OUT, span)
+        except LR.ReleaseError as e:
+            print(f"working days not read ({e}); making them from Planetary Computer instead")
     for day in days:
         if os.path.exists(os.path.join(OUT, f"{day}.s1.json")) and not a.day:
             continue
@@ -175,8 +196,14 @@ def main(argv=None):
             if n < MIN_PRODUCTS:
                 print(f"{day}: {n} products listed so far, not complete")
                 continue
-        if run_day(day):
+        if run_day(day, fill=a.fill):
             write(day, a.no_upload)
+    if a.work and span:
+        try:
+            LR.push_work("s1", G.OUT, span)
+        except LR.ReleaseError as e:
+            print(f"working days not kept: {e}")
+            return 1
     return 0
 
 

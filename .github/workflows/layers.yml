@@ -1,0 +1,162 @@
+name: layers
+# Daily map layers from satellite receivers and radars, made here instead of on a single PC:
+#   cygnss  tools/cygnss_daily.py -> release cygnss-data   CYGNSS L1 noise floor (NASA, Earthdata token)
+#   s6      tools/s6_daily.py     -> release s6-data       Sentinel-6A GPS receiver (PO.DAAC, Earthdata; orbit from Space-Track)
+#   smap    tools/smap_daily.py   -> release smap-data     SMAP 1400-1427 MHz RFI, 7-day windows (NSIDC, Earthdata)
+#   s1      tools/s1_daily.py     -> release s1-data       Sentinel-1 C-band RFI annotation, 28-day windows (Planetary Computer)
+# COSMIC-2's map file is made by cosmic2.yml. The NISAR export stays on the PC: it is built from the area states of the
+# full NISAR run, which also makes products that are never published.
+#
+# Each job checks its release first (tools/layer_release.py): a day the release already holds is copied in and skipped,
+# so this workflow and the PC can both run without making a day twice or replacing a published day. The windowed
+# layers (s1, smap) keep each day's working table in the release layer-work (--work); s1 also makes any missing window
+# day (--fill), since a runner starts with an empty data/. Each layer is its own step: one failing doesn't stop the
+# others. Every step logs its wall time and peak memory (/usr/bin/time -v) to the run summary.
+#
+# A run that uploads a day file starts the site deploy, so the map shows it the same day.
+# Manual runs: `layers` picks layers; `day` remakes one day of each layer (or a day per layer) without uploading it
+# and keeps the files as a workflow artifact, for comparing with the published copy. Only a run on main deploys.
+on:
+  workflow_dispatch:
+    inputs:
+      layers:
+        description: "Layers to run, space-separated (cygnss s6 smap s1)"
+        required: false
+        default: "cygnss s6 smap s1"
+      day:
+        description: "Remake a day without uploading it (files kept as an artifact): YYYY-MM-DD for every layer, or per layer as cygnss=YYYY-MM-DD s1=YYYY-MM-DD ..."
+        required: false
+        default: ""
+permissions:
+  contents: write    # upload day files to the layer releases and working tables to layer-work
+  actions: read      # the deploy job looks up the newest commit that passed CI
+concurrency:
+  group: layers
+  cancel-in-progress: false
+jobs:
+  layers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    outputs:
+      uploaded: ${{ steps.uploaded.outputs.uploaded }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONUNBUFFERED: "1"
+      LAYERS: ${{ inputs.layers || 'cygnss s6 smap s1' }}
+      DAY: ${{ inputs.day }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      # h5py reads CYGNSS and SMAP HDF5; requests fetches; matplotlib's path test makes CYGNSS's land mask; scipy,
+      # shapely and pyproj as in cosmic2.yml (place names)
+      - run: pip install -r requirements.txt h5py scipy requests matplotlib shapely pyproj
+      - name: Day and run helper
+        run: |
+          for t in $DAY; do
+            if ! [[ "$t" =~ ^([a-z0-9]+=)?20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]]; then
+              echo "::error::day must be YYYY-MM-DD or layer=YYYY-MM-DD, space-separated"; exit 1
+            fi
+          done
+          mkdir -p data/logs
+          cat > "$RUNNER_TEMP/layer.sh" <<'EOF'
+          # layer.sh NAME SCRIPT [ARGS...]: run one layer under /usr/bin/time, log it, note time, memory and disk
+          name="$1"; shift
+          case " $LAYERS " in *" $name "*) ;; *) echo "$name: not selected"; exit 0 ;; esac
+          if [ -n "$DAY" ]; then
+            d=""
+            for t in $DAY; do
+              case "$t" in "$name="*) d="${t#*=}" ;; *=*) ;; *) d="$t" ;; esac
+            done
+            if [ -z "$d" ]; then echo "$name: no day given for it"; exit 0; fi
+            set -- "$@" --day "$d" --no-upload
+          fi
+          before=$(df --output=used -B1M / | tail -1)
+          if [ -x /usr/bin/time ]; then
+            /usr/bin/time -v -o "data/logs/$name.time" python "$@" 2>&1 | tee "data/logs/$name.log"
+          else
+            python "$@" 2>&1 | tee "data/logs/$name.log"
+          fi
+          rc=${PIPESTATUS[0]}
+          touch "data/logs/$name.time"
+          after=$(df --output=used -B1M / | tail -1)
+          wall=$(grep -F 'Elapsed (wall clock)' "data/logs/$name.time" | awk '{print $NF}')
+          rss=$(grep -F 'Maximum resident set size' "data/logs/$name.time" | awk '{print int($NF/1024)}')
+          echo "| $name | $rc | $wall | ${rss} MB | $((after - before)) MB |" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+          EOF
+          echo "| layer | exit | wall time | peak memory | disk added |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+      - name: CYGNSS
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 120
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: bash "$RUNNER_TEMP/layer.sh" cygnss tools/cygnss_daily.py
+      - name: Sentinel-6A
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 90
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          SPACETRACK_USER: ${{ secrets.SPACETRACK_USER }}
+          SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
+        run: bash "$RUNNER_TEMP/layer.sh" s6 tools/s6_daily.py
+      - name: SMAP
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 90
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: bash "$RUNNER_TEMP/layer.sh" smap tools/smap_daily.py --work
+      - name: Sentinel-1
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 150
+        run: bash "$RUNNER_TEMP/layer.sh" s1 tools/s1_daily.py --work --fill
+      - name: Did any layer upload a day file?
+        id: uploaded
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -z "$DAY" ] && cat data/logs/*.log 2>/dev/null | grep -q 'uploaded to release'; then
+            echo "uploaded=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Keep the files (manual day runs)
+        if: ${{ !cancelled() && env.DAY != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: layers-day-files
+          path: |
+            data/cygnss/daily/*.json
+            data/s6rfi/daily/*.json
+            data/smap/daily/*.json
+            data/s1rfi/global/daily/*.json
+            data/logs/*.log
+            data/logs/*.time
+          retention-days: 14
+          if-no-files-found: warn
+      # Private archive: the day files this run made also go to the PRIVATE repo metacog-osint/tic-archive (lane
+      # layers: a snapshot per run, only new content uploaded, nothing replaced), as the PC's science lane does, since
+      # a remake replaces a day in its public release. Not the source files the jobs read, which their archives keep.
+      - name: Private archive (day files made this run, to tic-archive)
+        if: ${{ !cancelled() && env.DAY == '' && steps.uploaded.outputs.uploaded == 'true' }}
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so this run's day files did not reach the private archive"; exit 1
+          fi
+          src=()
+          for p in cygnss=data/cygnss/daily s6=data/s6rfi/daily smap=data/smap/daily s1=data/s1rfi/global/daily; do
+            [ -n "$(find "${p#*=}" -type f -name '*.json' -print -quit 2>/dev/null)" ] && src+=(--src "$p")
+          done
+          python tools/tic_archive.py put --program noisefloor --lane layers "${src[@]}" --exclude '*.part'
+  deploy:
+    needs: layers
+    if: ${{ !cancelled() && needs.layers.outputs.uploaded == 'true' && github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/deploy-site.yml
+    secrets: inherit

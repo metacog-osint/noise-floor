@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import layer_release as LR  # noqa: E402
 GRID = os.path.join(ROOT, "data", "cygnss", "grid")
 OUT = os.path.join(ROOT, "data", "cygnss", "daily")
 REPO = "metacog-osint/noise-floor"
@@ -114,6 +115,9 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     if a.day:
         return process_day(a.day, a.no_upload)
+    if not LR.adopt_or_stop(TAG, OUT, ".cygnss.json",
+                            [(today - timedelta(days=k)).isoformat() for k in range(2, LOOKBACK + 1)]):
+        return 1
     days = pending_days(today)
     if not days:
         print("no complete undone day in the last", LOOKBACK, "days")
