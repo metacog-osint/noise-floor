@@ -1,0 +1,21 @@
+<!--{"title": "Now (provisional) · Noisefloor", "description": "A provisional same-day reading of GPS interference from live ADS-B snapshots, replaced by the daily files once published.", "nav": "home", "head": "<script defer src=\"/now.js\"></script>"}-->
+<div class="page-head">
+  <div>
+    <h1>Now <span class="small">(provisional)</span></h1>
+    <p class="page-sub">The share of aircraft with severe GPS error in the last live snapshots, against each area's usual level for the same hour. The daily files replace this reading once the day is published.</p>
+  </div>
+</div>
+<section id="now">
+  <p id="now-label" class="lede">Loading the latest reading…</p>
+  <p id="now-meta" class="small"></p>
+  <div class="table-wrap"><table id="now-table" hidden>
+    <thead><tr><th>Area</th><th class="num">Aircraft</th><th class="num">Severe</th><th class="num">Share</th><th class="num">Usual for this hour</th><th>Level</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small">Contains data from adsb.lol (live API), ODbL 1.0.</p>
+</section>
+<section id="howto">
+  <h2>How to read this</h2>
+  <p>Severe GPS error means the aircraft reports its position could be off by 93 m or more (NACp below 8). Each area is an H3 res-2 cell, read only where it lies wholly inside a live query circle. "Usual for this hour" is the area's median share in the same UTC hour over up to 30 published days. A difference of 5 points or more is above or below its usual level; anything less is near. A share needs 10 or more aircraft.</p>
+  <p>This reading is built from a few minutes of snapshots, not a whole hour or day, and it can't see aircraft that stopped sending a position. It is provisional: the daily files are the record. Method and limits: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/nowcast.md">nowcast method</a>.</p>
+</section>
