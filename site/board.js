@@ -71,6 +71,12 @@
       (k ? '<rect width="' + w + '" height="8" rx="2" style="fill: var(--ramp-' + k + ')"/>' : "") + "</svg>";
   }
   function set(id, html) { var el = $(id); if (el) el.innerHTML = html; }
+  function _list(xs, k) {                  // "a, b and c", at most k (default 5) names and "N more"
+    xs = (xs || []).slice(); k = k || 5;
+    var rest = xs.length - k;
+    if (rest > 0) { xs = xs.slice(0, k); xs.push(rest + " more"); }
+    return xs.length < 2 ? (xs[0] || "") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+  }
 
   function render(b) {
     var h = b.hotspots, c = b.changes, day = (h && h.day) || (c && c.day) || "";
@@ -127,12 +133,33 @@
       set("ev-more", more.length ? "Also that day: " + esc(more.join("; ")) + "." : "");
     }
 
+    // where Noisefloor can't see (tools/board.py coverage, from the newest day's map file)
+    var cv = b.coverage;
+    if (cv && cv.line) {
+      $("cov").hidden = false;
+      set("cov-day", " · " + esc(dayShort(cv.day)));
+      set("cov-line", esc(cv.line));
+      var CAL = {
+        position_loss: function (x) { return "Reads low near " + _list(x.where) + ": many aircraft there sent no GNSS position, so they drop out of the count and the share with severe GPS error reads low."; },
+        sbas: function (x) { return "The 10 m accuracy measure reads high over the " + _list(x.areas || x.where) + " service area" + ((x.areas || []).length > 1 ? "s" : "") + " in the hours its satellite augmentation service (SBAS) was flagged; the 93 m measure is not affected."; }
+      };
+      var cal = (cv.calibration || []).filter(function (x) { return CAL[x.id] && (x.where || []).length; });
+      set("cov-cal", cal.map(function (x) { return "<li>" + esc(CAL[x.id](x)) + "</li>"; }).join(""));
+      $("cov-cal").hidden = !cal.length;
+      var all = (cv.not_covered || []).map(function (x) { return x.name; }), th = (cv.thin || []).map(function (x) { return x.name; });
+      set("cov-all", (all.length ? "<p><strong>No aircraft data (" + n(all.length) + "):</strong> " + esc(all.join(", ")) + ".</p>" : "") +
+        (th.length ? "<p><strong>Few aircraft heard (" + n(th.length) + "):</strong> " + esc(th.join(", ")) + ".</p>" : "") +
+        "<p>Nearest first to an area at jamming scale in the last 30 days.</p>");
+      $("cov-more").hidden = !(all.length + th.length);
+    }
+
     // this week
     if (c) {
       // The list holds at most eight areas and an area may have no named place, so the rest of the count is said:
       // "…, and 1 more".
+      var COV = { not_covered: " (not covered that day)", thin: " (thin coverage that day)" };
       var names = function (xs, count) {
-        var named = xs.filter(function (r) { return r.label || r.near; }).map(function (r) { return r.label || r.near; });
+        var named = xs.filter(function (r) { return r.label || r.near; }).map(function (r) { return (r.label || r.near) + (COV[r.coverage] || ""); });
         var rest = (count || 0) - named.length;
         if (rest > 0) named.push(named.length ? "and " + n(rest) + " more" : n(rest) + " with no named place nearby");
         return named.join(", ") || "None";

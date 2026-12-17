@@ -441,6 +441,9 @@ def build_day(day, ds, S, site, places=None, sondes=None):
     circles = notam_circles(load(os.path.join(site, "data", "notams", f"{day}.json")))
     sd = sondes or {}
     balloons = sonde_evidence(sd.get(day), [sd[d] for d in sorted(sd) if d < day])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import feeder_coverage as C
+    blk = C.read_block(os.path.join(site, "data", "gnss", f"{day}.json"))
     agree, detail = {}, {}
     for r in per:
         a, d = [], {}
@@ -472,6 +475,11 @@ def build_day(day, ds, S, site, places=None, sondes=None):
                "kinds": [k for k in ("new", "above", "growing", "spoofing", "ended") if k in {k for r in p["regions"] for k in per[r][0]}],
                "lanes": [LANE[x] for x in lanes], "reasons": reasons(sig, f, p["agree"], d.get("event"), d.get("sat"), d.get("notam"), d.get("sonde")),
                "unusual": unusual(sig, f), "facts": f, "wide": len(p["regions"]) >= WIDE_REGIONS}
+        if blk is not None:                     # the day's coverage and calibration where this place lies
+            worst, cal = C.notes(blk, p["regions"])
+            row["coverage"] = worst
+            if cal:
+                row["calibration"] = cal
         if places is not None:
             try:
                 row.update(places.label(lat, lon, p["regions"], event=len(p["regions"]) >= WIDE_REGIONS))

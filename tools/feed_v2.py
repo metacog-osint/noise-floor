@@ -212,6 +212,36 @@ def tags(points, extra=None, near_at=None):
 DAY_ONLY = {"data_as_of_precision": "day"}
 
 
+# Coverage (tools/feeder_coverage.py, coverage/2): a region's class on the newest map day, in words for a summary.
+COVER_WORDS = {"not_covered": "too few aircraft were heard there to see interference (not covered)",
+               "thin": "few aircraft were heard there (thin coverage)"}
+
+
+def cover_props(r):
+    """coverage_class and calibration notes of a board row, when it has them (additive item properties)."""
+    out = {}
+    if r.get("coverage"):
+        out["coverage_class"] = r["coverage"]
+    if r.get("calibration"):
+        out["calibration"] = [{"id": c["id"], "text": c["text"]} for c in r["calibration"]]
+    return out
+
+
+def coverage_summary(board):
+    """The summary item's `coverage` property: where Noisefloor could not see on the newest map day (board.coverage)."""
+    c = board.get("coverage") or {}
+    if not c.get("day"):
+        return {}
+    return {"coverage": {
+        "day": c["day"], "version": c.get("version"), "rule": c.get("rule"), "country_rule": c.get("country_rule"),
+        "line": c.get("line"), "not_covered_countries": [x["cc"] for x in c.get("not_covered") or []],
+        "thin_countries": [x["cc"] for x in c.get("thin") or []],
+        "cities_not_covered": [x["name"] for x in c.get("cities_not_covered") or []],
+        "calibration": [{"id": x["id"], "measure": x["measure"], "direction": x["direction"], "text": x["text"],
+                         "where": x.get("where") or []} for x in c.get("calibration") or []],
+        "file": SITE_URL + c["file"] if c.get("file") else None}}
+
+
 def build(board, days, now=None, milair=None, sea=None):
     now = now or datetime.now(timezone.utc)
     day = (board.get("freshness") or {}).get("aircraft_day")
@@ -240,7 +270,7 @@ def build(board, days, now=None, milair=None, sea=None):
         "title": board.get("summary") or f"GPS interference picture for {day}",
         "summary": board.get("brief") or "", "countries": [], "precision_class": "none",
         "requirement_ids": ["NF-PIR-1", "NF-PIR-2"], "ncf": NCF, "sector": vocab.derive_sectors(NCF),
-        "visual": {"type": "map", "url": f"{SITE_URL}/map"}})
+        "visual": {"type": "map", "url": f"{SITE_URL}/map"}, **coverage_summary(board)})
 
     ch = board.get("changes") or {}
     rule = ch.get("rule", "")
@@ -258,7 +288,7 @@ def build(board, days, now=None, milair=None, sea=None):
                              "version": "1", "rule": rule},
             "requirement_ids": ["NF-PIR-2"], "warning_problem_id": "NF-WP-1", "indicator_id": "NF-IND-1",
             "hypothesis_id": "NF-WP-1-H1", "direction": "supports", "indicator_state": "present",
-            **tags(pts, near_at=r.get("near_at"))})
+            **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
     for key in ("ended", "below"):      # ended passes board.ended_check(); below only dropped under the 3-cell mark
         for r in ch.get(key) or []:
             geom, pts = h3_polygon(r["region"])
@@ -271,6 +301,8 @@ def build(board, days, now=None, milair=None, sea=None):
             else:
                 title, says = "fell below jamming scale", (f"{seen}; that is not yet background level, or too few aircraft "
                                                            "were seen to tell, so this is not an end.")
+                if r.get("coverage") in COVER_WORDS:
+                    says += f" On {plain_day(day)} {COVER_WORDS[r['coverage']]}."
             add(geom, {
                 "id": f"noisefloor-{key}-{r['region']}-{day}", "subject_id": f"noisefloor:region:{r['region']}",
                 "last_change": "ended" if key == "ended" else "lowered", "kind": "observation", "tier": "routine",
@@ -278,7 +310,7 @@ def build(board, days, now=None, milair=None, sea=None):
                 "title": f"GPS interference {title}{where(r)}",
                 "summary": f"At jamming scale on {r['days_in_prior30']} of the 30 days before last week, and on none of "
                            f"the last 7. {says}",
-                "requirement_ids": ["NF-PIR-2"], **tags(pts, near_at=r.get("near_at"))})
+                "requirement_ids": ["NF-PIR-2"], **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
 
     hs = board.get("hotspots") or {}
     for a in hs.get("areas") or []:
@@ -338,7 +370,7 @@ def build(board, days, now=None, milair=None, sea=None):
                              "version": "1"},
             **({"data_as_of": span["end"], "data_as_of_precision": None, "period": {"start": span["start"],
                 "end": span["end"]}} if span else {}),
-            "requirement_ids": ["NF-PIR-1"], **tags(pts, near_at=e.get("near_at"))})
+            "requirement_ids": ["NF-PIR-1"], **cover_props(e), **tags(pts, near_at=e.get("near_at"))})
 
     sp = (board.get("spoofing") or {}).get("new_places") or {}
     for i, t in enumerate((sp.get("new") or [])[:NEW_SPOOF_ITEMS]):

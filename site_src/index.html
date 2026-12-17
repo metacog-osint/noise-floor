@@ -31,6 +31,17 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="cov-h" id="cov" hidden>
+      <div class="panel-head">
+        <h2 id="cov-h">Where Noisefloor can't see<span id="cov-day"></span></h2>
+        <a class="more" href="/map">Thin coverage on the map →</a>
+      </div>
+      <p id="cov-line"></p>
+      <ul class="small" id="cov-cal" hidden></ul>
+      <details class="small" id="cov-more" hidden><summary>Every country and territory without coverage</summary><div id="cov-all"></div></details>
+      <p class="small">An area about 300 km across is <strong>not covered</strong> when fewer than 3 of its map cells had 5 or more aircraft: Noisefloor cannot reach its jamming-scale test there, so no reading means not seen, not quiet. <strong>Thin</strong>: fewer than 10 of its 49 cells had 3 or more aircraft. A country counts as not covered when every one of its listed cities lies in such an area. <a href="/validation#coverage">How the rule was tested</a></p>
+    </section>
+
     <section class="panel" aria-labelledby="wa-h">
       <div class="panel-head">
         <h2 id="wa-h">Watched areas</h2>
