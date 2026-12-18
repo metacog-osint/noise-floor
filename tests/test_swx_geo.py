@@ -206,7 +206,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in os.listdir(os.path.join(ROOT, "tests", "fixtures", "swx_now")):
         open(os.path.join(tmp, name), "wb").write(open(os.path.join(ROOT, "tests", "fixtures", "swx_now", name), "rb").read())
     site = os.path.join(tmp, "site")
-    X.main([os.path.join(tmp, "rel"), site, "--raw", tmp])
+    X.main([os.path.join(tmp, "rel"), site, "--raw", tmp, "--now", NOW.isoformat()])   # the fixtures' own clock
     out = os.path.join(site, "data", "swx")
     c2 = json.load(open(os.path.join(out, "current.json"), encoding="utf-8"))
     assert c2["contract"] == "nf-swx/1" and c2["geo"]["series_file"].endswith("/data/swx/geo.json") and "scales" in c2
