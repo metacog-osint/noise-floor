@@ -41,10 +41,10 @@ Steps:
      SondeHub's CC BY-SA data, while this file derives from public-domain data only). --upload puts it in the release
      igra-data.
 
-Daily refresh (--update, .github/workflows/igra.yml): each station's rows from an earlier run (<out>/stations/) for the
-years before this one, and this year's soundings from a fresh current-year file only, so a day's run reads about 70 MB
-instead of 3.7 GB. A station with no earlier file is fetched whole. The years before this one are made again only by a
-full run (no --update), which picks up late soundings and corrections in the period-of-record files.
+Weekly refresh (.github/workflows/igra.yml): a full run with --upload. Quick run by hand (--update): each station's
+rows from an earlier run (<out>/stations/) for the years before this one, and this year's soundings from a fresh
+current-year file only, so it reads about 70 MB instead of 3.7 GB. A station with no earlier file is fetched whole. The
+years before this one are made again only by a full run, which picks up late soundings and corrections.
 
   python tools/igra.py [--stations watch,regions | ID,ID...] [--since 2018] [--cache DIR] [--out DIR]
                        [--offline] [--max-age-h 20] [--compare 2026-12-08:2026-12-14] [--sonde DIR] [--rebuild]

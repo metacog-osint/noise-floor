@@ -67,7 +67,7 @@
   <li><strong>Read each station against its own years.</strong> Other faults and changes in how a station reports look the same. Athalassa in Cyprus lost its winds early on most soundings until 2024 and almost none from August 2025: a change at the station, not interference.</li>
   <li><strong>Stations that track balloons by radar say nothing about GPS.</strong> Of 97 Russian stations whose soundings named their tracking method on 17–18 December 2026, 93 used ground radar, Kaliningrad and Kursk among them. A clean record there doesn't rule out GPS interference, and Kursk's lost winds are unlikely to come from it. For 10 of Iran's 12 stations, Shiraz and Kermanshah included, the method isn't known (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/igra-wind-loss.md">station check</a>; tracking methods from Deutscher Wetterdienst open data).</li>
   <li><strong>The month the rise began is when the archive changed,</strong> not proof of when jamming began. A station's ground system may also start dropping winds it judges doubtful before the GPS fix fails.</li>
-  <li><strong>The archive runs about a week behind</strong> and is read again every day. It has no positions along the climb, so it can't show spoofing.</li>
+  <li><strong>The archive runs about a week behind</strong> and is read again every Monday, so the newest soundings here can be up to two weeks old. It has no positions along the climb, so it can't show spoofing.</li>
 </ul>
 <div id="sonde-history"><p class="small">Loading the history…</p></div>
 
@@ -199,7 +199,7 @@
 <h2 id="where">Where to see it</h2>
 <ul>
   <li><strong>The map:</strong> Map options → Weather balloons shows each day's launch sites, where balloons lost GPS and where spoofed ones were sent (<a href="/map">Map</a>).</li>
-  <li><strong>The history:</strong> winds lost by station and month since 2018, read daily from NOAA's IGRA2 archive, in the igra-data <a href="https://github.com/metacog-osint/noise-floor/releases/tag/igra-data">release</a> (<code>igra-summary.json</code>, public domain as NOAA's data is; credit NOAA NCEI. Each station's tracking method, <code>wind_finding</code>, is from Deutscher Wetterdienst open data, CC BY 4.0).</li>
+  <li><strong>The history:</strong> winds lost by station and month since 2018, read weekly from NOAA's IGRA2 archive, in the igra-data <a href="https://github.com/metacog-osint/noise-floor/releases/tag/igra-data">release</a> (<code>igra-summary.json</code>, public domain as NOAA's data is; credit NOAA NCEI. Each station's tracking method, <code>wind_finding</code>, is from Deutscher Wetterdienst open data, CC BY 4.0).</li>
   <li><strong>The data:</strong> one file a day, <code>&lt;day&gt;.sonde.json</code>, in the sonde-data <a href="https://github.com/metacog-osint/noise-floor/releases/tag/sonde-data">release</a>, under CC BY-SA 2.0 as SondeHub's data is. Receivers' call signs and positions are never published.</li>
   <li><strong>The method:</strong> <a href="/methods#sonde">Methods</a>, the <a href="/validation#sonde">validation results</a> and the <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">full test report</a>.</li>
 </ul>

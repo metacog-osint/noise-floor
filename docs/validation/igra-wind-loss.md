@@ -80,10 +80,10 @@ Radiosonde Archive (IGRA) v2** (registry row `igra2`). Daily SondeHub check: `do
   matter, see below), and so is the SondeHub comparison, which derives from CC BY-SA data while this file derives from
   public-domain data only. Its header carries the credit, the method, the thresholds and the limits. Made from a run by
   `tools/igra.py`; `--upload` puts it in the release.
-- **Daily refresh** (`.github/workflows/igra.yml`, about 03:20 UTC; Actions → igra → Run workflow for a manual run,
-  with "full" to read every record again): `--update` keeps each station's rows for the years before this one (kept
-  between runs in the Actions cache) and reads only this year's files, about 70 MB. On the 8th of each month a full run
-  reads every period-of-record file again, which picks up late soundings, corrections and the turn of the year.
+- **Weekly refresh** (`.github/workflows/igra.yml`, Mondays about 03:20 UTC; Actions → igra → Run workflow for a manual
+  run): a full run that reads every record again, about half an hour, so late soundings and corrections are picked up.
+  One day adds about 245 soundings over the 165 stations, already 5-6 days old, to monthly shares, so a daily run would
+  change little. Lost winds by the next day are in the release `wmo-sonde-data` (`docs/validation/radiosonde-wmo.md`).
 - **On the site:** /balloons, "Winds lost since 2018" (`tools/igra_site.py` at deploy, `site/data/igra/history.json`):
   the launch sites and the stations whose share rose, year by year, and any station month by month.
 
@@ -265,5 +265,5 @@ python tools/oscar_windfinding.py --wmo-sonde DIR              # how each statio
 python tools/igra.py --compare 2026-12-08:2026-12-14          # fetch, parse, summarise (about 1 hour, 3.7 GB)
 python tools/igra.py --rebuild --offline --compare START:END   # from the station files, in under a minute
 python tools/igra.py --rebuild --offline --upload              # and put igra-summary.json in the release igra-data
-python tools/igra.py --update --upload                         # this year's files only, as the daily workflow does
+python tools/igra.py --update --upload                         # this year's files only, beside an earlier run's stations/
 ```
