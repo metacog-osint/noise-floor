@@ -262,6 +262,20 @@ def test_header_names_limits():
 
 
 
+def test_load_wind_finding():
+    d = tempfile.mkdtemp()
+    path = os.path.join(d, "w.json")
+    with open(path, "w") as f:
+        json.dump({"stations": [{"igra": "RSM00034009", "wind_finding": "radar", "wind_finding_from": "bufr",
+                                 "bufr": {"days": ["2026-12-17"]}},
+                                {"igra": "IRM00040848", "wind_finding": "unknown", "wind_finding_from": None,
+                                 "bufr": None}]}, f)
+    w = I.load_wind_finding(path)
+    assert w["RSM00034009"] == {"system": "radar", "from": "bufr", "bufr_days": ["2026-12-17", "2026-12-17"]}
+    assert w["IRM00040848"] == {"system": "unknown", "from": None, "bufr_days": None}
+    assert I.load_wind_finding(os.path.join(d, "missing.json")) == {}
+
+
 def test_public_summary_lost_only():
     d = tempfile.mkdtemp()
     os.makedirs(os.path.join(d, "out", "stations"))
@@ -271,8 +285,11 @@ def test_public_summary_lost_only():
         f.write(STATIONS)
     with open(os.path.join(d, "sites.json"), "w") as f:
         json.dump({"sites": [{"id": "26629", "name": "Kaunas", "country": "LT"}]}, f)
+    with open(os.path.join(d, "wind.json"), "w") as f:
+        json.dump({"stations": [{"igra": "LHM00026629", "wind_finding": "gnss", "wind_finding_from": "bufr",
+                                 "bufr": {"days": ["2026-12-17", "2026-12-18"]}}]}, f)
     assert I.main(["--rebuild", "--offline", "--stations", "watch", "--cache", d, "--out", os.path.join(d, "out"),
-                   "--sites", os.path.join(d, "sites.json")]) == 0
+                   "--sites", os.path.join(d, "sites.json"), "--windfinding", os.path.join(d, "wind.json")]) == 0
     with open(os.path.join(d, "out", I.PUBLIC_NAME)) as f:
         pub = json.load(f)
     data = json.dumps({k: v for k, v in pub.items() if k not in ("limits", "measure")})
@@ -282,6 +299,8 @@ def test_public_summary_lost_only():
     assert any("radar" in x for x in pub["limits"]) and any("Short soundings are not" in x for x in pub["limits"])
     st = pub["stations"][0]
     assert st["id"] == "LHM00026629" and st["lost_onset"] == "2026-01"
+    assert st["wind_finding"] == {"system": "gnss", "from": "bufr", "bufr_days": ["2026-12-17", "2026-12-18"]}
+    assert "DWD" in pub["licence"]
     assert set(st["baseline"]) == {"years", "n", "share_lost", "share_gap"}
     assert list(st["months"][0]) == list(I.PUBLIC_MONTH)
     assert st["months"][-1]["share_lost"] == 0.9 and "short_frac" not in pub["thresholds"]
