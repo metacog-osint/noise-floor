@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """swx_now.py: the current space weather file for the site and for other programs (contract nf-swx/1).
 
-  python3 tools/swx_now.py RELEASE_DIR SITE_DIR [--raw DIR] [--save-raw DIR] [--upload] [--now ISO]
-
---now (with --raw) replays saved inputs as of that UTC time, so the seven-day window holds the saved days.
+  python3 tools/swx_now.py RELEASE_DIR SITE_DIR [--raw DIR] [--save-raw DIR] [--upload]
 
 Writes SITE_DIR/data/swx/current.json (what is true now), days/<YYYY-MM-DD>.json (one record per UTC day) and
 index.json (the days). Every run reads the sources afresh and rebuilds the last seven days from NOAA's own 7-day
@@ -803,7 +801,7 @@ def upload_days(out, days_to_send):
 def main(argv):
     args, opt, i = [], {}, 0
     while i < len(argv):
-        if argv[i] in ("--raw", "--save-raw", "--now") and i + 1 < len(argv):
+        if argv[i] in ("--raw", "--save-raw") and i + 1 < len(argv):
             opt[argv[i]] = argv[i + 1]
             i += 1
         elif argv[i].startswith("--"):
@@ -813,8 +811,7 @@ def main(argv):
         i += 1
     if len(args) != 2:
         sys.exit(__doc__)
-    now = (datetime.fromisoformat(opt["--now"].replace("Z", "+00:00")).astimezone(UTC) if opt.get("--now")
-           else datetime.now(UTC)).replace(microsecond=0)
+    now = datetime.now(UTC).replace(microsecond=0)
     raw, meta = fetch_all(opt.get("--raw"), opt.get("--save-raw"), now)
     if "scales" not in raw and "kp" not in raw:
         sys.exit("swx_now: NOAA SWPC unreachable (no scales and no Kp); nothing written")
