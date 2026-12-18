@@ -141,8 +141,11 @@ there), and mixing them would put this file under BY-SA.
   `farthest_km`, `fill_values`).
 - About 0.55 MB a day.
 
-Running it daily needs a schedule. DWD keeps about two days, so one run a day after 06:00 UTC can fetch the previous
-day's files (about 130 MB) and write the day file without keeping a cache between runs. Until it runs, days are lost.
+Daily run: `.github/workflows/wmo-sonde.yml`, 06:10 UTC with fallback starts at 09:10 and 13:10, makes yesterday's
+file with `day --fetch --upload`. It fetches only the files issued from 22:00 UTC the day before to 03:00 UTC the day
+after (about 280 files) and uploads `<day>.wmo-sonde.json` to the release `wmo-sonde-data` (CC BY 4.0). DWD keeps about
+two days, so a day missed for longer than that is lost; a run that finds nothing for a day fails rather than
+publishing an empty file.
 
 ## Caveats
 
