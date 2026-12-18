@@ -206,7 +206,17 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in os.listdir(os.path.join(ROOT, "tests", "fixtures", "swx_now")):
         open(os.path.join(tmp, name), "wb").write(open(os.path.join(ROOT, "tests", "fixtures", "swx_now", name), "rb").read())
     site = os.path.join(tmp, "site")
-    X.main([os.path.join(tmp, "rel"), site, "--raw", tmp])
+
+    class _FixtureClock(datetime):                                                  # the fixtures' own time, so the
+        @classmethod                                                                # 7-day window doesn't age out
+        def now(cls, tz=None):
+            return NOW if tz else NOW.replace(tzinfo=None)
+
+    real_datetime, X.datetime = X.datetime, _FixtureClock
+    try:
+        X.main([os.path.join(tmp, "rel"), site, "--raw", tmp])
+    finally:
+        X.datetime = real_datetime
     out = os.path.join(site, "data", "swx")
     c2 = json.load(open(os.path.join(out, "current.json"), encoding="utf-8"))
     assert c2["contract"] == "nf-swx/1" and c2["geo"]["series_file"].endswith("/data/swx/geo.json") and "scales" in c2
