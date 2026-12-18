@@ -1,4 +1,4 @@
-<!--{"title": "Weather balloons and GPS interference · Noisefloor", "description": "What weather balloons (radiosondes) can and can't tell us about GPS jamming and spoofing, in plain words, with worked examples from December 2026.", "nav": "balloons", "head": "<script defer src=\"/balloons.js\"></script>"}-->
+<!--{"title": "Weather balloons and GPS interference · Noisefloor", "description": "What weather balloons (radiosondes) can and can't tell us about GPS jamming and spoofing, in plain words, with worked examples from December 2026.", "nav": "balloons", "head": "<script defer src=\"/balloons.js\"></script><script defer src=\"/balloons-history.js\"></script>"}-->
 <h1>Weather balloons and GPS interference</h1>
 <p class="lede">Twice a day, weather services around the world launch balloons that carry a small instrument and a satellite navigation receiver up to about 30 km. This page explains, in plain words, what those flights can and can't tell us about GPS jamming and spoofing. The <a href="/methods#sonde">Methods</a> page has the exact rules, and the <a href="/validation#sonde">Validation</a> page what has been tested.</p>
 
@@ -14,6 +14,16 @@
 <h2 id="today">The latest day</h2>
 <p>What the balloons Noisefloor reads showed on the newest day it has, site by site, beside each site's own earlier days. Where one was spoofed, the place it was shown and whether aircraft were sent to the same place. The terms are explained further down this page.</p>
 <div id="sonde-today"><p class="small">Loading the latest day…</p></div>
+
+<h2 id="history">Winds lost since 2018</h2>
+<p>A balloon that takes its winds from GPS can't measure the wind without a GPS fix. Weather services send every sounding to the World Meteorological Organization's network, and NOAA keeps them in its archive, IGRA2 <a href="#ref-11">[11]</a>. When a balloon's winds stop well below the top of its temperature readings, the ground station lost its GPS, or stopped trusting it. This shows, station by station, how often that happened each year since 2018, and the month the share rose clear of the station's own 2018–2021 level. Choose a station to see it month by month.</p>
+<ul>
+  <li><strong>Read each station against its own years.</strong> Other faults and changes in how a station reports look the same. Athalassa in Cyprus lost its winds early on most soundings until 2024 and almost none from August 2025: a change at the station, not interference.</li>
+  <li><strong>Stations that track balloons by radar show nothing.</strong> Many Russian and some other stations take their winds from ground radar <a href="#ref-10">[10]</a>, so a clean record there says nothing about GPS interference near them. Which stations do so today is not checked here.</li>
+  <li><strong>The month the rise began is when the archive changed,</strong> not proof of when jamming began. A station's ground system may also start dropping winds it judges doubtful before the GPS fix fails.</li>
+  <li><strong>The archive runs about a week behind</strong> and is read again every day. It has no positions along the climb, so it can't show spoofing.</li>
+</ul>
+<div id="sonde-history"><p class="small">Loading the history…</p></div>
 
 <h2 id="what">What a weather balloon is</h2>
 <p>A <strong>radiosonde</strong> is a small, battery-powered instrument, about the size of a small juice carton, hung under a balloon filled with hydrogen or helium. As it climbs it measures the air (temperature, humidity and, on some models, pressure) and radios the readings to the ground about once a second <a href="#ref-1">[1]</a><a href="#ref-2">[2]</a>. One flight is called a <strong>sounding</strong>.</p>
@@ -143,6 +153,7 @@
 <h2 id="where">Where to see it</h2>
 <ul>
   <li><strong>The map:</strong> Map options → Weather balloons shows each day's launch sites, where balloons lost GPS and where spoofed ones were sent (<a href="/map">Map</a>).</li>
+  <li><strong>The history:</strong> winds lost by station and month since 2018, read daily from NOAA's IGRA2 archive, in the igra-data <a href="https://github.com/metacog-osint/noise-floor/releases/tag/igra-data">release</a> (<code>igra-summary.json</code>, public domain as NOAA's data is; credit NOAA NCEI).</li>
   <li><strong>The data:</strong> one file a day, <code>&lt;day&gt;.sonde.json</code>, in the sonde-data <a href="https://github.com/metacog-osint/noise-floor/releases/tag/sonde-data">release</a>, under CC BY-SA 2.0 as SondeHub's data is. Receivers' call signs and positions are never published.</li>
   <li><strong>The method:</strong> <a href="/methods#sonde">Methods</a>, the <a href="/validation#sonde">validation results</a> and the <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">full test report</a>.</li>
 </ul>
@@ -159,5 +170,6 @@
   <li id="ref-8">Guinness World Records, <a href="https://www.guinnessworldrecords.com/world-records/613902-fastest-jet-stream-on-earth">Fastest jet stream on Earth</a> (115.7 m/s, Yonago, Japan, 5 Feb 2004, from radiosonde data).</li>
   <li id="ref-9">Noisefloor, <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">Weather balloons (radiosondes) as a GNSS sensor: first test, 8–14 Dec 2026</a>, run 16 Dec 2026 on SondeHub data (CC BY-SA 2.0) and Noisefloor's ADS-B spoofing clusters (adsb.lol, ODbL).</li>
   <li id="ref-10">A. Kats, <a href="https://old.wmo.int/extranet/pages/prog/www/IMOP/publications/IOM-96_TECO-2008/P1(53)_Kats_Russian_Federation.pdf">Russian Federation upper-air network</a>, WMO TECO-2008, Instruments and Observing Methods report 96 (radar and radiotheodolite tracking).</li>
+  <li id="ref-11">NOAA NCEI, <a href="https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive">Integrated Global Radiosonde Archive (IGRA) v2</a> (soundings from about 2,800 stations; files rebuilt daily, about 5–6 days behind). Method: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/igra-wind-loss.md">Noisefloor's note</a>.</li>
 </ol>
-<p class="small">Radiosonde data: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0.</p>
+<p class="small">Radiosonde data: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0. Wind-loss history: NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2, processed by Noisefloor.</p>

@@ -303,6 +303,44 @@ def test_upload_creates_release_once():
     assert calls == [["release", "view"], ["release", "create"], ["release", "upload"],
                      ["release", "view"], ["release", "upload"]]
 
+
+def test_update_rows():
+    d = tempfile.mkdtemp()
+    out, cache = os.path.join(d, "out"), os.path.join(d, "cache")
+    os.makedirs(os.path.join(out, "stations"))
+    old = [{"t": "2025-11-01T12", "wt": 9000, "tt": 30000, "lost": True},
+           {"t": "2026-01-01T12", "wt": 30000, "tt": 30000, "lost": False}]
+    with open(os.path.join(out, "stations", "LHM00026629.json"), "w") as f:
+        json.dump({"soundings": old}, f)
+    src = zipped(sounding_text(2026, 12, 1, 12, top_wind_p=10000) + sounding_text(2026, 12, 2, 12), d, "y.txt.zip")
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        if "data-y2d" in url and "LHM00026629" in url:
+            return open(src, "rb").read()
+        raise urllib.error.HTTPError(url, 404, "nf", None, None)
+    rs, problem = I.update_rows("LHM00026629", out, cache, 2026, 20, fetch=fetch, pause=0)
+    assert problem is None and [r["t"] for r in rs] == ["2025-11-01T12", "2026-12-01T12", "2026-12-02T12"]
+    assert len(calls) == 1 and "/access/data-y2d/" in calls[0]          # no period-of-record file
+    # no current-year file: the earlier rows stay as they were
+    with open(os.path.join(out, "stations", "XXM00099999.json"), "w") as f:
+        json.dump({"soundings": old}, f)
+    assert I.update_rows("XXM00099999", out, cache, 2026, 20, fetch=fetch, pause=0) == (old, None)
+    # no earlier station file: fetched whole, period of record first
+    calls.clear()
+    assert I.update_rows("YYM00011111", out, cache, 2026, 20, fetch=fetch, pause=0) == (None, "no files")
+    assert "/access/data-por/" in calls[0]
+
+
+def test_made_today():
+    assert I.made_today(lambda u: b'{"made": "2026-12-18T03:41:00Z"}', "2026-12-18")
+    assert not I.made_today(lambda u: b'{"made": "2026-12-17T03:41:00Z"}', "2026-12-18")
+
+    def nofetch(url):
+        raise urllib.error.HTTPError(url, 404, "nf", None, None)
+    assert not I.made_today(nofetch, "2026-12-18")
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
