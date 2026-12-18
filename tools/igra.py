@@ -35,9 +35,14 @@ Steps:
      rose clear of it (ONSET_* rule).
   5. Compare (--compare START:END): IGRA2 soundings against Noisefloor's SondeHub day files (<day>.sonde.json,
      release sonde-data) by station and nominal sounding, written to <out>/compare-<START>_<END>.json.
+  6. Public file <out>/igra-summary.json (public_summary()): the summary with lost winds and inside gaps only. Short
+     soundings are left out (a reporting matter, not a GNSS measure), and so is the comparison (it derives from
+     SondeHub's CC BY-SA data, while this file derives from public-domain data only). --upload puts it in the release
+     igra-data.
 
   python tools/igra.py [--stations watch,regions | ID,ID...] [--since 2018] [--cache DIR] [--out DIR]
                        [--offline] [--max-age-h 20] [--compare 2026-12-08:2026-12-14] [--sonde DIR] [--rebuild]
+                       [--upload]
 
 Credit: NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2. NOAA data are public domain in the US.
 Standard library only.
@@ -48,6 +53,7 @@ import json
 import math
 import os
 import statistics
+import subprocess
 import sys
 import time
 import urllib.error
@@ -58,7 +64,8 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive"
 STATION_LIST = f"{BASE}/doc/igra2-station-list.txt"
-SONDE_RELEASE = "https://github.com/metacog-osint/noise-floor/releases/download/sonde-data"
+REPO = "metacog-osint/noise-floor"
+SONDE_RELEASE = f"https://github.com/{REPO}/releases/download/sonde-data"
 UA = "noisefloor-igra/1.0 (+https://github.com/metacog-osint/noise-floor)"
 VERSION = "igra-1"
 PAUSE_S = 2.0
@@ -77,6 +84,29 @@ LIMITS = [
     "IGRA2 has no position per level, so it cannot show spoofing.",
     "IGRA2 runs about 5-6 days behind; it is history and baseline, not a daily feed.",
 ]
+
+# Public file (step 6)
+PUBLIC_NAME = "igra-summary.json"
+PUBLIC_VERSION = "igra-summary-1"
+PUBLIC_LICENCE = ("Derived from public-domain data (US Government work, NOAA NCEI); the source sets no restriction. "
+                  "Credit: NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2, processed by Noisefloor.")
+PUBLIC_METHOD = ("https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/igra-wind-loss.md; "
+                 "code https://github.com/metacog-osint/noise-floor/blob/main/tools/igra.py")
+PUBLIC_LIMITS = [x for x in LIMITS if not x.startswith("A short sounding")] + [
+    "Short soundings are not in this file: many stations send only part of each sounding, so a short report is a "
+    "reporting matter, not a GNSS measure."]
+PUBLIC_MONTH = ("month", "n", "lost", "share_lost", "gap", "share_gap", "median_wind_top_km", "median_temp_top_km")
+PUBLIC_STATION = ("id", "name", "lat", "lon", "groups", "site", "record", "soundings", "first", "last")
+PUBLIC_THRESHOLDS = ("loss_min_m", "loss_min_levels", "gap_min_m", "min_temp_top_m", "baseline_years", "onset_min_n",
+                     "onset_rise", "onset_hold")
+TAG = "igra-data"
+TITLE = "Radiosonde wind-loss history (IGRA2)"
+NOTES = ("Noisefloor's history of radiosonde winds lost while temperature continues (the footprint of a GNSS-wind "
+         "sonde losing or distrusting its GNSS fix), per station and month from 2018, from NOAA NCEI's Integrated "
+         "Global Radiosonde Archive v2 (IGRA2). File: " + PUBLIC_NAME + ". Credit: NOAA NCEI, Integrated Global "
+         "Radiosonde Archive (IGRA) v2, processed by Noisefloor. Source data are public domain (US Government work). "
+         "Stations that track winds by radar show no GNSS effect, so a clean record there says nothing about "
+         "interference. Method and limits: docs/validation/igra-wind-loss.md.")
 
 # Region groups: IGRA2 ids start with the FIPS country code
 REGIONS = {
@@ -439,6 +469,44 @@ def header(**kw):
     return out
 
 
+def public_summary(sm):
+    """The public file from a full summary: lost winds and inside gaps by station and month, each station's baseline
+    and lost-wind onset. Short soundings and the SondeHub comparison are left out (step 6)."""
+    stations = []
+    for st in sm["stations"]:
+        out = {k: st.get(k) for k in PUBLIC_STATION}
+        b = st["baseline"]
+        out["baseline"] = {"years": b["years"], "n": b["n"], "share_lost": b["share_lost"], "share_gap": b["share_gap"]}
+        out["lost_onset"] = st["onset"]["lost"]
+        out["months"] = [{k: m[k] for k in PUBLIC_MONTH} for m in st["months"]]
+        stations.append(out)
+    th = sm.get("thresholds", {})
+    return {"version": PUBLIC_VERSION, "made": sm["made"], "source": CREDIT, "credit": CREDIT,
+            "licence": PUBLIC_LICENCE, "method": PUBLIC_METHOD, "limits": PUBLIC_LIMITS,
+            "measure": ("lost: winds stop at least loss_min_m below the temperature top, with at least loss_min_levels "
+                        "levels above the wind top carrying a temperature and no wind. gap: winds missing over at "
+                        "least gap_min_m inside the sounding. lost_onset: the first month after the baseline years "
+                        "whose lost share is onset_rise over the baseline share, in at least onset_hold[0] of the next "
+                        "onset_hold[1] months with onset_min_n or more soundings. Heights in km, geopotential."),
+            "since": sm.get("since"), "thresholds": {k: th[k] for k in PUBLIC_THRESHOLDS if k in th},
+            "site_mapping": sm.get("site_mapping", []), "unmapped_sites": sm.get("unmapped_sites", []),
+            "stations": stations, "problems": sm.get("problems", [])}
+
+
+def gh(*args, check=True, run=subprocess.run):
+    r = run(["gh", *args], capture_output=True, text=True)
+    if check and r.returncode:
+        raise RuntimeError(f"gh {' '.join(args[:2])}: {r.stderr.strip()[:300]}")
+    return r
+
+
+def upload(path, run=subprocess.run):
+    """Put the public file in the release igra-data, making the release first if it is missing."""
+    if gh("release", "view", TAG, "-R", REPO, "--json", "tagName", check=False, run=run).returncode:
+        gh("release", "create", TAG, "-R", REPO, "--title", TITLE, "--notes", NOTES, "--latest=false", run=run)
+    gh("release", "upload", TAG, "-R", REPO, "--clobber", path, run=run)
+
+
 # ---------------------------------------------------------------------------------------------------------------- #
 # SondeHub comparison
 # ---------------------------------------------------------------------------------------------------------------- #
@@ -564,6 +632,7 @@ def main(argv=None):
     ap.add_argument("--rebuild", action="store_true",
                     help="read each station's soundings from <out>/stations/ (an earlier run) instead of fetching and "
                          "parsing the archive; summaries, headers and the comparison are made again")
+    ap.add_argument("--upload", action="store_true", help=f"upload {PUBLIC_NAME} to the release {TAG}")
     a = ap.parse_args(argv)
 
     lst = cached(STATION_LIST, os.path.join(a.cache, "igra2-station-list.txt"), max(a.max_age_h, 24 * 7), a.offline)
@@ -623,13 +692,18 @@ def main(argv=None):
                 "igra": site_map[s["id"]]["id"] if s["id"] in site_map else None,
                 "igra_name": site_map[s["id"]]["name"] if s["id"] in site_map else None,
                 "igra_last": site_map[s["id"]]["last"] if s["id"] in site_map else None} for s in sites]
-    write_json(os.path.join(a.out, "summary.json"),
-               header(since=a.since, thresholds={"loss_min_m": LOSS_MIN_M, "loss_min_levels": LOSS_MIN_LEVELS,
-                                                 "gap_min_m": GAP_MIN_M, "min_temp_top_m": MIN_TEMP_TOP_M,
-                                                 "short_frac": SHORT_FRAC, "short_min_base_n": SHORT_MIN_BASE_N,
-                                                 "baseline_years": list(BASELINE_YEARS), "onset_min_n": ONSET_MIN_N,
-                                                 "onset_rise": ONSET_RISE, "onset_hold": list(ONSET_HOLD)},
-                      site_mapping=mapping, unmapped_sites=unmapped, stations=summary, problems=problems))
+    sm = header(since=a.since, thresholds={"loss_min_m": LOSS_MIN_M, "loss_min_levels": LOSS_MIN_LEVELS,
+                                           "gap_min_m": GAP_MIN_M, "min_temp_top_m": MIN_TEMP_TOP_M,
+                                           "short_frac": SHORT_FRAC, "short_min_base_n": SHORT_MIN_BASE_N,
+                                           "baseline_years": list(BASELINE_YEARS), "onset_min_n": ONSET_MIN_N,
+                                           "onset_rise": ONSET_RISE, "onset_hold": list(ONSET_HOLD)},
+                site_mapping=mapping, unmapped_sites=unmapped, stations=summary, problems=problems)
+    write_json(os.path.join(a.out, "summary.json"), sm)
+    pub = os.path.join(a.out, PUBLIC_NAME)
+    write_json(pub, public_summary(sm))
+    if a.upload:
+        upload(pub)
+        print(f"uploaded {PUBLIC_NAME} to {TAG}", file=sys.stderr)
     if a.compare:
         run_compare(a, site_map, rows_by_station)
     return 0
