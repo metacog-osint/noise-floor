@@ -36,7 +36,12 @@ Flags on eligible soundings (thresholds set 18 Dec 2026, before any check beyond
 Descent profiles (template 3 09 056, sent apart by some services) are left out.
 
   python tools/dwd_sonde.py fetch [--cache DIR] [--pause S] [--limit N] [--since YYYY-MM-DD]
-  python tools/dwd_sonde.py day [DAY | START:END ...] [--cache DIR] [--out DIR] [--sites PATH]
+  python tools/dwd_sonde.py day [DAY | START:END ...] [--fetch] [--upload] [--force] [--cache DIR] [--out DIR]
+                                [--sites PATH]
+
+Daily (.github/workflows/wmo-sonde.yml): `day --fetch --upload` for yesterday, which fetches only the files issued
+from 22:00 UTC the day before to 03:00 UTC the day after, and uploads <day>.wmo-sonde.json to the release
+wmo-sonde-data (CC BY 4.0). A day already in the release is skipped unless --force.
 
 ecCodes is needed for fetch only: `pip install eccodes` (binary wheels include the library). The day step and the
 tests need no ecCodes.
@@ -48,6 +53,7 @@ import math
 import os
 import re
 import sys
+import subprocess
 import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -55,6 +61,16 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://opendata.dwd.de/weather/weather_reports/radiosonde/bufr/"
 UA = "noisefloor/1.0 (+https://github.com/metacog-osint/noise-floor)"
+REPO = "metacog-osint/noise-floor"
+NF_RELEASES = f"https://github.com/{REPO}/releases/download"
+TAG = "wmo-sonde-data"
+TITLE = "Radiosonde winds lost (WMO network, DWD open data)"
+NOTES = ("Noisefloor's day files from the WMO radiosonde network as relayed by Deutscher Wetterdienst's open data, one per "
+         "UTC day: <day>.wmo-sonde.json (contract wmo-sonde-1), one record per station and launch with its tracking "
+         "technique and sonde type, and for GNSS-tracked full-resolution soundings the flags wind_lost (winds stop 2 km "
+         "or more below the top of the temperature profile), wind_gap and jumps. Method: tools/dwd_sonde.py; "
+         "docs/validation/radiosonde-wmo.md. Source: Deutscher Wetterdienst (DWD), CC BY 4.0; radiosonde reports from "
+         "the WMO Global Telecommunication System. Licence of these files: CC BY 4.0.")
 VERSION = "wmo-sonde-1"
 LICENCE = "CC BY 4.0"
 CREDIT = "Deutscher Wetterdienst (DWD), CC BY 4.0; radiosonde reports from the WMO Global Telecommunication System"
@@ -168,36 +184,84 @@ def decode(path):
     return out
 
 
-def fetch(cache, pause=1.0, limit=None, since=None, log=print):
-    """Download, decode and cache each DWD file not seen before (issued on or after `since`, YYYYMMDD, when given).
-    Returns the number of new files."""
+def _decode_to_cache(job):
+    """Decode one downloaded file into its cache file and remove the download (a worker in fetch's pool)."""
+    raw, dest = job
+    try:
+        recs = decode(raw)
+    finally:
+        os.remove(raw)
+    with gzip.open(dest + ".part", "wt", encoding="utf-8") as f:
+        for r in recs:
+            f.write(json.dumps(r, separators=(",", ":")) + "\n")
+    os.replace(dest + ".part", dest)
+    return len(recs)
+
+
+def in_window(issued, since=None, until=None):
+    """Whether a file issued at 'YYYYMMDDhhmmss' falls in [since, until); bounds are prefixes of any length."""
+    return (not since or issued[:len(since)] >= since) and (not until or issued[:len(until)] < until)
+
+
+def fetch(cache, pause=1.0, limit=None, since=None, until=None, workers=None, log=print):
+    """Download each DWD file not seen before (issued in [since, until) when given, as 'YYYYMMDD' or 'YYYYMMDDhh'),
+    one at a time; then decode them with ecCodes, in parallel, into the cache. Returns the number of new files."""
+    import multiprocessing as mp
+
     os.makedirs(cache, exist_ok=True)
     files = listing(get(BASE).decode("utf-8", "replace"))
-    new = 0
+    jobs = []
     for href, issued in files:
-        if since and issued[:8] < since:
+        if not in_window(issued, since, until):
             continue
         name = local_name(href)
         dest = os.path.join(cache, name + ".jsonl.gz")
         if os.path.exists(dest):
             continue
-        raw = os.path.join(cache, name + ".part")
+        raw = os.path.join(cache, name + ".bin.part")
         with open(raw, "wb") as f:
             f.write(get(BASE + href))
-        try:
-            recs = decode(raw)
-        finally:
-            os.remove(raw)
-        with gzip.open(dest + ".part", "wt", encoding="utf-8") as f:
-            for r in recs:
-                f.write(json.dumps(r, separators=(",", ":")) + "\n")
-        os.replace(dest + ".part", dest)
-        new += 1
-        if limit and new >= limit:
+        jobs.append((raw, dest))
+        if limit and len(jobs) >= limit:
             break
         time.sleep(pause)
-    log(f"fetch: {len(files)} files listed, {new} new")
-    return new
+    if jobs:
+        with mp.Pool(workers or os.cpu_count() or 2) as pool:
+            msgs = sum(pool.map(_decode_to_cache, jobs))
+    else:
+        msgs = 0
+    log(f"fetch: {len(files)} files listed, {len(jobs)} new, {msgs} messages")
+    return len(jobs)
+
+
+def fetch_window(day):
+    """The files that carry a day's soundings: issued from 22:00 UTC the day before (the 00Z launches) to 03:00 UTC
+    the day after (late 18Z bulletins)."""
+    d0 = date.fromisoformat(day)
+    return (d0 - timedelta(1)).strftime("%Y%m%d") + "22", (d0 + timedelta(1)).strftime("%Y%m%d") + "03"
+
+
+def published(name):
+    """The day file as published in the release (dict), or None when it is not there or cannot be read."""
+    try:
+        req = urllib.request.Request(f"{NF_RELEASES}/{TAG}/{name}", headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def gh(*args, check=True):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    if check and r.returncode:
+        raise RuntimeError(f"gh {' '.join(args[:2])}: {r.stderr.strip()[:300]}")
+    return r
+
+
+def upload(path):
+    if gh("release", "view", TAG, "-R", REPO, "--json", "tagName", check=False).returncode:
+        gh("release", "create", TAG, "-R", REPO, "--title", TITLE, "--notes", NOTES, "--latest=false")
+    gh("release", "upload", TAG, "-R", REPO, "--clobber", path)
 
 
 # ---------------------------------------------------------------- per-sounding tests (pure)
@@ -438,17 +502,37 @@ def main(argv=None):
     ap.add_argument("--pause", type=float, default=1.0, help="seconds between downloads")
     ap.add_argument("--limit", type=int, default=None, help="fetch at most this many new files")
     ap.add_argument("--since", default=None, help="fetch only files issued on or after this day (YYYY-MM-DD)")
+    ap.add_argument("--fetch", action="store_true", help="day: first fetch the files that carry each day's soundings")
+    ap.add_argument("--upload", action="store_true", help=f"day: upload to the release {TAG}")
+    ap.add_argument("--force", action="store_true", help="day: remake days already in the release (with --upload)")
     a = ap.parse_args(argv)
     if a.step == "fetch":
         fetch(a.cache, a.pause, a.limit, a.since.replace("-", "") if a.since else None)
         return 0
     names = load_names(a.sites)
     os.makedirs(a.out, exist_ok=True)
+    failed = []
     for day in days_from(a.days, datetime.now(timezone.utc).date()):
-        doc = run_day(day, a.cache, names)
-        with open(os.path.join(a.out, f"{day}.wmo-sonde.json"), "w", encoding="utf-8") as f:
-            json.dump(doc, f, separators=(",", ":"))
-    return 0
+        name = f"{day}.wmo-sonde.json"
+        if a.upload and not a.force and published(name):
+            print(f"{day}: {name} is already in {TAG}; nothing to do")
+            continue
+        try:
+            if a.fetch:
+                fetch(a.cache, a.pause, a.limit, *fetch_window(day))
+            doc = run_day(day, a.cache, names)
+            if doc["counts"]["soundings"] == 0:
+                raise RuntimeError("no soundings: DWD no longer holds this day, or nothing was fetched")
+            path = os.path.join(a.out, name)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(doc, f, separators=(",", ":"))
+            if a.upload:
+                upload(path)
+                print(f"{day}: uploaded {name} to {TAG}")
+        except Exception as e:  # noqa: BLE001  (one bad day must not stop the others)
+            print(f"{day}: FAILED {e}")
+            failed.append(day)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,45 @@
+name: wmo-sonde
+# Radiosonde day job from the WMO network (tools/dwd_sonde.py): Deutscher Wetterdienst's open-data radiosonde BUFR
+# (CC BY 4.0) for yesterday, decoded with ecCodes ->
+#   <day>.wmo-sonde.json -> release wmo-sonde-data (CC BY 4.0; kept apart from sonde-data, which is CC BY-SA 2.0)
+# DWD keeps about two days of files, so a day missed for longer than that is lost. A run fetches only the files issued
+# from 22:00 UTC the day before to 03:00 UTC the day after (about 280 files, one at a time). The gate (the day's file
+# already in wmo-sonde-data) makes the fallback starts end in seconds; GitHub's cron can fire hours late on this account.
+on:
+  schedule:
+    - cron: "10 6 * * *"
+    - cron: "10 9 * * *"
+    - cron: "10 13 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days: YYYY-MM-DD or START:END, space-separated (DWD holds about the last two). Empty = yesterday (UTC)."
+        required: false
+        default: ""
+      force:
+        description: "Remake days already in wmo-sonde-data"
+        type: boolean
+        default: false
+permissions:
+  contents: write    # create the wmo-sonde-data release and upload assets
+concurrency:
+  group: wmo-sonde
+  cancel-in-progress: false
+jobs:
+  day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      # ecCodes (Apache 2.0) ships the library in its binary wheel.
+      - run: pip install "eccodes>=2.37"
+      - name: WMO radiosonde day files
+        timeout-minutes: 80
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: python tools/dwd_sonde.py day $DAYS $FORCE --fetch --upload --cache "$RUNNER_TEMP/dwd_sonde"

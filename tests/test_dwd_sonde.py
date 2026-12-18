@@ -163,6 +163,36 @@ def test_best_per_launch_and_day():
     assert leg["name"] == "Legionowo" and leg["wind_lost"]["at_km"] == 6.5
 
 
+def test_fetch_window():
+    assert D.fetch_window("2026-12-17") == ("2026121622", "2026121803")
+    assert D.in_window("20261216221500", "2026121622", "2026121803")
+    assert not D.in_window("20261216215900", "2026121622", "2026121803")
+    assert D.in_window("20261218025959", "2026121622", "2026121803")
+    assert not D.in_window("20261218030000", "2026121622", "2026121803")
+    assert D.in_window("20261217000000") and D.in_window("20261217000000", "20261217")
+
+
+def test_main_gate_and_upload():
+    calls = {"fetch": [], "upload": []}
+    saved = D.published, D.upload, D.fetch
+    with tempfile.TemporaryDirectory() as d:
+        cache, out = os.path.join(d, "cache"), os.path.join(d, "out")
+        os.makedirs(cache)
+        with gzip.open(os.path.join(cache, "Z__C_EDZW_20261217010000_x.bin.jsonl.gz"), "wt") as f:
+            f.write(json.dumps(sounding(n=6200, wind_until=6500)) + "\n")
+        try:
+            D.published = lambda name: {"day": name[:10]} if name.startswith("2026-12-16") else None
+            D.upload = lambda path: calls["upload"].append(os.path.basename(path))
+            D.fetch = lambda *a, **k: calls["fetch"].append(a[3:5]) or 0
+            rc = D.main(["day", "2026-12-16:2026-12-18", "--fetch", "--upload", "--cache", cache, "--out", out])
+        finally:
+            D.published, D.upload, D.fetch = saved
+        assert calls["fetch"] == [("2026121622", "2026121803"), ("2026121722", "2026121903")]   # 16 Dec is published
+        assert calls["upload"] == ["2026-12-17.wmo-sonde.json"]
+        assert rc == 1                                                     # 18 Dec has no soundings: a failed day
+        assert os.listdir(out) == ["2026-12-17.wmo-sonde.json"]
+
+
 def test_days_from():
     from datetime import date
     assert D.days_from([], date(2026, 12, 18)) == ["2026-12-17"]
