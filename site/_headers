@@ -83,6 +83,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /balloons.js
   Cache-Control: public, max-age=31536000, immutable
+/balloons-history.js
+  Cache-Control: public, max-age=31536000, immutable
 /blind-spots.js
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*

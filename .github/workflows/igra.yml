@@ -1,0 +1,58 @@
+name: igra
+# Radiosonde wind-loss history from NOAA NCEI's IGRA2 (tools/igra.py) -> igra-summary.json -> release igra-data
+# (public-domain source; credit NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2).
+# Daily: --update keeps each station's rows for the years before this one (tools/igra.py's stations/ folder, kept
+# between runs in the Actions cache) and reads this year's soundings from the current-year files only, about 70 MB.
+# Monthly, on the 8th: a full run reads every station's period-of-record file again (about 3.7 GB, about an hour), which
+# picks up late soundings and corrections, and the year's turn. A station missing from the cache is fetched whole, so
+# the first run, or one after the cache expires, is a full run. IGRA2 runs 5-6 days behind and its files are rebuilt
+# about 22:30 UTC; the deploy that follows (daily.yml, sea.yml) puts the file on /balloons.
+# The gate (--once-a-day: the published file already made today) makes the fallback start end in seconds.
+on:
+  schedule:
+    - cron: "20 3 * * *"
+    - cron: "20 7 * * *"
+    - cron: "40 2 8 * *"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Full run: read every station's whole record again (about an hour) instead of this year only"
+        type: boolean
+        default: false
+permissions:
+  contents: write    # create the igra-data release and upload the file
+concurrency:
+  group: igra
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Restore the station files
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: data/igra/stations
+          key: igra-stations-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: igra-stations-
+      # Standard library only; data/ is not in git. A manual run is never gated, so it always makes the file again.
+      - name: IGRA2 wind-loss history
+        timeout-minutes: 170
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FULL: ${{ (inputs.full || github.event.schedule == '40 2 8 * *') && 'true' || '' }}
+          GATE: ${{ github.event_name == 'schedule' && '--once-a-day' || '' }}
+        run: |
+          if [ -n "$FULL" ]; then MODE=""; else MODE="--update"; GATE_ARG="$GATE"; fi
+          python tools/igra.py $MODE ${GATE_ARG:-} --upload --stations watch,regions \
+            --cache data/igra_cache --out data/igra
+      - name: Save the station files
+        if: success() && hashFiles('data/igra/summary.json') != ''   # not when the gate ended the run
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: data/igra/stations
+          key: igra-stations-${{ github.run_id }}-${{ github.run_attempt }}
