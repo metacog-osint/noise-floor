@@ -174,8 +174,9 @@ its own record.
   month apart (Nov and Dec 2024) could be one network's software change meeting interference already there.
 - **Radar stations are blind here.** No GNSS effect is expected at a station that tracks the balloon by radar, so a
   clean record there says nothing about interference near it. That covers most Russian stations, Kaliningrad and Kursk
-  included, but not all: Krenkel (Franz Josef Land), Vanavara, Perm and Barabinsk reported GNSS winds in December
-  2026, so their 0-1% is a real reading for as long as they have flown those sondes.
+  included, but not all: Fedorov Observatory (Cape Chelyuskin), Vanavara, Perm and Barabinsk reported GNSS winds in
+  December 2026, so their 0-1% is a real reading for as long as they have flown those sondes. The history panel on
+  /balloons labels the radar stations.
 
 ## How each station measures wind
 
@@ -214,8 +215,8 @@ What it changes:
   2025 to 59% in 2026 is unlikely to be GNSS wind loss. The radar, the sounding practice or the reporting may have
   changed; the data here don't say which. OSCAR's Kursk record says "tracking unspecified", last changed 28 Apr 2016.
 - **The radar assumption holds for most of Russia and is unconfirmed for Belarus.** Of the 97 Russian stations that
-  gave a tracking technique, 93 use radar, Kaliningrad included. The other four (Krenkel, Vanavara, Perm, Barabinsk)
-  fly the Polus-MRZ-N1 with satellite tracking and show 0-1% lost winds in every year since 2022. Ten more are
+  gave a tracking technique, 93 use radar, Kaliningrad included. The other four (Fedorov Observatory, Vanavara, Perm,
+  Barabinsk) fly the Polus-MRZ-N1 with satellite tracking and show 0-1% lost winds in every year since 2022. Ten more are
   unknown: eight had no sounding in the files and two gave no technique, and OSCAR names no tracking method for any of
   them. Brest (Belarus) is unknown too: "tracking unspecified" in OSCAR and no sounding in the files.
 - **Iran is mostly unknown.** Only Gorgan and Zahedan are registered as NAVAID. Shiraz (34% in 2024, 23% in 2025) and
@@ -225,7 +226,8 @@ What it changes:
 
 ## Limits
 
-- IGRA2 does not say how winds were measured. The section above settles it for 137 of 165 stations
+- IGRA2's soundings do not say how winds were measured (its station-history files list sonde types by date, not used
+  here yet). The section above settles it for 137 of 165 stations
   (135 in `registry/igra_windfinding.json`, and Gorgan and Zahedan from OSCAR/Surface); 28 stay unknown, including
   Shiraz, Kermanshah, 8 other Iranian stations and Brest. It describes December 2026, not every
   year since 2018: a station that changed its sonde or tracking system in between can show a step that is not
