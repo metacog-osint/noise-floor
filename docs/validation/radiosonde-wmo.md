@@ -102,11 +102,14 @@ consistent with this, not verified: the ground system (Vaisala MW41 or AUTOSONDE
 data and drops it when their quality falls, while the sonde's own receiver, which SondeHub decodes, keeps a fix with
 fewer satellites for longer. On Łeba's M20, SondeHub doesn't test fix loss at all.
 
-**Station habit or interference?** Jokioinen, Sodankylä, Legionowo and Poprad were flagged on every sounding. These
-two days can't say whether those stations always lose winds at these heights (a processing setting, say) or only
-under interference. The spatial pattern argues for interference: no station outside the area was flagged except
-Bergen once, and the clean stations nearby (Austria, Czechia, Slovenia, Croatia, Italy, northern Sweden, Norway) run
-the same Vaisala systems. Each station's history before 2022 in IGRA2 is the check.
+**Station habit or interference?** Jokioinen, Sodankylä, Legionowo and Poprad were flagged on every sounding. Two
+days can't tell a station habit from interference, but IGRA2's history can (`docs/validation/igra-wind-loss.md`, files
+to 12-13 Dec 2026). There, the same stations' winds never stopped early in 2018-2021, and in 2026 they did on 88%
+(Jokioinen), 78% (Legionowo), 48% (Kaunas, Łeba), 43% (Poprad), 16% (Szeged) and 15% (Greifswald) of soundings. By
+that note's onset rule the rise began between Nov 2024 (Łeba) and Sep 2026 (Szeged). So it is new, not a habit.
+Sodankylä, Wrocław, Budapest and 12575 are not in that note. The spatial pattern points the same way: no station
+outside the area was flagged except Bergen once, and the clean stations nearby (Austria, Czechia, Slovenia, Croatia,
+Italy, northern Sweden, Norway) run the same Vaisala systems.
 
 ## Position jumps
 
@@ -166,6 +169,7 @@ Rules frozen as in `wmo-sonde-1` (2 km, 500 levels, 90% with time, 150 m/s over 
    soundings.
 2. **Agreement.** Of SondeHub's jammed or spoofed RS41 flights that DWD carries at full resolution, `wind_lost` on at
    least 80%.
-3. **Station habit.** For Jokioinen, Sodankylä, Legionowo, Poprad and Kaunas, the share of soundings whose winds
-   stopped 2 km or more below the temperature top in IGRA2 before 2022 is reported beside the 28-day share. A station
-   whose share was already over half before 2022 is marked "habit, not interference" until shown otherwise.
+3. **Station habit.** Answered for Jokioinen, Legionowo, Poprad, Kaunas, Łeba, Szeged and Greifswald from IGRA2
+   (above): 0% before 2022. For Sodankylä, Wrocław, Budapest and 12575, the IGRA2 share before 2022 is to be read
+   beside the 28-day share; a station whose share was already over half before 2022 is marked "habit, not
+   interference" until shown otherwise.
