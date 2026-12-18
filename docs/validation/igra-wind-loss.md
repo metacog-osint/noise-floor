@@ -67,6 +67,13 @@ Radiosonde Archive (IGRA) v2** (registry row `igra2`). Daily SondeHub check: `do
   the median wind top and temperature top; each station's 2018-2021 baseline share and its onset month.
 - **Comparison** (`<out>/compare-2026-12-08_2026-12-14.json`): IGRA2 soundings paired with Noisefloor's SondeHub day
   files (release `sonde-data`) by site and synoptic hour.
+- **Public file** (`<out>/igra-summary.json`, release
+  [`igra-data`](https://github.com/metacog-osint/noise-floor/releases/tag/igra-data)): the summary with lost winds and
+  inside gaps only. Per station: position, group, record, baseline share and lost-wind onset; per month: soundings,
+  lost and gap counts and shares, median wind top and temperature top (km). Short soundings are left out (a reporting
+  matter, see below), and so is the SondeHub comparison, which derives from CC BY-SA data while this file derives from
+  public-domain data only. Its header carries the credit, the method, the thresholds and the limits. Made from a run by
+  `tools/igra.py`; `--upload` puts it in the release.
 
 ## SondeHub comparison, 8-14 Dec 2026
 
@@ -188,4 +195,5 @@ its own record.
 ```
 python tools/igra.py --compare 2026-12-08:2026-12-14          # fetch, parse, summarise (about 1 hour, 3.7 GB)
 python tools/igra.py --rebuild --offline --compare START:END   # from the station files, in under a minute
+python tools/igra.py --rebuild --offline --upload              # and put igra-summary.json in the release igra-data
 ```

@@ -261,6 +261,48 @@ def test_header_names_limits():
     assert any("behind" in s for s in h["limits"])
 
 
+
+def test_public_summary_lost_only():
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "out", "stations"))
+    with open(os.path.join(d, "out", "stations", "LHM00026629.json"), "w") as f:
+        json.dump({"soundings": rows({"2018-01": 0.0, "2026-01": 0.9, "2026-02": 0.9, "2026-03": 0.9})}, f)
+    with open(os.path.join(d, "igra2-station-list.txt"), "w") as f:
+        f.write(STATIONS)
+    with open(os.path.join(d, "sites.json"), "w") as f:
+        json.dump({"sites": [{"id": "26629", "name": "Kaunas", "country": "LT"}]}, f)
+    assert I.main(["--rebuild", "--offline", "--stations", "watch", "--cache", d, "--out", os.path.join(d, "out"),
+                   "--sites", os.path.join(d, "sites.json")]) == 0
+    with open(os.path.join(d, "out", I.PUBLIC_NAME)) as f:
+        pub = json.load(f)
+    data = json.dumps({k: v for k, v in pub.items() if k not in ("limits", "measure")})
+    assert "short" not in data and "sondehub" not in data.lower()          # no short reports, no SondeHub data
+    assert pub["credit"] == "NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2"
+    assert "public-domain" in pub["licence"] and "Noisefloor" in pub["licence"]
+    assert any("radar" in x for x in pub["limits"]) and any("Short soundings are not" in x for x in pub["limits"])
+    st = pub["stations"][0]
+    assert st["id"] == "LHM00026629" and st["lost_onset"] == "2026-01"
+    assert set(st["baseline"]) == {"years", "n", "share_lost", "share_gap"}
+    assert list(st["months"][0]) == list(I.PUBLIC_MONTH)
+    assert st["months"][-1]["share_lost"] == 0.9 and "short_frac" not in pub["thresholds"]
+    assert pub["thresholds"]["loss_min_m"] == I.LOSS_MIN_M and pub["site_mapping"][0]["igra"] == "LHM00026629"
+
+
+def test_upload_creates_release_once():
+    calls = []
+
+    class R:
+        def __init__(self, code):
+            self.returncode, self.stderr = code, ""
+
+    def run(cmd, **kw):
+        calls.append(cmd[1:3])
+        return R(1 if cmd[1:3] == ["release", "view"] and len(calls) == 1 else 0)
+    I.upload("x.json", run=run)                              # release missing: view, create, upload
+    I.upload("x.json", run=run)                              # release there: view, upload
+    assert calls == [["release", "view"], ["release", "create"], ["release", "upload"],
+                     ["release", "view"], ["release", "upload"]]
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
