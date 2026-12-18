@@ -8,9 +8,10 @@ winds stopped below the temperature top, and when that began. Method, station ma
 docs/validation/igra-wind-loss.md.
 
 Limits, named on every output (LIMITS):
-  - IGRA2 does not say how winds were measured. Stations that track winds by radar or radio theodolite (common in
-    Russia and Belarus, not checked station by station) show no GNSS effect, so a clean record there says nothing
-    about interference; radar also loses balloons at long range, which looks like wind loss.
+  - IGRA2 does not say how winds were measured. Each station's wind_finding comes from registry/igra_windfinding.json
+    (tools/oscar_windfinding.py: the tracking technique its soundings reported in BUFR on the days named).
+    Stations that track winds by radar or radio theodolite (most of Russia) show no GNSS effect, so a clean record
+    there says nothing about interference; radar also loses balloons at long range, which looks like wind loss.
   - IGRA2 has no position per level (the header carries the station's position only), so it cannot show spoofing.
   - It runs about 5-6 days behind (files are rebuilt daily from GTS messages), so it is history and baseline, never
     the daily.
@@ -77,10 +78,13 @@ PAUSE_S = 2.0
 CREDIT = "NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2"
 LICENCE = "Public domain (US Government work, NOAA NCEI); credit NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2"
 METHOD = "tools/igra.py; docs/validation/igra-wind-loss.md"
+WINDFINDING = os.path.join(ROOT, "registry", "igra_windfinding.json")
 LIMITS = [
-    "IGRA2 does not say how winds were measured. Stations that track winds by radar or radio theodolite (common in "
-    "Russia and Belarus, not checked station by station) show no GNSS effect, so a clean record there says nothing "
-    "about GNSS interference; radar also loses balloons at long range, which looks like wind loss.",
+    "IGRA2 does not say how winds were measured. Each station's wind_finding (gnss, radar, radiotheodolite, mixed or "
+    "unknown) is from Noisefloor's registry/igra_windfinding.json: the tracking technique its soundings reported in "
+    "BUFR on the days named, which says nothing of earlier years. Stations tracked by radar or radio "
+    "theodolite (most of Russia) show no GNSS effect, so a clean record there says nothing about GNSS interference; "
+    "radar also loses balloons at long range, which looks like wind loss.",
     "Winds stopping while temperature continues is what a lost GNSS fix looks like on a GNSS-wind sonde (RS41), but "
     "other faults look the same; read it against the station's own earlier years.",
     "A short sounding (temperature top well under the station's usual) is mostly a reporting matter, not the flight: "
@@ -94,14 +98,16 @@ LIMITS = [
 PUBLIC_NAME = "igra-summary.json"
 PUBLIC_VERSION = "igra-summary-1"
 PUBLIC_LICENCE = ("Derived from public-domain data (US Government work, NOAA NCEI); the source sets no restriction. "
-                  "Credit: NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2, processed by Noisefloor.")
+                  "Credit: NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2, processed by Noisefloor. "
+                  "Each station's wind_finding derives from Deutscher Wetterdienst (DWD) open data, CC BY 4.0.")
 PUBLIC_METHOD = ("https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/igra-wind-loss.md; "
                  "code https://github.com/metacog-osint/noise-floor/blob/main/tools/igra.py")
 PUBLIC_LIMITS = [x for x in LIMITS if not x.startswith("A short sounding")] + [
     "Short soundings are not in this file: many stations send only part of each sounding, so a short report is a "
     "reporting matter, not a GNSS measure."]
 PUBLIC_MONTH = ("month", "n", "lost", "share_lost", "gap", "share_gap", "median_wind_top_km", "median_temp_top_km")
-PUBLIC_STATION = ("id", "name", "lat", "lon", "groups", "site", "record", "soundings", "first", "last")
+PUBLIC_STATION = ("id", "name", "lat", "lon", "groups", "site", "record", "soundings", "first", "last",
+                  "wind_finding")
 PUBLIC_THRESHOLDS = ("loss_min_m", "loss_min_levels", "gap_min_m", "min_temp_top_m", "baseline_years", "onset_min_n",
                      "onset_rise", "onset_hold")
 TAG = "igra-data"
@@ -111,7 +117,9 @@ NOTES = ("Noisefloor's history of radiosonde winds lost while temperature contin
          "Global Radiosonde Archive v2 (IGRA2). File: " + PUBLIC_NAME + ". Credit: NOAA NCEI, Integrated Global "
          "Radiosonde Archive (IGRA) v2, processed by Noisefloor. Source data are public domain (US Government work). "
          "Stations that track winds by radar show no GNSS effect, so a clean record there says nothing about "
-         "interference. Method and limits: docs/validation/igra-wind-loss.md.")
+         "interference; each station's wind_finding says how it tracks winds (from Deutscher "
+         "Wetterdienst (DWD) open data, CC BY 4.0). Method and limits: "
+         "docs/validation/igra-wind-loss.md.")
 
 # Region groups: IGRA2 ids start with the FIPS country code
 REGIONS = {
@@ -467,6 +475,22 @@ def onset(months, base_share, key="share_lost", min_n=ONSET_MIN_N, rise=ONSET_RI
     return None
 
 
+def load_wind_finding(path=WINDFINDING):
+    """IGRA2 id -> the station's wind finding from registry/igra_windfinding.json (tools/oscar_windfinding.py):
+    {"system", "from", "bufr_days"}. Empty when the file is missing."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for r in d.get("stations", []):
+        days = (r.get("bufr") or {}).get("days") or []
+        out[r["igra"]] = {"system": r.get("wind_finding"), "from": r.get("wind_finding_from"),
+                          "bufr_days": [days[0], days[-1]] if days else None}
+    return out
+
+
 def header(**kw):
     out = {"version": VERSION, "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "source": CREDIT, "licence": LICENCE, "credit": CREDIT, "method": METHOD, "limits": LIMITS}
@@ -672,6 +696,7 @@ def main(argv=None):
     ap.add_argument("--upload", action="store_true", help=f"upload {PUBLIC_NAME} to the release {TAG}")
     ap.add_argument("--once-a-day", action="store_true",
                     help=f"end at once when the published {PUBLIC_NAME} was made today (UTC)")
+    ap.add_argument("--windfinding", default=WINDFINDING, help="per-station wind finding (tools/oscar_windfinding.py)")
     a = ap.parse_args(argv)
     if a.once_a_day and made_today():
         print(f"{PUBLIC_NAME} in {TAG} was made today; nothing to do", file=sys.stderr)
@@ -705,6 +730,7 @@ def main(argv=None):
     site_of = {st["id"]: sid for sid, st in site_map.items()}
 
     year = datetime.now(timezone.utc).year
+    wind = load_wind_finding(a.windfinding)
     summary, rows_by_station, problems = [], {}, []
     for i, sid in enumerate(sorted(want), 1):
         st = want[sid]["station"]
@@ -722,7 +748,7 @@ def main(argv=None):
         months = monthly(rows)
         base = baseline(months)
         info = {"id": sid, "name": st["name"], "lat": st["lat"], "lon": st["lon"], "groups": sorted(want[sid]["groups"]),
-                "site": site_of.get(sid), "record": [st["first"], st["last"]]}
+                "site": site_of.get(sid), "record": [st["first"], st["last"]], "wind_finding": wind.get(sid)}
         write_json(os.path.join(a.out, "stations", f"{sid}.json"),
                    header(station=info, since=a.since, soundings=rows))
         on = {"lost": onset(months, base["share_lost"], "share_lost"),
