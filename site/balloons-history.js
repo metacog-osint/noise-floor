@@ -39,6 +39,8 @@
     return '<td class="igra-cell" style="background:color-mix(in srgb, var(--map-sonde) ' + Math.round(Math.min(x, 0.85) * 80) +
            '%, transparent)" title="' + c.lost + " of " + c.n + ' soundings">' + pct(x) + "</td>";
   }
+  // a station whose balloon is tracked by ground radar: its winds do not depend on GPS
+  function radar(s) { return s.wind === "radar"; }
   function area(s) { return s.control ? "Control" : (s.area || "Other"); }
   function byArea(list) {
     return list.slice().sort(function (a, b) {
@@ -62,9 +64,9 @@
         rows += '<tr class="sonde-area"><th colspan="' + (years.length + 3) + '" scope="rowgroup">' +
                 esc(a === "Control" ? "Controls, far from known interference" : a) + "</th></tr>";
       }
-      rows += '<tr class="' + (s.onset ? "sonde-hit" : "") + '"><td><button type="button" class="linkish" data-igra="' +
+      rows += '<tr class="' + (s.onset && !radar(s) ? "sonde-hit" : "") + '"><td><button type="button" class="linkish" data-igra="' +
               esc(s.id) + '">' + esc(s.name) + "</button>" + (s.country ? ' <span class="small">' + esc(s.country) + "</span>" : "") +
-              "</td>" + cell(span(s, 2018, 2021)) + years.map(function (y) { return cell(span(s, y, y)); }).join("") +
+              (radar(s) ? ' <span class="igra-radar" title="Tracked by ground radar, not GPS">radar</span>' : "") + "</td>" + cell(span(s, 2018, 2021)) + years.map(function (y) { return cell(span(s, y, y)); }).join("") +
               "<td>" + (s.onset ? esc(mon(s.onset)) : '<span class="small">–</span>') + "</td></tr>";
     });
     return '<div class="tw"><table class="sonde-table igra-table"><thead>' + head + "</thead><tbody>" + rows +
@@ -116,10 +118,21 @@
     return (y0(s) + Math.floor(t / 12)) + "-" + ("0" + (t % 12 + 1)).slice(-2);
   }
 
+  // how the station finds its winds, and what that means for a rise
+  function how(d, s) {
+    var days = (d.wind_days || []).map(day), on = days.length ? " (its soundings of " + esc(days.length > 1 ?
+      days[0] + " to " + days[days.length - 1] : days[0]) + ")" : "";
+    if (radar(s)) return '<p class="small"><span class="igra-radar">radar</span> This station tracks its balloon by ground radar, not GPS' + on +
+      ". Lost winds here are unlikely to come from GPS interference, and a clean record says nothing about it.</p>";
+    if (s.wind === "gnss") return '<p class="small">Winds here come from the balloon’s own satellite fix' + on + ".</p>";
+    if (s.wind === "mixed") return '<p class="small">Some soundings here are tracked by satellite and some by ground radar' + on + ".</p>";
+    return '<p class="small">How this station measures its winds isn’t confirmed, so a rise may or may not be GPS interference.</p>';
+  }
+
   function detail(d, s, W) {
     if (!s.m0) return '<p class="small">' + esc(s.name) + ": no sounding on file since 2018 with a temperature above 5 km, so nothing to show.</p>";
     var all = span(s, 0, 9999);
-    return chart(s, W) + '<p class="small">' + esc(s.name) + (s.area && !s.control ? " (" + esc(s.area) + ")" : "") +
+    return chart(s, W) + how(d, s) + '<p class="small">' + esc(s.name) + (s.area && !s.control ? " (" + esc(s.area) + ")" : "") +
       ": the share of each month's soundings whose winds stopped at least " + ((d.thresholds.loss_min_m || 2000) / 1000) +
       " km below the top of the temperature readings. " + all.n.toLocaleString("en-GB") + " soundings from " +
       esc(day(s.first.slice(0, 10))) + " to " + esc(day(s.last.slice(0, 10))) + ". Pale bars: months with fewer than " +
@@ -132,7 +145,7 @@
     var lastYear = +d.through.slice(0, 4);
     var byId = {};
     d.stations.forEach(function (s) { byId[s.id] = s; });
-    var pick = d.stations.filter(function (s) { return s.featured; }).map(function (s) {
+    var pick = d.stations.filter(function (s) { return s.featured && !radar(s); }).map(function (s) {
       var c = span(s, lastYear, lastYear);
       return { s: s, x: c.n >= 50 ? c.lost / c.n : -1 };
     }).sort(function (a, b) { return b.x - a.x; })[0];
@@ -140,7 +153,7 @@
     byArea(d.stations).forEach(function (s) { (groups[area(s)] = groups[area(s)] || []).push(s); });
     Object.keys(groups).forEach(function (g) {
       opts += '<optgroup label="' + esc(g) + '">' + groups[g].map(function (s) {
-        return '<option value="' + esc(s.id) + '">' + esc(s.name) + "</option>";
+        return '<option value="' + esc(s.id) + '">' + esc(s.name) + (radar(s) ? " (radar)" : "") + "</option>";
       }).join("") + "</optgroup>";
     });
     var sites = d.stations.filter(function (s) { return s.featured && s.site; }).length,
@@ -148,7 +161,9 @@
     el.innerHTML = "<p>Soundings to <strong>" + esc(day(d.through)) + "</strong> from " + d.stations.length +
       " stations. The table shows the " + sites + " launch sites listed on this page that report to the archive" +
       (others ? " and " + others + (others === 1 ? " other station" : " other stations") + " whose share rose" : "") +
-      "; every station is in the list under it.</p>" + table(d, lastYear) +
+      "; every station is in the list under it. " + (d.stations.some(radar) ? '<span class="igra-radar">radar</span> marks a ' +
+      "station that tracks its balloons from the ground, not by GPS: " + d.stations.filter(radar).length + " of the " + d.stations.length +
+      ". A rise at one is unlikely to be GPS interference." : "") + "</p>" + table(d, lastYear) +
       '<p><label for="igra-pick">Station, month by month: </label><select id="igra-pick">' + opts + "</select></p>" +
       '<div id="igra-detail" aria-live="polite"></div>' +
       '<p class="small">Made ' + esc(when(d.made)) + ". " + esc(d.licence) + ' <a href="/data/igra/history.json">This history as JSON</a>; ' +

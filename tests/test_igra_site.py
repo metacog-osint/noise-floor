@@ -51,6 +51,19 @@ def test_build():
     assert d["credit"] == PUB["credit"] and d["limits"] == ["radar"]
 
 
+def test_wind_finding():
+    wind = {"days": ["2026-12-17", "2026-12-18"], "credit": "DWD", "stations": [
+        {"igra": "RSM00034009", "wind_finding": "radar"}, {"igra": "LHM00026629", "wind_finding": "gnss"}]}
+    d = S.build(PUB, SITES, wind)
+    by = {s["id"]: s["wind"] for s in d["stations"]}
+    assert by["RSM00034009"] == "radar" and by["LHM00026629"] == "gnss" and by["RSM00027612"] == "unknown"
+    assert d["wind_days"] == wind["days"] and d["wind_credit"] == "DWD"
+    assert {s["wind"] for s in S.build(PUB, SITES)["stations"]} == {"unknown"}          # no file: nothing is claimed
+    with open(S.WINDFINDING, encoding="utf-8") as f:                                     # the tracked file's own shape
+        real = {s["id"]: s["wind"] for s in S.build(PUB, SITES, json.load(f))["stations"]}
+    assert real["RSM00034009"] == "radar" and real["LHM00026629"] == "gnss"
+
+
 def test_nice_and_series():
     assert S.nice("KAUNAS (26629-0)") == "Kaunas" and S.nice("TEHRAN-MEHRABAD") == "Tehran-Mehrabad"
     assert S.series([]) == (None, [], [])
