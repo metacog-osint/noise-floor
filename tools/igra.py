@@ -41,9 +41,14 @@ Steps:
      SondeHub's CC BY-SA data, while this file derives from public-domain data only). --upload puts it in the release
      igra-data.
 
+Daily refresh (--update, .github/workflows/igra.yml): each station's rows from an earlier run (<out>/stations/) for the
+years before this one, and this year's soundings from a fresh current-year file only, so a day's run reads about 70 MB
+instead of 3.7 GB. A station with no earlier file is fetched whole. The years before this one are made again only by a
+full run (no --update), which picks up late soundings and corrections in the period-of-record files.
+
   python tools/igra.py [--stations watch,regions | ID,ID...] [--since 2018] [--cache DIR] [--out DIR]
                        [--offline] [--max-age-h 20] [--compare 2026-12-08:2026-12-14] [--sonde DIR] [--rebuild]
-                       [--upload]
+                       [--update] [--upload] [--once-a-day]
 
 Credit: NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2. NOAA data are public domain in the US.
 Standard library only.
@@ -627,10 +632,10 @@ def load_rows(out, sid):
         return json.load(f)["soundings"], None
 
 
-def fetch_rows(sid, cache, year, max_age_h, offline, since):
+def fetch_rows(sid, cache, year, max_age_h, offline, since, fetch=get, pause=PAUSE_S):
     """(rows, problem) from the archive: fetch (or reuse) the station's files and parse them."""
     try:
-        paths = station_files(sid, cache, year, max_age_h, offline)
+        paths = station_files(sid, cache, year, max_age_h, offline, fetch, pause)
     except Exception as e:  # noqa: BLE001 - one station's failure must not stop the run
         return None, f"fetch: {e}"
     if not paths:
@@ -639,6 +644,35 @@ def fetch_rows(sid, cache, year, max_age_h, offline, since):
         return station_rows(paths, since), None
     except (zipfile.BadZipFile, OSError, ValueError) as e:
         return None, f"parse: {e}"
+
+
+def update_rows(sid, out, cache, year, max_age_h, offline=False, since=2018, fetch=get, pause=PAUSE_S):
+    """(rows, problem): the earlier run's rows before this year, plus this year's from the current-year file. With no
+    earlier station file, the station is fetched whole (fetch_rows)."""
+    old, _ = load_rows(out, sid)
+    if old is None:
+        return fetch_rows(sid, cache, year, max_age_h, offline, since, fetch, pause)
+    try:
+        y2d = cached(f"{BASE}/access/data-y2d/{sid}-data-beg{year}.txt.zip",
+                     os.path.join(cache, "y2d", f"{sid}-data-beg{year}.txt.zip"), max_age_h, offline, fetch, pause)
+        new = station_rows([y2d], year) if y2d else None
+    except Exception as e:  # noqa: BLE001 - this year's file failing keeps the earlier rows, as they were
+        print(f"{sid}: current-year file not read ({e}); earlier rows kept", file=sys.stderr)
+        return old, None
+    if new is None:             # no current-year file (the station has not reported this year)
+        return old, None
+    keep = [r for r in old if int(r["t"][:4]) < year and int(r["t"][:4]) >= since]
+    return keep + new, None
+
+
+def made_today(fetch=get, today=None):
+    """Whether the published igra-summary.json was made today (UTC); False when it cannot be read."""
+    today = today or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    try:
+        pub = json.loads(fetch(f"https://github.com/{REPO}/releases/download/{TAG}/{PUBLIC_NAME}"))
+    except Exception:  # noqa: BLE001
+        return False
+    return str(pub.get("made", ""))[:10] == today
 
 
 def main(argv=None):
@@ -656,9 +690,17 @@ def main(argv=None):
     ap.add_argument("--rebuild", action="store_true",
                     help="read each station's soundings from <out>/stations/ (an earlier run) instead of fetching and "
                          "parsing the archive; summaries, headers and the comparison are made again")
+    ap.add_argument("--update", action="store_true",
+                    help="years before this one from <out>/stations/ (an earlier run), this year from a fresh "
+                         "current-year file; a station with no earlier file is fetched whole")
     ap.add_argument("--upload", action="store_true", help=f"upload {PUBLIC_NAME} to the release {TAG}")
+    ap.add_argument("--once-a-day", action="store_true",
+                    help=f"end at once when the published {PUBLIC_NAME} was made today (UTC)")
     ap.add_argument("--windfinding", default=WINDFINDING, help="per-station wind finding (tools/oscar_windfinding.py)")
     a = ap.parse_args(argv)
+    if a.once_a_day and made_today():
+        print(f"{PUBLIC_NAME} in {TAG} was made today; nothing to do", file=sys.stderr)
+        return 0
 
     lst = cached(STATION_LIST, os.path.join(a.cache, "igra2-station-list.txt"), max(a.max_age_h, 24 * 7), a.offline)
     if not lst:
@@ -692,8 +734,12 @@ def main(argv=None):
     summary, rows_by_station, problems = [], {}, []
     for i, sid in enumerate(sorted(want), 1):
         st = want[sid]["station"]
-        rows, problem = (load_rows(a.out, sid) if a.rebuild
-                         else fetch_rows(sid, a.cache, year, a.max_age_h, a.offline, a.since))
+        if a.rebuild:
+            rows, problem = load_rows(a.out, sid)
+        elif a.update:
+            rows, problem = update_rows(sid, a.out, a.cache, year, a.max_age_h, a.offline, a.since)
+        else:
+            rows, problem = fetch_rows(sid, a.cache, year, a.max_age_h, a.offline, a.since)
         if problem:
             problems.append({"station": sid, "problem": problem})
             print(f"[{i}/{len(want)}] {sid} {problem}", file=sys.stderr)

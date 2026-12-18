@@ -92,6 +92,7 @@ jobs:
           python3 tools/ais_off.py site || skip ais-off "Ships that stopped reporting offshore"
           python3 tools/site_layers.py "$RUNNER_TEMP/release-files" site || skip layers "Map layers"
           python3 tools/sonde_site.py "$RUNNER_TEMP/release-files" site || skip sonde "Weather balloons, latest day"
+          python3 tools/igra_site.py "$RUNNER_TEMP/release-files" site || skip igra "Weather balloons, wind-loss history"
           python3 tools/site_hours.py "$RUNNER_TEMP/release-files" site || skip hours "Hour replay"
           python3 tools/spoof_site.py "$RUNNER_TEMP/release-files" site "$CACHE" || skip spoofing "Spoofing places and history"
           # the map's notable places, one file a day (after the day maps, events, spoofing, satellite and NOTAM files)
