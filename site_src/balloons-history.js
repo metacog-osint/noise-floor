@@ -41,6 +41,12 @@
   }
   // a station whose balloon is tracked by ground radar: its winds do not depend on GPS
   function radar(s) { return s.wind === "radar"; }
+  // a GPS-wind station whose sonde also takes its pressure from GPS: the whole report ends when GPS fails
+  function cutShort(s) { return !radar(s) && s.gps_pressure === true; }
+  function tag(s) {
+    return radar(s) ? ' <span class="igra-tag" title="Tracked by ground radar, not GPS">radar</span>' :
+      cutShort(s) ? ' <span class="igra-tag" title="Its whole report ends when GPS fails, so lost winds hardly ever show here">cut short</span>' : "";
+  }
   function area(s) { return s.control ? "Control" : (s.area || "Other"); }
   function byArea(list) {
     return list.slice().sort(function (a, b) {
@@ -66,21 +72,23 @@
       }
       rows += '<tr class="' + (s.onset && !radar(s) ? "sonde-hit" : "") + '"><td><button type="button" class="linkish" data-igra="' +
               esc(s.id) + '">' + esc(s.name) + "</button>" + (s.country ? ' <span class="small">' + esc(s.country) + "</span>" : "") +
-              (radar(s) ? ' <span class="igra-radar" title="Tracked by ground radar, not GPS">radar</span>' : "") + "</td>" + cell(span(s, 2018, 2021)) + years.map(function (y) { return cell(span(s, y, y)); }).join("") +
-              "<td>" + (s.onset ? esc(mon(s.onset)) : '<span class="small">–</span>') + "</td></tr>";
+              tag(s) + "</td>" + cell(span(s, 2018, 2021)) + years.map(function (y) { return cell(span(s, y, y)); }).join("") +
+              "<td>" + (s.onset ? esc(mon(s.onset)) + (s.onset_change ?
+                ' <span class="igra-mark" title="The station changed sonde then">▼<span class="sr-only"> sonde changed then</span></span>' : "") : '<span class="small">–</span>') + "</td></tr>";
     });
     return '<div class="tw"><table class="sonde-table igra-table"><thead>' + head + "</thead><tbody>" + rows +
            "</tbody></table></div>";
   }
 
   // W: the box's own width in CSS pixels (340-720), so the labels keep their size on a phone
-  function chart(s, W) {
-    var H = 230, L = 40, R = 10, T = 14, B = 26, pw = W - L - R, ph = H - T - B, k = s.n.length;
+  function chart(d, s, W) {
+    var H = 230, L = 40, R = 10, T = 16, B = 26, pw = W - L - R, ph = H - T - B, k = s.n.length;
     var bw = pw / Math.max(k, 1), out = [];
     out.push('<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="igra-ct igra-cd" class="igra-chart">');
     out.push('<title id="igra-ct">' + esc(s.name) + ": share of soundings each month whose winds stopped early</title>");
     out.push('<desc id="igra-cd">One bar per month from ' + esc(mon(s.m0)) + ". " +
-             (s.onset ? "The share rose clear of its 2018–2021 level from " + esc(mon(s.onset)) + "." : "No rise by the page's rule.") + "</desc>");
+             (s.onset ? "The share rose clear of its 2018–2021 level from " + esc(mon(s.onset)) + "." : "No rise by the page's rule.") +
+             (s.changes && s.changes.length ? " Triangles mark changes of sonde (" + s.changes.length + "), listed under the chart." : "") + "</desc>");
     out.push('<g font-family="var(--sans)" font-size="11" fill="var(--ink-2)">');
     [0, 0.5, 1].forEach(function (v) {
       var yy = T + ph * (1 - v);
@@ -105,6 +113,13 @@
       var by = T + ph * (1 - s.base);
       out.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + by + '" y2="' + by + '" stroke="var(--ink-2)" stroke-dasharray="4 3"/>');
     }
+    (s.changes || []).forEach(function (c) {
+      var ci = (+c[0].slice(0, 4) - y0(s)) * 12 + (+c[0].slice(5, 7) - 1) - mi0(s);
+      if (ci < 0 || ci >= k) return;
+      var cx = L + (ci + (+c[0].slice(8, 10) - 1) / 31) * bw;
+      out.push('<g class="igra-change"><title>' + esc(changeText(d, c)) + '</title><line x1="' + cx + '" x2="' + cx + '" y1="' + T +
+               '" y2="' + (T + ph) + '" stroke="var(--axis)"/><path d="M' + (cx - 4) + " " + (T - 9) + "h8l-4 8z" + '" fill="var(--ink-2)"/></g>');
+    });
     if (s.onset) {
       var oi = (+s.onset.slice(0, 4) - y0(s)) * 12 + (+s.onset.slice(5, 7) - 1) - mi0(s), ox = L + oi * bw;
       out.push('<line x1="' + ox + '" x2="' + ox + '" y1="' + T + '" y2="' + (T + ph) + '" stroke="var(--fg)" stroke-dasharray="2 3"/>');
@@ -122,17 +137,35 @@
   function how(d, s) {
     var days = (d.wind_days || []).map(day), on = days.length ? " (its soundings of " + esc(days.length > 1 ?
       days[0] + " to " + days[days.length - 1] : days[0]) + ")" : "";
-    if (radar(s)) return '<p class="small"><span class="igra-radar">radar</span> This station tracks its balloon by ground radar, not GPS' + on +
+    if (s.wind_from === "sonde") on = " (judged from the model of sonde it flew; its soundings don’t say)";
+    if (radar(s)) return '<p class="small"><span class="igra-tag">radar</span> This station tracks its balloon by ground radar, not GPS' + on +
       ". Lost winds here are unlikely to come from GPS interference, and a clean record says nothing about it.</p>";
-    if (s.wind === "gnss") return '<p class="small">Winds here come from the balloon’s own satellite fix' + on + ".</p>";
+    if (s.wind === "gnss") return '<p class="small">Winds here come from the balloon’s own satellite fix' + on + "." + (cutShort(s) ? ' <span class="igra-tag">cut short</span> Its sonde takes its pressure from GPS too, so when GPS fails the ' +
+      "whole report ends instead of going on without winds. Lost winds hardly ever show here, and 0% says little about interference." : "") + "</p>";
     if (s.wind === "mixed") return '<p class="small">Some soundings here are tracked by satellite and some by ground radar' + on + ".</p>";
     return '<p class="small">How this station measures its winds isn’t confirmed, so a rise may or may not be GPS interference.</p>';
+  }
+
+  function type(d, c) { return (d.sonde_types || {})[c] || "type " + c; }
+  function changeText(d, c) {
+    return day(c[0]) + (c[3] ? ", " + c[3] + ":00 UTC launches" : "") + ": " + type(d, c[1]) + " to " + type(d, c[2]);
+  }
+  // the marks on the chart, in words
+  function marks(d, s) {
+    var cs = s.changes || [], to = d.sonde_through ? day(d.sonde_through) : "";
+    if (!cs.length && s.gps_pressure == null) return '<p class="small">The archive doesn’t name this station’s sonde in recent years.</p>';
+    if (!cs.length) return to ? '<p class="small">No change of sonde on file from 2018 to ' + esc(to) + ".</p>" : "";
+    var list = "<ul>" + cs.map(function (c) { return "<li>" + esc(changeText(d, c)) + "</li>"; }).join("") + "</ul>";
+    return '<p class="small"><span class="igra-mark">▼</span> marks a change of sonde. A new sonde can move this share by itself, with no change in ' +
+      "interference" + (s.onset_change ? ", and <strong>this station’s rise began as its sonde changed</strong>, so that month may mark the new sonde, not when " +
+      "interference started" : "") + ". Changes are known to " + esc(to) + ".</p>" +
+      (cs.length > 3 ? '<details class="small"><summary>' + cs.length + " changes of sonde</summary>" + list + "</details>" : '<div class="small">' + list + "</div>");
   }
 
   function detail(d, s, W) {
     if (!s.m0) return '<p class="small">' + esc(s.name) + ": no sounding on file since 2018 with a temperature above 5 km, so nothing to show.</p>";
     var all = span(s, 0, 9999);
-    return chart(s, W) + how(d, s) + '<p class="small">' + esc(s.name) + (s.area && !s.control ? " (" + esc(s.area) + ")" : "") +
+    return chart(d, s, W) + how(d, s) + marks(d, s) + '<p class="small">' + esc(s.name) + (s.area && !s.control ? " (" + esc(s.area) + ")" : "") +
       ": the share of each month's soundings whose winds stopped at least " + ((d.thresholds.loss_min_m || 2000) / 1000) +
       " km below the top of the temperature readings. " + all.n.toLocaleString("en-GB") + " soundings from " +
       esc(day(s.first.slice(0, 10))) + " to " + esc(day(s.last.slice(0, 10))) + ". Pale bars: months with fewer than " +
@@ -153,7 +186,7 @@
     byArea(d.stations).forEach(function (s) { (groups[area(s)] = groups[area(s)] || []).push(s); });
     Object.keys(groups).forEach(function (g) {
       opts += '<optgroup label="' + esc(g) + '">' + groups[g].map(function (s) {
-        return '<option value="' + esc(s.id) + '">' + esc(s.name) + (radar(s) ? " (radar)" : "") + "</option>";
+        return '<option value="' + esc(s.id) + '">' + esc(s.name) + (radar(s) ? " (radar)" : cutShort(s) ? " (cut short)" : "") + "</option>";
       }).join("") + "</optgroup>";
     });
     var sites = d.stations.filter(function (s) { return s.featured && s.site; }).length,
@@ -161,9 +194,13 @@
     el.innerHTML = "<p>Soundings to <strong>" + esc(day(d.through)) + "</strong> from " + d.stations.length +
       " stations. The table shows the " + sites + " launch sites listed on this page that report to the archive" +
       (others ? " and " + others + (others === 1 ? " other station" : " other stations") + " whose share rose" : "") +
-      "; every station is in the list under it. " + (d.stations.some(radar) ? '<span class="igra-radar">radar</span> marks a ' +
-      "station that tracks its balloons from the ground, not by GPS: " + d.stations.filter(radar).length + " of the " + d.stations.length +
-      ". A rise at one is unlikely to be GPS interference." : "") + "</p>" + table(d, lastYear) +
+      "; every station is in the list under it. " + "</p><ul class=\"small\">" +
+      (d.stations.some(radar) ? '<li><span class="igra-tag">radar</span> The station tracks its balloons from the ground, not by GPS: ' +
+        d.stations.filter(radar).length + " of the " + d.stations.length + ". A rise at one is unlikely to be GPS interference.</li>" : "") +
+      (d.stations.some(cutShort) ? '<li><span class="igra-tag">cut short</span> The sonde takes its pressure from GPS as well as its winds. When GPS fails its ' +
+        "whole report ends, so this table hardly ever shows it: 0% says little about interference. " + d.stations.filter(cutShort).length + " stations.</li>" : "") +
+      (d.stations.some(function (s) { return s.onset_change; }) ? '<li><span class="igra-mark">▼</span> The station changed sonde as its rise began, so the month may ' +
+        "mark the new sonde, not when interference started.</li>" : "") + "</ul>" + table(d, lastYear) +
       '<p><label for="igra-pick">Station, month by month: </label><select id="igra-pick">' + opts + "</select></p>" +
       '<div id="igra-detail" aria-live="polite"></div>' +
       '<p class="small">Made ' + esc(when(d.made)) + ". " + esc(d.licence) + ' <a href="/data/igra/history.json">This history as JSON</a>; ' +

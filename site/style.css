@@ -204,7 +204,8 @@ dl.gloss { margin: .75rem 0 1.5rem; max-width: 46rem; }
 .sonde-table tr.sonde-unheard td { color: var(--mut); }
 .igra-table .igra-cell { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .igra-table .igra-none { color: var(--mut); }
-.igra-radar { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 .45rem; font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
+.igra-mark { position: relative; color: var(--ink-2); }
+.igra-tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 .45rem; font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
 .igra-chart { width: 100%; height: auto; max-width: 46rem; display: block; }
 dl.gloss dt { font-weight: 600; margin-top: .875rem; }
 dl.gloss dd { margin: .125rem 0 0; }
