@@ -206,6 +206,9 @@ dl.gloss { margin: .75rem 0 1.5rem; max-width: 46rem; }
 .igra-table .igra-none { color: var(--mut); }
 .igra-mark { position: relative; color: var(--ink-2); }
 .igra-tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 .45rem; font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
+.igra-key { margin: .5rem 0 0; }
+.igra-sw { display: inline-block; width: .9em; height: .9em; vertical-align: -.1em; background: var(--map-sonde); }
+.igra-sw-cut { margin-left: .9em; background: repeating-linear-gradient(135deg, var(--map-sonde) 0 2px, color-mix(in srgb, var(--map-sonde) 25%, transparent) 2px 4px); }
 .igra-chart { width: 100%; height: auto; max-width: 46rem; display: block; }
 dl.gloss dt { font-weight: 600; margin-top: .875rem; }
 dl.gloss dd { margin: .125rem 0 0; }

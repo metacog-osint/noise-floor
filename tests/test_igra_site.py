@@ -69,6 +69,27 @@ def test_wind_finding_and_sonde():
     assert {s["wind"] for s in S.build(PUB, SITES)["stations"]} == {"unknown"}          # no files: nothing is claimed
 
 
+def test_affected_measure():
+    # a GPS-pressure station: no lost winds, its reports cut short; one month can't be judged
+    st = station("ROM00015420", "BUCURESTI BANEASA", ["watch"], None, None,
+                 {"2018-01": (60, 0), "2026-01": (58, 0), "2026-02": (50, 2)})
+    for m, n_all, cut in zip(st["months"], (60, 60, None), (2, 30, None)):
+        m.update(n_all=n_all, cut=cut)
+    st["baseline"]["share_affected"], st["affected_onset"] = 0.03, "2026-01"
+    flat = json.loads(json.dumps(st))
+    flat.update(id="UKM00003808", affected_onset=None)
+    flat["months"][1]["cut"] = 5
+    high = json.loads(json.dumps(flat))
+    high.update(id="TUM00017351")
+    high["months"][1]["cut"] = 25                                        # 25 of 60 in 2026: 20 points over its 3%
+    d = S.build(dict(PUB, stations=[st, flat, high, PUB["stations"][0]]), SITES)
+    b, f, h, k = d["stations"]
+    assert b["measure"] == "affected" and b["onset"] == "2026-01" and b["lost_onset"] is None and b["base"] == 0.03
+    assert b["n"][0] == 60 and b["n"][-2:] == [60, 0] and b["cut"][-2:] == [30, 0] and b["lost"][-2:] == [0, 0]
+    assert b["featured"] and not f["featured"] and h["featured"]
+    assert k["measure"] == "lost" and k["cut"] is None and k["onset"] == "2025-10"       # an older release file
+
+
 def test_onset_change():
     ch = [{"date": "2025-09-23"}]
     assert S.onset_change("2025-09", ch) and S.onset_change("2025-10", ch)      # the same month, or the one after
@@ -77,8 +98,8 @@ def test_onset_change():
 
 def test_nice_and_series():
     assert S.nice("KAUNAS (26629-0)") == "Kaunas" and S.nice("TEHRAN-MEHRABAD") == "Tehran-Mehrabad"
-    assert S.series([]) == (None, [], [])
-    assert S.series(months({"2025-12": (3, 1), "2026-02": (4, 2)})) == ("2025-12", [3, 0, 4], [1, 0, 2])
+    assert S.series([]) == (None, [], [], None)
+    assert S.series(months({"2025-12": (3, 1), "2026-02": (4, 2)})) == ("2025-12", [3, 0, 4], [1, 0, 2], None)
 
 
 def test_main_writes_and_tolerates_missing():
