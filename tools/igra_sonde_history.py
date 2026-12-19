@@ -252,7 +252,7 @@ def by_sonde(folder, records, only=None):
     out = {}
     for sid in sorted(only or records):
         with open(os.path.join(folder, f"{sid}.json"), encoding="utf-8") as f:
-            soundings = json.load(f)["soundings"]
+            soundings = [x for x in json.load(f)["soundings"] if not x.get("low")]
         for x, code in sounding_types(soundings, records.get(sid, [])):
             half = f"{x['t'][:4]} {'Jan-Jun' if x['t'][5:7] < '07' else 'Jul-Dec'}"
             c = out.setdefault((sid, half, x["t"][11:13], code) if only else code, [0, 0, 0])

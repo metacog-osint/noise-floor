@@ -1,6 +1,6 @@
 # Radiosonde history from IGRA2: where and when GNSS wind loss began
 
-Run 18 Dec 2026 with `tools/igra.py` (version `igra-1`) over NOAA NCEI's Integrated Global Radiosonde Archive v2
+Run 18 Dec 2026 with `tools/igra.py` (version `igra-2`) over NOAA NCEI's Integrated Global Radiosonde Archive v2
 (IGRA2), soundings from 1 Jan 2018 to the files of 12-13 Dec 2026. Source credit: **NOAA NCEI, Integrated Global
 Radiosonde Archive (IGRA) v2** (registry row `igra2`). Daily SondeHub check: `docs/validation/radiosonde.md`.
 
@@ -19,6 +19,10 @@ Radiosonde Archive (IGRA) v2** (registry row `igra2`). Daily SondeHub check: `do
 
 ## Bottom line
 
+- **Lost winds and reports cut short belong together.** Counted as one share, they read the same whichever sonde a
+  station flies: Kaunas 99% from January to September 2025, all cut short, and 92% since it changed sonde in October,
+  mostly lost winds. The combined share also rises at stations where lost winds show nothing: Tallinn, Skriveri,
+  Bucuresti, Visby, Dammam, Samsun and Perm. The five controls stay at 1-7% from 2020 on. See "Lost or cut short" below.
 - **A clear signal, at the right places, and none at the controls.** At five control stations (Camborne, Herstmonceux,
   Watnall, Payerne, Stuttgart) winds never stopped early in 2018-2026 (0% in every year). Near the Baltic and in
   central Europe the share of soundings whose winds stop while temperature continues went from 0% in 2018-2021 to
@@ -85,17 +89,17 @@ Radiosonde Archive (IGRA) v2** (registry row `igra2`). Daily SondeHub check: `do
 - **Comparison** (`<out>/compare-2026-12-08_2026-12-14.json`): IGRA2 soundings paired with Noisefloor's SondeHub day
   files (release `sonde-data`) by site and synoptic hour.
 - **Public file** (`<out>/igra-summary.json`, release
-  [`igra-data`](https://github.com/metacog-osint/noise-floor/releases/tag/igra-data)): the summary with lost winds and
-  inside gaps only. Per station: position, group, record, baseline share and lost-wind onset; per month: soundings,
-  lost and gap counts and shares, median wind top and temperature top (km). Short soundings are left out (a reporting
-  matter, see below), and so is the SondeHub comparison, which derives from CC BY-SA data while this file derives from
+  [`igra-data`](https://github.com/metacog-osint/noise-floor/releases/tag/igra-data)): the summary with lost winds,
+  inside gaps and the lost or cut short share. Per station: position, group, record, baseline shares and onsets; per
+  month: soundings, lost, gap and cut counts and shares, median wind top and temperature top (km). The plain short count
+  is left out (it mixes in reporting stops), and so is the SondeHub comparison, which derives from CC BY-SA data while this file derives from
   public-domain data only. Its header carries the credit, the method, the thresholds and the limits. Made from a run by
   `tools/igra.py`; `--upload` puts it in the release.
 - **Weekly refresh** (`.github/workflows/igra.yml`, Mondays about 03:20 UTC; Actions → igra → Run workflow for a manual
   run): a full run that reads every record again, about half an hour, so late soundings and corrections are picked up.
   One day adds about 245 soundings over the 165 stations, already 5-6 days old, to monthly shares, so a daily run would
   change little. Lost winds by the next day are in the release `wmo-sonde-data` (`docs/validation/radiosonde-wmo.md`).
-- **On the site:** /balloons, "Winds lost since 2018" (`tools/igra_site.py` at deploy, `site/data/igra/history.json`):
+- **On the site:** /balloons, "Winds lost and reports cut short since 2018" (`tools/igra_site.py` at deploy, `site/data/igra/history.json`):
   the launch sites and the stations whose share rose, year by year, and any station month by month.
 
 ## SondeHub comparison, 8-14 Dec 2026
@@ -245,6 +249,75 @@ without GPS that sonde has no pressure or height to report a level at, so the re
   Bucuresti (2-4% to 2022, 58% in 2026), Skriveri (3% in 2022, 58%) and Visby (5% in 2023, 33%). Those are leads to
   check, since a reporting change looks the same.
 
+## Lost or cut short
+
+**The measure** (`share_affected`, `affected_onset`). A sounding counts if its winds were lost, or if its whole report
+was cut short: the temperature top is under 0.7 of the station's 2018-2021 median for the calendar month, or under 5 km
+(but over 500 m). The denominator is every sounding with a temperature above 500 m. Three choices were made after
+looking at the data, so this is a description, not a pre-set test:
+- **A top at exactly 100 hPa is not a cut.** That is where the first part of a TEMP message ends. It accounts for the
+  short soundings at Sofia in 2026 (73% of reports) and at Greifswald and Stuttgart in 2021 (about 40%).
+- **Soundings that end at 0.5-5 km count.** The other measures here leave them out. They were 36% of Kaunas's reports in
+  2025 and 32% of Tallinn's in 2026. Reports with no temperature (wind-only launches at Bucuresti, Heuksando and Kota
+  Bharu) stay out.
+- **A calendar month with no 2018-2021 soundings takes the median of the others**, if six or more have one. Only Kaunas,
+  on file from Apr 2021, and Bandar Abbas need it.
+
+The onset rule is the same, with at least one later month to confirm it and none at a station over 50% in 2018-2021
+(Athalassa). Radar stations get no share. Baghdad, Gorgan and Deokjeokbukri have too few soundings in 2018-2021.
+
+| Station | 2018-21 % | 2023 | 2024 | 2025 | 2026 | Onset | Lost winds alone |
+|---|---|---|---|---|---|---|---|
+| Adana | 29 | 68 | 60 | 9 | 6 | 2022-01 | - |
+| Izmir | 8 | 17 | 19 | 12 | 9 | 2022-05 | - |
+| Istanbul | 12 | 24 | 14 | 10 | 19 | 2022-08 | - |
+| Samsun | 7 | 26 | 32 | 41 | 45 | 2023-01 | - |
+| Bucuresti | 3 | 28 | 33 | 22 | 60 | 2023-02 | - |
+| Kerman | 7 | 24 | 1 | 3 | 3 | 2023-02 | - |
+| Mashhad | 16 | 39 | 6 | 3 | - | 2023-04 | - |
+| Tabriz | 9 | 62 | 3 | 4 | 9 | 2023-04 | - |
+| Shiraz | 5 | 37 | 90 | 85 | 16 | 2023-06 | 2024-02 |
+| Tehran | 12 | 32 | 22 | 21 | - | 2023-08 | - |
+| Kaunas | 1 | 19 | 79 | 98 | 92 | 2023-10 | 2025-10 |
+| Skriveri | 2 | 7 | 44 | 52 | 59 | 2023-10 | - |
+| Tallinn | 5 | 15 | 61 | 94 | 79 | 2023-11 | - |
+| Legionowo | 1 | 5 | 22 | 70 | 78 | 2024-01 | 2024-12 |
+| Tabuk | 7 | 9 | 28 | 9 | 4 | 2024-06 | - |
+| Leba | 2 | 10 | 24 | 71 | 73 | 2024-10 | 2024-11 |
+| Kermanshah | 12 | 16 | 18 | 71 | 0 | 2024-11 | 2024-11 |
+| Perm | 4 | 4 | 11 | 38 | 49 | 2025-03 | - |
+| Jokioinen | 2 | 2 | 5 | 43 | 88 | 2025-06 | 2025-10 |
+| Barabinsk | 6 | 10 | 9 | 19 | 20 | 2025-11 | - |
+| Poprad | 1 | 3 | 6 | 5 | 45 | 2026-01 | 2026-01 |
+| Visby | 1 | 4 | 3 | 17 | 33 | 2026-01 | - |
+| Dammam (King Fahd Airport) | 12 | 8 | 8 | 5 | 47 | 2026-03 | - |
+| Szeged | 3 | 2 | 2 | 1 | 17 | 2026-09 | 2026-09 |
+| Abu Dhabi | 2 | 2 | 3 | 5 | 13 | 2026-11 | - |
+
+(The table lists stations with an onset.)
+
+**Does cut short mean lost GNSS? At some stations, yes.** Of 21 cut soundings on 8-12 Dec 2026 that SondeHub also heard,
+the balloon flew 2 km or more above the end of the report on 14: Tallinn 5 of 5, Abu Dhabi 4 of 4, Bucuresti 4 of 7,
+Sofia 1 of 1. At Heuksando (2) and Camborne (1) it did not: those balloons burst early.
+
+**Aircraft near the station agree, from a separate instrument** (`tools/igra_aircraft.py`; 4 days a month, January to
+November 2026, aircraft with severe GPS error within 250 km; data derived from adsb.lol, ODbL 1.0):
+- All 13 stations whose share rose 20 points or more over 2018-2021 had 1.1% or more of nearby aircraft with severe
+  error. The 12 stations with less than that rose 13 points at most.
+- The two stations with the most, Perm (34%, on only 600 aircraft) and Samsun (29%), have no lost winds at all: they
+  show only in this measure, at 49% and 45%.
+- It doesn't work the other way round. Erzurum has 20% and no rise. The rank correlation over 41 stations is 0.54.
+
+**Where not to read a rise as interference:**
+- **Iran, 2023.** Nine of the 12 stations, hundreds of kilometres apart, were cut short together between February and
+  April 2023 (over 70% of the soundings in at least one of those months at each, on 2 to 38 soundings a month), and
+  several again from June to August. That points to the sondes or balloons, so the onsets of 2023 at Iranian stations,
+  Shiraz's of June included, don't date interference. At Shiraz the lost winds from February 2024 are the firmer date.
+- **Turkey.** Istanbul, Izmir and Adana rose in 2022 and are back near their usual level, or under it, by 2026. Izmir's
+  rise came as it changed sonde; all three moved to the Meteosis MTS-01 between April and June 2022, and so did Samsun,
+  eight months before its rise. Adana was already at 29% in 2018-2021, and its rise came before the change.
+- **Tabuk** rose in 2024 only.
+
 ## How each station measures wind
 
 Read 18 Dec 2026 from three records. `registry/igra_windfinding.json` carries the second, station by station
@@ -306,8 +379,9 @@ What it changes:
   stay unknown.
 - The sonde history ends on 31 Dec 2025, NCEI has not checked its codes, and changes of under 90 days are left out. A
   change of sonde in 2026 is not marked.
-- Lost winds and short soundings are still read apart. A measure that takes either, by sonde, would compare stations
-  better; it is not built.
+- Lost or cut short also counts early bursts, poor batches and stations that send less, other than at 100 hPa. Without
+  a second record (aircraft, SondeHub or the sonde history) a rise is a lead, not a finding.
+- A sounding that loses GNSS above 0.7 of the usual height on a GPS-pressure sonde counts as whole.
 - No position per level, so no spoofing location; spoofing shows only as a cut report.
 - 5-6 days behind; some stations' December soundings were not yet in (Kaunas, Skriveri, Ashdod North, Visby).
 - The thresholds (2 km, 2 levels, 3 km, 0.7, 20 points) were set before the full run and checked on the three pilot
@@ -342,6 +416,7 @@ What it changes:
 
 ```
 python tools/oscar_windfinding.py --wmo-sonde DIR              # how each station measures wind (DIR: DWD day files)
+python tools/igra_aircraft.py MAPS                             # the aircraft check (MAPS: <day>.map.json files)
 python tools/igra_sonde_history.py                             # sonde types and changes, from NCEI's station history
 python tools/igra_sonde_history.py --by-sonde data/igra/stations [--only PLM00012374]   # lost winds by sonde
 python tools/igra.py --compare 2026-12-08:2026-12-14          # fetch, parse, summarise (about 1 hour, 3.7 GB)

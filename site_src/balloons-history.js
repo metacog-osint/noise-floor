@@ -24,20 +24,21 @@
   function y0(s) { return s.m0 ? +s.m0.slice(0, 4) : 0; }
   function mi0(s) { return s.m0 ? +s.m0.slice(5, 7) - 1 : 0; }
 
-  // soundings and lost over the years [a, b]
+  // soundings, lost winds and reports cut short over the years [a, b]; hit counts both
   function span(s, a, b) {
-    var n = 0, lost = 0;
+    var n = 0, lost = 0, cut = 0;
     for (var i = 0; i < s.n.length; i++) {
       var y = y0(s) + Math.floor((mi0(s) + i) / 12);
-      if (y >= a && y <= b) { n += s.n[i]; lost += s.lost[i]; }
+      if (y >= a && y <= b) { n += s.n[i]; lost += s.lost[i]; cut += s.cut ? s.cut[i] : 0; }
     }
-    return { n: n, lost: lost };
+    return { n: n, lost: lost, cut: s.cut ? cut : null, hit: lost + cut };
   }
   function cell(c) {
     if (c.n < MIN_YEAR_N) return '<td class="igra-cell igra-none" title="' + c.n + ' soundings">–</td>';
-    var x = c.lost / c.n;
+    var x = c.hit / c.n;
     return '<td class="igra-cell" style="background:color-mix(in srgb, var(--map-sonde) ' + Math.round(Math.min(x, 0.85) * 80) +
-           '%, transparent)" title="' + c.lost + " of " + c.n + ' soundings">' + pct(x) + "</td>";
+           '%, transparent)" title="' + c.hit + " of " + c.n + " soundings" + (c.cut === null ? " lost their winds" : ": " + c.lost +
+           " lost winds, " + c.cut + " cut short") + '">' + pct(x) + "</td>";
   }
   // a station whose balloon is tracked by ground radar: its winds do not depend on GPS
   function radar(s) { return s.wind === "radar"; }
@@ -45,7 +46,7 @@
   function cutShort(s) { return !radar(s) && s.gps_pressure === true; }
   function tag(s) {
     return radar(s) ? ' <span class="igra-tag" title="Tracked by ground radar, not GPS">radar</span>' :
-      cutShort(s) ? ' <span class="igra-tag" title="Its whole report ends when GPS fails, so lost winds hardly ever show here">cut short</span>' : "";
+      !s.cut ? ' <span class="igra-tag" title="Lost winds only: too few soundings in 2018–2021 to judge a report cut short">winds only</span>' : "";
   }
   function area(s) { return s.control ? "Control" : (s.area || "Other"); }
   function byArea(list) {
@@ -85,10 +86,12 @@
     var H = 230, L = 40, R = 10, T = 16, B = 26, pw = W - L - R, ph = H - T - B, k = s.n.length;
     var bw = pw / Math.max(k, 1), out = [];
     out.push('<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="igra-ct igra-cd" class="igra-chart">');
-    out.push('<title id="igra-ct">' + esc(s.name) + ": share of soundings each month whose winds stopped early</title>");
+    out.push('<title id="igra-ct">' + esc(s.name) + ": share of soundings each month " + (s.cut ? "whose winds were lost or whose report was cut short" : "whose winds were lost") + "</title>");
     out.push('<desc id="igra-cd">One bar per month from ' + esc(mon(s.m0)) + ". " +
              (s.onset ? "The share rose clear of its 2018–2021 level from " + esc(mon(s.onset)) + "." : "No rise by the page's rule.") +
              (s.changes && s.changes.length ? " Triangles mark changes of sonde (" + s.changes.length + "), listed under the chart." : "") + "</desc>");
+    out.push('<defs><pattern id="igra-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+             '<rect width="4" height="4" fill="var(--map-sonde)" fill-opacity="0.25"/><rect width="1.6" height="4" fill="var(--map-sonde)"/></pattern></defs>');
     out.push('<g font-family="var(--sans)" font-size="11" fill="var(--ink-2)">');
     [0, 0.5, 1].forEach(function (v) {
       var yy = T + ph * (1 - v);
@@ -103,11 +106,14 @@
         if (m === 0) out.push('<text x="' + (x + 2) + '" y="' + (H - 8) + '">' + yr + "</text>");
       }
       if (!s.n[i]) continue;
-      var v2 = s.lost[i] / s.n[i], h = ph * v2;
-      if (h <= 0) continue;
-      out.push('<rect x="' + (x + 0.5) + '" y="' + (T + ph - h) + '" width="' + Math.max(bw - 1, 1) + '" height="' + h +
-               '" fill="var(--map-sonde)"' + (s.n[i] < MIN_MONTH_N ? ' fill-opacity="0.35"' : "") + "><title>" +
-               esc(mon(monthAt(s, i))) + ": " + s.lost[i] + " of " + s.n[i] + " soundings</title></rect>");
+      var cut = s.cut ? s.cut[i] : 0, h = ph * s.lost[i] / s.n[i], hc = ph * cut / s.n[i];
+      if (h + hc <= 0) continue;
+      out.push("<g" + (s.n[i] < MIN_MONTH_N ? ' opacity="0.35"' : "") + "><title>" + esc(mon(monthAt(s, i))) + ": of " + s.n[i] +
+               " soundings, " + s.lost[i] + " lost winds" + (s.cut ? ", " + cut + " cut short" : "") + "</title>");
+      [[h, T + ph - h, "var(--map-sonde)"], [hc, T + ph - h - hc, "url(#igra-hatch)"]].forEach(function (b) {
+        if (b[0] > 0) out.push('<rect x="' + (x + 0.5) + '" y="' + b[1] + '" width="' + Math.max(bw - 1, 1) + '" height="' + b[0] + '" fill="' + b[2] + '"/>');
+      });
+      out.push("</g>");
     }
     if (s.base) {
       var by = T + ph * (1 - s.base);
@@ -140,8 +146,8 @@
     if (s.wind_from === "sonde") on = " (judged from the model of sonde it flew; its soundings don’t say)";
     if (radar(s)) return '<p class="small"><span class="igra-tag">radar</span> This station tracks its balloon by ground radar, not GPS' + on +
       ". Lost winds here are unlikely to come from GPS interference, and a clean record says nothing about it.</p>";
-    if (s.wind === "gnss") return '<p class="small">Winds here come from the balloon’s own satellite fix' + on + "." + (cutShort(s) ? ' <span class="igra-tag">cut short</span> Its sonde takes its pressure from GPS too, so when GPS fails the ' +
-      "whole report ends instead of going on without winds. Lost winds hardly ever show here, and 0% says little about interference." : "") + "</p>";
+    if (s.wind === "gnss") return '<p class="small">Winds here come from the balloon’s own satellite fix' + on + "." + (cutShort(s) ? ' Its sonde takes its pressure from GPS too, so when GPS fails the ' +
+      "whole report ends: a lost fix shows here as a report cut short, hardly ever as lost winds." : "") + "</p>";
     if (s.wind === "mixed") return '<p class="small">Some soundings here are tracked by satellite and some by ground radar' + on + ".</p>";
     return '<p class="small">How this station measures its winds isn’t confirmed, so a rise may or may not be GPS interference.</p>';
   }
@@ -156,22 +162,31 @@
     if (!cs.length && s.gps_pressure == null) return '<p class="small">The archive doesn’t name this station’s sonde in recent years.</p>';
     if (!cs.length) return to ? '<p class="small">No change of sonde on file from 2018 to ' + esc(to) + ".</p>" : "";
     var list = "<ul>" + cs.map(function (c) { return "<li>" + esc(changeText(d, c)) + "</li>"; }).join("") + "</ul>";
-    return '<p class="small"><span class="igra-mark">▼</span> marks a change of sonde. A new sonde can move this share by itself, with no change in ' +
-      "interference" + (s.onset_change ? ", and <strong>this station’s rise began as its sonde changed</strong>, so that month may mark the new sonde, not when " +
+    return '<p class="small"><span class="igra-mark">▼</span> marks a change of sonde. A new sonde can change which of the two shows, and can move ' +
+      "the share by itself" + (s.onset_change ? ", and <strong>this station’s rise began as its sonde changed</strong>, so that month may mark the new sonde, not when " +
       "interference started" : "") + ". Changes are known to " + esc(to) + ".</p>" +
       (cs.length > 3 ? '<details class="small"><summary>' + cs.length + " changes of sonde</summary>" + list + "</details>" : '<div class="small">' + list + "</div>");
   }
 
+  // what the bars count, and the rise
+  function legend(s) {
+    return '<p class="small igra-key"><span class="igra-sw"></span> winds lost' + (s.cut ? ' <span class="igra-sw igra-sw-cut"></span> report cut short' : "") + "</p>";
+  }
   function detail(d, s, W) {
     if (!s.m0) return '<p class="small">' + esc(s.name) + ": no sounding on file since 2018 with a temperature above 5 km, so nothing to show.</p>";
     var all = span(s, 0, 9999);
-    return chart(d, s, W) + how(d, s) + marks(d, s) + '<p class="small">' + esc(s.name) + (s.area && !s.control ? " (" + esc(s.area) + ")" : "") +
-      ": the share of each month's soundings whose winds stopped at least " + ((d.thresholds.loss_min_m || 2000) / 1000) +
-      " km below the top of the temperature readings. " + all.n.toLocaleString("en-GB") + " soundings from " +
+    var t = d.thresholds || {};
+    return legend(s) + chart(d, s, W) + how(d, s) + marks(d, s) + '<p class="small">' + esc(s.name) + (s.area && !s.control ? " (" + esc(s.area) + ")" : "") +
+      ": the share of each month's soundings whose winds stopped at least " + ((t.loss_min_m || 2000) / 1000) +
+      " km below the top of the temperature readings (winds lost)" + (s.cut ? ", or whose whole report ended under " + pct(t.short_frac || 0.7) +
+      " of the station's usual height for the time of year (cut short). Reports that end exactly at the 100 hPa level, about 16 km, are left out of the second: " +
+      "some stations send only that part" : radar(s) ? "" : ". Reports cut short can't be judged here: too few soundings in 2018–2021 to know its usual height") + ". " + all.n.toLocaleString("en-GB") + " soundings from " +
       esc(day(s.first.slice(0, 10))) + " to " + esc(day(s.last.slice(0, 10))) + ". Pale bars: months with fewer than " +
       MIN_MONTH_N + " soundings. " + (s.base ? "Dashed line: its 2018–2021 share, " + pct(s.base) + ". " : s.base === 0 ? "Its 2018–2021 share: 0%. " : "") +
-      (s.onset ? "Rise began " + esc(mon(s.onset)) + ": the first month 20 points over that share, held in 2 of the next 3."
-               : "No rise by that rule (20 points over its 2018–2021 share, held in 2 of the next 3 months).") + "</p>";
+      (s.onset ? "Rise began " + esc(mon(s.onset)) + ": the first month 20 points over that share, held in 2 of the next 3 (or in those on file so far)." +
+        (s.cut && s.lost_onset && s.lost_onset !== s.onset ? " Counting lost winds alone, " + esc(mon(s.lost_onset)) + "." : "")
+               : "No rise by that rule (20 points over its 2018–2021 share, held in 2 of the next 3 months)." +
+        (s.cut && s.lost_onset ? " Counting lost winds alone, a rise began " + esc(mon(s.lost_onset)) + "." : "")) + "</p>";
   }
 
   function render(el, d) {
@@ -180,13 +195,13 @@
     d.stations.forEach(function (s) { byId[s.id] = s; });
     var pick = d.stations.filter(function (s) { return s.featured && !radar(s); }).map(function (s) {
       var c = span(s, lastYear, lastYear);
-      return { s: s, x: c.n >= 50 ? c.lost / c.n : -1 };
+      return { s: s, x: c.n >= 50 ? c.hit / c.n : -1 };
     }).sort(function (a, b) { return b.x - a.x; })[0];
     var groups = {}, opts = "";
     byArea(d.stations).forEach(function (s) { (groups[area(s)] = groups[area(s)] || []).push(s); });
     Object.keys(groups).forEach(function (g) {
       opts += '<optgroup label="' + esc(g) + '">' + groups[g].map(function (s) {
-        return '<option value="' + esc(s.id) + '">' + esc(s.name) + (radar(s) ? " (radar)" : cutShort(s) ? " (cut short)" : "") + "</option>";
+        return '<option value="' + esc(s.id) + '">' + esc(s.name) + (radar(s) ? " (radar)" : "") + "</option>";
       }).join("") + "</optgroup>";
     });
     var sites = d.stations.filter(function (s) { return s.featured && s.site; }).length,
@@ -194,11 +209,13 @@
     el.innerHTML = "<p>Soundings to <strong>" + esc(day(d.through)) + "</strong> from " + d.stations.length +
       " stations. The table shows the " + sites + " launch sites listed on this page that report to the archive" +
       (others ? " and " + others + (others === 1 ? " other station" : " other stations") + " whose share rose" : "") +
-      "; every station is in the list under it. " + "</p><ul class=\"small\">" +
+      "; every station is in the list under it.</p><ul class=\"small\">" +
+      (d.stations.some(function (s) { return s.cut; }) ? "<li>The share counts soundings whose <strong>winds were lost</strong> and soundings whose <strong>report was cut short</strong>. " +
+        "Either can be a lost GPS fix, but a report can also be cut short by an early burst, a bad batch of balloons or a station sending less. A rise alone doesn’t prove interference.</li>" : "") +
       (d.stations.some(radar) ? '<li><span class="igra-tag">radar</span> The station tracks its balloons from the ground, not by GPS: ' +
-        d.stations.filter(radar).length + " of the " + d.stations.length + ". A rise at one is unlikely to be GPS interference.</li>" : "") +
-      (d.stations.some(cutShort) ? '<li><span class="igra-tag">cut short</span> The sonde takes its pressure from GPS as well as its winds. When GPS fails its ' +
-        "whole report ends, so this table hardly ever shows it: 0% says little about interference. " + d.stations.filter(cutShort).length + " stations.</li>" : "") +
+        d.stations.filter(radar).length + " of the " + d.stations.length + ". Its share counts lost winds only, and a rise is unlikely to be GPS interference.</li>" : "") +
+      (d.stations.some(function (s) { return s.cut && s.featured; }) && d.stations.some(function (s) { return s.featured && !s.cut && !radar(s); }) ?
+        '<li><span class="igra-tag">winds only</span> Too few soundings in 2018–2021 to know the station’s usual height, so its share counts lost winds only.</li>' : "") +
       (d.stations.some(function (s) { return s.onset_change; }) ? '<li><span class="igra-mark">▼</span> The station changed sonde as its rise began, so the month may ' +
         "mark the new sonde, not when interference started.</li>" : "") + "</ul>" + table(d, lastYear) +
       '<p><label for="igra-pick">Station, month by month: </label><select id="igra-pick">' + opts + "</select></p>" +

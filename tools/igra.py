@@ -35,14 +35,23 @@ Steps:
               wind top carrying a temperature and no wind
        gap    winds missing over at least GAP_MIN_M inside the sounding (between two wind levels), with a standard
               pressure level in the gap carrying a temperature and no wind (a fix lost and regained)
+       stop   the temperature top is exactly 100 hPa (STOP_P), where a TEMP message's first part ends
+       low    the temperature stops under MIN_TEMP_TOP_M but above LOW_MIN_M: kept for the cut count only, never in
+              the soundings the other measures count
      Written to <out>/stations/<ID>.json (one compact row per sounding).
   4. Summary <out>/summary.json: per station and month, soundings, the share lost, the share with a gap, the median
      wind top and temperature top (km); the station's baseline share (BASELINE_YEARS) and the first month the share
      rose clear of it (ONSET_* rule).
+     Lost or cut short ("affected"), which reads the same whatever the sonde does when GPS fails:
+       cut       not lost, and either short (under SHORT_FRAC of the station's usual top for the calendar month)
+                 without being a 100 hPa stop, or low
+       affected  lost + cut, over n_all = soundings + low ones
+     Not given for stations that track winds by radar or radio theodolite. A balloon that bursts early counts as cut
+     too, so it is read against the station's own baseline.
   5. Compare (--compare START:END): IGRA2 soundings against Noisefloor's SondeHub day files (<day>.sonde.json,
      release sonde-data) by station and nominal sounding, written to <out>/compare-<START>_<END>.json.
-  6. Public file <out>/igra-summary.json (public_summary()): the summary with lost winds and inside gaps only. Short
-     soundings are left out (a reporting matter, not a GNSS measure), and so is the comparison (it derives from
+  6. Public file <out>/igra-summary.json (public_summary()): the summary with lost winds, inside gaps and the lost or
+     cut short share. The plain short count is left out (it mixes in reporting stops), and so is the comparison (it derives from
      SondeHub's CC BY-SA data, while this file derives from public-domain data only). --upload puts it in the release
      igra-data.
 
@@ -78,7 +87,7 @@ STATION_LIST = f"{BASE}/doc/igra2-station-list.txt"
 REPO = "metacog-osint/noise-floor"
 SONDE_RELEASE = f"https://github.com/{REPO}/releases/download/sonde-data"
 UA = "noisefloor-igra/1.0 (+https://github.com/metacog-osint/noise-floor)"
-VERSION = "igra-1"
+VERSION = "igra-2"        # station files from igra-1 have no stop or low soundings
 PAUSE_S = 2.0
 CREDIT = "NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2"
 LICENCE = "Public domain (US Government work, NOAA NCEI); credit NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2"
@@ -93,10 +102,14 @@ LIMITS = [
     "radar also loses balloons at long range, which looks like wind loss.",
     "Lost winds depend on the sonde. Vaisala RS41 variants that take their pressure from GPS height (sonde."
     "gps_pressure) stop reporting when GPS fails, so the sounding ends early and lost winds hardly ever show: a low "
-    "share there says little about interference. A change of sonde (sonde.changes, to 31 Dec 2025) can move the share "
+    "lost share there says little about interference; read share_affected instead. A change of sonde (sonde.changes, to 31 Dec 2025) can move the share "
     "with no change in interference.",
     "Winds stopping while temperature continues is what a lost GNSS fix looks like on a GNSS-wind sonde (RS41), but "
     "other faults look the same; read it against the station's own earlier years.",
+    "Lost or cut short (share_affected) counts soundings whose winds stopped early and soundings whose whole report "
+    "ended early, so it compares stations flying different sondes. Ending early has other causes: an early burst, a "
+    "bad batch, a reporting change. Soundings that end exactly at 100 hPa are left out as a reporting stop. A rise "
+    "alone does not show interference. Not given for radar stations.",
     "A short sounding (temperature top well under the station's usual) is mostly a reporting matter, not the flight: "
     "several stations send only part of each sounding (Tallinn to about 6 km, Sofia's temperatures to 100 hPa), so "
     "short is listed for reading against the station's own record, never as a GNSS measure.",
@@ -114,13 +127,13 @@ PUBLIC_LICENCE = ("Derived from public-domain data (US Government work, NOAA NCE
 PUBLIC_METHOD = ("https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/igra-wind-loss.md; "
                  "code https://github.com/metacog-osint/noise-floor/blob/main/tools/igra.py")
 PUBLIC_LIMITS = [x for x in LIMITS if not x.startswith("A short sounding")] + [
-    "Short soundings are not in this file: many stations send only part of each sounding, so a short report is a "
-    "reporting matter, not a GNSS measure."]
-PUBLIC_MONTH = ("month", "n", "lost", "share_lost", "gap", "share_gap", "median_wind_top_km", "median_temp_top_km")
+    "Counts of all short soundings are not in this file: many stations send only part of each sounding."]
+PUBLIC_MONTH = ("month", "n", "lost", "share_lost", "gap", "share_gap", "median_wind_top_km", "median_temp_top_km",
+                "n_all", "cut", "share_affected")
 PUBLIC_STATION = ("id", "name", "lat", "lon", "groups", "site", "record", "soundings", "first", "last",
                   "wind_finding", "sonde")
 PUBLIC_THRESHOLDS = ("loss_min_m", "loss_min_levels", "gap_min_m", "min_temp_top_m", "baseline_years", "onset_min_n",
-                     "onset_rise", "onset_hold")
+                     "onset_rise", "onset_hold", "short_frac", "low_min_m", "stop_hpa")
 TAG = "igra-data"
 TITLE = "Radiosonde wind-loss history (IGRA2)"
 NOTES = ("Noisefloor's history of radiosonde winds lost while temperature continues (the footprint of a GNSS-wind "
@@ -145,6 +158,11 @@ LOSS_MIN_M = 2000          # wind top at least this far below the temperature to
 LOSS_MIN_LEVELS = 2        # levels above the wind top with a temperature and no wind
 GAP_MIN_M = 3000           # an inside gap in the winds at least this deep
 MIN_TEMP_TOP_M = 5000      # soundings whose temperature stops below this are left out (failed or partial reports)
+LOW_MIN_M = 500            # ... but down to this they count as cut short (below it: wind-only or surface reports)
+STOP_P = 10000             # Pa: a temperature top exactly here is a reporting stop (TEMP parts A and B), not a cut
+CUT_MIN_BASE_MONTHS = 6    # calendar months with a baseline before the others are filled in, for cut only
+AFFECTED_MIN_BASE_N = 100  # baseline soundings needed for a lost-or-cut baseline
+AFFECTED_MAX_BASE = 0.5    # a baseline share over this is a station habit: no onset is given
 SHORT_FRAC = 0.7           # short: temperature top under this fraction of the station's baseline median for the month
 SHORT_MIN_BASE_N = 10      # baseline soundings a calendar month needs before short is judged
 BASELINE_YEARS = (2018, 2021)
@@ -354,7 +372,8 @@ def _minutes(etime):
 
 
 def analyse(head, levels):
-    """One sounding -> compact row, or None when it has no usable temperature profile."""
+    """One sounding -> compact row, or None when it has no usable temperature profile. A low sounding (temperature top
+    between LOW_MIN_M and MIN_TEMP_TOP_M) gives a short row with "low": True."""
     zs = heights(levels)
     rows = []
     for lv, z in zip(levels, zs):
@@ -365,9 +384,14 @@ def analyse(head, levels):
         rows.append((z, lv, has_t, has_w))
     rows.sort(key=lambda r: r[0])
     temps = [r for r in rows if r[2]]
-    if not temps or temps[-1][0] < MIN_TEMP_TOP_M:
+    if not temps:
         return None
     tt = temps[-1][0]
+    when = f"{head['year']:04d}-{head['month']:02d}-{head['day']:02d}T{head['hour']:02d}"
+    if tt < MIN_TEMP_TOP_M:
+        if tt < LOW_MIN_M or temps[-1][1]["p"] <= 0:
+            return None
+        return {"t": when, "tt": round(tt), "lost": False, "low": True}
     winds = [r for r in rows if r[3]]
     wt = winds[-1][0] if winds else None
     wt_lv = winds[-1][1] if winds else None
@@ -386,8 +410,9 @@ def analyse(head, levels):
     nw = sorted({r[1]["p"] // 100 for r in rows if r[2] and not r[3] and r[1]["p"] in STD_P
                  and r[1]["p"] >= 1000 and (wt is None or r[0] > wt or (gap and gap[0] < r[0] < gap[1]))},
                 reverse=True)
-    out = {"t": f"{head['year']:04d}-{head['month']:02d}-{head['day']:02d}T{head['hour']:02d}",
-           "wt": round(wt) if wt is not None else None, "tt": round(tt), "lost": lost}
+    out = {"t": when, "wt": round(wt) if wt is not None else None, "tt": round(tt), "lost": lost}
+    if temps[-1][1]["p"] == STOP_P:
+        out["stop"] = True
     if wt_lv is not None and wt_lv["p"] > 0:
         out["wp"] = round(wt_lv["p"] / 100.0, 1)
     m = _minutes(wt_lv["etime"]) if wt_lv is not None else None
@@ -422,7 +447,7 @@ def base_tops(rows, years=BASELINE_YEARS, min_n=SHORT_MIN_BASE_N):
     """Median temperature top (m) per calendar month (1-12) over the baseline years; months with too few left out."""
     by = {}
     for r in rows:
-        if years[0] <= int(r["t"][:4]) <= years[1]:
+        if years[0] <= int(r["t"][:4]) <= years[1] and not r.get("low"):
             by.setdefault(int(r["t"][5:7]), []).append(r["tt"])
     return {m: statistics.median(v) for m, v in by.items() if len(v) >= min_n}
 
@@ -433,57 +458,100 @@ def is_short(row, tops, frac=SHORT_FRAC):
     return None if b is None else row["tt"] < frac * b
 
 
+def filled_tops(tops, min_months=CUT_MIN_BASE_MONTHS):
+    """base_tops() with each missing calendar month given the median of the others, when at least min_months have one
+    (a record that begins partway through the baseline years). Used for cut only."""
+    if len(tops) < min_months:
+        return tops
+    return {m: tops.get(m, statistics.median(tops.values())) for m in range(1, 13)}
+
+
+def is_cut(row, tops):
+    """The report ended early with its winds still on: low, or short and not at the 100 hPa stop (None: no baseline)."""
+    sh = is_short(row, tops)
+    if sh is None:
+        return None
+    return not row["lost"] and bool(row.get("low") or (sh and not row.get("stop")))
+
+
 def monthly(rows, tops=None):
-    """Per month: n, lost, gap, short, their shares, median wind top and temperature top (km). short and share_short
-    are None when the calendar month has no baseline."""
+    """Per month: n, lost, gap, short, their shares, median wind top and temperature top (km); n_all (n plus the low
+    soundings), cut and share_affected (lost or cut, over n_all). short and its share are None when the calendar month
+    has no baseline; cut and share_affected when it has none after filled_tops(). A month with low soundings only has n 0 and no other shares."""
     tops = base_tops(rows) if tops is None else tops
+    cut_tops = filled_tops(tops)
     by = {}
     for r in rows:
         by.setdefault(r["t"][:7], []).append(r)
     out = []
     for m in sorted(by):
-        rs = by[m]
+        every = by[m]
+        rs = [r for r in every if not r.get("low")]
         n = len(rs)
+        ct = [is_cut(r, cut_tops) for r in every]
+        cut = None if any(x is None for x in ct) else sum(ct)
         lost = sum(1 for r in rs if r["lost"])
         gap = sum(1 for r in rs if r.get("gap"))
         sh = [is_short(r, tops) for r in rs]
         short = None if any(x is None for x in sh) else sum(sh)
         wts = [r["wt"] for r in rs if r["wt"] is not None]
-        out.append({"month": m, "n": n, "lost": lost, "gap": gap, "short": short, "share_lost": round(lost / n, 3),
-                    "share_gap": round(gap / n, 3), "share_short": None if short is None else round(short / n, 3),
+        out.append({"month": m, "n": n, "lost": lost, "gap": gap, "short": short,
+                    "share_lost": round(lost / n, 3) if n else None, "share_gap": round(gap / n, 3) if n else None,
+                    "share_short": None if short is None or not n else round(short / n, 3),
+                    "n_all": len(every), "cut": cut,
+                    "share_affected": None if cut is None else round((lost + cut) / len(every), 3),
                     "median_wind_top_km": round(statistics.median(wts) / 1000, 1) if wts else None,
-                    "median_temp_top_km": round(statistics.median(r["tt"] for r in rs) / 1000, 1)})
+                    "median_temp_top_km": round(statistics.median(r["tt"] for r in rs) / 1000, 1) if rs else None})
     return out
 
 
 def baseline(months, years=BASELINE_YEARS):
-    """Baseline shares over the baseline years: lost, gap and short (short over the months that have a baseline)."""
+    """Baseline shares over the baseline years: lost, gap, short (over the months that have a baseline) and affected
+    (the same, None under AFFECTED_MIN_BASE_N soundings)."""
     rs = [m for m in months if years[0] <= int(m["month"][:4]) <= years[1]]
     n = sum(m["n"] for m in rs)
     rs_s = [m for m in rs if m["short"] is not None]
     n_s = sum(m["n"] for m in rs_s)
+    rs_a = [m for m in rs if m.get("cut") is not None]
+    n_a = sum(m["n_all"] for m in rs_a)
     return {"years": list(years), "n": n,
             "share_lost": round(sum(m["lost"] for m in rs) / n, 3) if n else None,
             "share_gap": round(sum(m["gap"] for m in rs) / n, 3) if n else None,
-            "share_short": round(sum(m["short"] for m in rs_s) / n_s, 3) if n_s else None}
+            "share_short": round(sum(m["short"] for m in rs_s) / n_s, 3) if n_s else None,
+            "share_affected": (round(sum(m["lost"] + m["cut"] for m in rs_a) / n_a, 3)
+                               if n_a >= AFFECTED_MIN_BASE_N else None)}
 
 
-def onset(months, base_share, key="share_lost", min_n=ONSET_MIN_N, rise=ONSET_RISE, hold=ONSET_HOLD):
+def onset(months, base_share, key="share_lost", min_n=ONSET_MIN_N, rise=ONSET_RISE, hold=ONSET_HOLD, n_key="n",
+          follow=0):
     """First month after the baseline years whose share (key) is at least base + rise, with at least hold[0] of the
-    next hold[1] counted months also there (fewer at the end of the record). None when no month qualifies or there
-    is no baseline."""
+    next hold[1] counted months also there (fewer at the end of the record, but at least follow of them). None when no
+    month qualifies or there is no baseline."""
     if base_share is None:
         return None
-    counted = [m for m in months if m["n"] >= min_n and m.get(key) is not None
+    counted = [m for m in months if m[n_key] >= min_n and m.get(key) is not None
                and int(m["month"][:4]) > BASELINE_YEARS[1]]
     bar = base_share + rise
     for i, m in enumerate(counted):
         if m[key] < bar:
             continue
         nxt = counted[i + 1:i + 1 + hold[1]]
-        if sum(1 for x in nxt if x[key] >= bar) >= min(hold[0], len(nxt)):
+        if len(nxt) >= follow and sum(1 for x in nxt if x[key] >= bar) >= min(hold[0], len(nxt)):
             return m["month"]
     return None
+
+
+def affected_onset(months, base_share):
+    """onset() for the lost or cut short share, with a later month to confirm it; None at a station whose baseline is
+    already over AFFECTED_MAX_BASE."""
+    if base_share is None or base_share > AFFECTED_MAX_BASE:
+        return None
+    return onset(months, base_share, "share_affected", n_key="n_all", follow=1)
+
+
+def without_affected(months, base):
+    """Months and baseline with no lost or cut short figures (stations whose winds come from radar)."""
+    return [dict(m, cut=None, share_affected=None) for m in months], dict(base, share_affected=None)
 
 
 def read_registry(path):
@@ -543,14 +611,16 @@ def header(**kw):
 
 
 def public_summary(sm):
-    """The public file from a full summary: lost winds and inside gaps by station and month, each station's baseline
-    and lost-wind onset. Short soundings and the SondeHub comparison are left out (step 6)."""
+    """The public file from a full summary: lost winds, inside gaps and the lost or cut short share by station and
+    month, each station's baseline and onsets. The short count and the SondeHub comparison are left out (step 6)."""
     stations = []
     for st in sm["stations"]:
         out = {k: st.get(k) for k in PUBLIC_STATION}
         b = st["baseline"]
-        out["baseline"] = {"years": b["years"], "n": b["n"], "share_lost": b["share_lost"], "share_gap": b["share_gap"]}
+        out["baseline"] = {"years": b["years"], "n": b["n"], "share_lost": b["share_lost"], "share_gap": b["share_gap"],
+                           "share_affected": b.get("share_affected")}
         out["lost_onset"] = st["onset"]["lost"]
+        out["affected_onset"] = st["onset"].get("affected")
         out["months"] = [{k: m[k] for k in PUBLIC_MONTH} for m in st["months"]]
         stations.append(out)
     th = sm.get("thresholds", {})
@@ -561,7 +631,14 @@ def public_summary(sm):
                         "levels above the wind top carrying a temperature and no wind. gap: winds missing over at "
                         "least gap_min_m inside the sounding. lost_onset: the first month after the baseline years "
                         "whose lost share is onset_rise over the baseline share, in at least onset_hold[0] of the next "
-                        "onset_hold[1] months with onset_min_n or more soundings. Heights in km, geopotential."),
+                        "onset_hold[1] months with onset_min_n or more soundings. cut: winds not lost, but the "
+                        "temperature stops under short_frac of the station's median top for that calendar month in the "
+                        "baseline years (the median of the other months where that month has none; a stop at exactly "
+                        "stop_hpa is not counted), or between low_min_m and "
+                        "min_temp_top_m. n_all: n plus the soundings that end between those two heights. "
+                        "share_affected: (lost + cut) / n_all, null for radar stations and where there is no baseline. "
+                        "affected_onset: the same rule as lost_onset on share_affected and n_all, with at least one "
+                        "later month. Heights in km, geopotential."),
             "sonde_history": {"source": hist.get("source"), "through": hist.get("through"),
                               "types": {c: t["label"] for c, t in hist.get("types", {}).items()}},
             "since": sm.get("since"), "thresholds": {k: th[k] for k in PUBLIC_THRESHOLDS if k in th},
@@ -634,7 +711,7 @@ def compare(site_map, rows_by_station, start, end, sonde_dir=None, fetch=get):
     for site, st in site_map.items():
         for r in rows_by_station.get(st["id"], []):
             day, syn = synoptic(r["t"])
-            if day not in want:
+            if day not in want or r.get("low"):
                 continue
             fl = flights.get((site, day, syn), [])
             if not fl:
@@ -676,7 +753,10 @@ def load_rows(out, sid):
     if not os.path.exists(p):
         return None, "rebuild: no earlier station file"
     with open(p, encoding="utf-8") as f:
-        return json.load(f)["soundings"], None
+        d = json.load(f)
+    if d.get("version") != VERSION:
+        return None, f"rebuild: station file made by {d.get('version')}, not {VERSION}; fetch it again"
+    return d["soundings"], None
 
 
 def fetch_rows(sid, cache, year, max_age_h, offline, since, fetch=get, pause=PAUSE_S):
@@ -797,13 +877,17 @@ def main(argv=None):
         rows_by_station[sid] = rows
         months = monthly(rows)
         base = baseline(months)
+        if (wind.get(sid) or {}).get("system") in ("radar", "radiotheodolite"):
+            months, base = without_affected(months, base)
         info = {"id": sid, "name": st["name"], "lat": st["lat"], "lon": st["lon"], "groups": sorted(want[sid]["groups"]),
                 "site": site_of.get(sid), "record": [st["first"], st["last"]], "wind_finding": wind.get(sid),
                 "sonde": sondes.get(sid)}
         write_json(os.path.join(a.out, "stations", f"{sid}.json"),
                    header(station=info, since=a.since, soundings=rows))
         on = {"lost": onset(months, base["share_lost"], "share_lost"),
-              "short": onset(months, base["share_short"], "share_short")}
+              "short": onset(months, base["share_short"], "share_short"),
+              "affected": affected_onset(months, base["share_affected"])}
+        rows = [r for r in rows if not r.get("low")]
         first = rows[0]["t"] if rows else None
         last = rows[-1]["t"] if rows else None
         summary.append(dict(info, soundings=len(rows), first=first, last=last, baseline=base, onset=on,
@@ -819,7 +903,8 @@ def main(argv=None):
                                            "gap_min_m": GAP_MIN_M, "min_temp_top_m": MIN_TEMP_TOP_M,
                                            "short_frac": SHORT_FRAC, "short_min_base_n": SHORT_MIN_BASE_N,
                                            "baseline_years": list(BASELINE_YEARS), "onset_min_n": ONSET_MIN_N,
-                                           "onset_rise": ONSET_RISE, "onset_hold": list(ONSET_HOLD)},
+                                           "onset_rise": ONSET_RISE, "onset_hold": list(ONSET_HOLD),
+                                           "low_min_m": LOW_MIN_M, "stop_hpa": STOP_P // 100},
                 site_mapping=mapping, unmapped_sites=unmapped, stations=summary, problems=problems)
     write_json(os.path.join(a.out, "summary.json"), sm)
     pub = os.path.join(a.out, PUBLIC_NAME)

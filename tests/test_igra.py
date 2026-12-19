@@ -108,9 +108,59 @@ def test_heights_interpolated():
     assert abs(I.isa_alt(54.7489) - 20000) < 1
 
 
-def test_short_temperature_profile_skipped():
-    lv = [I.parse_level(lvl(100000, 100, 100, 0, 10)), I.parse_level(lvl(70000, 3000, -50, 0, 10))]
-    assert I.analyse(I.parse_header(head()), lv) is None
+def test_low_and_stop():
+    ground, low = I.parse_level(lvl(100000, 100, 100, 0, 10)), I.parse_level(lvl(70000, 3000, -50, 0, 10))
+    assert I.analyse(I.parse_header(head()), [ground]) is None                     # a surface report
+    r = I.analyse(I.parse_header(head()), [ground, low])                           # under 5 km: for the cut count only
+    assert r["low"] and r["tt"] == 3000 and not r["lost"] and "wt" not in r
+    no_p = dict(low, p=M)
+    assert I.analyse(I.parse_header(head()), [ground, no_p]) is None
+    to100 = [x for x in profile() if x["p"] >= 10000]
+    assert I.analyse(I.parse_header(head()), to100)["stop"] and "stop" not in I.analyse(I.parse_header(head()), profile())
+
+
+def sounding(t, tt=30000, **kw):
+    return dict({"t": t, "wt": tt, "tt": tt, "lost": False}, **kw)
+
+
+def test_affected():
+    tops = {1: 30000}
+    assert I.is_cut(sounding("2026-01-01T00", 15000), tops) and not I.is_cut(sounding("2026-01-01T00"), tops)
+    assert not I.is_cut(sounding("2026-01-01T00", 16200, stop=True), tops)         # the 100 hPa reporting stop
+    assert not I.is_cut(sounding("2026-01-01T00", 15000, lost=True), tops)         # counted as lost, once
+    assert I.is_cut({"t": "2026-01-01T00", "tt": 2500, "lost": False, "low": True}, tops)
+    assert I.is_cut(sounding("2026-02-01T00", 15000), tops) is None                # no baseline for the month
+    rs = [sounding(f"{y}-01-{d:02d}T{h}") for y in (2018, 2019, 2020) for d in range(1, 26) for h in ("00", "12")]
+    # 2024: cut short; 2025: the sonde changed and the winds go instead; 2026: under 5 km only
+    for d in range(1, 21):
+        rs += [sounding(f"2024-01-{d:02d}T00", 12000), sounding(f"2025-01-{d:02d}T00", wt=9000, lost=True),
+               {"t": f"2026-01-{d:02d}T00", "tt": 2500, "lost": False, "low": True}]
+    rs.sort(key=lambda r: r["t"])
+    ms = I.monthly(rs)
+    by = {m["month"]: m for m in ms}
+    assert by["2024-01"]["cut"] == 20 and by["2024-01"]["lost"] == 0 and by["2025-01"]["lost"] == 20
+    assert [by[f"{y}-01"]["share_affected"] for y in (2020, 2024, 2025, 2026)] == [0.0, 1.0, 1.0, 1.0]
+    assert by["2026-01"]["n"] == 0 and by["2026-01"]["n_all"] == 20 and by["2026-01"]["share_lost"] is None
+    b = I.baseline(ms)
+    assert b["n"] == 150 and b["share_affected"] == 0.0
+    assert I.onset(ms, b["share_lost"]) == "2025-01" and I.affected_onset(ms, b["share_affected"]) == "2024-01"
+    assert I.filled_tops(tops) == tops                                             # one month is too few to fill from
+    f = I.filled_tops({m: 30000 + m for m in range(4, 13)})
+    assert len(f) == 12 and f[1] == 30008 and f[4] == 30004
+    assert I.affected_onset(ms[:-2], 0.0) is None                                  # no later month to confirm it
+    assert I.affected_onset(ms, 0.6) is None and I.affected_onset(ms, None) is None
+    ms2, b2 = I.without_affected(ms, b)
+    assert b2["share_affected"] is None and ms2[3]["share_affected"] is None and ms2[3]["cut"] is None
+    assert b["share_affected"] == 0.0 and I.affected_onset(ms2, b2["share_affected"]) is None
+
+
+def test_load_rows_old_version():
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "stations"))
+    with open(os.path.join(d, "stations", "X.json"), "w") as f:
+        json.dump({"version": "igra-1", "soundings": []}, f)
+    got, problem = I.load_rows(d, "X")
+    assert got is None and "igra-1" in problem
 
 
 STATIONS = """LHM00026629  54.8839   23.8358   76.1    KAUNAS (26629-0)               1947 2026  48088
@@ -213,7 +263,7 @@ def test_load_rows_and_main_rebuild():
     assert I.load_rows(d, "LHM00026629") == (None, "rebuild: no earlier station file")
     os.makedirs(os.path.join(d, "out", "stations"))
     with open(os.path.join(d, "out", "stations", "LHM00026629.json"), "w") as f:
-        json.dump({"soundings": rows({"2018-01": 0.0, "2026-01": 0.9})}, f)
+        json.dump({"version": I.VERSION, "soundings": rows({"2018-01": 0.0, "2026-01": 0.9})}, f)
     with open(os.path.join(d, "igra2-station-list.txt"), "w") as f:
         f.write(STATIONS)
     with open(os.path.join(d, "sites.json"), "w") as f:
@@ -280,7 +330,7 @@ def test_public_summary_lost_only():
     d = tempfile.mkdtemp()
     os.makedirs(os.path.join(d, "out", "stations"))
     with open(os.path.join(d, "out", "stations", "LHM00026629.json"), "w") as f:
-        json.dump({"soundings": rows({"2018-01": 0.0, "2026-01": 0.9, "2026-02": 0.9, "2026-03": 0.9})}, f)
+        json.dump({"version": I.VERSION, "soundings": rows({"2018-01": 0.0, "2026-01": 0.9, "2026-02": 0.9, "2026-03": 0.9})}, f)
     with open(os.path.join(d, "igra2-station-list.txt"), "w") as f:
         f.write(STATIONS)
     with open(os.path.join(d, "sites.json"), "w") as f:
@@ -292,18 +342,18 @@ def test_public_summary_lost_only():
                    "--sites", os.path.join(d, "sites.json"), "--windfinding", os.path.join(d, "wind.json")]) == 0
     with open(os.path.join(d, "out", I.PUBLIC_NAME)) as f:
         pub = json.load(f)
-    data = json.dumps({k: v for k, v in pub.items() if k not in ("limits", "measure")})
+    data = json.dumps({k: v for k, v in pub.items() if k not in ("limits", "measure", "thresholds")})
     assert "short" not in data and "sondehub" not in data.lower()          # no short reports, no SondeHub data
     assert pub["credit"] == "NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2"
     assert "public-domain" in pub["licence"] and "Noisefloor" in pub["licence"]
-    assert any("radar" in x for x in pub["limits"]) and any("Short soundings are not" in x for x in pub["limits"])
+    assert any("radar" in x for x in pub["limits"]) and any("short soundings are not" in x for x in pub["limits"])
     st = pub["stations"][0]
     assert st["id"] == "LHM00026629" and st["lost_onset"] == "2026-01"
     assert st["wind_finding"] == {"system": "gnss", "from": "bufr", "bufr_days": ["2026-12-17", "2026-12-18"]}
     assert "DWD" in pub["licence"]
-    assert set(st["baseline"]) == {"years", "n", "share_lost", "share_gap"}
+    assert set(st["baseline"]) == {"years", "n", "share_lost", "share_gap", "share_affected"}
     assert list(st["months"][0]) == list(I.PUBLIC_MONTH)
-    assert st["months"][-1]["share_lost"] == 0.9 and "short_frac" not in pub["thresholds"]
+    assert st["months"][-1]["share_lost"] == 0.9 and pub["thresholds"]["stop_hpa"] == 100
     assert pub["thresholds"]["loss_min_m"] == I.LOSS_MIN_M and pub["site_mapping"][0]["igra"] == "LHM00026629"
 
 
@@ -330,7 +380,7 @@ def test_update_rows():
     old = [{"t": "2025-11-01T12", "wt": 9000, "tt": 30000, "lost": True},
            {"t": "2026-01-01T12", "wt": 30000, "tt": 30000, "lost": False}]
     with open(os.path.join(out, "stations", "LHM00026629.json"), "w") as f:
-        json.dump({"soundings": old}, f)
+        json.dump({"version": I.VERSION, "soundings": old}, f)
     src = zipped(sounding_text(2026, 12, 1, 12, top_wind_p=10000) + sounding_text(2026, 12, 2, 12), d, "y.txt.zip")
     calls = []
 
@@ -344,7 +394,7 @@ def test_update_rows():
     assert len(calls) == 1 and "/access/data-y2d/" in calls[0]          # no period-of-record file
     # no current-year file: the earlier rows stay as they were
     with open(os.path.join(out, "stations", "XXM00099999.json"), "w") as f:
-        json.dump({"soundings": old}, f)
+        json.dump({"version": I.VERSION, "soundings": old}, f)
     assert I.update_rows("XXM00099999", out, cache, 2026, 20, fetch=fetch, pause=0) == (old, None)
     # no earlier station file: fetched whole, period of record first
     calls.clear()
