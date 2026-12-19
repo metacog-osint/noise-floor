@@ -8,10 +8,15 @@ winds stopped below the temperature top, and when that began. Method, station ma
 docs/validation/igra-wind-loss.md.
 
 Limits, named on every output (LIMITS):
-  - IGRA2 does not say how winds were measured. Each station's wind_finding comes from registry/igra_windfinding.json
-    (tools/oscar_windfinding.py: the tracking technique its soundings reported in BUFR on the days named).
+  - IGRA2's soundings do not say how winds were measured. Each station's wind_finding comes from
+    registry/igra_windfinding.json (tools/oscar_windfinding.py: the tracking technique its soundings reported in BUFR
+    on the days named) or, where that is missing, from the sonde model it flew (registry/igra_sonde_history.json,
+    tools/igra_sonde_history.py; "from": "sonde").
     Stations that track winds by radar or radio theodolite (most of Russia) show no GNSS effect, so a clean record
     there says nothing about interference; radar also loses balloons at long range, which looks like wind loss.
+  - Lost winds depend on the sonde. The RS41 variants that take pressure from GPS height stop reporting when GPS
+    fails, so their soundings end early instead and lost winds hardly ever show (sonde.gps_pressure). A change of
+    sonde (sonde.changes) can move the share by itself.
   - IGRA2 has no position per level (the header carries the station's position only), so it cannot show spoofing.
   - It runs about 5-6 days behind (files are rebuilt daily from GTS messages), so it is history and baseline, never
     the daily.
@@ -79,12 +84,17 @@ CREDIT = "NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2"
 LICENCE = "Public domain (US Government work, NOAA NCEI); credit NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2"
 METHOD = "tools/igra.py; docs/validation/igra-wind-loss.md"
 WINDFINDING = os.path.join(ROOT, "registry", "igra_windfinding.json")
+SONDE_HISTORY = os.path.join(ROOT, "registry", "igra_sonde_history.json")
 LIMITS = [
-    "IGRA2 does not say how winds were measured. Each station's wind_finding (gnss, radar, radiotheodolite, mixed or "
-    "unknown) is from Noisefloor's registry/igra_windfinding.json: the tracking technique its soundings reported in "
-    "BUFR on the days named, which says nothing of earlier years. Stations tracked by radar or radio "
+    "IGRA2's soundings do not say how winds were measured. Each station's wind_finding (gnss, radar, radiotheodolite, "
+    "mixed or unknown) is the tracking technique its soundings reported in BUFR on the days named (from: bufr), or is "
+    "inferred from the sonde model it flew over the year named (from: sonde). Stations tracked by radar or radio "
     "theodolite (most of Russia) show no GNSS effect, so a clean record there says nothing about GNSS interference; "
     "radar also loses balloons at long range, which looks like wind loss.",
+    "Lost winds depend on the sonde. Vaisala RS41 variants that take their pressure from GPS height (sonde."
+    "gps_pressure) stop reporting when GPS fails, so the sounding ends early and lost winds hardly ever show: a low "
+    "share there says little about interference. A change of sonde (sonde.changes, to 31 Dec 2025) can move the share "
+    "with no change in interference.",
     "Winds stopping while temperature continues is what a lost GNSS fix looks like on a GNSS-wind sonde (RS41), but "
     "other faults look the same; read it against the station's own earlier years.",
     "A short sounding (temperature top well under the station's usual) is mostly a reporting matter, not the flight: "
@@ -99,7 +109,8 @@ PUBLIC_NAME = "igra-summary.json"
 PUBLIC_VERSION = "igra-summary-1"
 PUBLIC_LICENCE = ("Derived from public-domain data (US Government work, NOAA NCEI); the source sets no restriction. "
                   "Credit: NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2, processed by Noisefloor. "
-                  "Each station's wind_finding derives from Deutscher Wetterdienst (DWD) open data, CC BY 4.0.")
+                  "A wind_finding with from: bufr, and sonde.gps_pressure, derive from Deutscher Wetterdienst (DWD) "
+                  "open data, CC BY 4.0.")
 PUBLIC_METHOD = ("https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/igra-wind-loss.md; "
                  "code https://github.com/metacog-osint/noise-floor/blob/main/tools/igra.py")
 PUBLIC_LIMITS = [x for x in LIMITS if not x.startswith("A short sounding")] + [
@@ -107,7 +118,7 @@ PUBLIC_LIMITS = [x for x in LIMITS if not x.startswith("A short sounding")] + [
     "reporting matter, not a GNSS measure."]
 PUBLIC_MONTH = ("month", "n", "lost", "share_lost", "gap", "share_gap", "median_wind_top_km", "median_temp_top_km")
 PUBLIC_STATION = ("id", "name", "lat", "lon", "groups", "site", "record", "soundings", "first", "last",
-                  "wind_finding")
+                  "wind_finding", "sonde")
 PUBLIC_THRESHOLDS = ("loss_min_m", "loss_min_levels", "gap_min_m", "min_temp_top_m", "baseline_years", "onset_min_n",
                      "onset_rise", "onset_hold")
 TAG = "igra-data"
@@ -118,7 +129,7 @@ NOTES = ("Noisefloor's history of radiosonde winds lost while temperature contin
          "Radiosonde Archive (IGRA) v2, processed by Noisefloor. Source data are public domain (US Government work). "
          "Stations that track winds by radar show no GNSS effect, so a clean record there says nothing about "
          "interference; each station's wind_finding says how it tracks winds (from Deutscher "
-         "Wetterdienst (DWD) open data, CC BY 4.0). Method and limits: "
+         "Wetterdienst (DWD) open data, CC BY 4.0, or the sonde model in NCEI's station history). Method and limits: "
          "docs/validation/igra-wind-loss.md.")
 
 # Region groups: IGRA2 ids start with the FIPS country code
@@ -475,19 +486,52 @@ def onset(months, base_share, key="share_lost", min_n=ONSET_MIN_N, rise=ONSET_RI
     return None
 
 
-def load_wind_finding(path=WINDFINDING):
-    """IGRA2 id -> the station's wind finding from registry/igra_windfinding.json (tools/oscar_windfinding.py):
-    {"system", "from", "bufr_days"}. Empty when the file is missing."""
+def read_registry(path):
     try:
         with open(path, encoding="utf-8") as f:
-            d = json.load(f)
+            return json.load(f)
     except (OSError, ValueError):
         return {}
+
+
+def load_wind_finding(path=WINDFINDING, sonde_path=None):
+    """IGRA2 id -> how the station finds its winds: {"system", "from", "bufr_days"}, from registry/
+    igra_windfinding.json (tools/oscar_windfinding.py). With sonde_path (registry/igra_sonde_history.json), a station
+    that file leaves unknown takes what its sonde model shows, "from": "sonde" with "sonde_days". Empty when the file
+    is missing."""
     out = {}
-    for r in d.get("stations", []):
+    for r in read_registry(path).get("stations", []):
         days = (r.get("bufr") or {}).get("days") or []
         out[r["igra"]] = {"system": r.get("wind_finding"), "from": r.get("wind_finding_from"),
                           "bufr_days": [days[0], days[-1]] if days else None}
+    if sonde_path:
+        for r in read_registry(sonde_path).get("stations", []):
+            if r.get("inferred") and out.get(r["igra"], {}).get("system") in (None, "unknown"):
+                out[r["igra"]] = {"system": r["inferred"], "from": "sonde", "bufr_days": None,
+                                  "sonde_days": [r["window"]["from"], r["window"]["to"]]}
+    return out
+
+
+def load_sondes(path=SONDE_HISTORY, windfinding=WINDFINDING):
+    """IGRA2 id -> {"gps_pressure", "changes"} from registry/igra_sonde_history.json. gps_pressure: the station's latest
+    sondes are RS41s that take pressure from GPS height (True, False, or None when not known); the types its soundings
+    reported in BUFR count first, then the last type in the history if it runs into the last two years on file.
+    changes: [{"date", "from", "to", "hours"}], the types as codes."""
+    d = read_registry(path)
+    gps = {int(c) for c, t in d.get("types", {}).items() if t.get("gps_pressure")}
+    named = {}
+    for r in read_registry(windfinding).get("stations", []):
+        # BUFR's three-digit code is the two-digit one plus 100; messages converted from TEMP keep the two digits
+        codes = {int(c) % 100 for c in (r.get("bufr") or {}).get("sonde_types", {}) if c != "none"} - {90}
+        if codes:
+            named[r["igra"]] = codes
+    since = str(int(d["through"][:4]) - 1) if d.get("through") else ""
+    out = {}
+    for r in d.get("stations", []):
+        codes = named.get(r["igra"])
+        if not codes and r.get("last") and r["window"]["to"] >= since:
+            codes = set(r["last"].values())
+        out[r["igra"]] = {"gps_pressure": codes <= gps if codes else None, "changes": r["changes"]}
     return out
 
 
@@ -510,6 +554,7 @@ def public_summary(sm):
         out["months"] = [{k: m[k] for k in PUBLIC_MONTH} for m in st["months"]]
         stations.append(out)
     th = sm.get("thresholds", {})
+    hist = read_registry(SONDE_HISTORY)
     return {"version": PUBLIC_VERSION, "made": sm["made"], "source": CREDIT, "credit": CREDIT,
             "licence": PUBLIC_LICENCE, "method": PUBLIC_METHOD, "limits": PUBLIC_LIMITS,
             "measure": ("lost: winds stop at least loss_min_m below the temperature top, with at least loss_min_levels "
@@ -517,6 +562,8 @@ def public_summary(sm):
                         "least gap_min_m inside the sounding. lost_onset: the first month after the baseline years "
                         "whose lost share is onset_rise over the baseline share, in at least onset_hold[0] of the next "
                         "onset_hold[1] months with onset_min_n or more soundings. Heights in km, geopotential."),
+            "sonde_history": {"source": hist.get("source"), "through": hist.get("through"),
+                              "types": {c: t["label"] for c, t in hist.get("types", {}).items()}},
             "since": sm.get("since"), "thresholds": {k: th[k] for k in PUBLIC_THRESHOLDS if k in th},
             "site_mapping": sm.get("site_mapping", []), "unmapped_sites": sm.get("unmapped_sites", []),
             "stations": stations, "problems": sm.get("problems", [])}
@@ -697,6 +744,8 @@ def main(argv=None):
     ap.add_argument("--once-a-day", action="store_true",
                     help=f"end at once when the published {PUBLIC_NAME} was made today (UTC)")
     ap.add_argument("--windfinding", default=WINDFINDING, help="per-station wind finding (tools/oscar_windfinding.py)")
+    ap.add_argument("--sonde-history", default=SONDE_HISTORY,
+                    help="per-station sonde types and changes (tools/igra_sonde_history.py)")
     a = ap.parse_args(argv)
     if a.once_a_day and made_today():
         print(f"{PUBLIC_NAME} in {TAG} was made today; nothing to do", file=sys.stderr)
@@ -730,7 +779,8 @@ def main(argv=None):
     site_of = {st["id"]: sid for sid, st in site_map.items()}
 
     year = datetime.now(timezone.utc).year
-    wind = load_wind_finding(a.windfinding)
+    wind = load_wind_finding(a.windfinding, a.sonde_history)
+    sondes = load_sondes(a.sonde_history, a.windfinding)
     summary, rows_by_station, problems = [], {}, []
     for i, sid in enumerate(sorted(want), 1):
         st = want[sid]["station"]
@@ -748,7 +798,8 @@ def main(argv=None):
         months = monthly(rows)
         base = baseline(months)
         info = {"id": sid, "name": st["name"], "lat": st["lat"], "lon": st["lon"], "groups": sorted(want[sid]["groups"]),
-                "site": site_of.get(sid), "record": [st["first"], st["last"]], "wind_finding": wind.get(sid)}
+                "site": site_of.get(sid), "record": [st["first"], st["last"]], "wind_finding": wind.get(sid),
+                "sonde": sondes.get(sid)}
         write_json(os.path.join(a.out, "stations", f"{sid}.json"),
                    header(station=info, since=a.since, soundings=rows))
         on = {"lost": onset(months, base["share_lost"], "share_lost"),

@@ -5,12 +5,15 @@ Run 18 Dec 2026 with `tools/igra.py` (version `igra-1`) over NOAA NCEI's Integra
 Radiosonde Archive (IGRA) v2** (registry row `igra2`). Daily SondeHub check: `docs/validation/radiosonde.md`.
 
 **Limits, on every output.**
-- IGRA2 does not say how winds were measured. Each station's `wind_finding` comes from `registry/igra_windfinding.json`
-  (see "How each station measures wind" below). Stations that track winds by radar or radio theodolite show no GNSS
+- IGRA2's soundings do not say how winds were measured. Each station's `wind_finding` comes from its soundings' BUFR
+  messages (`registry/igra_windfinding.json`) or from the sonde model it flew (`registry/igra_sonde_history.json`; see
+  "How each station measures wind" below). Stations that track winds by radar or radio theodolite show no GNSS
   effect, so a clean record there says nothing about GNSS interference. Radar also loses balloons at long range, which
   looks like wind loss.
 - Winds stopping while temperature continues is what a lost GNSS fix looks like on a GNSS-wind sonde (the RS41), but
   other faults and processing choices look the same, so each station is read against its own earlier years.
+- Lost winds depend on the sonde, not only on GNSS. RS41 variants that take pressure from GPS height stop reporting when
+  GNSS fails, so a low share at a station flying them says little (see "The sonde decides what loss looks like").
 - IGRA2 has no position per level, only the station's position in each header, so it cannot show spoofing.
 - IGRA2 runs about 5-6 days behind. It is history and baseline, never the daily.
 
@@ -20,10 +23,15 @@ Radiosonde Archive (IGRA) v2** (registry row `igra2`). Daily SondeHub check: `do
   Watnall, Payerne, Stuttgart) winds never stopped early in 2018-2026 (0% in every year). Near the Baltic and in
   central Europe the share of soundings whose winds stop while temperature continues went from 0% in 2018-2021 to
   48-88% in 2026: Jokioinen 88%, Legionowo 78%, Kaunas 48% (to 30 Nov), Leba 48%, Poprad 43%, Szeged 16%,
-  Greifswald 15%.
+  Greifswald 15%. Of the controls only Stuttgart flew a sonde that can show lost winds; Camborne, Herstmonceux, Watnall
+  and Payerne fly the GPS-pressure RS41, and what clears them is that their soundings aren't cut short either (1-7% a
+  year since 2021).
 - **When it began, by the onset rule** (first month 20 points over the station's 2018-2021 share, held in 2 of the
   next 3): Leba Nov 2024, Legionowo Dec 2024, Kaunas and Jokioinen Oct 2025, Greifswald Dec 2025, Poprad Jan 2026,
   Szeged Sep 2026. Outside Europe: Shiraz Feb 2024 and Kermanshah Nov 2024 (Iran), Kursk Oct 2025 (Russia).
+- **Three of those months mark a change of sonde, not the start of the trouble:** Kaunas, Jokioinen and Legionowo. Their
+  soundings were being cut short before: from Oct 2023, Jun 2025 and Jan 2024 by the same rule. Six stand apart from
+  any change of sonde on file: Leba, Greifswald, Poprad, Szeged, Shiraz and Kermanshah.
 - **The archive shows the ground system's verdict, not the satellites.** On 8-12 Dec 2026, Jokioinen's IGRA2 winds
   stopped at 7-18 km on every sounding while SondeHub heard the same sondes hold 7-10 satellites (medians by height
   band) to 21-34 km. On the 5 flights SondeHub found jammed at Legionowo and Poprad, IGRA2 winds stopped 0.3-10.6 km
@@ -35,19 +43,22 @@ Radiosonde Archive (IGRA) v2** (registry row `igra2`). Daily SondeHub check: `do
   ended at 16.6 km. Bucuresti's spoofed flight (12 Dec 00Z) ended at 11.9 km, where SondeHub saw spoofing begin.
 - **Russia shows almost nothing, and most of it is tracked by radar**: 103 of 107 Russian stations had under 10% lost
   winds in every year 2018-2026, Kaliningrad 0% throughout. Of the 97 Russian stations whose soundings gave a tracking
-  technique in DWD's feed on 17-18 Dec 2026, 93 reported radar, Kaliningrad among them. Brest (Belarus) is also 0%,
+  technique in DWD's feed on 17-18 Dec 2026, 93 reported radar, Kaliningrad among them; nine more flew radar sondes in
+  2025. Brest (Belarus) is also 0%,
   but how it measures wind is not established. Pechora and Aleksandrovskoe reached 11-34% only in 2018-2020. The
   exceptions now are Kursk (10% in 2025, 59% in 2026; its soundings now end at 6-7 km, winds at about 4 km) and Sutur
   (2 soundings in 2026, not counted).
 - **Kursk's lost winds don't look like a GNSS effect.** Its soundings of 17-18 Dec 2026 report radar tracking, and one
-  of them lost its winds; GNSS jamming does not stop radar winds. The cause is not known. Shiraz and Kermanshah remain
-  open: OSCAR/Surface gives no tracking method for either, and DWD's feed carried no Iranian soundings.
+  of them lost its winds; GNSS jamming does not stop radar winds. The cause is not known.
+- **Shiraz and Kermanshah do fit lost GNSS.** Both flew the Graw DFM-17, a GNSS-wind sonde, from 2023 to the end of
+  2025, through their onsets. That is inferred from the sonde model; no source read here reports Iran's tracking method.
 - **Leba also shows inside gaps:** winds lost and regained within the sounding in 20-86% of soundings in 24 months
   from Mar 2024 (Leba flies M20 sondes). Elsewhere inside gaps cluster in early 2023 at most Iranian stations at once
   (a reporting pattern) and at Athalassa before its 2025 change.
-- **Short soundings are not a GNSS measure.** Many stations send only part of each sounding: Tallinn's IGRA2 reports
+- **Short soundings are not a GNSS measure on their own.** On a GPS-pressure RS41 they are the form lost GNSS takes, but
+  many stations send only part of each sounding: Tallinn's IGRA2 reports
   end near 6 km on days SondeHub heard the sonde to 15-23 km, and Sofia's temperatures stop at 100 hPa (about 16 km).
-  The tool lists short soundings, but only for reading against each station's own record.
+  The tool lists short soundings, but only for reading against each station's own record and sonde.
 
 ## What it reads
 
@@ -168,20 +179,77 @@ its own record.
   Apr 2024 to Sep 2025), then lost winds from Oct 2025; Leba and Legionowo did the same a year earlier. An older US
   DOE ARM handbook for Vaisala MW41 systems says interference usually shows as early termination before burst; Vaisala
   now advertises multi-GNSS RS41 soundings that reach burst height under interference (its RS41 product page and
-  GNSS-height paper, from Finnish test soundings in 2024). A station's switch from short soundings to lost winds may
-  be a ground-system change rather than a change in interference. Not verified station by station.
+  GNSS-height paper, from Finnish test soundings in 2024). At Kaunas and Legionowo the switch from short soundings to
+  lost winds came with a change of RS41 variant (next section). Leba was on the M20 before and after, so its switch has another
+  cause, not known here.
 - **Onset months are when the archive changed**, not proof of when jamming began. Two Polish stations starting a
-  month apart (Nov and Dec 2024) could be one network's software change meeting interference already there.
+  month apart (Nov and Dec 2024) share no cause on file: Legionowo changed sonde at its onset and Leba did not.
 - **Radar stations are blind here.** No GNSS effect is expected at a station that tracks the balloon by radar, so a
   clean record there says nothing about interference near it. That covers most Russian stations, Kaliningrad and Kursk
   included, but not all: Fedorov Observatory (Cape Chelyuskin), Vanavara, Perm and Barabinsk reported GNSS winds in
   December 2026, so their 0-1% is a real reading for as long as they have flown those sondes. The history panel on
   /balloons labels the radar stations.
 
+## The sonde decides what loss looks like
+
+NCEI's station history gives the sonde type each station reported, by date, to 31 Dec 2025
+(`tools/igra_sonde_history.py`; 00 and 12 UTC launches read apart, runs under 90 days left out).
+
+**Two kinds of RS41.** One takes its pressure from GPS height (types 41 and 42, BUFR 141 and 142). The other is listed
+without that and is read here as carrying its own pressure sensor (23, 24 and 25; BUFR 123-125). Over the 165 stations,
+2018-2025:
+
+| Sonde | Soundings | Lost winds |
+|---|---|---|
+| RS41, pressure from GPS | 101,274 | 60 (0.06%), 42 of them at Baghdad |
+| RS41, own pressure sensor | 25,191 | 703 (2.8%), nearly all near the Baltic and in central Europe |
+
+Where they fly matters, so the test is one station flying both. **Legionowo did, through 2025:** the GPS-pressure kind
+at 00 UTC (to 18 Dec) and the pressure-sensor kind at 12 UTC.
+
+| Legionowo 2025 | Soundings | Lost winds | Ended under 22 km without losing winds |
+|---|---|---|---|
+| 00 UTC, pressure from GPS | 311 | 0 | 221 (71%) |
+| 12 UTC, own pressure sensor | 327 | 210 (64%) | 7 (2%) |
+
+The hour differs as well as the sonde, but the 00 UTC launches changed too, on 19 Dec 2025, and every 00 UTC sounding in
+2026 to 12 Dec lost its winds (307 of 307). DWD's files for 17-18 Dec 2026 show the same split: `wind_lost` on 0 of 545
+eligible soundings with the GPS-pressure kind, anywhere. The likely reason, not stated by Vaisala in anything read here:
+without GPS that sonde has no pressure or height to report a level at, so the report ends.
+
+**The onsets against changes of sonde:**
+
+| Station | Lost winds from | Short soundings from | Change of sonde on file | Onset apart from a change? |
+|---|---|---|---|---|
+| Kaunas | Oct 2025 | Oct 2023 | 17 Oct 2025, GPS-pressure RS41 to pressure-sensor RS41 | No |
+| Jokioinen | Oct 2025 | Jun 2025 | 23 Sep 2025, the same | No |
+| Legionowo | Dec 2024 | Jan 2024 | 10 Dec 2024 at 12 UTC (single flights since Jun 2024), 19 Dec 2025 at 00 UTC, the same | No |
+| Leba | Nov 2024 | Oct 2024 | none since 1 Jan 2022 (M20) | Yes |
+| Poprad | Jan 2026 | - | none since May 2018 (pressure-sensor RS41) | Yes |
+| Greifswald | Dec 2025 | - | none since 27 Oct 2020 (pressure-sensor RS41) | Yes |
+| Szeged | Sep 2026 | - | none since 1 Oct 2020 (pressure-sensor RS41) | Yes |
+| Shiraz | Feb 2024 | Jun 2023 | 19 Mar 2023, M20 to DFM-17: 11 months before | Yes |
+| Kermanshah | Nov 2024 | Mar 2025 | 19 Jul 2023, M10 to DFM-17: 16 months before | Yes |
+| Kursk (radar) | Oct 2025 | Nov 2024 | none since Oct 2022 | Yes; radar, so not read as GNSS |
+
+- **At the change itself.** Kaunas: 0 of 18 soundings lost winds from 1 Jun to 16 Oct 2025 (median top 10.9 km), and 65
+  of 71 from 17 Oct to the year's end (median top 29.9 km). Jokioinen: 2 of 65 from 1 to 22 Sep 2025 (10.9 km), 209 of
+  295 from 24 Sep (26.8 km). GNSS trouble was there before the change; the new sonde changed how it shows.
+- **Leba** also flew 32 Modem M10s between January and July 2025, scattered among its M20s. None of the 32 lost winds;
+  179 of the 263 M20 soundings in the same months did. The onset, in Nov 2024, came before them.
+- **Poprad, Szeged and Greifswald after 2025:** the history ends before the onsets at Poprad and Szeged. Both
+  reported the same sonde type in DWD's files of 17-18 Dec 2026 as at the end of 2025,
+  so no change shows, though one and back again would not.
+- **What a low share means.** 23 stations now fly a GPS-pressure RS41, among them Bucuresti, Tallinn, Skriveri, Visby,
+  Abu Dhabi, Muscat and the Saudi stations: their 0% lost winds is not evidence of clean skies. Short soundings rose at
+  Bucuresti (2-4% to 2022, 58% in 2026), Skriveri (3% in 2022, 58%) and Visby (5% in 2023, 33%). Those are leads to
+  check, since a reporting change looks the same.
+
 ## How each station measures wind
 
-Read 18 Dec 2026 with `tools/oscar_windfinding.py`, from two records. `registry/igra_windfinding.json` carries the
-second one, station by station. OSCAR/Surface states no licence, so its fields are cited here and not republished:
+Read 18 Dec 2026 from three records. `registry/igra_windfinding.json` carries the second, station by station
+(`tools/oscar_windfinding.py`), and `registry/igra_sonde_history.json` the third. OSCAR/Surface states no licence, so its
+fields are cited here and not republished:
 - **OSCAR/Surface** (WMO's station metadata register): the observing method registered for each station's radiosonde
   observations. It rarely helps here. 139 of the 165 stations carry "tracking unspecified" and 10 no radiosonde method
   (94 of the 170 records read were last changed in 2016, when OSCAR was filled from WMO Publication No. 9); 12 give
@@ -190,25 +258,31 @@ second one, station by station. OSCAR/Surface states no licence, so its fields a
 - **The soundings themselves**: the tracking technique (WMO Common Code Table C-7) and sonde type (C-2) that each
   sounding reports in its BUFR message, from Noisefloor's DWD day files for 17 Dec and 18 Dec 2026 (the second made at
   19:31 UTC, before the day ended; 491 soundings at 137 of the 165 stations, 2 of which gave no technique). Where a
-  station has soundings here, this record is used; OSCAR fills the rest.
+  station has soundings here, this record is used.
+- **The sonde model** in NCEI's station history, for the 30 stations the soundings leave open: a model built for GNSS
+  winds means GNSS, a ground radar named in the code means radar, if it holds for 80% of the station's last year on file
+  and that runs into 2024 or later. This is inferred, not reported. It settles 26 of the 30, and at the 121 stations
+  where both records give an answer they never disagree. The Polus-MRZ-N1 settles nothing: it flies with satellite
+  tracking at four stations and beside radar sondes at others.
 
-The two disagree twice, and OSCAR looks out of date both times: it lists Szeged and Heraklion as
+OSCAR and the soundings disagree twice, and OSCAR looks out of date both times: it lists Szeged and Heraklion as
 radio theodolite stations, while their soundings report satellite tracking with Vaisala RS41 and Modem M20 sondes.
 
 | Group | Stations | GNSS | Radar | Unknown |
 |---|---|---|---|---|
-| Watch sites | 30 | 29 | 0 | 1 (Muscat) |
-| Russia | 107 | 4 | 93 | 10 |
+| Watch sites | 30 | 30 (1 by sonde) | 0 | 0 |
+| Russia | 107 | 4 | 102 (9 by sonde) | 1 (Krenkel) |
 | Belarus (Brest) | 1 | 0 | 0 | 1 |
-| Iran | 12 | 2 (Gorgan, Zahedan; OSCAR) | 0 | 10 |
-| Gulf, Cyprus and Turkey, outside the watch sites | 15 | 9 | 0 | 6 |
+| Iran | 12 | 12 (all by sonde) | 0 | 0 |
+| Gulf, Cyprus and Turkey, outside the watch sites | 15 | 13 (4 by sonde) | 0 | 2 (Paphos, Larnaca) |
 
 What it changes:
 - **The onsets in Europe are all at GNSS-wind stations**: Jokioinen, Legionowo, Kaunas, Poprad, Szeged and Greifswald
   fly Vaisala RS41 sondes and Leba Modem M20 sondes, all reporting satellite tracking. Their lost winds are what a lost
   or distrusted GNSS fix looks like. The five controls (Camborne, Herstmonceux, Watnall, Payerne, Stuttgart) are GNSS
-  stations too, so their 0% is a real control, not a blind station. The tracking technique is known for December 2026
-  only; whether each station flew the same sondes through its onset month is not checked.
+  stations too, but only Stuttgart's 0% lost winds is a control for this measure; the other four fly the GPS-pressure
+  RS41 and are read by their short soundings. The tracking technique is known for December 2026 only; the sondes flown
+  through each onset month are in the section above.
 - **Kursk is a radar station.** All four of its soundings on 17-18 Dec report "automatic with auxiliary ranging", two
   with the MARL-A or Vektor-M radar and MRZ-3MK sondes and two with the type not specified. The loss shows in those
   radar soundings too: on 18 Dec 12Z the winds stop at 1.3 km and the temperature at 5.1 km. So its rise from 10% in
@@ -216,22 +290,24 @@ What it changes:
   changed; the data here don't say which. OSCAR's Kursk record says "tracking unspecified", last changed 28 Apr 2016.
 - **The radar assumption holds for most of Russia and is unconfirmed for Belarus.** Of the 97 Russian stations that
   gave a tracking technique, 93 use radar, Kaliningrad included. The other four (Fedorov Observatory, Vanavara, Perm,
-  Barabinsk) fly the Polus-MRZ-N1 with satellite tracking and show 0-1% lost winds in every year since 2022. Ten more are
-  unknown: eight had no sounding in the files and two gave no technique, and OSCAR names no tracking method for any of
-  them. Brest (Belarus) is unknown too: "tracking unspecified" in OSCAR and no sounding in the files.
-- **Iran is mostly unknown.** Only Gorgan and Zahedan are registered as NAVAID. Shiraz (34% in 2024, 23% in 2025) and
-  Kermanshah (45% in 2025) are registered as "tracking unspecified" (both last changed 13 May 2023), and the files
-  hold no Iranian soundings, so whether those onsets are GNSS wind loss is not settled. Shiraz has shown 0% since May
-  2026; Kermanshah's 2026 record is 22 soundings to 20 Feb, all with winds.
+  Barabinsk) fly the Polus-MRZ-N1 with satellite tracking and show 0-1% lost winds in every year since 2022. Nine of the
+  ten others flew radar sondes in their last year on file. The tenth, Krenkel (Franz Josef Land), alternates between a
+  radar sonde and the Polus-MRZ-N1. Brest (Belarus) is unknown: "tracking unspecified" in OSCAR, no sounding in the
+  files, and no sonde named since 2022, when it was the RS41.
+- **Iran flew a GNSS sonde.** All 12 stations reported the Graw DFM-17 through their last year on file (to Jul-Dec
+  2025). OSCAR registers only Gorgan and Zahedan as NAVAID, the rest as "tracking unspecified". So the losses at Shiraz
+  (34% in 2024, 23% in 2025) and Kermanshah (45% in 2025) are what lost GNSS looks like. Shiraz has shown 0% since May
+  2026, with what sonde is not known; Kermanshah's 2026 record is 22 soundings to 20 Feb, all with winds.
 
 ## Limits
 
-- IGRA2's soundings do not say how winds were measured (its station-history files list sonde types by date, not used
-  here yet). The section above settles it for 137 of 165 stations
-  (135 in `registry/igra_windfinding.json`, and Gorgan and Zahedan from OSCAR/Surface); 28 stay unknown, including
-  Shiraz, Kermanshah, 8 other Iranian stations and Brest. It describes December 2026, not every
-  year since 2018: a station that changed its sonde or tracking system in between can show a step that is not
-  interference.
+- IGRA2's soundings do not say how winds were measured. The sections above settle it for 161 of 165 stations: 135 from
+  their soundings' own BUFR in December 2026 and 26 inferred from the sonde model. Brest, Krenkel, Paphos and Larnaca
+  stay unknown.
+- The sonde history ends on 31 Dec 2025, NCEI has not checked its codes, and changes of under 90 days are left out. A
+  change of sonde in 2026 is not marked.
+- Lost winds and short soundings are still read apart. A measure that takes either, by sonde, would compare stations
+  better; it is not built.
 - No position per level, so no spoofing location; spoofing shows only as a cut report.
 - 5-6 days behind; some stations' December soundings were not yet in (Kaunas, Skriveri, Ashdod North, Visby).
 - The thresholds (2 km, 2 levels, 3 km, 0.7, 20 points) were set before the full run and checked on the three pilot
@@ -251,6 +327,8 @@ What it changes:
   https://www.vaisala.com/sites/default/files/documents/Radiosonde-RS41-GNSS-based-height-and-pressure-TechnicalPaper-B212981EN.pdf
 - US DOE ARM, Balloon-Borne Sounding System (SONDE) Instrument Handbook (interference ends soundings early):
   https://www.arm.gov/publications/tech_reports/handbooks/sonde_handbook.pdf
+- NOAA NCEI, IGRA v2 station history `wmo-sonde-history.txt` (sonde type by date, 2000 to 31 Dec 2025; public domain) and
+  `wmo-history-format.txt`: https://www.ncei.noaa.gov/pub/data/igra/history/, read 18 Dec 2026.
 - WMO OSCAR/Surface, station metadata supplied by WMO Members: https://oscar.wmo.int/surface (OAI-PMH
   `https://oscar.wmo.int/oai/provider`, WMDR records; station list and last-modified dates from its REST API), read
   18 Dec 2026. Method codes: WMDR ObservingMethodAtmosphere, https://codes.wmo.int/wmdr/ObservingMethodAtmosphere.
@@ -264,6 +342,8 @@ What it changes:
 
 ```
 python tools/oscar_windfinding.py --wmo-sonde DIR              # how each station measures wind (DIR: DWD day files)
+python tools/igra_sonde_history.py                             # sonde types and changes, from NCEI's station history
+python tools/igra_sonde_history.py --by-sonde data/igra/stations [--only PLM00012374]   # lost winds by sonde
 python tools/igra.py --compare 2026-12-08:2026-12-14          # fetch, parse, summarise (about 1 hour, 3.7 GB)
 python tools/igra.py --rebuild --offline --compare START:END   # from the station files, in under a minute
 python tools/igra.py --rebuild --offline --upload              # and put igra-summary.json in the release igra-data

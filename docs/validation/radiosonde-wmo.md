@@ -103,13 +103,26 @@ data and drops it when their quality falls, while the sonde's own receiver, whic
 fewer satellites for longer. On Łeba's M20, SondeHub doesn't test fix loss at all.
 
 **Station habit or interference?** Jokioinen, Sodankylä, Legionowo and Poprad were flagged on every sounding. Two
-days can't tell a station habit from interference, but IGRA2's history can (`docs/validation/igra-wind-loss.md`, files
+days can't tell a station habit from interference; IGRA2's history helps (`docs/validation/igra-wind-loss.md`, files
 to 12-13 Dec 2026). There, the same stations' winds never stopped early in 2018-2021, and in 2026 they did on 88%
-(Jokioinen), 78% (Legionowo), 48% (Kaunas, Łeba), 43% (Poprad), 16% (Szeged) and 15% (Greifswald) of soundings. By
-that note's onset rule the rise began between Nov 2024 (Łeba) and Sep 2026 (Szeged). So it is new, not a habit.
-Sodankylä, Wrocław, Budapest and 12575 are not in that note. The spatial pattern points the same way: no station
-outside the area was flagged except Bergen once, and the clean stations nearby (Austria, Czechia, Slovenia, Croatia,
-Italy, northern Sweden, Norway) run the same Vaisala systems.
+(Jokioinen), 78% (Legionowo), 48% (Kaunas, Łeba), 43% (Poprad), 16% (Szeged) and 15% (Greifswald) of soundings. That
+history has to be read with the sonde each station flew, because an RS41 that takes its pressure from GPS height (types
+141 and 142) stops reporting when GPS fails and hardly ever shows lost winds, while one with its own pressure sensor
+(123 and 124) does:
+- **New on an unchanged sonde, so not a habit of the sonde: Łeba, Poprad, Greifswald and Szeged.** Their winds stopped
+  early on 0% of soundings for years on the sonde they fly now (Łeba's M20 in 2022-2023, the others' RS41 from 2018 or
+  2020 to 2023). By that note's onset rule the rise began in Nov 2024, Jan 2026, Dec 2025 and Sep 2026.
+- **Dated by a change of sonde: Jokioinen, Kaunas and Legionowo.** They moved from the GPS-pressure RS41 to the
+  pressure-sensor one on 23 Sep 2025, 17 Oct 2025 and 10 Dec 2024 (Legionowo at 12 UTC; at 00 UTC on 19 Dec 2025), and
+  lost winds rose at once. Their 0% before says nothing, since that sonde couldn't show it. What is new there is that
+  soundings were being cut short: 1-2% in 2022, then rising from Jun 2025, Oct 2023 and Jan 2024, before the change. The
+  pressure-sensor RS41 is not prone to it by itself: Stuttgart has flown it since 2018 with 0%.
+
+Sodankylä, Wrocław, Budapest and 12575 are not in that note. The spatial pattern is weaker evidence than it looks. No
+station outside the area was flagged except Bergen once, but most of the clean stations nearby (Austria, Czechia,
+Croatia, Italy, northern Sweden, Visby, Skriveri) flew the GPS-pressure RS41, which was flagged on 0 of 545 eligible
+soundings anywhere on these two days. Of the pressure-sensor kind, 26 of 42 were flagged inside the area and 2 of 181
+outside it. Andøya in Norway flew that kind and was clean.
 
 ## Position jumps
 
@@ -161,6 +174,9 @@ publishing an empty file.
 - Radar-tracked stations are a GNSS-free reference: their positions come from the radar. They show no GNSS effect by
   design.
 
+- **`wind_lost` can't clear a station flying the GPS-pressure RS41 (types 141 and 142).** Its report ends when GPS
+  fails, so there is nothing above the last wind to flag. Read the flag by sonde type.
+
 ## The check set in advance (next 28 days from the first daily run)
 
 Rules frozen as in `wmo-sonde-1` (2 km, 500 levels, 90% with time, 150 m/s over 10 s at 3 steps).
@@ -169,7 +185,9 @@ Rules frozen as in `wmo-sonde-1` (2 km, 500 levels, 90% with time, 150 m/s over 
    soundings.
 2. **Agreement.** Of SondeHub's jammed or spoofed RS41 flights that DWD carries at full resolution, `wind_lost` on at
    least 80%.
-3. **Station habit.** Answered for Jokioinen, Legionowo, Poprad, Kaunas, Łeba, Szeged and Greifswald from IGRA2
-   (above): 0% before 2022. For Sodankylä, Wrocław, Budapest and 12575, the IGRA2 share before 2022 is to be read
+3. **Station habit.** From IGRA2 (above): 0% before 2022 at Jokioinen, Legionowo, Poprad, Kaunas, Łeba, Szeged and
+   Greifswald. That answers it for Poprad, Szeged and Greifswald, on the sonde they still fly, and for Łeba from 2022
+   on; at Jokioinen, Legionowo and Kaunas the sonde flown before could hardly show lost winds.
+   For Sodankylä, Wrocław, Budapest and 12575, the IGRA2 share before 2022 is to be read
    beside the 28-day share; a station whose share was already over half before 2022 is marked "habit, not
    interference" until shown otherwise.
