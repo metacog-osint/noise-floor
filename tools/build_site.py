@@ -80,6 +80,8 @@ PAGE = """<!doctype html>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/tic-time.css">
 <script defer src="/tic-time.js"></script>
+<link rel="stylesheet" href="/tic-swx.css">
+<script defer src="/tic-swx.js"></script>
 <link rel="stylesheet" href="/tic-nav.css">
 <script defer src="/tic-nav.js" data-health="on"></script>
 <link rel="stylesheet" href="/tic-fold.css">
@@ -101,7 +103,7 @@ PAGE = """<!doctype html>
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
-<div class="wrap">{nav}</div>
+<div class="wrap">{nav}<p data-tic-swx hidden></p></div>
 {subnav}</header>
 <main id="main"{main_class}>
 {body}
@@ -156,7 +158,7 @@ def read_page(name):
     return json.loads(m.group(1)), raw[m.end():]
 
 
-ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "balloons.js", "balloons-history.js", "blind-spots.js")
+ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "tic-swx.js", "tic-swx.css", "balloons.js", "balloons-history.js", "blind-spots.js")
 FONTS = os.path.join(SRC, "fonts")     # IBM Plex (SIL OFL 1.1, fonts/OFL.txt), served from this site so no visit contacts a font service
 ASSET_V = {}            # file -> short content hash; pages ask for /file?v=hash, so browsers can cache assets for a year
 
