@@ -31,7 +31,7 @@
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function name(p) { return p.label || p.where || (Math.abs(p.lat).toFixed(1) + "°" + (p.lat >= 0 ? "N" : "S") + " " + Math.abs(p.lon).toFixed(1) + "°" + (p.lon >= 0 ? "E" : "W")); }
-  var KIND = { "new": "New", above: "Above its usual level", growing: "Growing", spoofing: "Spoofing above usual", ended: "Ended" };
+  var KIND = { "new": "New", above: "Above its usual level", growing: "Growing", spread: "Spread from next door", spoofing: "Spoofing above usual", ended: "Ended" };
   function kinds(p) { return (p.kinds || []).map(function (k) { return KIND[k] || k; }).join(" · "); }
   // coverage and calibration where the place lies (tools/hotspots.py, from the day's coverage block)
   var COVER = { not_covered: "part of this place was not covered that day: too few aircraft to see interference there",

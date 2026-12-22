@@ -18,6 +18,8 @@ against its own previous 30 days, and gives points:
   above       1-3  severe-error share at least twice its usual (median of the previous 30 covered days, 7+ needed)
                  and 5, 10 or 25+ points above it, with 10+ severe aircraft-cells
   growing     1  at jamming scale with more such cells than on any of the previous 7 days, by 3 or more (not with new)
+  spread      1  at jamming scale today, not yesterday, and next to a region (H3 ring 1) that was at jamming scale
+                 yesterday (both days covered by day maps, one calendar day apart)
   spoofing    2  spoofed aircraft-hours above the region's own usual level (spoof file level "above": 2x its median
                  of up to 30 earlier days and 5+ over it); 3 at 3x its usual and 10+ aircraft-hours
   ended       3  the first day the board's "ended" check passes (on 3+ of the 30 days before last week, none of the
@@ -43,14 +45,14 @@ import sys
 from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "hotspots-1.1"
+VERSION = "hotspots-1.2"
 JAM_MIN_AIRCRAFT, JAM_SCORE, REGION_HEXES = 5, 10.0, 3      # as tools/board.py (the map's colouring rule)
 AREA_MIN_SAMPLE = 50          # aircraft-cells a day before a region's share counts (tools/board.py)
 USUAL_DAYS, USUAL_MIN = 30, 7
 ABOVE_RATIO, ABOVE_STEPS, ABOVE_MIN_BAD = 2.0, (5.0, 10.0, 25.0), 10
 GROW_DAYS, GROW_BY = 7, 3
 ENDED_MIN_AIRCRAFT, ENDED_COVER, ENDED_MAX_SHARE, ENDED_MIN_DAYS = 500, 0.5, 1.0, 3   # tools/board.py ended_check
-POINTS = {"new": 4, "spoofing": 2, "ended": 3, "growing": 1}
+POINTS = {"new": 4, "spoofing": 2, "ended": 3, "growing": 1, "spread": 1}
 SPOOF_MORE_TIMES, SPOOF_MORE_MIN = 3, 10   # spoofing earns 1 more at 3x its usual (or from a usual of 0) and 10+ aircraft-hours
 AGREE_MAX, WIDE_REGIONS, MIN_SCORE, TOP = 2, 3, 3, 12
 SONDE_KM = 300                # a balloon agrees with a region whose centre is within this of where it really was
@@ -58,7 +60,8 @@ SONDE_RECORD_DAYS, SONDE_RECORD_MIN, SONDE_RECORD_SHARE = 30, 7, 0.5   # a launc
                               # read, days heard needed, and the share of those with a lost fix it must stay under
 RULE = ("Each area about 300 km across against its own previous 30 days. Points: new GPS interference (none in the "
         "previous 30 days) 4; severe GPS error at least twice its usual share and 5, 10 or 25+ points above it 1, 2 or 3; "
-        "more cells at jamming scale than on any of the previous 7 days 1; spoofing above its usual level 2, or 3 at "
+        "more cells at jamming scale than on any of the previous 7 days 1; at jamming scale today next to an area that "
+        "was yesterday (spread) 1; spoofing above its usual level 2, or 3 at "
         "three times its usual; interference ended 3; each other measurement that agrees (an anomaly event, the "
         "COSMIC-2 or Sentinel-6 satellites' receivers, a GNSS NOTAM, a weather balloon spoofed onto an aircraft spoofing "
         "cluster or losing GPS more often than its launch site's own record) 1, at most 2; 1 more when 3 or more neighbouring "
@@ -160,6 +163,10 @@ def ended_first(r, ds, i, S):
     return check(i) and not check(i - 1)
 
 
+def next_day(a, b):
+    return date.fromisoformat(b) - date.fromisoformat(a) == timedelta(days=1)
+
+
 def region_signals(r, ds, i, S, spoof=None):
     """Points and facts for region r on day ds[i]. S is {day: summary}; spoof is {region: [usual, level, today]}."""
     today = S[ds[i]].get(r)
@@ -185,6 +192,11 @@ def region_signals(r, ds, i, S, spoof=None):
         if today[2] >= max(prev) + GROW_BY:
             sig["growing"] = POINTS["growing"]
             facts["jam_cells_prev_max"] = max(prev)
+    if jammed(today) and i >= 1 and next_day(ds[i - 1], ds[i]) and not jammed(S[ds[i - 1]].get(r)):
+        src = sorted(n for n in neighbours(r) if jammed(S[ds[i - 1]].get(n)))
+        if src:
+            sig["spread"] = POINTS["spread"]
+            facts["spread_from"] = len(src)
     if spoof and spoof.get(r) and spoof[r][1] == "above":
         u, t = spoof[r][0], spoof[r][2]
         sig["spoofing"] = POINTS["spoofing"] + (1 if t >= SPOOF_MORE_MIN and t >= SPOOF_MORE_TIMES * u else 0)
@@ -223,7 +235,7 @@ def score_region(sig, agree):
     base = sum(sig.values())
     if not base:
         return 0
-    rising = any(k in sig for k in ("new", "above", "growing", "spoofing"))
+    rising = any(k in sig for k in ("new", "above", "growing", "spread", "spoofing"))
     lanes = {"satellite" if a in ("cosmic2", "s6") else a for a in agree}     # the two satellites count once
     return base + (min(AGREE_MAX, len(lanes)) if rising else 0)
 
@@ -379,6 +391,9 @@ def reasons(sig, f, agree, ev=None, sat=None, nt=None, sonde=None):
     if "growing" in sig:
         out.append(f"Growing: {f['jam_cells']} cells at jamming scale, more than on any of the previous 7 days "
                    f"(at most {f['jam_cells_prev_max']}).")
+    if "spread" in sig:
+        out.append(f"Spread: at jamming scale today but not yesterday, next to {f['spread_from']} "
+                   f"neighbouring area{'s' if f['spread_from'] != 1 else ''} at jamming scale yesterday.")
     if "spoofing" in sig:
         out.append(f"Spoofing above its usual level: {f['spoofed_ah']:g} aircraft-hours spent in spoofing episodes, "
                    f"against a usual {f['spoof_usual']:g} (median of up to 30 earlier days).")
@@ -411,6 +426,8 @@ def unusual(sig, f):
         u = f["spoof_usual"]
         return (f"{f['spoofed_ah'] / u:.0f} times its usual spoofing" if u else "Spoofing where there usually is none") + \
                f" ({f['spoofed_ah']:g} against {u:g} aircraft-hours)."
+    if "spread" in sig:
+        return "At jamming scale today but not yesterday, next to an area that was."
     if "growing" in sig:
         return f"Larger than on any of the previous 7 days ({f['jam_cells']} cells against at most {f['jam_cells_prev_max']})."
     if "ended" in sig:
@@ -472,7 +489,7 @@ def build_day(day, ds, S, site, places=None, sondes=None):
         lanes = (["spoofing"] if "spoofing" in sig and len(sig) == 1 else ["aircraft"] + (["spoofing"] if "spoofing" in sig else []))
         lanes += [a for a in p["agree"] if a not in lanes]
         row = {"rank": n, "score": p["score"], "lat": round(lat, 2), "lon": round(lon, 2), "regions": p["regions"],
-               "kinds": [k for k in ("new", "above", "growing", "spoofing", "ended") if k in {k for r in p["regions"] for k in per[r][0]}],
+               "kinds": [k for k in ("new", "above", "growing", "spread", "spoofing", "ended") if k in {k for r in p["regions"] for k in per[r][0]}],
                "lanes": [LANE[x] for x in lanes], "reasons": reasons(sig, f, p["agree"], d.get("event"), d.get("sat"), d.get("notam"), d.get("sonde")),
                "unusual": unusual(sig, f), "facts": f, "wide": len(p["regions"]) >= WIDE_REGIONS}
         if blk is not None:                     # the day's coverage and calibration where this place lies
@@ -486,6 +503,10 @@ def build_day(day, ds, S, site, places=None, sondes=None):
                 row["where"] = places.where(lat, lon, p["regions"], event=len(p["regions"]) >= WIDE_REGIONS)
             except Exception:                   # a name is a nicety; the place stays
                 pass
+        spread = [r for r in p["regions"] if r != p["best"] and "spread" in per[r][0]]
+        if spread and "spread" not in sig:      # the best area's sentences don't say it; the place does
+            row["reasons"].append(f"Spread: {len(spread)} of its areas {'are' if len(spread) > 1 else 'is'} at jamming "
+                                  "scale today but not yesterday, next to an area that was.")
         out.append(row)
     return {"day": day, "version": VERSION, "rule": RULE,
             "note": "A ranked list of measurements against each place's own usual level: not a warning, not a prediction "
