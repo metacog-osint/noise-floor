@@ -72,6 +72,31 @@ def test_growing():
     assert "growing" not in signals(series(A, [400, 80, 7], before=[400, 60, 5]), A)[0]   # by 2 only
 
 
+def test_spread():
+    # A at jamming scale today, not yesterday; its neighbour B was yesterday
+    S = {d: {A: quiet(), B: quiet()} for d in DAYS}
+    S[DAYS[-2]][B] = [300, 60, 4]
+    S[DAYS[-1]][A] = [300, 60, 4]
+    S[DAYS[-5]][A] = [300, 60, 3]                          # jammed once before: not new, so spread is the news
+    sig, f = signals(S, A)
+    assert sig.get("spread") == 1 and f["spread_from"] == 1 and "new" not in sig, (sig, f)
+    assert H.score_region(sig, []) >= 1
+    # A was jammed yesterday too: not spread
+    S2 = {d: dict(v) for d, v in S.items()}; S2[DAYS[-2]] = {A: [300, 60, 3], B: [300, 60, 4]}
+    assert "spread" not in signals(S2, A)[0]
+    # the neighbour's day is not the calendar day before (a gap): not spread
+    S3 = {d: v for d, v in S.items() if d != DAYS[-2]}
+    S3[DAYS[-3]] = {A: quiet(), B: [300, 60, 4]}
+    assert "spread" not in signals(S3, A)[0]
+    # a far region jammed yesterday does not count
+    S4 = {d: {A: quiet(), C: quiet()} for d in DAYS}
+    S4[DAYS[-2]][C] = [300, 60, 4]; S4[DAYS[-1]][A] = [300, 60, 4]
+    assert "spread" not in signals(S4, A)[0]
+    r = H.reasons(sig, f, [])
+    assert any(x.startswith("Spread: at jamming scale today but not yesterday, next to 1 neighbouring area ") for x in r), r
+    assert H.unusual({"spread": 1}, f).startswith("At jamming scale today")
+
+
 def test_spoofing():
     sig, f = signals(series(A, quiet()), A, {A: [3.0, "above", 8]})
     assert sig.get("spoofing") == 2 and f["spoofed_ah"] == 8
