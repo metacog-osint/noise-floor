@@ -806,3 +806,9 @@ details.more-detail th, details.more-detail td { padding: .3rem .4rem; }
 .sea-chart { margin: .3rem 0 .6rem; }
 .sea-bars { display: block; height: 9rem; }
 .sea-bars rect:focus { outline: 2px solid var(--fg); }
+
+a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
+#rows:not(.open) a.row.tech em { display: none; }
+#rows.open a.row.tech i.lead { color: var(--mut); font-size: var(--fs-sm); }
+.rows-tools { margin: 0 0 .25rem; }
+.rows-tools button { background: none; border: 0; padding: 0; color: var(--acc); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; }

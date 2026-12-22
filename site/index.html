@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=4837aa999d">
+<link rel="stylesheet" href="/style.css?v=5d1f20e001">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -32,7 +32,7 @@
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/dash.js?v=e063144c55"></script><script defer src="/board.js?v=805d155a13"></script><link rel="stylesheet" href="/tic-related.css?v=76d9c948fd"><script defer src="/tic-related.js?v=44a2847dad"></script>
+<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/dash.js?v=ad25d275ff"></script><script defer src="/board.js?v=805d155a13"></script><link rel="stylesheet" href="/tic-related.css?v=76d9c948fd"><script defer src="/tic-related.js?v=44a2847dad"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -140,16 +140,17 @@
     <section class="panel" aria-labelledby="rows-h">
       <h2 id="rows-h">Across the spectrum</h2>
       <p class="alertline" id="alerts" hidden></p>
+      <p class="rows-tools"><button type="button" id="rows-toggle" aria-expanded="false" aria-controls="rows">Show the numbers</button></p>
       <div class="rows" id="rows">
-        <a class="row" id="r-spoof-link" href="/map#m=jam&amp;sp=1"><span><b>Spoofing</b><em id="r-spoof">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <a class="row" id="r-s6-link" href="/map#s6=1"><span><b>GPS interference from orbit (Sentinel-6)</b><em id="r-s6">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <a class="row" id="r-smap-link" href="/map#sm=1"><span><b>L-band radars from orbit (SMAP)</b><em id="r-smap">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <a class="row" href="/validation"><span><b>Aircraft without a GPS position</b><em id="r-loss">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="row tech" id="r-spoof-link" href="/map#m=jam&amp;sp=1"><span><b>Spoofing</b><i class="lead">Aircraft that report a position they could not really be at.</i><em id="r-spoof">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="row tech" id="r-s6-link" href="/map#s6=1"><span><b>GPS interference from orbit (Sentinel-6)</b><i class="lead">A satellite overhead noticing GPS signals drowned out below it.</i><em id="r-s6">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="row tech" id="r-smap-link" href="/map#sm=1"><span><b>L-band radars from orbit (SMAP)</b><i class="lead">A second satellite hearing ground radars near GPS frequencies, mostly not jammers.</i><em id="r-smap">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="row tech" href="/validation"><span><b>Aircraft without a GPS position</b><i class="lead">Planes that stopped reporting a GPS position while still flying.</i><em id="r-loss">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <a class="row" href="/space"><span><b>Space weather</b><em id="swx-row">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <a class="row" href="/sun"><span><b>Sun outages</b><em id="sun-text">Calculating…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <a class="row" href="/sea"><span><b>At sea</b><em id="sea-text">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <a class="row" href="/map"><span><b>Official notices</b><em id="r-notices">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <a class="row" href="/validation#events"><span><b><span id="r-events-h">Graded events</span></b><em id="r-events">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="row tech" href="/map"><span><b>Official notices</b><i class="lead">Warnings governments and agencies have published about GPS trouble.</i><em id="r-notices">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="row tech" href="/validation#events"><span><b><span id="r-events-h">Graded events</span></b><i class="lead">Past interference cases, checked against more than one kind of sensor.</i><em id="r-events">Loading…</em></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
       <details class="more-detail">
         <summary>Solar radio and sun-outage alerts</summary>

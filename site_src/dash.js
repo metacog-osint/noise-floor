@@ -231,6 +231,17 @@
       " of " + ships.toLocaleString("en-US") + " heard showed false satellite-navigation positions" + (top ? ", most " + (top.label_where || top.name) : "") + ".";
   });
 
+  // ---------- plain lines first; the numbers on tap
+  (function () {
+    var b = $("rows-toggle"), r = $("rows");
+    if (!b || !r) return;
+    b.addEventListener("click", function () {
+      var on = r.classList.toggle("open");
+      b.setAttribute("aria-expanded", on ? "true" : "false");
+      b.textContent = on ? "Hide the numbers" : "Show the numbers";
+    });
+  })();
+
   // ---------- load
   get("/data/sun/targets.json").then(function (t) {
     if (!t) { var sb = $("sun-text"); if (sb) sb.textContent = "The watch list could not be loaded."; return; }
