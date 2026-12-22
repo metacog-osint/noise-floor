@@ -47,6 +47,55 @@ saturate (`smap-rfi.md` section 3) and few candidates are expected. Those positi
 quiet. It would not show the fix works in busy regions, nor that a candidate is a radar rather than a wideband jammer
 leaking into 1400–1427 MHz.
 
-## 2. Result
+## 2. Result (run 21 Dec 2026): passes
 
-Not yet run.
+The window held 31 days, 18 Nov–19 Dec 2026 (one day missing). The rule gave 1,366 candidates worldwide, 36 of them
+inside the sites' box widened by 2 degrees (section 5 of `smap-rfi.md`). Tied neighbouring cells pick the same 2x2 block,
+so candidates sharing a fix (within 1 km) are kept once; the first run, before that step, gave 1,448 and the same
+per-site numbers.
+
+| # | Check | Result | Verdict |
+|---|---|---|---|
+| K1 | Sites found | **14 of 14** | **holds** (≥ 8) |
+| K2 | Median fix error | **7.3 km** | **holds** (≤ 20 km) |
+| K3 | Against the cell centre | 7.3 km against **28.9 km** | **holds** |
+| K4 | Within `err_km` | **14 of 14** (100%) | **holds** (≥ 70%) |
+
+**Per site** (fix error / cell-centre error / stated `err_km`, km):
+
+| Site | Fix | Centre | `err_km` |
+|---|---|---|---|
+| Point Barrow | 5.9 | 43.5 | 47.0 |
+| Oliktok | 4.7 | 44.4 | 45.3 |
+| Barter Island | 5.9 | 12.7 | 45.3 |
+| Cape Lisburne | 1.5 | 40.0 | 42.4 |
+| Shingle Point | 6.9 | 41.3 | 43.7 |
+| Cape Parry | 10.2 | 10.8 | 45.3 |
+| Cambridge Bay | 10.6 | 19.8 | 43.7 |
+| Shepherd Bay | 8.3 | 30.8 | 42.4 |
+| Hall Beach | 7.7 | 26.9 | 42.4 |
+| Dewar Lakes | 3.2 | 15.1 | 42.4 |
+| Cape Dyer | 11.7 | 36.6 | 39.1 |
+| Brevoort Island | 6.1 | 39.4 | 35.9 |
+| Saglek | 18.9 | 2.0 | 31.5 |
+| Cartwright | 16.0 | 11.1 | 28.8 |
+
+**Diagnostics (after the check; they don't change the verdict).**
+- *Chance.* 36 candidates over about 14 million km² put a candidate within 100 km of a random point about 8% of the
+  time; a chance match would sit tens of kilometres off, not 2–19 km.
+- *Other candidates.* 21 of the 36 lie more than 150 km from every site. They are not identified here.
+- *The stated error is loose.* The largest fix error was 18.9 km, under half of most `err_km` values. A tighter
+  error needs its own test.
+- *Busy regions.* Two documented L-band sites in southern Europe, where the 100–300 km ring reads 0.50 and 0.66: one fix
+  4 km off, the other 62 km off and outside its `err_km`. In busy regions the fix is not trusted.
+
+**What this shows.** Where the background is quiet, a SMAP candidate's 2x2 fix places a long-range L-band radar
+within about 20 km, three to four times closer than the cell centre, and inside its stated `err_km` at every site.
+The emitter catalog grades such fixes C3 only where the ring reads 0.05 or less, the busiest ring in this test
+(0.005–0.049); candidates with busier rings stay C2 until a test covers them.
+
+**What it doesn't show.**
+- That the fix works where the ring is busy (Europe, western Russia, East Asia).
+- That a candidate is a radar: a wideband jammer leaking into 1400–1427 MHz would look the same.
+- That it is blind: the North Warning System sites were already known to be heard (`smap-rfi.md` section 5). The
+  test was blind to position only.
