@@ -67,7 +67,10 @@ notices have a key and a file of their own, so a reader never takes one centre's
 Read once at each build of the space weather file, inside a 20-second budget: Space Weather Canada's feed, and the
 latest message of each SIDC product. When a SIDC message is new, the archive's answers for its UTC day and the day
 before are read too, so two messages issued between runs are both kept. A centre that fails or runs out of time is
-marked not read; it never stops the space weather file. The store on file from the first run: the feed's entries from
+marked not read; it never stops the space weather file.
+
+`tools/swx_notices_backfill.py` is a one-off that reads SIDC's by-date archive day by day (one request every few seconds) and
+sends the PRESTO and all-quiet messages missing from the releases; it is run by hand, never in the deploy. The store on file from the first run: the feed's entries from
 20 Jan 2026, and SIDC's messages from the newest of each product on 11 Dec 2026.
 
 ## Terms and credit
