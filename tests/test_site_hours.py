@@ -54,8 +54,8 @@ def test_main_window_and_gate():
             f.write("{}")
         asked = {}
 
-        def fake_sync(cache, chosen, token):
-            asked["days"] = list(chosen)
+        def fake_sync(cache, chosen, token, baseline=()):
+            asked["days"], asked["baseline"] = list(chosen), list(baseline)
             return {f"{d}.hourly.parquet": "h" for d in chosen}           # no region_hourly: summary None
 
         def fake_read(path, cols):
@@ -64,6 +64,7 @@ def test_main_window_and_gate():
         site_hours.sync_sources, site_hours.read_rows = fake_sync, fake_read
         site_hours.main([os.path.join(tmp, "cache"), site, "--days", "3"])
         assert asked["days"] == ["2026-12-11", "2026-12-13"]                # 12-10 outside 3 days; 12-12 no major
+        assert asked["baseline"] and asked["baseline"][-1] == "2026-12-10"  # the days before the first hour-file day
         with open(os.path.join(site, "data", "hours", "index.json")) as f:
             idx = json.load(f)
         assert idx["days"] == ["2026-12-11", "2026-12-13"] and idx["window_days"] == 3

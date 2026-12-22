@@ -268,6 +268,77 @@ def test_build_end_to_end():
         shutil.rmtree(tmp)
 
 
+def hour_series(today_row, before_row=(40, 1), hour=14, region=A):
+    """{day: hour_table}: before_row (aircraft, severe) in `hour` on every day but the last, today_row on the last."""
+    T = {d: {(region, hour): before_row} for d in DAYS[:-1]}
+    T[DAYS[-1]] = {(region, hour): today_row}
+    return T
+
+
+def test_hour_table():
+    t = H.hour_table([(A, 3, 9, 5), (A, 4, 10, 0), (B, 24, 50, 5), (C, 5, 20, None)])
+    assert t == {(A, 4): (10, 0), (C, 5): (20, 0)}, t                    # under 10 aircraft and bad hours left out
+
+
+def test_hour_signals():
+    T = hour_series((40, 10))                                             # 25% against a usual 2.5%
+    ds = sorted(T)
+    sig, f = H.hour_signals(A, 14, ds, len(ds) - 1, T, {A})
+    assert sig == {"above": 2} and f["usual"] == 2.5 and f["excess"] == 22.5, (sig, f)
+    sig, _ = H.hour_signals(A, 14, ds, len(ds) - 1, T, set())             # no 10% hour here before: new as well
+    assert sig == {"new": 4, "above": 2}, sig
+    sig, _ = H.hour_signals(A, 14, ds, len(ds) - 1, hour_series((10, 2)), set())   # only 2 severe aircraft
+    assert sig == {}, sig
+    T = {d: v for d, v in hour_series((40, 12)).items() if d >= DAYS[-7]}     # 6 earlier days: no usual level
+    sig, f = H.hour_signals(A, 14, sorted(T), len(T) - 1, T, set())
+    assert sig == {} and f["usual"] is None, (sig, f)
+    T = hour_series((40, 12), hour=14)                                    # another hour's record is not this hour's
+    for d in DAYS[:-1]:
+        T[d] = {(A, 3): (40, 1)}
+    assert H.hour_signals(A, 14, sorted(T), len(T) - 1, T, set())[0] == {}
+
+
+def test_build_hours():
+    T = hour_series((40, 20))                                             # 50% against 2.5%: above 3
+    for d in DAYS:
+        T[d][(B, 14)] = (40, 1)
+        T[d][(C, 9)] = (40, 1)
+    T[DAYS[-1]][(B, 14)] = (40, 12)                                       # the neighbour too: above 3
+    T[DAYS[-3]][(A, 3)] = T[DAYS[-3]][(B, 3)] = (40, 8)                   # a 20% hour before: not new
+    ds = sorted(T)
+    doc = H.build_hours(DAYS[-1], ds, T)
+    assert doc["rule"] == H.HOUR_RULE and len(doc["hours"]) == 24 and doc["baseline_days"] == 30
+    assert all(not doc["hours"][h] for h in range(24) if h != 14), doc
+    p = doc["hours"][14][0]
+    assert p["rank"] == 1 and p["regions"] == sorted([A, B]) and p["score"] == 3 and p["kinds"] == ["above"], p
+    assert "14:00 to 14:59 UTC" in p["reasons"][0] and p["lanes"] == [H.LANE["aircraft"]]
+    assert H.build_hours(DAYS[0], ds, {}) is None
+
+
+def test_build_hour_files():
+    tmp, keep = tempfile.mkdtemp(), H.hour_tables
+    try:
+        site, rel = os.path.join(tmp, "site"), os.path.join(tmp, "rel")
+        os.makedirs(os.path.join(site, "data", "hours"))
+        os.makedirs(os.path.join(site, "data", "hotspots", "hours"))
+        with open(os.path.join(site, "data", "hours", "index.json"), "w") as f:
+            json.dump({"days": DAYS[-2:]}, f)
+        with open(os.path.join(site, "data", "hotspots", "hours", "2026-01-01.json"), "w") as f:
+            f.write("{}")                                                 # left the window: removed
+        T = hour_series((40, 20))
+        H.hour_tables = lambda folder, days: {d: T[d] for d in days if d in T}
+        os.makedirs(os.path.join(rel, "hours"))
+        for d in DAYS:
+            open(os.path.join(rel, "hours", f"{d}.region_hourly.parquet"), "w").close()
+        assert H.build_hour_files(rel, site) == DAYS[-2:]
+        assert sorted(os.listdir(os.path.join(site, "data", "hotspots", "hours"))) == [f"{d}.json" for d in DAYS[-2:]]
+        doc = json.load(open(os.path.join(site, "data", "hotspots", "hours", f"{DAYS[-1]}.json"), encoding="utf-8"))
+        assert doc["hours"][14][0]["score"] == 4 + 3                    # new, and 47.5 points above its usual
+    finally:
+        H.hour_tables = keep
+        shutil.rmtree(tmp)
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in list(globals().items()):

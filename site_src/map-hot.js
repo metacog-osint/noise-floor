@@ -51,6 +51,8 @@
   }
   function empty(doc, file) {
     if (file === null) return "No ranking for this day yet: it needs the day's aircraft map.";
+    if (file && file.hour != null && file.places && !file.places.length) return "Nothing moved far enough from this hour's own usual level to be listed in this hour" +
+      (file.baseline_days < 30 ? " (only " + file.baseline_days + " earlier days to compare with)." : ".");
     if (file && file.places && !file.places.length) return "Nothing moved far enough from its own usual level to be listed on this day" +
       (file.baseline_days < 30 ? " (only " + file.baseline_days + " earlier days to compare with)." : ".");
     return "";
