@@ -32,7 +32,20 @@ against its own previous 30 days, and gives points:
                  of its earlier days (up to 30) and losing GPS on under half of them (one point for any balloon)
 Neighbouring regions with points join into one place (rising and ended kept apart); a place takes its best region's
 points, plus 1 when 3 or more of its regions have points. Places with MIN_SCORE or more are kept, at most TOP, by
-points, then by excess over usual. It is a ranked list of measurements against each place's own normal: not a
+points, then by excess over usual.
+
+Hours (HOUR_RULE): on each day with an hour file (SITE/data/hours/index.json, tools/site_hours.py) every UTC hour gets
+its own places, written to SITE/data/hotspots/hours/<day>.json. They come from the region_hourly table (distinct
+aircraft per region and UTC hour, live severe GPS error; RELEASE_DIR/hours/<day>.region_hourly.parquet, kept there by
+tools/site_hours.py for the hour-file days and the 30 days before them). A region-hour counts with 10+ aircraft; its
+usual level is the median share of the same UTC hour on up to 30 earlier days that counted (7+ needed):
+  new         4  10%+ of its aircraft (3+) with severe GPS error, and no region-hour here at 10%+ (any hour) on any
+                 of the previous 30 days, with 7+ of those days counted in this hour
+  above       1-3  share at least twice the same hour's usual and 5, 10 or 25+ points above it, with 3+ aircraft
+                 with severe GPS error
+Places join, score and rank as above (+1 when 3 or more regions take part; MIN_SCORE, TOP). The day's other
+measurements are daily, so no agreement points are given by the hour, and the hourly anomaly events are the same
+measure, so they don't count as agreement either. It is a ranked list of measurements against each place's own normal: not a
 warning, not a prediction and not attribution. Aggregates only; ODbL 1.0 (derived from adsb.lol) with the credits
 of the other sources it reads.
 """
@@ -45,7 +58,7 @@ import sys
 from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "hotspots-1.2"
+VERSION = "hotspots-1.3"
 JAM_MIN_AIRCRAFT, JAM_SCORE, REGION_HEXES = 5, 10.0, 3      # as tools/board.py (the map's colouring rule)
 AREA_MIN_SAMPLE = 50          # aircraft-cells a day before a region's share counts (tools/board.py)
 USUAL_DAYS, USUAL_MIN = 30, 7
@@ -67,6 +80,14 @@ RULE = ("Each area about 300 km across against its own previous 30 days. Points:
         "cluster or losing GPS more often than its launch site's own record) 1, at most 2; 1 more when 3 or more neighbouring "
         "areas take part. Shown: 3 points or more, at most 12 places. A ranked list of measurements, not a warning or "
         "a prediction.")
+HOUR_MIN_AIRCRAFT, HOUR_MIN_BAD, HOUR_JAM_PCT = 10, 3, 10.0   # tools/nowcast.py MIN_AIRCRAFT, event_floor FLOOR,
+                              # nowcast INTERFERENCE_PCT (an "interference hour")
+HOUR_RULE = ("Each area about 300 km across in one UTC hour against the same hour on its own previous 30 days (an hour counts "
+             "with 10 or more aircraft, each counted once). Points: new GPS interference (10% or more of aircraft with severe "
+             "GPS error, at least 3, and no hour like it here in the previous 30 days) 4; severe GPS error at least twice the "
+             "same hour's usual share and 5, 10 or 25+ points above it 1, 2 or 3; 1 more when 3 or more neighbouring areas "
+             "take part. Shown: 3 points or more, at most 12 places. Other measurements are daily and give no points by the "
+             "hour. A ranked list of measurements, not a warning or a prediction.")
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
@@ -517,6 +538,116 @@ def build_day(day, ds, S, site, places=None, sondes=None):
             "baseline_days": min(i, USUAL_DAYS), "places": out}
 
 
+# ---------- hours: {day: {(region, hour): (aircraft, severe aircraft)}} from region_hourly, region-hours with 10+ aircraft
+def hour_table(rows):
+    """[(region, hour, aircraft, severe aircraft)] -> {(region, hour): (aircraft, severe)} for the hours that count."""
+    return {(r, int(h)): (int(a), int(b or 0)) for r, h, a, b in rows if a and a >= HOUR_MIN_AIRCRAFT and 0 <= int(h) < 24}
+
+
+def hour_tables(folder, days):
+    """{day: hour_table} for the days whose <day>.region_hourly.parquet is in folder (needs pyarrow)."""
+    out = {}
+    for d in days:
+        path = os.path.join(folder, f"{d}.region_hourly.parquet")
+        if not os.path.exists(path):
+            continue
+        try:
+            import pyarrow.parquet as pq
+            t = pq.read_table(path, columns=["h3", "hour", "aircraft", "bad_live_aircraft"]).to_pydict()
+        except Exception:  # noqa: BLE001 - that day goes without
+            continue
+        out[d] = hour_table(zip(t["h3"], t["hour"], t["aircraft"], t["bad_live_aircraft"]))
+    return out
+
+
+def hour_signals(r, h, ds, i, T, hot_before):
+    """Points and facts for region r in UTC hour h of day ds[i]. T is {day: hour_table}; hot_before is the set of
+    regions with a region-hour at HOUR_JAM_PCT+ on the previous USUAL_DAYS days."""
+    a, b = T[ds[i]][(r, h)]
+    prior = [T[d].get((r, h)) for d in ds[max(0, i - USUAL_DAYS):i]]
+    shares = [100.0 * x[1] / x[0] for x in prior if x]
+    usual = statistics.median(shares) if len(shares) >= USUAL_MIN else None
+    sh = 100.0 * b / a
+    sig, f = {}, {"aircraft": a, "bad": b, "share": round(sh, 1), "usual": None if usual is None else round(usual, 1),
+                  "days_covered": len(shares), "hour": h}
+    if usual is None or b < HOUR_MIN_BAD:
+        return sig, f
+    if sh >= HOUR_JAM_PCT and r not in hot_before:
+        sig["new"] = POINTS["new"]
+    if sh >= ABOVE_RATIO * usual:
+        step = sum(1 for s in ABOVE_STEPS if sh - usual >= s)
+        if step:
+            sig["above"] = step
+            f["excess"] = round(sh - usual, 1)
+    return sig, f
+
+
+def hour_reasons(sig, f):
+    hours = f"{f['hour']:02d}:00 to {f['hour']:02d}:59 UTC"
+    out = []
+    if "new" in sig:
+        out.append(f"New: {f['bad']} of {f['aircraft']} aircraft here had severe GPS error in the hour {hours}, and no hour "
+                   "had 10% or more here on any of the previous 30 days.")
+    if "above" in sig:
+        out.append(f"{pct(f['share'])} of aircraft here had severe GPS error (worse than 93 m) in the hour {hours} ({f['bad']} of "
+                   f"{f['aircraft']}), against a usual {pct(f['usual'])} in that hour: {f['excess']:.0f} points above this "
+                   f"area's own median of the same hour on {f['days_covered']} earlier days.")
+    return out
+
+
+def hour_unusual(sig, f):
+    if "new" in sig:
+        return "No hour like it here on any of the previous 30 days."
+    if "above" in sig:
+        times = f["share"] / f["usual"] if f["usual"] else None
+        return (f"{times:.0f} times this hour's usual share" if times and times < 100 else
+                "Far above this hour's usual share, which is near zero") + f" ({pct(f['share'])} against {pct(f['usual'])})."
+    return ""
+
+
+def build_hours(day, ds, T, places=None):
+    """The day's 24 hours of places, or None when the day has no region_hourly table."""
+    import h3
+    if day not in T:
+        return None
+    i = ds.index(day)
+    hot_before = {r for d in ds[max(0, i - USUAL_DAYS):i] for (r, _), (a, b) in T[d].items() if 100.0 * b / a >= HOUR_JAM_PCT}
+    by_hour = [[] for _ in range(24)]
+    for (r, h), (a, b) in T[day].items():
+        if b >= HOUR_MIN_BAD:
+            by_hour[h].append(r)
+    hours, names = [], {}
+    for h in range(24):
+        per = {}
+        for r in sorted(by_hour[h]):
+            sig, f = hour_signals(r, h, ds, i, T, hot_before)
+            if sig:
+                per[r] = (sig, f)
+        out = []
+        for n, p in enumerate(rank(per, {}), 1):
+            sig, f = per[p["best"]]
+            lat, lon = h3.cell_to_latlng(p["best"])
+            row = {"rank": n, "score": p["score"], "lat": round(lat, 2), "lon": round(lon, 2), "regions": p["regions"],
+                   "kinds": [k for k in ("new", "above") if any(k in per[r][0] for r in p["regions"])],
+                   "lanes": [LANE["aircraft"]], "reasons": hour_reasons(sig, f), "unusual": hour_unusual(sig, f),
+                   "facts": f, "wide": len(p["regions"]) >= WIDE_REGIONS}
+            if places is not None:
+                key = (p["best"], len(p["regions"]) >= WIDE_REGIONS)
+                if key not in names:
+                    try:
+                        names[key] = dict(places.label(lat, lon, p["regions"], event=key[1]),
+                                          where=places.where(lat, lon, p["regions"], event=key[1]))
+                    except Exception:           # a name is a nicety; the place stays
+                        names[key] = {}
+                row.update(names[key])
+            out.append(row)
+        hours.append(out)
+    return {"day": day, "version": VERSION, "rule": HOUR_RULE,
+            "note": "Each hour ranked against the same hour's usual level: measurements, not a warning, not a prediction "
+                    "and not attribution.",
+            "licence": "ODbL 1.0; derived from adsb.lol", "baseline_days": min(i, USUAL_DAYS), "hours": hours}
+
+
 def build(release, site, only_last=None):
     S = summaries(site, os.path.join(release, "hotspots-cache") if release else None)
     ds = sorted(S)
@@ -538,8 +669,37 @@ def build(release, site, only_last=None):
             json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
         written.append(day)
     have = sorted(os.path.basename(p)[:10] for p in glob.glob(os.path.join(out_dir, "????-??-??.json")))
+    hour_days = build_hour_files(release, site, places)
     with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as f:
-        json.dump({"days": have, "version": VERSION, "rule": RULE}, f, separators=(",", ":"))
+        json.dump({"days": have, "hour_days": hour_days, "version": VERSION, "rule": RULE, "hour_rule": HOUR_RULE}, f,
+                  separators=(",", ":"))
+    return written
+
+
+def build_hour_files(release, site, places=None):
+    """SITE/data/hotspots/hours/<day>.json for each day in SITE/data/hours/index.json whose region_hourly table is in
+    RELEASE_DIR/hours/; files for days no longer there are removed. Returns the days written."""
+    idx = load(os.path.join(site, "data", "hours", "index.json")) or {}
+    want = sorted(idx.get("days") or [])
+    out_dir = os.path.join(site, "data", "hotspots", "hours")
+    written = []
+    if want and release:
+        folder = os.path.join(release, "hours")
+        have = sorted(os.path.basename(p)[:10] for p in glob.glob(os.path.join(folder, "????-??-??.region_hourly.parquet")))
+        T = hour_tables(folder, [d for d in have if d <= want[-1]])
+        ds = sorted(T)
+        os.makedirs(out_dir, exist_ok=True)
+        for day in want:
+            doc = build_hours(day, ds, T, places)
+            if doc is None:
+                continue
+            with open(os.path.join(out_dir, f"{day}.json"), "w", encoding="utf-8") as f:
+                json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+            written.append(day)
+    if os.path.isdir(out_dir):
+        for name in os.listdir(out_dir):                # days that left the hour window
+            if name.endswith(".json") and name[:10] not in written:
+                os.remove(os.path.join(out_dir, name))
     return written
 
 

@@ -17,9 +17,10 @@
     { id: "more", title: "More layers", q: "Layers not yet sorted into a group." }
   ];
   // kind: the /data/<kind>/index.json the layer is drawn from (map.js layerFor): its day is checked against the day shown.
-  // hour: true for a layer that follows the map's hour; with an hour chosen, the key marks every other layer "whole day".
+  // hour: true for a layer that follows the map's hour; "file" for one that follows it on days with an hour file (map.js
+  // says which, through keyRows' follows); with an hour chosen, the key marks every other layer "whole day".
   var LAYERS = [
-    { box: "lyr-hot", group: "stand", kind: "hotspots", line: "Numbered places that moved furthest from their own usual level, with the reasons in words. Ranked measurements, not a warning.", keys: "notable top places today ranking new rising" },
+    { box: "lyr-hot", group: "stand", kind: "hotspots", hour: "file", line: "Numbered places that moved furthest from their own usual level, with the reasons in words. Ranked measurements, not a warning.", keys: "notable top places today ranking new rising" },
     { box: "lyr-events", group: "stand", line: "Areas and hours where severe GPS error rose well above that area's own recent level. Dashed circles are announced US GPS tests.", keys: "anomaly burst events test faa" },
     { box: "lyr-standing", group: "stand", line: "Dashed outlines: areas with GPS interference day after day, where a 30-day median of 10% or more of aircraft had severe GPS error.",
       link: { href: "/methods#standing", text: "How areas are listed" }, keys: "standing persistent every day chronic long-running" },
@@ -223,11 +224,12 @@
     api.sync = function () { openFolds(); syncView(); };   // map.js, once it has set the boxes from the link
   }
 
-  // What the key adds to a layer's name with an hour chosen: "" for a layer that follows the hour.
-  function hourTag(l, byHour) { return byHour && l && !l.hour ? " · whole day" : ""; }
+  // What the key adds to a layer's name with an hour chosen: "" for a layer that follows the hour. follows(l), when
+  // given, says whether a layer follows it on the day shown (for hour: "file"); without it only hour: true does.
+  function hourTag(l, byHour, follows) { return byHour && l && !(follows ? follows(l) : l.hour === true) ? " · whole day" : ""; }
   // The key's rows for the layers that are on (outside the base map): each layer's own swatch from the panel and its
   // name, in panel order. map.js adds them under the cell colours, so the key shows only what the map shows.
-  function keyRows(doc, byHour) {
+  function keyRows(doc, byHour, follows) {
     var out = [];
     LAYERS.forEach(function (l) {
       if (l.group === "base") return;
@@ -239,7 +241,7 @@
       if (keys.length > 1) { sw = doc.createElement("span"); sw.className = "lg-sw"; keys.forEach(function (k) { sw.appendChild(k.cloneNode(true)); }); }
       var name = "";
       lab.childNodes.forEach(function (n) { if (n.nodeType === 3) name += n.textContent; });
-      out.push({ box: l.box, swatch: sw, name: name.replace(/\s+/g, " ").trim() + hourTag(l, byHour) });
+      out.push({ box: l.box, swatch: sw, name: name.replace(/\s+/g, " ").trim() + hourTag(l, byHour, follows) });
     });
     return out;
   }

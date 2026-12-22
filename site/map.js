@@ -28,7 +28,7 @@
   }
   function emeasure() { return state.measure === "acc" ? "acc" : "jam"; }    // events and the strip follow 93 m for chg
   var state = { day: null, measure: "jam", raw: false, ev: null, evShow: true, ntShow: false, nt: null, evAll: { anom: false, burst: false }, evFocus: null,
-                iu: -1, iun: -1, playing: false, playEnd: -1, hotShow: true, hot: null, hotFocus: null, hist: null, hour: -1, hourShown: -1, hourData: null, sel: null, selSum: null };
+                iu: -1, iun: -1, playing: false, playEnd: -1, hotShow: true, hot: null, hotHr: null, hotFocus: null, hist: null, hour: -1, hourShown: -1, hourData: null, sel: null, selSum: null };
   var EV_ROWS = { anom: 15, burst: 10 };
   var TIER = { major: "Major", notable: "Notable", minor: "Minor" };
   // The map's hour (state.hour, -1 the whole day) is offered on every day. On days with an hour file (/data/hours/<day>.json,
@@ -56,7 +56,13 @@
   if (!mapEl || !window.L || !window.h3) return;
   var swx = window.NFMapSwx && window.NFMapSwx.attach ? window.NFMapSwx : null;   // map-swx.js: modelled S4 sectors, ICAO advisory areas, the day-night line
   var hot = window.NFHot || null;                       // map-hot.js: the notable places (tools/hotspots.py)
-  function hotAt(pt) { return state.hotShow && state.hot && hot ? hot.at(hot.marks(state.hot.places, cp), pt) : null; }
+  // With an hour chosen on a day with an hour file, the places are that hour's (/data/hotspots/hours/<day>.json,
+  // state.hotHr: null not loaded, false none); otherwise the day's (state.hot).
+  function hotFollows() { return state.hour >= 0 && !!(state.hotHr && state.hotHr.day === state.day && state.hotHr.hours); }
+  function hotNow() {
+    return hotFollows() ? { places: state.hotHr.hours[state.hour] || [], baseline_days: state.hotHr.baseline_days, hour: state.hour } : state.hot;
+  }
+  function hotAt(pt) { var f = state.hotShow && hot ? hotNow() : null; return f ? hot.at(hot.marks(f.places, cp), pt) : null; }
   var sxm = window.NFSondeSites || null;               // map-sondesites.js: weather balloon launch sites, scored (sonde-sites.json)
   function sxAt(pt) { return state.sxShow && state.sx && sxm ? sxm.at(sxm.marks(sxm.sites(state.sx), cp, map.getZoom()), pt) : null; }
   function swxTip(ev) {                                // these layers' rows for a point with no cell under it; none over the map's controls
@@ -538,7 +544,7 @@
           } else outline(state.evFocus);
         }
       }
-      var hotMarks = state.hotShow && state.hot && hot ? hot.marks(state.hot.places, cp) : [];   // notable places: drawn last, on top
+      var hotF = state.hotShow && hot ? hotNow() : null, hotMarks = hotF ? hot.marks(hotF.places, cp) : [];   // notable places: drawn last, on top
       hotMarks.forEach(function (mk) { obs.circles.push([mk.x, mk.y, mk.r + 2, true]); });
       // labels last, with a halo, skipping any that would overlap one already drawn or touch an outline or mark (obs);
       // a label with a mark (at) tries right, left, below and above it, and is left out if all four touch
@@ -1019,7 +1025,7 @@
       out.push({ kind: kind, label: label, x: q.x, y: q.y, skip: !!hit && hit.kind === kind && hit.key === key,
                  text: function () { return text() + km(lat, lon); } });
     }
-    if (state.hotShow && state.hot && hot) (state.hot.places || []).forEach(function (p) { add("hot", p.rank, "Notable place", p.lat, p.lon, function () { return p.rank + " · " + hot.name(p); }); });
+    if (state.hotShow && hot && hotNow()) (hotNow().places || []).forEach(function (p) { add("hot", p.rank, "Notable place", p.lat, p.lon, function () { return p.rank + " · " + hot.name(p); }); });
     if (state.nisShow && state.nis) nisVisible().forEach(function (v) { add("nis", v.s.id, "NISAR site", v.s.lat, v.s.lon, function () { return describeSite(v)[0][1]; }); });
     if (state.rtShow && state.rt && state.rt.stations) state.rt.stations.forEach(function (st) {
       var pk = rotiVal(st);
@@ -1043,8 +1049,8 @@
     if (!here && (area.length || hit)) here = [["", (placeRef(ll[0], ll[1]) || where(ll[0], ll[1])) + " · " + ll2(ll[0], ll[1])],
                                                ["Aircraft", state.measure === "spf" ? "no spoofing region here" : "too few heard here this day"]].concat(area);
     if (here) parts.push({ title: "At this point", rows: hit ? here.slice(1) : here });
-    if (state.hotShow && state.hot && hot && !(hit && hit.kind === "hot")) {
-      var hr = NFCard.hotRow(state.hot.places, r2, hot.kinds);
+    if (state.hotShow && hot && hotNow() && !(hit && hit.kind === "hot")) {
+      var hr = NFCard.hotRow(hotNow().places, r2, hot.kinds);
       if (hr) parts.push({ title: "Notable places", rows: [hr] });
     }
     var near = NFCard.nearby(pointMarks(ll, hit), ev.containerPoint);
@@ -1463,7 +1469,8 @@
   function keyLayers(el) {                             // the other layers that are on, each with its panel swatch (map-layers.js)
     if (!window.NFLayers) return;
     var own = { "lyr-sps": 1, "lyr-sn": 1, "lyr-ia": 1, "lyr-dn": 1 };   // these draw their own rows above (spsLegend, map-swx.js)
-    var rows = NFLayers.keyRows(document, state.hour >= 0).filter(function (r) { return !own[r.box]; });
+    var rows = NFLayers.keyRows(document, state.hour >= 0, function (l) { return l.hour === true || (l.box === "lyr-hot" && hotFollows()); })
+      .filter(function (r) { return !own[r.box]; });
     if (!rows.length) return;
     var br = document.createElement("span"); br.className = "lg-break"; el.appendChild(br);
     rows.forEach(function (r) {
@@ -2164,9 +2171,12 @@
     var sec = document.getElementById("hot"); if (!sec || !hot) return;
     sec.hidden = !state.hotShow;
     if (!state.hotShow) return;
-    document.getElementById("hot-day").textContent = fmtDay(state.day);
-    var known = "hotspots" in layerIndex, file = state.hot !== null ? state.hot : known && !pickDay("hotspots", state.day) ? null : undefined;
-    var n = hot.list(document.getElementById("hot-list"), document, state.hot, function (p) {
+    var follows = hotFollows();
+    document.getElementById("hot-day").textContent = fmtDay(state.day) + (follows ? ", hour containing " + hourText(state.day, state.hour)
+      : state.hour >= 0 ? " (whole day" + (hasHours(state.day) && state.hotHr !== false ? ": loading the hour's places)" : ": no hour file for this day)") : "");
+    var known = "hotspots" in layerIndex, shown = hotNow(),
+        file = shown !== null ? shown : known && !pickDay("hotspots", state.day) ? null : undefined;
+    var n = hot.list(document.getElementById("hot-list"), document, shown, function (p) {
       state.hotFocus = p.rank; state.pinned = true; state.focus = null;
       map.setView([p.lat, p.lon], Math.max(map.getZoom(), 4.5), { animate: false });
       layer.redraw();
@@ -2201,6 +2211,7 @@
     if (state.sxShow && !state.sx) loadSondeSites();
     if (state.smapShow) layerFor("smap", day).then(function (j) { if (state.day !== day) return; state.smap = j; layerNote(); layer.redraw(); });
     if (state.hotShow) layerFor("hotspots", day).then(function (j) { if (state.day !== day) return; state.hot = j; renderHot(); layer.redraw(); });
+    loadHotHours(day);
     renderHot();
     if (swx) swx.load();
     layerNote();
@@ -2212,6 +2223,18 @@
   // (that hour's 95th percentile); ICAO advisory areas in force in that hour and the day-night line (map-swx.js, through
   // attach's hour()). Every other layer stays daily, and the key says so.
   function hasHours(day) { return !!(hourIdx && hourIdx.days.indexOf(day) >= 0); }
+  var hotHrCache = {};
+  function loadHotHours(day) {                         // the day's notable places by hour (tools/hotspots.py), on hour-file days
+    if (!state.hotShow || !hasHours(day) || (state.hotHr && state.hotHr.day === day)) return;
+    if (!hotHrCache[day]) {
+      hotHrCache[day] = fetch("/data/hotspots/hours/" + day + ".json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; });
+    }
+    hotHrCache[day].then(function (j) {
+      if (state.day !== day) return;
+      state.hotHr = j && j.day === day ? j : false;
+      if (state.hour >= 0) { state.hotFocus = null; renderHot(); renderLegend(); layer.redraw(); }
+    });
+  }
   function cellHour() { return state.hourData ? state.hourShown : -1; }   // the hour the cells show; -1: the day's cells
   function cellsDaily() { cells = dayCells; cellList = dayCellList; state.hourData = null; state.hourShown = -1; }
   function cellWhy() {                                // why the cells stay daily with an hour chosen ("" when they follow it)
@@ -2244,6 +2267,7 @@
   function hourRefresh() {
     state.focus = null; state.pinned = false; tip.hidden = true;
     if (swx) swx.load();
+    state.hotFocus = null; renderHot();
     layerNote(); layer.redraw(); renderLegend(); renderStats(); renderTable(); writeHash(); hourUI();
   }
   function setHour(h) {                               // from the bar, the slider or the link
@@ -2274,7 +2298,7 @@
     hourUI();
     state.day = day; state.focus = null; state.pinned = false; tip.hidden = true; state.nisFocus = null;
     if (radar.on && radar.M) radar.M.showDay(day);
-    state.spoof = null; state.sps = null; state.spoofFocus = null; state.spsFocus = null; state.cyg = null; state.nis = null; state.s6 = null; state.smap = null; state.c2 = null; state.s1 = null; state.ls = null; state.rt = null; state.rtFocus = null; state.sd = null; state.sdFocus = null; state.hot = null; state.hotFocus = null; loadLayers(day);
+    state.spoof = null; state.sps = null; state.spoofFocus = null; state.spsFocus = null; state.cyg = null; state.nis = null; state.s6 = null; state.smap = null; state.c2 = null; state.s1 = null; state.ls = null; state.rt = null; state.rtFocus = null; state.sd = null; state.sdFocus = null; state.hot = null; state.hotHr = null; state.hotFocus = null; loadLayers(day);
     state.ev = null; state.evFocus = null; state.evAll = { anom: false, burst: false }; state.evLoading = true;
     state.nt = null; renderNotams();
     notamDays().then(function (days) {
@@ -2460,7 +2484,7 @@
   }).catch(function () { /* the map works without labels */ });
 
   fetch("/data/hours/index.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-    .then(function (j) { hourIdx = { days: (j && j.days) || [] }; hourUI(); if (state.cellsDay === state.day) hourCells(); renderSel(); });
+    .then(function (j) { hourIdx = { days: (j && j.days) || [] }; hourUI(); if (state.cellsDay === state.day) hourCells(); renderSel(); if (state.day) { loadHotHours(state.day); renderHot(); } });
   (function () {                                      // the hour: a menu beside the day, and a switch and slider under the strip
     var bar = document.getElementById("map-hour"), on = document.getElementById("hr-on"), sl = document.getElementById("hr-slider"), t = null;
     if (bar && bar.options.length < 2) {

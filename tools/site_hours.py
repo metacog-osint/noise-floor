@@ -7,7 +7,8 @@ For each of the last N days (default 30) in SITE/data/gnss/days.json whose event
 has a major anomaly event or a burst event, writes SITE/data/hours/<day>.json from that day's `<day>.hourly.parquet`
 and `<day>.region_hourly.parquet` (release pnt-data-YYYY-MM, ODbL, derived from adsb.lol), and SITE/data/hours/
 index.json listing the days that have one. The two parquet files are kept in CACHE_DIR/hours/ between deploys and
-fetched again only when the release's copy changes.
+fetched again only when the release's copy changes. The region_hourly tables of the BASELINE_DAYS days before the
+window are kept there too: tools/hotspots.py ranks each hour against the same hour on those days.
 
 A day's file holds, for each UTC hour, the res-4 cells where at least one aircraft had live severe GPS error
 (worse than 93 m) that hour: [h3, aircraft, bad_live]. Cells without one are left out, as quiet. Each hour also
@@ -25,6 +26,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "metacog-osint/noise-floor")
 DAYS = 30           # how many recent days get an hour file
+BASELINE_DAYS = 30  # region_hourly tables kept for the days before them (tools/hotspots.py USUAL_DAYS)
 FLOOR = 5           # the map's aircraft floor: a cell-hour under it is hatched, not coloured
 LICENCE = "ODbL 1.0; derived from adsb.lol"
 
@@ -69,9 +71,10 @@ def read_rows(path, cols):
     return pq.read_table(path, columns=cols).to_pylist()
 
 
-def sync_sources(cache, days, token):
-    """Fetch <day>.hourly.parquet and <day>.region_hourly.parquet for these days into cache (only new or changed
-    ones); remove cached files for days no longer wanted. Returns {name: path} of what is on hand."""
+def sync_sources(cache, days, token, baseline=()):
+    """Fetch <day>.hourly.parquet and <day>.region_hourly.parquet for these days, and <day>.region_hourly.parquet for
+    the baseline days, into cache (only new or changed ones); remove cached files for days no longer wanted. Returns
+    {name: path} of what is on hand."""
     import fetch_release_files as F
     os.makedirs(cache, exist_ok=True)
     mpath = os.path.join(cache, "manifest.json")
@@ -81,8 +84,9 @@ def sync_sources(cache, days, token):
     except (OSError, ValueError):
         manifest = {}
     names = {f"{d}.{k}.parquet" for d in days for k in ("hourly", "region_hourly")}
+    names |= {f"{d}.region_hourly.parquet" for d in baseline}
     want = {}
-    for month in sorted({d[:7] for d in days}):
+    for month in sorted({d[:7] for d in list(days) + list(baseline)}):
         try:                                           # a missing month leaves its days out
             req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/tags/pnt-data-{month}",
                                          headers={"Accept": "application/vnd.github+json", "User-Agent": "noise-floor",
@@ -132,7 +136,8 @@ def main(argv=None):
     site = args[1] if len(args) == 2 else os.path.join(ROOT, "site")
     with open(os.path.join(site, "data", "gnss", "days.json"), encoding="utf-8") as f:
         index = json.load(f)
-    recent = [d["day"] for d in (index.get("days") if isinstance(index, dict) else index)][-n:]
+    listed = [d["day"] for d in (index.get("days") if isinstance(index, dict) else index)]
+    recent = listed[-n:]
     chosen = []
     for day in recent:
         try:
@@ -143,7 +148,9 @@ def main(argv=None):
         if is_event_day(ev):
             chosen.append(day)
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    have = sync_sources(cache, chosen, token)
+    first = min(chosen) if chosen else None
+    baseline = [d for d in listed if first and d < first][-BASELINE_DAYS:]
+    have = sync_sources(cache, chosen, token, baseline)
     out = os.path.join(site, "data", "hours")
     os.makedirs(out, exist_ok=True)
     written, sizes = [], []
