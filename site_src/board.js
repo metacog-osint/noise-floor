@@ -83,6 +83,14 @@
     // the bottom line
     if (day) set("brief-day", esc(dateline(day)) + " <span>(UTC data day)</span>");
     set("brief-h", '<span class="tic-reading-k">Today\u2019s reading</span>' + esc(b.brief || b.summary || "Today's numbers are below."));
+    // the size of each change the reading names: today's share beside its usual level, with the 30 days (same rule as tools/board.py brief())
+    var big = ((h && h.areas) || []).filter(function (a) {
+      return a.today != null && a.median30 != null && a.change != null && Math.abs(a.change) >= 5 && Math.max(a.today, a.median30) >= 5;
+    }).sort(function (x, y) { return y.today - x.today; }).slice(0, 4);
+    set("brief-size", big.map(function (a) {
+      return "<li><span>" + esc(cap(area(a))) + ": <b>" + pct2(a.today) + "</b> of aircraft had severe GPS error today, against a usual " + pct2(a.median30) + "</span>" + spark(a.series || []) + "</li>";
+    }).join(""));
+    if ($("brief-size")) $("brief-size").hidden = !big.length;
     set("brief-meta", "Updated " + esc(both(b.built_utc)) + " from aircraft, satellite and official sources.");
 
     // four numbers, each beside its usual level: the median of the 30 days before (tools/board.py usual)
