@@ -44,6 +44,15 @@ def test_cmr_parse():
     assert len(g["footprint"]) == 5 and g["full_frame"]
 
 
+def test_collections():
+    # V1 products replaced PROVISIONAL ones from 21 Oct 2026: a search and the RSLC lookup must read both
+    assert "NISAR_L2_GCOV_V1" in cmr.GCOV_COLLECTIONS and "NISAR_L2_GCOV_PROVISIONAL_V1" in cmr.GCOV_COLLECTIONS
+    assert "NISAR_L1_RSLC_V1" in cmr.RSLC_COLLECTIONS
+    import inspect
+    names = inspect.signature(cmr.find_granule).parameters["short_names"].default
+    assert set(cmr.RSLC_COLLECTIONS) <= set(names) and names[0].startswith("NISAR_L1_RSLC")
+
+
 def test_bands():
     assert bands.band_edges("20+5", "A") == (1219.0, 1239.0)
     assert bands.gnss_in(1219, 1239) == ["GPS L2"]

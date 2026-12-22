@@ -7,6 +7,12 @@ import requests
 CMR = "https://cmr.earthdata.nasa.gov/search/granules.umm_json"
 UA = {"User-Agent": "nisar-rfi (research; daily poll)"}
 
+# ASF moved NISAR from the PROVISIONAL collections to the V1 ones with acquisitions from 21 Oct 2026 (18:32Z);
+# the two sets don't overlap, so a search needs both. Both carry the processor's tone-rank RFI tables.
+GCOV_COLLECTIONS = ("NISAR_L2_GCOV_V1", "NISAR_L2_GCOV_PROVISIONAL_V1")
+RSLC_COLLECTIONS = ("NISAR_L1_RSLC_V1", "NISAR_L1_RSLC_PROVISIONAL_V1")
+BETA_COLLECTIONS = ("NISAR_L1_RSLC_BETA_V1", "NISAR_L2_GCOV_BETA_V1")
+
 
 def _attrs(umm):
     out = {}
@@ -94,8 +100,7 @@ def search(short_name, bbox, start, end=None, max_items=2000, session=None):
     return out[:max_items]
 
 
-def find_granule(name, short_names=("NISAR_L1_RSLC_PROVISIONAL_V1", "NISAR_L2_GCOV_PROVISIONAL_V1",
-                                     "NISAR_L1_RSLC_BETA_V1", "NISAR_L2_GCOV_BETA_V1"), session=None):
+def find_granule(name, short_names=RSLC_COLLECTIONS + GCOV_COLLECTIONS + BETA_COLLECTIONS, session=None):
     """One granule by its GranuleUR, from the first collection that has it (None if absent)."""
     s = session or requests.Session()
     for short in short_names:
