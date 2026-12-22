@@ -28,7 +28,7 @@
   }
   function emeasure() { return state.measure === "acc" ? "acc" : "jam"; }    // events and the strip follow 93 m for chg
   var state = { day: null, measure: "jam", raw: false, ev: null, evShow: true, ntShow: false, nt: null, evAll: { anom: false, burst: false }, evFocus: null,
-                iu: -1, iun: -1, playing: false, hotShow: true, hot: null, hotFocus: null, hist: null, hour: -1, hourShown: -1, hourData: null, sel: null, selSum: null };
+                iu: -1, iun: -1, playing: false, playEnd: -1, hotShow: true, hot: null, hotFocus: null, hist: null, hour: -1, hourShown: -1, hourData: null, sel: null, selSum: null };
   var EV_ROWS = { anom: 15, burst: 10 };
   var TIER = { major: "Major", notable: "Notable", minor: "Minor" };
   // The map's hour (state.hour, -1 the whole day) is offered on every day. On days with an hour file (/data/hours/<day>.json,
@@ -2320,16 +2320,30 @@
   }
 
   // ---------- play through the days (waits for each day to load; any other control stops it)
+  // "Play the 30 days to this day" starts 29 days back and stops on the day shown when Play was pressed; the hour
+  // chosen (if any) stays on every day, as it does when stepping by hand.
   function setPlaying(on) {
+    var wasOn = state.playing;
     state.playing = on;
     var b = document.getElementById("tl-play");
     b.textContent = on ? "❚❚" : "▶"; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "Pause" : "Play through the days");
-    if (on) playStep();
+    if (!on) { state.playEnd = -1; return; }
+    if (wasOn) return;
+    var i = dayIndex(state.day), span = document.getElementById("tl-span");
+    if (span && span.value === "30" && i > 0) {
+      state.playEnd = i;
+      var start = Math.max(0, i - 29);
+      document.getElementById("map-day").value = days[start].day;
+      loadDay(days[start].day).then(function () { setTimeout(playStep, 900); }, function () { setPlaying(false); });
+      return;
+    }
+    state.playEnd = -1;
+    playStep();
   }
   function playStep() {
     if (!state.playing) return;
-    var i = dayIndex(state.day);
-    if (i >= days.length - 1) { setPlaying(false); return; }
+    var i = dayIndex(state.day), last = state.playEnd >= 0 ? state.playEnd : days.length - 1;
+    if (i >= last) { setPlaying(false); return; }
     var next = days[i + 1].day;
     if (days[i + 2]) fetch("/data/gnss/" + days[i + 2].day + ".json");     // warm the cache for the step after
     document.getElementById("map-day").value = next;
@@ -2670,7 +2684,7 @@
     document.getElementById("mp-prev").addEventListener("click", function () { setPlaying(false); stepTo(dayIndex(state.day) - 1, true); });
     document.getElementById("mp-next").addEventListener("click", function () { setPlaying(false); stepTo(dayIndex(state.day) + 1, true); });
     document.getElementById("tl-play").addEventListener("click", function () { setPlaying(!state.playing); });
-    ["mp-prev", "mp-next", "map-day"].forEach(function (id) {
+    ["mp-prev", "mp-next", "map-day", "tl-span"].forEach(function (id) {
       document.getElementById(id).addEventListener("pointerdown", function () { setPlaying(false); });
     });
     [["spoof", "spoof"], ["sps", "sps"], ["cyg", "cyg"], ["nis", "nis"], ["s6", "s6"], ["smap", "smap"], ["c2", "c2"], ["s1", "s1"], ["ls", "ls"], ["rt", "rt"], ["sd", "sd"], ["sx", "sx"], ["hot", "hot"]].forEach(function (k) {
