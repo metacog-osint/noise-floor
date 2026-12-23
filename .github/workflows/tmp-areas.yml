@@ -1,0 +1,25 @@
+name: tmp-areas
+on:
+  push:
+    branches: [region-series]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: python3 -m pip install --quiet --user h3 pyarrow numpy
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          time python3 tools/fetch_release_files.py "$RUNNER_TEMP/rel"
+          C="$RUNNER_TEMP/rel/build-cache"; mkdir -p "$C"
+          echo "== cold"; time python3 tools/area_series.py site "$RUNNER_TEMP/rel" site "$C" --workers 4
+          cp -r site/data/areas "$RUNNER_TEMP/first"
+          echo "== kept"; time python3 tools/area_series.py site "$RUNNER_TEMP/rel" site "$C" --workers 4
+          for f in "$RUNNER_TEMP"/first/*; do n=$(basename "$f"); case $n in index.json|changes.json) ;; *) cmp "$f" "site/data/areas/$n";; esac; done
+          du -sh site/data/areas "$C/area-days"; ls -laS site/data/areas | head -6; ls site/data/areas | wc -l
+          mkdir check; cp "$RUNNER_TEMP"/rel/{2025-10-03,2025-10-20,2025-12-25,2026-02-14,2026-05-07,2026-07-04,2026-09-22,2026-11-20,2026-12-22}.{map.json,anomalies.json,spoof.json} "$RUNNER_TEMP"/rel/*.loss_daily.parquet check/ || true
+      - uses: actions/upload-artifact@v4
+        with: { name: areas, path: "site/data/areas", retention-days: 2 }
