@@ -28,7 +28,8 @@ REPO = "https://github.com/metacog-osint/noise-floor"
 DOWNLOAD = REPO + "/releases/download"
 LISTING = "release-listing.json"
 VARS = {"day": r"\d{4}-\d{2}-\d{2}", "month": r"\d{4}-\d{2}", "year": r"\d{4}", "stamp": r"\d[0-9TZ:-]*",
-        "cell": r"8[0-9a-f]{14}", "any": r".+"}
+        "cell": r"8[0-9a-f]{14}", "any": r".+",
+        "area": r"(?:country|sea|region)-[a-z0-9-]+|unassigned"}
 MEASURE_DAYS = 30          # newest day files the usual publish time is measured on
 MAX_GAPS = 40              # gaps are listed one by one up to this many
 

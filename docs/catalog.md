@@ -43,7 +43,7 @@ url = spoofing["url_template"].replace("{day}", day).replace("{month}", day[:7])
 
 1. Add one object to `datasets` in `registry/datasets.json`. Copy a similar entry. Give either `path` (a site file) or
    `release` and `file`. In names, `{day}` stands for `YYYY-MM-DD`, `{month}` for `YYYY-MM`, `{year}` for `YYYY`, `{stamp}`
-   for an issue time and `{cell}` for an H3 id. Any other name in braces stands for text without a slash.
+   for an issue time `{cell}` for an H3 id and `{area}` for an area id. Any other name in braces stands for text without a slash.
 2. `licence` and `credit` are keys of the two lists at the top of the file. `sources` are ids in `registry/sources.csv`.
 3. `cannot_see` is required: say what a reader could wrongly take from the data.
 4. `freshness_key` is optional and names a row of `LAYERS` in `tools/board.py`.
