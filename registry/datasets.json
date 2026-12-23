@@ -2488,6 +2488,32 @@
    ]
   },
   {
+   "id": "milair-history",
+   "title": "Military aircraft by day",
+   "group": "military",
+   "path": "/data/milair/history.json",
+   "format": "json",
+   "status": "live",
+   "meaning": "Distinct military aircraft per day, region and role since 20 Oct 2026.",
+   "cannot_see": "A lower bound: many military aircraft fly without ADS-B or outside receiver range. An absence says nothing.",
+   "cadence": "site update",
+   "licence": "milair",
+   "credit": "milair",
+   "sources": ["adsblol-archive", "plane-alert-db"],
+   "copy_of": "milair-day",
+   "doc": "docs/validation/milair.md",
+   "fields": [
+    {"name": "days", "type": "list", "unit": null, "what": "UTC days, oldest first"},
+    {"name": "regions", "type": "object", "unit": null, "what": "one entry per region, then per role (all: every role together)"},
+    {"name": "regions{}.all", "type": "list", "unit": "aircraft", "what": "distinct aircraft, one value per day"},
+    {"name": "regions{}.tanker", "type": "list", "unit": "aircraft", "what": "the same for tankers"},
+    {"name": "regions{}.isr", "type": "list", "unit": "aircraft", "what": "reconnaissance and surveillance"},
+    {"name": "regions{}.transport", "type": "list", "unit": "aircraft", "what": "transports"},
+    {"name": "regions{}.bomber", "type": "list", "unit": "aircraft", "what": "bombers"},
+    {"name": "regions{}.fighter", "type": "list", "unit": "aircraft", "what": "fighters"}
+   ]
+  },
+  {
    "id": "swx-current",
    "title": "Space weather now",
    "group": "space-weather",
