@@ -9,7 +9,7 @@ private (`private/s1rfi/<area>/runs.json`).
 
 ## 1. Pre-registration
 
-Written and committed before `s1_runs.py` was run on any real area. The burst files were last read for the
+Written and committed (commit c33d817, pushed) before `s1_runs.py` was run on any real area. The burst files were last read for the
 `s1-rfi.md` grid-score check (24 Oct 2026); that check's sites lay 16.0 km (Rostov-on-Don) and 25.1 km (Negev) from the
 references, and those results are known here. No peak-of-run box or crossing has been computed on them.
 
@@ -54,13 +54,38 @@ position, with its stated error, in an area busy with C-band RFI. Because the re
 not show the site was the emitter in those weeks. So even on a pass, `s1-run` rows in the emitter catalog stay C1-C2
 until a same-time test passes (`S1_RUN_PASSED` in `tools/emitter_catalog.py`), and nothing about sites is published.
 
-## 2. Result
+## 2. Result (run 23 Dec 2026): fails on R2
 
-Not yet run.
+The rule ran unchanged on the burst files of `s1-rfi.md` (about 7 s for all five areas).
 
-## 3. Diagnostics
+| Area (role) | Passes / geometries | Runs | Fixes | Nearest fix to reference | Its stated error | R1 | R2 | R3 (chance) | Area |
+|---|---|---|---|---|---|---|---|---|---|
+| Rostov-on-Don, Jul-Oct 2026 (test) | 93 / 6 | 381 | 25 | **12.4 km** (3 of 3 covering geometries, 5 passes) | 3.0 km | holds | **fails** | holds (0.204) | fail |
+| Negev, Jul-Oct 2026 (test) | 61 / 4 | 246 | 18 | **6.7 km** (2 of 2, 3 passes) | 3.0 km | holds | **fails** | holds (0.213) | fail |
+| Gibson Desert (control) | - | 0 | **0** | - | - | - | - | - | **pass** |
+| Rostov-on-Don, Apr-Jul 2022 (reported) | 43 / 5 | 77 | 17 | 37.4 km | 3.0 km | - | - | (0.175) | - |
+| Voronezh oblast (reported) | 92 / 6 | 45 | 0 | none | - | - | - | - | - |
 
-Not yet run.
+**Verdict: the method fails as pre-registered.** In both test areas a fix lies within 30 km of the reference, closer
+than the grid-score sites (12.4 km against 16.0 km; 6.7 km against 25.1 km), and fixes cover only about a fifth of
+each area. But the stated error doesn't cover the reference: the crossing cores are one or two grid cells, so the
+error rule gives its 3 km floor, which is far tighter than the method can place an emitter. A fix can't be quoted
+with its `err_km`, so `s1-run` rows stay C1-C2 leads.
+
+## 3. Diagnostics (after the result; they don't change the verdict)
+
+- **Closer than chance.** The share of covered cells within the observed distance of any fix is 0.043 at Rostov-on-Don
+  (12.4 km) and 0.011 in the Negev (6.7 km). So the nearest fixes are unlikely to be that close by chance. This was
+  not a pre-stated mark.
+- **The cores are pinches, not error regions.** Both nearest fixes come from a region of 1-4 cells (radius about
+  1-2 km), where the thin along-track boxes of two or three geometries just overlap. The overlap's size says nothing
+  about how far the true emitter sits from the boxes' centres, which is set by the box length (about 15 km either
+  side of the peak) and the subswath width.
+- **Stated errors cluster at the floor.** 32% of Rostov-on-Don's fixes and 17% of the Negev's carry the 3 km floor.
+- **Rostov-on-Don 2022** (S1A, nearer in time to the reference) places its nearest fix 37.4 km away.
+- **Next test.** An error from the box geometry (for example, at least the 15 km box half-length) instead of the core's
+  size, run on fresh areas or windows: these two have now been seen and can't test it again. A same-time reference
+  (section 4) is still missing.
 
 ## 4. Same-time known emitters: what was looked for
 

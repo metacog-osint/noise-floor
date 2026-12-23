@@ -262,7 +262,7 @@ def judge(fixes, facts, ref, match_km=30.0, max_chance=0.30):
 def load_rows(area, private):
     p = os.path.join(private, "s1rfi", area, "bursts.jsonl")
     rows = [json.loads(x) for x in open(p, encoding="utf-8") if x.strip()]
-    return s1_rfi.dedupe(rows)
+    return rows                        # seam repeats are merged by time in pass_bursts and crossing
 
 
 def run_area(area, private):
