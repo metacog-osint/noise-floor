@@ -11,7 +11,7 @@ from the pnt-data-YYYY-MM releases into DIR (about 2 MB a day, kept for the next
 than its east edge crosses the 180th meridian: --box 50,160,72,-140. --box, --cells (a text file of H3 cells, res 4 or
 coarser, one a line) and --area (an id from index.json) can be repeated; together they make one area.
 
-Written at deploy, contract nf-areas/1:
+Method, column meanings and limits: docs/area-series.md. Written at deploy, contract nf-areas/1:
   index.json         every area with its definition, the column meanings and the newest day
   <id>.json          one area, one value per day and column since 1 Oct 2025
   changes.json       each area's last 7 days against the 30 before
@@ -54,7 +54,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from feeder_coverage import MIN_CELLS, NC_HEXES, NC_AIRCRAFT, classify  # noqa: E402
+from feeder_coverage import LOSS_SHARE, MIN_CELLS, NC_AIRCRAFT, NC_HEXES, classify  # noqa: E402
 
 CONTRACT = "nf-areas/1"
 LICENCE = "ODbL 1.0; derived from adsb.lol"
@@ -83,7 +83,7 @@ COLUMNS = {   # name: (unit, meaning)
     "coverage": ("class", f"covered: 3 or more aircraft in at least {MIN_CELLS} of every {REGION_CELLS} of the area's cells; "
                  "partly: fewer, but at least one of its regions reads covered; thin: fewer, and none does; not_covered: "
                  f"fewer than {NC_HEXES} of its cells have {NC_AIRCRAFT} or more aircraft (all of them for an area of under "
-                 f"{NC_HEXES} cells), so a quiet reading there means not seen; no_data: no file for the day"),
+                 f"{NC_HEXES} cells), so a quiet reading there means not seen; no_data: no file for the day, or an empty one"),
     "cells_3": ("cells", "the area's H3 res-4 cells with 3 or more aircraft"),
     "cells_5": ("cells", "the area's cells with 5 or more aircraft"),
     "regions_covered": ("H3 res-2 regions", "the area's regions that read covered (tools/feeder_coverage.py)"),
@@ -392,10 +392,10 @@ def _json(path):
 
 def day_counts(areas, folder, day):
     """One day's raw counts per area from its release files: {have, meta, rows: {area index: [RAW]}, hours: {measure:
-    {area index: {hour: n}}}}. An area with nothing but zeros has no row."""
+    {area index: {hour: n}}}}. An area with nothing but zeros has no row. None without a map file, or with an empty one."""
     a, nc, nr = areas, len(areas.cells), len(areas.regions)
     m = _json(os.path.join(folder, f"{day}.map.json"))
-    if m is None:
+    if m is None or not m["cells"]:                 # an empty file is a day the source has nothing for (5 May 2026)
         return None
     raw, have, meta = np.zeros((len(RAW), a.n)), ["map"], {}
     ih, ia, ib = (m["cols"].index(k) for k in ("h3", "aircraft", "bad_live"))
@@ -600,6 +600,10 @@ def change_text(ch, days):
                 f"of the {len(old)} before had enough aircraft for a share.")
     t = (f"Severe GPS error: {s['last7']:g}% of aircraft-cells over {_span(new[0], new[-1])}, against {s['prior30']:g}% over the "
          f"{OLD_DAYS} days before ({s['change']:+g} points).")
+    q = m.get("no_position_share_pct") or {}
+    if (q.get("last7") or 0) >= LOSS_SHARE:              # these drop out of the severe share (docs/validation/position-loss.md)
+        t += (f" At least {q['last7']:g}% of aircraft-cells heard at 10,000 ft or higher sent no GNSS position"
+              + (f", against {q['prior30']:g}%" if q["days30"] >= OLD_MIN else "") + ", so the severe share reads low.")
     a = m["aircraft_cells"]
     if a["last7"] and a["prior30"]:
         t += f" Aircraft heard: {100 * a['last7'] / a['prior30']:.0f}% of the earlier daily average."
@@ -657,7 +661,7 @@ def all_counts(areas, folder, cache_dir=None, workers=1):
         out[d] = json.loads(b)
     store.prune()
     print(f"areas: {len(days)} days, {len(todo)} read, {len(days) - len(todo)} kept")
-    return out
+    return {d: c for d, c in out.items() if c is not None}
 
 
 def low_volume(days, counts):

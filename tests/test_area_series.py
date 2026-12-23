@@ -202,16 +202,19 @@ def test_site():
         for i, day in enumerate(days):
             if day == "2026-01-20":
                 continue
+            if day == "2026-01-21":
+                write_day(d, day, [])              # the source had an empty day
+                continue
             bad = 8 if i >= 38 else 1
             write_day(d, day, [(c, 6 if day == "2026-02-01" else 20, bad) for c in ee], baseline=i > 4, loss=None if i < 40 else [])
         idx, J = small_run(d, site, cache)
-        assert idx["missing_days"] == ["2026-01-20"] and [x["day"] for x in idx["short_days"]] == ["2026-02-01"]
+        assert idx["missing_days"] == ["2026-01-20", "2026-01-21"] and [x["day"] for x in idx["short_days"]] == ["2026-02-01"]
         assert set(idx["columns"]) == set(S.COLUMNS) and idx["last_day"] == "2026-02-14"
         a = J("country-ee.json")
         assert a["day"] == days and all(len(a[c]) == len(days) for c in S.COLUMNS)
-        k = days.index("2026-01-20")
-        assert a["coverage"][k] == "no_data" and a["aircraft_cells"][k] is None and a["median30_days"][k] is None
-        assert a["severe_share_pct"][-1] == 40 and a["severe_share_median30_pct"][-1] == 5 and a["median30_days"][-1] == 30
+        for k in (days.index("2026-01-20"), days.index("2026-01-21")):
+            assert a["coverage"][k] == "no_data" and a["aircraft_cells"][k] is None and a["median30_days"][k] is None
+        assert a["severe_share_pct"][-1] == 40 and a["severe_share_median30_pct"][-1] == 5 and a["median30_days"][-1] == 28    # two of the 30 have no data
         assert a["severe_share_median30_pct"][5] is None and a["median30_days"][5] == 5 and a["severe_share_median30_pct"][7] == 5
         assert a["anomaly_severe_region_hours"][:6] == [None] * 5 + [0]
         ly = J("country-ly.json")
@@ -220,8 +223,8 @@ def test_site():
         c = ch["areas"]["country-ee"]
         assert ch["last7"] == ["2026-02-08", "2026-02-14"] and ch["prior30"] == ["2026-01-09", "2026-02-07"]
         s = c["measures"]["severe_share_pct"]
-        assert c["comparable"] and s["last7"] == 40 and s["days7"] == 7 and s["days30"] == 29 and s["change"] == round(40 - s["prior30"], 2)
-        assert "8 Feb to 14 Feb 2026" in c["text"] and c["coverage_days"]["prior30"]["no_data"] == 1
+        assert c["comparable"] and s["last7"] == 40 and s["days7"] == 7 and s["days30"] == 28 and s["change"] == round(40 - s["prior30"], 2)
+        assert "8 Feb to 14 Feb 2026" in c["text"] and c["coverage_days"]["prior30"]["no_data"] == 2
         assert not ch["areas"].get("country-ly", {}).get("comparable")
         t = pq.read_table(os.path.join(site, "data", "areas", "area-days.parquet")).to_pylist()
         assert len(t) == 4 * len(days)
@@ -255,6 +258,18 @@ def test_site():
         S.FIRST_DAY = first
         for x in (d, site, cache):
             shutil.rmtree(x)
+
+
+def test_change_text_names_lost_positions():
+    """Where many aircraft send no position the sentence says so, because the severe share leaves them out."""
+    days = S.calendar("2026-01-01", "2026-02-06")
+    cols = {c: [None] * 37 for c in S.COLUMNS}
+    cols.update(coverage=["covered"] * 37, aircraft_cells=[100] * 37, severe_aircraft_cells=[10] * 37, severe_share_pct=[10.0] * 37,
+                loss_heard=[200] * 37, loss_no_position=[100] * 37, no_position_share_pct=[50.0] * 37)
+    t = S.change_text(S.change(cols, 37), days)
+    assert "At least 50% of aircraft-cells" in t and "reads low" in t and "31 Jan to 6 Feb 2026" in t, t
+    cols.update(loss_no_position=[2] * 37, no_position_share_pct=[1.0] * 37)
+    assert "no GNSS position" not in S.change_text(S.change(cols, 37), days)
 
 
 def test_slugs_and_box_text():
