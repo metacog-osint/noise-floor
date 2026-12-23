@@ -57,3 +57,34 @@ median stated error; the stripe fix nearest each reference against the peak-of-r
 **What a pass would show, and what it would not.** As for the run method: agreement with a documented site, with its
 stated error, in an area busy with C-band RFI. The references aren't same-time, so stripe rows would stay C1-C2 in the
 emitter catalog, and nothing about sites is published.
+
+## 2. Result (run 23 Dec 2026): fails
+
+The rule ran unchanged. All 360 products of the three areas were read (186 Rostov-on-Don, 118 Negev, 56 control),
+none failed, and the whole run took about 10 minutes.
+
+| Area (role) | Runs (measured) | Null 95th pct | Stripes | Fixes | Nearest fix to reference | Its stated error | R1 | R2 | R3 (chance) | Area |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Rostov-on-Don, Jul-Oct 2026 (test) | 381 (361) | 10.3 dB | 7 | **0** | none | - | **fails** | fails | holds (0) | fail |
+| Negev, Jul-Oct 2026 (test) | 246 (215) | 0.97 dB | 36 | 4 | **83.5 km** | 20.8 km | **fails** | fails | holds (0.051) | fail |
+| Gibson Desert (control) | 0 | 1.6 dB | 0 | **0** | - | - | - | - | - | **pass** |
+| Voronezh oblast (reported; smoke run before the test) | 45 (43) | 2.4 dB | 7 | 0 | - | - | - | - | - | - |
+
+**Verdict: the method fails as pre-registered.** Neither test area has a fix within 30 km of its reference. Both are
+further than the peak-of-run fixes from the same runs (12.4 km and 6.7 km).
+
+## 3. Diagnostics (after the result; they don't change the verdict)
+
+- **At a 1/32 overview, the runs barely show in the image.** The median run's peak anomaly is 0.28 dB in the Negev
+  and 1.0 dB at Rostov-on-Don. Unflagged windows reach similar values. In the Negev, the stripes that passed the null
+  were broad, low rises: their half-widths ran 4-87 km, not the narrow rows the method assumed.
+- **Rostov-on-Don's null is high (10.3 dB).** Unflagged windows there include large transient brightening, most
+  likely wind on the Sea of Azov and the Don delta (not checked). So only the brightest 7 of 361 runs passed.
+- **The Negev stripe that crosses the reference most closely** (geometry 21D, IW3) lies 2.8 km from it along track,
+  but its band is 21 km wide, and most bands crossing the reference lie 75-110 km away.
+- **What this does not test.** The full-resolution image (about 10 m, 32 times as many rows) or VV. Bellingcat's stripes
+  are seen in full-resolution maximum composites. Reading the full VH band costs about 400 MB a product, or about
+  150 GB for these areas. That would have to run in Actions, and the 1/32 result gives no sign it would pass.
+
+**Disposition.** The stripe port is dropped as a fix method at overview resolution. `s1_stripes.py` stays as the
+measured record of this test. It feeds nothing into the emitter catalog.
