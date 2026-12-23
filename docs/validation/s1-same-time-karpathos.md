@@ -78,3 +78,42 @@ or duty cycle). The test can't tell these apart; `S1_RUN_PASSED` stays False.
   https://www.adriadefense.com/greece-moves-patriot-battery-to-crete-to-protect-souda-bay/
 
 Contains modified Copernicus Sentinel data 2025-2026.
+
+## 2. Result (run 23 Dec 2026): passes
+
+The pre-registration was pushed (commit c0ec9d7) before the windows were fetched. `s1_rfi.py run` then read 121
+(control), 236 (before), 240 (on) and 146 (after) GRD annotations from Planetary Computer, all without failures, and
+`s1_runs.py test --rule v2` ran unchanged with the reference at 35.62°N 27.16°E.
+
+| Area (role) | Passes / geometries | Runs | Fixes | Nearest fix to reference | Its stated error | Chance (30 km) | Marks |
+|---|---|---|---|---|---|---|---|
+| `karpathos-on` (test) | 121 / 4 | 424 | 29 | **7.0 km** (4 of 4 geometries, 28 passes) | 15.0 km | 0.243 | R1, R2, R3 hold |
+| `karpathos-before` (contrast) | 119 / 4 | 368 | 35 | 69.0 km | 22.3 km | 0.308 | S1 holds (no fix within 30 km) |
+| `karpathos-after` (reported) | 73 / 4 | 257 | 22 | 31.1 km | 25.4 km | 0.226 | no mark |
+| `control-aus-2026k` (control) | 46 / 3 | 3 | **0** | - | - | - | C1 holds |
+
+**Verdict: the same-time test passes as pre-registered.** While the battery was reported on Karpathos, a fix seen by
+all four geometries lay 7.0 km from the island's middle, on its east side, with a stated error of 15 km. In the six
+months before, the nearest fix was 69 km away; after the reported move, 31.1 km. The control had no fix.
+
+**Reported without marks.**
+- Fixes within their own stated error of the reference: 1 of 29 (on), 0 of 35 (before), 0 of 22 (after).
+- Fixes within 30 km of the reference: two in the on window (7.0 and 22.7 km), none before or after.
+- The area is busy in every window: 19.3% (before), 24.8% (on) and 26.4% (after) of bursts were flagged, and each
+  window has 22-35 fixes elsewhere in the box. These are leads; no test here checks them.
+- Passes with a run whose box covers the fix position, by geometry: before 131A 13, 138D 3, 29A 5, 36D 3; on 131A 9,
+  138D 8, 29A 5, 36D 6; after 138D 3, 29A 2, 36D 3. Interference over the island's east side appears in every window,
+  mostly on the ascending tracks, so something there emits before the battery arrived too. What changed in the on
+  window is that the descending tracks hit it more often, enough for the four geometries to agree on a crossing.
+
+## 3. What this means
+
+- Rule v2 put a fix within 15 km of a radar reported on the ground in the same weeks, and not in the months before or
+  after. With the Negev pass in `s1-peak-of-run-retest.md`, the method has now passed on a documented site and on a
+  same-time one.
+- The fix does not locate the battery on the island: the reference is the island's middle, and no source gives the
+  site. The contrast window doesn't rule out another emitter that changed in the same months, and the ascending
+  tracks show interference near the island before the battery arrived.
+- `S1_RUN_PASSED` is set True in `tools/emitter_catalog.py`, as stated in section 1: repeated `s1-run` fixes (3 or
+  more passes, 2 or more geometries) can now reach C3 in the private catalog. Nothing about sites is published from
+  this test.
