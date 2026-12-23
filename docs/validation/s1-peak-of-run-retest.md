@@ -57,7 +57,7 @@ nothing about sites is published.
 ## 2. Result (run 23 Dec 2026): passes, on the Negev
 
 The pre-registration was pushed (commit 4f623a2) before the windows were fetched. `s1_rfi.py run` then read 52
-(control), the Negev's and 162 (Rostov-on-Don) GRD annotations from Planetary Computer, and `s1_runs.py test --rule v2`
+(control), 117 (Negev) and 162 (Rostov-on-Don) GRD annotations from Planetary Computer, and `s1_runs.py test --rule v2`
 ran unchanged.
 
 | Area (role) | Passes / geometries | Runs | Fixes | Nearest fix to reference | Its stated error | R1 | R2 | R3 (chance) | Area |
