@@ -4,7 +4,7 @@ Every source is mocked with responses shaped like the live ones (checked 14 and 
 channels here are neutral test values, not the private watch lists.
 Run: python tests/test_pollers.py
 """
-import csv, io, json, os, shutil, sys, tempfile
+import csv, io, json, os, shutil, sys, tempfile, urllib.error
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,24 +37,6 @@ End DateStart DateLocationGPS#Test Name
 32-36-24N 114-12-05W131 NM191 NM09 Oct06 OctYuma, AZGPS 26-02RANGE_C
 """
 
-REPORTS_HTML = """<html><body><table class="table table-striped" id="gps_pr_table"><thead><tr>
-<th scope="col" id="index">Index</th><!---<th>Disruption Date/Time</th>---><th>Disruption Date</th><th>Location</th>
-<th class="typeCol">Type</th><th>Description</th><th>Cause</th><th>Closed Date</th></tr></thead><tbody>
-{rows}</tbody></table></body></html>"""
-REPORT_ROW = """<tr><td id="{i}">{i}</td><!---<td>{d}<br>15:45:00 CET</td>---><td class="occDate">{d}</td><!---<td>10/13/2026</td>--->
-<td>{loc}</td><td class="typeCol">Marine</td><td class="col_text_break">USER: Loss of GPS <br>NAVCEN: {nav}</td>
-<td>{cause}</td><td>{closed}</td></tr>"""
-
-
-def reports_page(extra=None, cause2=""):
-    rows = [REPORT_ROW.format(i=2, d="10/05/2026", loc="Test Harbor", nav="Under review." if not cause2 else "Reviewed.",
-                              cause=cause2, closed="10/08/2026" if cause2 else ""),
-            REPORT_ROW.format(i=1, d="01/02/2026", loc="Old Port", nav="Reviewed.", cause="User Equipment", closed="01/09/2026")]
-    if extra:
-        rows.insert(0, extra)
-    return REPORTS_HTML.format(rows="".join(rows))
-
-
 def kos_page(rows):
     return "<table>" + "".join(rows) + "</table>"
 
@@ -77,7 +59,7 @@ class Fake:
     """Canned responses by URL; records every request. Unknown URLs fail, so nothing reaches the network."""
 
     def __init__(self):
-        self.calls, self.scenario = [], {"ukmto_new": False, "kos_new": False, "report_new": False}
+        self.calls, self.scenario = [], {"ukmto_new": False, "kos_new": False}
 
     def __call__(self, url, headers, timeout):
         assert headers.get("User-Agent", "").startswith("noise-floor"), headers
@@ -106,22 +88,13 @@ class Fake:
             return json.dumps({"smaps": [], "fake_area": url.split("navArea=")[1].split("&")[0]}).encode()   # bodies differ per area, as real ones do
         if url == W.NAVCEN_TESTS:
             return b"%PDF-test"   # pdf_text is replaced in the end-to-end test
-        if url == W.NAVCEN_REPORTS:
-            extra = REPORT_ROW.format(i=3, d="10/06/2026", loc="New Bay", nav="", cause="", closed="") if s["report_new"] else None
-            return reports_page(extra, cause2="Unknown Interference" if s["report_new"] else "").encode()
-        if "sccd.royalnavy.mod.uk/api/ukmto/products-count/" in url:   # shapes as returned live, 14 Oct 2026
-            return json.dumps([{"id": "m-now", "name": W.MONTHS[NOW.month - 1], "productItemCount": 2},
-                               {"id": "m-next", "name": W.MONTHS[NOW.month % 12], "productItemCount": 0}]).encode()
-        if "sccd.royalnavy.mod.uk/api/ukmto/products/" in url:
-            if "m-now" not in url:
-                return b"null"                                         # an empty month comes back as JSON null
-            items = [{"id": "p-079", "reference": "JMIC Update 079", "issueDate": f"{d}T08:00:00Z", "location": "Red Sea",
-                      "pdfUrl": "https://www.ukmto.org/-/media/ukmto/products/update-079-jmic-advisory-note.pdf"}]
-            if s["ukmto_new"]:
-                items.insert(0, {"id": "p-081", "reference": "JMIC Update 081", "issueDate": f"{d}T09:00:00Z",
-                                 "location": "Red Sea",
-                                 "pdfUrl": "https://www.ukmto.org/-/media/ukmto/products/update-081-jmic-advisory-note.pdf"})
-            return json.dumps(items).encode()
+        if url == W.UKMTO_API:
+            def rec(n, hours):
+                t = (NOW - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                return {"sitecoreId": f"s-{n}", "incidentIssuer": "UKMTO", "incidentNumber": str(n), "utcDateCreated": t,
+                        "utcDateOfIncident": t, "incidentTypeName": "Advisory", "place": "Red Sea",
+                        "pdf": f"https://www.ukmto.org/products/advisory_{n}.pdf"}
+            return json.dumps(([rec(81, -1)] if s["ukmto_new"] else []) + [rec(79, 30)]).encode()
         if url.startswith(W.KOS):
             path = url[len(W.KOS):]
             assert not any(x in path for x in W.KOS_DISALLOWED), url
@@ -230,13 +203,117 @@ def test_navcen_tests_parse():
         pass
 
 
-def test_navcen_reports_parse():
-    reps = W.navcen_reports_parse(reports_page())
-    assert [r["index"] for r in reps] == [2, 1]
-    r = reps[0]
-    assert (r["date"], r["location"], r["type"], r["user"], r["navcen"], r["cause"], r["closed"]) == \
-        ("2026-10-05", "Test Harbor", "Marine", "Loss of GPS", "Under review.", "", ""), r
-    assert "CET" not in json.dumps(reps), "commented-out cells are dropped"
+def fixture(name):
+    return open(os.path.join(ROOT, "tests", "fixtures", "watch", name), encoding="utf-8").read()
+
+
+def test_navcen_tests_left_to_right_layout_and_none_scheduled():
+    upd, tests = W.navcen_tests_parse(fixture("navcen_tests_2026-12-14.txt"))
+    assert upd.isoformat() == "2026-12-14" and len(tests) == 1, tests
+    t = tests[0]
+    assert (t["name"], t["gps"], t["location"], t["start"], t["end"]) == \
+        ("YPG_AZ", "GPS 26-24", "Blythe, CA", "2026-12-14", "2026-12-17"), t
+    assert (t["lat"], t["lon"], t["range_nm_10000ft"], t["range_nm_50ft"]) == (33.365, -114.335, 6.0, 7.0), t
+    none = fixture("navcen_tests_none_2026-12-21.txt")
+    assert W.navcen_tests_parse(none)[1] == [] and W.NO_TESTS_RE.search(none)
+    try:
+        W.navcen_tests_parse("LAST UPDATE 12/14/26\nYPG_AZ GPS 26-24 in some other layout")
+        raise AssertionError("a listed test that doesn't parse must fail loudly")
+    except ValueError:
+        pass
+
+
+def test_navcen_zero_rows():
+    real = W.pdf_text
+    tmp = tempfile.mkdtemp()
+    try:
+        for text, status in ((fixture("navcen_tests_none_2026-12-21.txt"), "OK"), ("LAST UPDATE 12/21/26\n", "ERROR")):
+            W.pdf_text = lambda body: text
+            out = os.path.join(tmp, status)
+            W.run(out=out, raw=os.path.join(tmp, "raw"), config=os.path.join(tmp, "none.json"), now=NOW, opener=Fake(),
+                  only={"navcen-tests"})
+            h = json.load(open(os.path.join(out, "state.json"), encoding="utf-8"))["health"]["USCG NAVCEN"]
+            assert h["status"] == status, h
+    finally:
+        W.pdf_text = real
+        shutil.rmtree(tmp)
+
+
+def test_ukmto_incident_list():
+    doc = fixture("ukmto_all.json")
+    class F(Fake):
+        def __call__(self, url, headers, timeout):
+            return doc.encode() if url == W.UKMTO_API else super().__call__(url, headers, timeout)
+    tmp = tempfile.mkdtemp()
+    try:
+        # state left by the older reader: reports made before its last good run are not new, later ones are
+        state = {"health": {"UKMTO": {"last_ok_iso": "2026-12-23T00:00:00+00:00"}}}
+        ctx = W.Ctx(datetime(2026, 12, 23, 20, tzinfo=timezone.utc), state, None, tmp, tmp, opener=F())
+        got = {t["title"]: t for t in W.src_ukmto(ctx)}
+        assert got["UKMTO Advisory: UKMTO 263-26, Gulf of Oman"].get("baseline") is True, list(got)
+        new = got["UKMTO Attack: UKMTO 266-26, Northern Arabian Gulf"]
+        assert "baseline" not in new and new["url"].startswith("https://www.ukmto.org/") and \
+            new["event_time"] == "2026-12-23T16:25Z", new
+    finally:
+        shutil.rmtree(tmp)
+
+
+def test_nga_memoranda_when_api_is_down():
+    memo = fixture("nga_memo.txt")
+    class Down(Fake):
+        def __call__(self, url, headers, timeout):
+            if "/api/publications/smaps" in url:
+                raise urllib.error.HTTPError(url, 503, "Service Unavailable", {}, None)
+            if "apology_objects/DailyMem" in url:
+                return memo.encode()
+            return super().__call__(url, headers, timeout)
+    tmp = tempfile.mkdtemp()
+    try:
+        ctx = W.Ctx(datetime(2026, 12, 23, 20, tzinfo=timezone.utc), {"health": {}}, None, tmp, tmp, opener=Down())
+        got = W.src_nga(ctx)
+        assert got and all(t["grade"] == "WARNING" and t["event_time"].startswith("2026-") for t in got), got
+        assert got[0]["title"].startswith(("HYDROLANT", "HYDROPAC", "NAVAREA", "HYDROARC")), got[0]
+        assert "503" in ctx.msgs["NGA MSI"]
+        ctx.now += timedelta(days=10)
+        try:
+            W.src_nga(ctx)
+            raise AssertionError("an old memorandum must not pass as current")
+        except ValueError as e:
+            assert "old" in str(e), e
+    finally:
+        shutil.rmtree(tmp)
+
+
+def test_failing_since_and_status_file():
+    class Down(Fake):
+        up = False
+        def __call__(self, url, headers, timeout):
+            if url == W.UKMTO_API and not self.up:
+                raise urllib.error.HTTPError(url, 400, "Bad Request", {}, None)
+            return super().__call__(url, headers, timeout)
+    tmp = tempfile.mkdtemp()
+    try:
+        out, fake = os.path.join(tmp, "out"), Down()
+
+        def go(days):
+            r = W.run(out=out, raw=os.path.join(tmp, "raw"), config=os.path.join(tmp, "none.json"),
+                      now=NOW + timedelta(days=days), opener=fake, only={"ukmto"})
+            st = json.load(open(os.path.join(out, "watch-status.json"), encoding="utf-8"))
+            page = open(r["digest"] if os.path.isabs(r["digest"]) else os.path.join(ROOT, r["digest"]),
+                        encoding="utf-8").read()
+            return st["sources"][0], page
+
+        s, page = go(0)
+        assert (s["status"], s["days_failing"], s["note"]) == ("failing", 0, "HTTP 400") and "## Failing" not in page, s
+        s, page = go(1)
+        assert s["days_failing"] == 1 and "**UKMTO** has failed for 1 day(s)" in page, (s, page)
+        fake.up = True
+        s, page = go(2)
+        assert s["status"] == "ok" and s["failing_since"] is None and "## Failing" not in page, s
+        full = W.public_status({"KingOfSat": {"status": "ERROR"}, "Page watch": {"status": "OK"}}, NOW)
+        assert full["sources"] == [], "private-watch sources stay out of the public file"
+    finally:
+        shutil.rmtree(tmp)
 
 
 def test_kos_parse_and_robots_guard():
@@ -351,7 +428,7 @@ def test_end_to_end():
         r1 = go(NOW)
         alerts = [json.loads(l) for l in open(os.path.join(out, "alerts.jsonl"), encoding="utf-8")]
         srcs = {a["source"] for a in alerts}
-        assert srcs == {"NOAA SWPC", "NGA MSI", "USCG NAVCEN", "USCG NAVCEN reports", "Cloudflare Radar"}, srcs
+        assert srcs == {"NOAA SWPC", "NGA MSI", "USCG NAVCEN", "Cloudflare Radar"}, srcs
         cf = sorted(a["title"] for a in alerts if a["source"] == "Cloudflare Radar")
         assert cf == ["Internet outage: Testland (government directed)", "Traffic anomaly (unverified): AS64500 TESTSAT (QQ)"], cf
         assert len([a for a in alerts if a["source"] == "NOAA SWPC"]) == 1, "alerts only, not watches or old messages"
@@ -360,10 +437,8 @@ def test_end_to_end():
         assert nga[0]["title"].startswith("NAVAREA IV 1/2026 (subregion 11): GPS SIGNALS"), nga
         tests = [a for a in alerts if a["source"] == "USCG NAVCEN"]
         assert len(tests) == 1 and "RANGE_C" in tests[0]["title"], "tests already over when first seen aren't listed"
-        rep = [a for a in alerts if a["source"] == "USCG NAVCEN reports"]
-        assert len(rep) == 1 and rep[0]["title"].startswith("Report 2,"), "first run lists only recent reports"
-        # baselined: UKMTO's existing product, the old NAVCEN report, two finished tests (KingOfSat: nothing recent)
-        assert r1["baselined"] == 4, r1
+        # baselined: UKMTO's existing report, two finished tests (KingOfSat: nothing recent)
+        assert r1["baselined"] == 3, r1
         h = json.load(open(os.path.join(out, "state.json"), encoding="utf-8"))["health"]
         assert all(v["status"] == "OK" for v in h.values()), h
         page = open(os.path.join(ROOT, out, r1["digest"]) if not os.path.isabs(r1["digest"]) else r1["digest"], encoding="utf-8").read()
@@ -384,23 +459,21 @@ def test_end_to_end():
         stored = [f for f in os.listdir(os.path.join(raw, NOW.strftime("%Y-%m-%d"))) if f != "index.jsonl"]
         assert len(stored) == len({x["sha256"] for x in idx}), "each distinct body stored once"
 
-        # third run: new UKMTO product, KingOfSat removal, NAVCEN report and an update to an earlier one
-        fake.scenario.update(ukmto_new=True, kos_new=True, report_new=True, page_new=True)
+        # third run: new UKMTO report, KingOfSat removal, new page links
+        fake.scenario.update(ukmto_new=True, kos_new=True, page_new=True)
         r3 = go(NOW + timedelta(hours=4))
         new = [json.loads(l) for l in open(os.path.join(out, "alerts.jsonl"), encoding="utf-8")][len(alerts):]
         kos = [a for a in new if a["source"] == "KingOfSat"]
         assert len(kos) == 1 and kos[0]["title"].startswith("WATCHED · 19.2E") and "26.0E" in kos[0]["detail"], kos
         uk = [a for a in new if a["source"] == "UKMTO"]
-        assert len(uk) == 1 and "081" in uk[0]["title"] and uk[0]["url"].endswith(".pdf") and "JMIC" in uk[0]["detail"], uk
-        rep = sorted(a["title"] for a in new if a["source"] == "USCG NAVCEN reports")
-        assert len(rep) == 2 and rep[0].startswith("Report 2 updated") and rep[1].startswith("Report 3,"), rep
+        assert len(uk) == 1 and "81-" in uk[0]["title"] and uk[0]["url"].endswith(".pdf"), uk
         pw = sorted((a for a in new if a["source"] == "Page watch"), key=lambda a: a["title"])
         assert len(pw) == 2, pw
         assert "Summary (PDF)" in pw[0]["detail"], "a file appearing on an empty page fires"
         pw = pw[1:]
         assert pw[0]["grade"] == "WARNING" and "Decision three" in pw[0]["detail"], pw
         assert "About" not in pw[0]["detail"], "links outside the page's pattern are ignored"
-        assert r3["new_triggers"] == 6, r3
+        assert r3["new_triggers"] == 4, r3
 
         # a seen id is remembered beyond 14 days (emso-watch pruned at 14 d, so in-force warnings re-fired)
         r4 = go(NOW + timedelta(days=20))
