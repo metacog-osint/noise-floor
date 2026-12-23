@@ -7,7 +7,8 @@ this file holds methods only.
 Inputs
 - SMAP: per-day cell files `data/smap/days/<day>.parquet` (cell, lat, lon, looks, det). `smap` finds cells lit
   above their 100-300 km ring and places each with the 2x2 corner fix (docs/validation/smap-corner-fix.md).
-- Sentinel-1: `private/s1rfi/<area>/sites.json` from tools/s1_rfi.py (plus any `--s1` file).
+- Sentinel-1: `private/s1rfi/<area>/sites.json` from tools/s1_rfi.py (plus any `--s1` file), and the peak-of-run
+  fixes `private/s1rfi/<area>/runs.json` from tools/s1_runs.py (`s1-run` rows; docs/validation/s1-peak-of-run.md).
 - NISAR: `sites.geojson` under `private/nisar/` from `python -m nisar_rfi` (where present).
 - Seed rows and claims: `private/emitters/seed.jsonl`, entered by hand with their grades.
 
@@ -57,6 +58,9 @@ SMAP_FIX_PASSED = True
 SMAP_FIX_MAX_RING = 0.05
 
 ERR_KM = {"s1-burst": 50.0, "nisar": 24.0}   # S-1: location check failed (s1-rfi.md), sites are 10-50 km leads
+# S-1 peak-of-run fixes carry their own err_km. They reach C3 only after a same-time known-answer test passes
+# (docs/validation/s1-peak-of-run.md); until then they stay C1-C2 leads.
+S1_RUN_PASSED = False
 BANDS = ("vhf", "uhf", "p", "l", "s", "c", "x")
 GRADES = ("C0", "C1", "C2", "C3", "C4")
 OSM_URL = "https://overpass-api.de/api/interpreter"
@@ -295,6 +299,23 @@ def s1_rows(paths):
     return out
 
 
+def s1_run_rows(paths):
+    out = []
+    for p in paths:
+        d = json.load(open(p, encoding="utf-8"))
+        for i, f in enumerate(d.get("fixes", [])):
+            rep_ = f.get("passes", 0) >= 3 and len(f.get("geoms_hit", [])) >= 2
+            grade = ("C3" if S1_RUN_PASSED else "C2") if rep_ else "C1"
+            out.append(row(f["lat"], f["lon"], f["err_km"], "c", "s1-run", grade,
+                           first=(d.get("first_seen") or "")[:10], last=(d.get("last_seen") or "")[:10],
+                           evidence=[{"method": "s1-run", "area": d.get("area"), "fix": i,
+                                      "passes": f.get("passes"), "geoms_hit": f.get("geoms_hit"),
+                                      "geoms_cover": f.get("geoms_cover")}],
+                           active={"s1-run": [len(f.get("geoms_hit", [])), len(f.get("geoms_cover", []))]},
+                           pattern="pulsed"))
+    return out
+
+
 def nisar_rows(paths):
     out = []
     for p in paths:
@@ -480,6 +501,8 @@ def main(argv=None):
             rows += smap_rows([json.loads(x) for x in open(args.cands, encoding="utf-8") if x.strip()])
         s1 = sorted(glob.glob(os.path.join(pv, "s1rfi", "*", "sites.json"))) + (args.s1 or [])
         rows += s1_rows(s1)
+        s1r = sorted(glob.glob(os.path.join(pv, "s1rfi", "*", "runs.json")))
+        rows += s1_run_rows(s1r)
         rows += nisar_rows(sorted(glob.glob(os.path.join(pv, "nisar", "**", "sites.geojson"),
                                             recursive=True)))
         cat = merge(rows)
@@ -497,7 +520,7 @@ def main(argv=None):
         by = {}
         for r in cat:
             by[r["place_grade"]] = by.get(r["place_grade"], 0) + 1
-        print(json.dumps({"rows": len(cat), "by_grade": by, "s1_files": len(s1), "out": args.out}))
+        print(json.dumps({"rows": len(cat), "by_grade": by, "s1_files": len(s1), "s1_run_files": len(s1r), "out": args.out}))
 
 
 if __name__ == "__main__":
