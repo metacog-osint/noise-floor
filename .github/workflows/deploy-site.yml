@@ -122,6 +122,12 @@ jobs:
         if: steps.pick.outputs.sha != ''
         continue-on-error: true
         run: python3 tools/site_feeds.py site
+      # One index of every published file (site/data/catalog.json, schema beside it): newest file, usual publish time from
+      # the release timestamps, freshness from the board. A failure leaves the site without it; the last step turns red.
+      - name: Data catalog (site/data/catalog.json)
+        if: steps.pick.outputs.sha != ''
+        continue-on-error: true
+        run: python3 tools/catalog.py "$RUNNER_TEMP/release-files" site
       - name: Lint the feed (kit linter; NaN and Infinity, schema, revision rules)
         if: steps.pick.outputs.sha != ''
         run: python3 doctrine/kit/tic.py lint site/data/feed.geojson --doctrine doctrine
@@ -167,6 +173,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/sun_alerts.py --archive --out "$RUNNER_TEMP/alerts.json"
+
+      # After the deploy, so the site never waits on it: a published file that registry/datasets.json does not describe
+      # turns the run red.
+      - name: Every published file is in the data catalog
+        if: ${{ !cancelled() && steps.pick.outputs.sha != '' }}
+        run: python3 tools/catalog.py --check site
 
       # Private archive: the feed history log as this run left it ($RUNNER_TEMP/feed-history) also goes to the PRIVATE
       # repo metacog-osint/tic-archive (tools/tic_archive.py, lane feedlog: release noisefloor-feedlog-YYYY-MM, a

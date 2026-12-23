@@ -470,6 +470,7 @@ def main(only=None):
     rules += [(f"/data/{f}", f"Cache-Control: {short}") for f in ("gnss/days.json", "trend.json", "charts.json",
                                                                   "events-monthly.json", "board.json",
                                                                   "today-map.svg", "today-map-dark.svg")]
+    rules += [(f"/data/{f}", f"Cache-Control: {short}\n  Access-Control-Allow-Origin: *") for f in ("catalog.json", "catalog.schema.json")]   # the index of every file (tools/catalog.py): other sites' pages read it
     rules += [("/feed.xml", f"Cache-Control: {short}")]
     rules += [("/feeds/*", f"Cache-Control: {short}")]                        # written at deploy (site_feeds.py)
     open(os.path.join(OUT, "_headers"), "w", newline="\n").write("".join(f"{p}\n  {h}\n" for p, h in rules))
