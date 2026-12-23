@@ -12,6 +12,7 @@ Output (private, beside the input): `runs.json` with the runs, the per-pass boxe
 Usage
     python tools/s1_runs.py fix --area rostov [--private DIR]        # -> <private>/s1rfi/<area>/runs.json
     python tools/s1_runs.py test --areas rostov negev --refs FILE.json --control control-aus [--private DIR]
+    --rule v1|v2 (default v2) picks the stated-error floor: v1 3 km (failed), v2 the 15 km box half-length.
 """
 import argparse
 import datetime as dt
@@ -33,7 +34,11 @@ CELL_DEG = 0.02        # crossing grid
 MIN_GEOMS = 2          # geometries whose boxes cover a fix cell
 AGREE = 0.75           # ... and at least this share of the geometries covering the cell
 MIN_PASSES = 3         # passes whose boxes cover a fix cell
-MIN_ERR_KM = 3.0       # floor of the stated error (grid cell half-diagonal is ~1.5 km)
+MIN_ERR_KM = 3.0       # rule v1: floor of the stated error (grid cell half-diagonal is ~1.5 km); failed R2
+# Rule v2 (docs/validation/s1-peak-of-run-retest.md): the error floor is the box half-length along track, since
+# a one-cell crossing core says nothing about how far the emitter sits from the boxes' centres.
+BOX_ERR_KM = 15.0
+RULES = {"v1": MIN_ERR_KM, "v2": BOX_ERR_KM}
 
 
 def km(lat1, lon1, lat2, lon2):
@@ -154,7 +159,7 @@ def _paint(mask, lats, lons, poly):
     mask[i0:i1, j0:j1] |= s1_rfi._in_poly(LA, LO, poly)
 
 
-def crossing(rows, runs, bbox=None, cell=CELL_DEG):
+def crossing(rows, runs, bbox=None, cell=CELL_DEG, min_err_km=BOX_ERR_KM):
     """Fixes where boxes from several geometries cross. Returns (fixes, grid facts)."""
     import numpy as np
     if bbox is None:
@@ -198,7 +203,7 @@ def crossing(rows, runs, bbox=None, cell=CELL_DEG):
         gs = [g for g in geoms if any(hit[g][i, j] for i, j in core)]
         cov = [g for g in geoms if any(cover[g][i, j] for i, j in core)]
         fixes.append({"lat": round(float(lat0), 4), "lon": round(float(lon0), 4),
-                      "err_km": round(max(err, MIN_ERR_KM), 1), "geoms_hit": gs, "geoms_cover": cov,
+                      "err_km": round(max(err, min_err_km), 1), "geoms_hit": gs, "geoms_cover": cov,
                       "passes": int(pv), "cells": len(core), "region_cells": len(comp)})
     fixes.sort(key=lambda f: (-len(f["geoms_hit"]), -f["passes"], f["err_km"]))
     facts = {"bbox": list(bbox), "cell_deg": cell, "geoms": geoms, "covered_cells": int((N > 0).sum()),
@@ -265,17 +270,18 @@ def load_rows(area, private):
     return rows                        # seam repeats are merged by time in pass_bursts and crossing
 
 
-def run_area(area, private):
+def run_area(area, private, rule="v2"):
     rows = load_rows(area, private)
     runs = find_runs(rows)
-    fixes, facts = crossing(rows, runs)
+    fixes, facts = crossing(rows, runs, min_err_km=RULES[rule])
     return rows, runs, fixes, facts
 
 
-def write_runs(area, private, rows, runs, fixes, facts):
+def write_runs(area, private, rows, runs, fixes, facts, rule="v2"):
     out = {"area": area, "method": "s1-run", "rule": {"min_run": MIN_RUN, "half_box_bursts": HALF_BOX,
                                                        "cell_deg": CELL_DEG, "min_geoms": MIN_GEOMS, "agree": AGREE,
-                                                       "min_passes": MIN_PASSES},
+                                                       "min_passes": MIN_PASSES, "version": rule,
+                                                       "min_err_km": RULES[rule]},
            "passes": len({r["pass"] for r in rows}), "geoms": facts["geoms"], "covered_cells": facts["covered_cells"],
            "first_seen": min((r["t_first"] for r in runs), default=None),
            "last_seen": max((r["t_last"] for r in runs), default=None),
@@ -292,30 +298,32 @@ def main(argv=None):
     a = sub.add_parser("fix")
     a.add_argument("--area", required=True)
     a.add_argument("--private", default=os.path.join(ROOT, "private"))
+    a.add_argument("--rule", choices=sorted(RULES), default="v2")
     t = sub.add_parser("test")
     t.add_argument("--areas", nargs="+", required=True)
     t.add_argument("--refs", required=True, help="JSON {area: {id, lat, lon}}")
     t.add_argument("--control", nargs="*", default=[])
     t.add_argument("--private", default=os.path.join(ROOT, "private"))
     t.add_argument("--out")
+    t.add_argument("--rule", choices=sorted(RULES), default="v2")
     args = ap.parse_args(argv)
     if args.cmd == "fix":
-        rows, runs, fixes, facts = run_area(args.area, args.private)
-        p = write_runs(args.area, args.private, rows, runs, fixes, facts)
+        rows, runs, fixes, facts = run_area(args.area, args.private, args.rule)
+        p = write_runs(args.area, args.private, rows, runs, fixes, facts, args.rule)
         print(json.dumps({"area": args.area, "runs": len(runs), "fixes": len(fixes), "out": p}))
         return
     refs = json.load(open(args.refs, encoding="utf-8"))
-    res = {"areas": {}, "control": {}}
+    res = {"rule": args.rule, "min_err_km": RULES[args.rule], "areas": {}, "control": {}}
     for ar in args.areas:
-        rows, runs, fixes, facts = run_area(ar, args.private)
-        write_runs(ar, args.private, rows, runs, fixes, facts)
+        rows, runs, fixes, facts = run_area(ar, args.private, args.rule)
+        write_runs(ar, args.private, rows, runs, fixes, facts, args.rule)
         j = judge(fixes, facts, refs[ar]) if ar in refs else {"fixes": len(fixes)}
         j.update({"runs": len(runs), "passes": len({r["pass"] for r in rows}), "geoms": len(facts["geoms"]),
                   "median_err_km": sorted(f["err_km"] for f in fixes)[len(fixes) // 2] if fixes else None})
         res["areas"][ar] = j
     for ar in args.control:
-        rows, runs, fixes, facts = run_area(ar, args.private)
-        write_runs(ar, args.private, rows, runs, fixes, facts)
+        rows, runs, fixes, facts = run_area(ar, args.private, args.rule)
+        write_runs(ar, args.private, rows, runs, fixes, facts, args.rule)
         res["control"][ar] = {"runs": len(runs), "fixes": len(fixes), "passed": len(fixes) == 0}
     s = json.dumps(res, indent=1, default=str)
     if args.out:

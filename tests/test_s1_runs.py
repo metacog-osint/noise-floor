@@ -101,6 +101,17 @@ def test_judge_marks():
     assert not far["R1"] and not far["passed"]
 
 
+
+def test_rule_floors():
+    em = (10.05, 20.1)
+    rows = scene(em)
+    runs = sr.find_runs(rows)
+    v1, _ = sr.crossing(rows, runs, min_err_km=sr.RULES["v1"])
+    v2, _ = sr.crossing(rows, runs)
+    assert all(f["err_km"] >= 3.0 for f in v1)
+    assert all(f["err_km"] >= 15.0 for f in v2)
+    assert [(f["lat"], f["lon"]) for f in v1] == [(f["lat"], f["lon"]) for f in v2]   # same fixes, wider error
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):
