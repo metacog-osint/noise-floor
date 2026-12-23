@@ -121,7 +121,7 @@ def test_s1_run_rows_grade_and_error():
         p = os.path.join(td, "runs.json")
         json.dump(d, open(p, "w"))
         rows = ec.s1_run_rows([p])
-    assert [r["place_grade"] for r in rows] == ["C2", "C1"]       # no C3 until a same-time test passes
+    assert [r["place_grade"] for r in rows] == (["C3", "C1"] if ec.S1_RUN_PASSED else ["C2", "C1"])
     assert rows[0]["err_km"] == 14.2 and rows[0]["methods"] == ["s1-run"] and rows[0]["band"] == "c"
     assert rows[0]["first_seen"] == "2026-07-20"
 

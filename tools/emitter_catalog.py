@@ -58,9 +58,9 @@ SMAP_FIX_PASSED = True
 SMAP_FIX_MAX_RING = 0.05
 
 ERR_KM = {"s1-burst": 50.0, "nisar": 24.0}   # S-1: location check failed (s1-rfi.md), sites are 10-50 km leads
-# S-1 peak-of-run fixes carry their own err_km. They reach C3 only after a same-time known-answer test passes
-# (docs/validation/s1-peak-of-run.md); until then they stay C1-C2 leads.
-S1_RUN_PASSED = False
+# S-1 peak-of-run fixes carry their own err_km. Rule v2 passed a same-time known-answer test (a Patriot battery
+# reported on Karpathos, Mar-Aug 2026; docs/validation/s1-same-time-karpathos.md), so repeated fixes may reach C3.
+S1_RUN_PASSED = True
 BANDS = ("vhf", "uhf", "p", "l", "s", "c", "x")
 GRADES = ("C0", "C1", "C2", "C3", "C4")
 OSM_URL = "https://overpass-api.de/api/interpreter"
