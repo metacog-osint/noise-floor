@@ -2,7 +2,8 @@
 """daily_job.py — Phase 2 daily run: process new adsb.lol days and publish the outputs.
 
 For each day (default: the last LOOKBACK UTC days that adsb.lol has published and this repo hasn't):
-  1. download the day's archive release (adsblol/globe_history_<YYYY>, tag v<YYYY.MM.DD>-planes-readsb-prod-0)
+  1. download the day's archive release (adsblol/globe_history_<YYYY>, tag v<YYYY.MM.DD>-planes-readsb-prod-0; 31 Dec is
+     posted in the next year's repository, tools/adsblol_archive.py)
   2. pnt_daily: per-hex outputs in data/pnt/daily
   3. fetch earlier days' outputs (up to 30 days back) from this repo's releases, for the baselines
   4. pnt_analysis: SBAS flags, anomalies and bursts in data/pnt/analysis
@@ -35,6 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import adsblol_archive as AR  # noqa: E402
 import pnt_analysis as A  # noqa: E402
 import pnt_daily as P  # noqa: E402
 from run_days import expand  # noqa: E402
@@ -64,10 +66,6 @@ def gh(*args):
     return r.stdout
 
 
-def upstream(day):
-    return f"adsblol/globe_history_{day[:4]}", f"v{day.replace('-', '.')}-planes-readsb-prod-0"
-
-
 def data_tag(day):
     return f"pnt-data-{day[:7]}"
 
@@ -76,12 +74,12 @@ _ASSETS = {}
 
 
 def assets(repo, tag):
-    """{name: size} of a release's assets, or None if there is no such release."""
+    """{name: size} of a release's assets, or None if there is no such release (or no such repository yet)."""
     if (repo, tag) not in _ASSETS:
         r = subprocess.run(["gh", "release", "view", tag, "-R", repo, "--json", "assets"],
                            capture_output=True, text=True, encoding="utf-8")
         if r.returncode:
-            if "not found" not in (r.stderr or "").lower():
+            if not AR.absent(r.stderr):
                 raise RuntimeError(f"gh release view {tag} -R {repo}: {r.stderr.strip()[:400]}")
             _ASSETS[(repo, tag)] = None
         else:
@@ -109,14 +107,12 @@ def download(repo, tag, name, folder, size=None):
 
 
 def download_raw(day):
-    repo, tag = upstream(day)
-    up = assets(repo, tag) or {}
-    parts = {n: s for n, s in up.items() if n.startswith(tag + ".tar")}
+    repo, parts = AR.parts(day, assets)
     if not parts:
         return None
     raw = os.path.join(WORK, day)
     for n, size in sorted(parts.items()):
-        download(repo, tag, n, raw, size)
+        download(repo, AR.tag(day), n, raw, size)
     return raw
 
 
@@ -377,7 +373,7 @@ def process(day, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("days", nargs="*", help="YYYY-MM-DD or START:END (default: the last --lookback days)")
-    ap.add_argument("--lookback", type=int, default=7)
+    ap.add_argument("--lookback", type=int, default=AR.LOOKBACK)
     ap.add_argument("--force", action="store_true", help="redo days that are already published")
     ap.add_argument("--reanalyse", action="store_true", help="rerun only the analyses on published days")
     ap.add_argument("--upload-local", action="store_true", help="publish days already processed on this machine")

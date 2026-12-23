@@ -296,11 +296,12 @@ def test_short_days():
 
 def test_job_days():
     t = datetime(2026, 11, 18).date()
-    assert milair_job.days_from([], t) == ["2026-11-15", "2026-11-16", "2026-11-17"]
+    assert milair_job.days_from([], t, back=3) == ["2026-11-15", "2026-11-16", "2026-11-17"]
+    back = milair_job.days_from([], datetime(2027, 1, 13).date())
+    assert back[0] <= "2026-12-31" and back[-1] == "2027-01-12"    # a January batch 12 days late is still in reach
     assert milair_job.days_from(["2026-10-30:2026-11-01", "2026-11-05"], t) == [
         "2026-10-30", "2026-10-31", "2026-11-01", "2026-11-05"]
     assert milair_job.data_tag("2026-11-05") == "milair-data-2026"
-    assert milair_job.upstream("2026-11-05") == ("adsblol/globe_history_2026", "v2026.11.05-planes-readsb-prod-0")
 
 
 def test_live_probe():
