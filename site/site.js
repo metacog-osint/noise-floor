@@ -17,7 +17,7 @@
     for (var k = 0; k < links.length; k++) {
       links[k].addEventListener("click", function (ev) {
         ev.preventDefault();
-        howto.scrollIntoView({ behavior: "smooth", block: "start" });
+        howto.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
         var h = howto.querySelector("h2");
         if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
       });

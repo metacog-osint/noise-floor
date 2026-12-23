@@ -36,7 +36,7 @@
   function cell(c) {
     if (c.n < MIN_YEAR_N) return '<td class="igra-cell igra-none" title="' + c.n + ' soundings">–</td>';
     var x = c.hit / c.n;
-    return '<td class="igra-cell" style="background:color-mix(in srgb, var(--map-sonde) ' + Math.round(Math.min(x, 0.85) * 80) +
+    return '<td class="igra-cell" style="background:color-mix(in srgb, var(--map-sonde) ' + Math.round(Math.min(x, 0.85) * 60) +
            '%, transparent)" title="' + c.hit + " of " + c.n + " soundings" + (c.cut === null ? " lost their winds" : ": " + c.lost +
            " lost winds, " + c.cut + " cut short") + '">' + pct(x) + "</td>";
   }

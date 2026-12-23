@@ -30,16 +30,16 @@
   --r-s: 6px; --r: 8px;
   --bg: #f5f6f8; --card: #ffffff; --fg: #141a23; --ink-2: #47505e; --mut: #626b78; --line: #e2e5ea; --line-2: #edeff2;
   --acc: #1f5fad; --acc-hover: #174a87; --acc-ink: #ffffff; --code: #eef0f3; --shadow: rgba(20, 26, 35, .12);
-  --st-validated: #2f7d4f; --st-partial: #4d7c0f; --st-running: #1f5fad; --st-built: #0f766e;
-  --st-prototype: #a16207; --st-planned: #626b78; --st-failed: #b42318; --st-parked: #7c6a4f;
+  --st-validated: #2a7047; --st-partial: #44700c; --st-running: #1f5fad; --st-built: #0f766e;
+  --st-prototype: #8f5706; --st-planned: #626b78; --st-failed: #b42318; --st-parked: #7c6a4f;
   --ramp-0: #f0b48a; --ramp-1: #e3824c; --ramp-2: #c85f2a; --ramp-3: #a2441a; --ramp-4: #6e2c0f;
   --map-ocean: #e9eef3; --map-land: #ffffff; --map-coast: #c5cdd6;
   --map-quiet: rgba(95, 105, 120, 0.18); --map-low: rgba(95, 105, 120, 0.07);
-  --surface-chart: #ffffff; --grid: #e6e9ee; --axis: #c9cfd7; --ink-3: #6b7480;
+  --surface-chart: #ffffff; --grid: #e6e9ee; --axis: #c9cfd7; --ink-3: #65707c;
   --series-1: #2a6fcb; --series-2: #e0682f; --series-base: #8a93a0; --wash: rgba(42, 111, 203, 0.10); --band: rgba(224, 104, 47, 0.10);
   --map-event: #2a6fcb; --map-spoof: #7e3fbf; --map-cyg: #0f766e; --map-nisar: #c2185b; --map-s6: #b45309; --map-smap: #4d7c0f; --map-c2: #4338ca; --map-s1: #0284c7; --map-ls4: #059669; --map-roti: #1e3a8a; --map-notam: #155e75; --map-sonde: #be123c;
   --map-border: rgba(70, 80, 95, 0.5); --map-label: #2f3742; --map-halo: rgba(255, 255, 255, 0.9); --map-area: #6b5a8e; --map-thin: #4b5563; --map-standing: #7c2d12;
-  --sea-sanctioned: #b42318; --sea-state: #1f5fad; --sea-flag: #a16207; --sea-gnss: #6b5a8e;
+  --sea-sanctioned: #b42318; --sea-state: #1f5fad; --sea-flag: #8f5706; --sea-gnss: #6b5a8e;
   --sea-shown: #b42318; --sea-were: #1f2937; --sea-off: #1f5fad;
 }
 @media (prefers-color-scheme: dark) {
@@ -812,3 +812,7 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
 #rows.open a.row.tech i.lead { color: var(--mut); font-size: var(--fs-sm); }
 .rows-tools { margin: 0 0 .25rem; }
 .rows-tools button { background: none; border: 0; padding: 0; color: var(--acc); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
