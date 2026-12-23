@@ -8,12 +8,13 @@ Each trigger is a lead for triage, not a finding, and carries a grade:
   EFFECT   something was reported or measurably changed (GPS user report, GEO channel removal)
   NATURAL  space-weather alert: rule it out before calling anything deliberate
 
-Sources (licence and use: registry/sources.csv, verified 22 Oct 2026)
+Sources (licence and use: registry/sources.csv)
   NOAA SWPC alerts            noaa-swpc          ingest         ALERT/WARNING messages since the last run
-  NGA MSI broadcast warnings  nga-msi            ingest         in-force warnings mentioning GNSS, jamming, AIS, radar...
+  NGA MSI broadcast warnings  nga-msi            ingest         in-force warnings mentioning GNSS, jamming, AIS, radar...;
+                                                                NGA's daily memoranda when its API is down
   USCG NAVCEN GPS tests       navcen-gps-tests   ingest         planned GPS test schedule (PDF): new or revised tests
-  USCG NAVCEN user reports    navcen-reports     ingest         GPS problem reports (GUIDE table): new and updated
-  UKMTO warnings/advisories   ukmto              ingest (OGL)   new products; JMIC notes are cite-only (link, no copy)
+  USCG NAVCEN user reports    navcen-reports     closed         the site refuses scripts (HTTP 403), so it isn't read
+  UKMTO incident reports      ukmto              ingest (OGL)   new reports (warnings, advisories and attacks)
   KingOfSat                   kingofsat          private-watch  removals at watched GEO slots; hourly at most; never
                                                                 the robots-disallowed paths
   Chayka (DF6NM DL0AO)        df6nm-dl0ao        private-watch  status only (collectors/chayka.py); 15 min at most
@@ -31,13 +32,18 @@ Config (private, gitignored): private/watch/pollers.json holds the watch lists (
 KingOfSat slots and watched channels,
 sun-transit pairs, watch countries). A source whose list is missing reports SKIP; the others still run.
 
-First run: UKMTO and KingOfSat list their back catalogue, so that run is recorded silently as a baseline; NAVCEN user
-reports older than --since-days are baselined too. Every trigger fires once (ids kept in state.json for 400 days).
+First run: UKMTO and KingOfSat list their back catalogue, so that run is recorded silently as a baseline. Every trigger
+fires once (ids kept in state.json for 400 days).
+
+Status: how long each official source has been failing is kept in state.json; the digest lists it from the second
+failed day.
+watch-status.json (public sources only) is uploaded to release declared-data for the site to read.
 
 Outputs (all gitignored)
   data/raw/watch/YYYY-MM-DD/   raw responses (+ index.jsonl: url, fetched_at, sha256; unchanged bodies aren't re-stored)
   data/watch/alerts.jsonl      every new trigger, append-only
-  data/watch/state.json        seen ids, source health, throttles, NAVCEN report revisions
+  data/watch/state.json        seen ids, source health, throttles
+  data/watch/watch-status.json  status of the official sources (schema noisefloor-watch-status/1)
   data/watch/navcen_gps_tests.json   the current NAVCEN test schedule, parsed
   data/watch/chayka/           Chayka rows and status (see collectors/chayka.py)
   data/watch/digest_YYYY-MM-DDTHHMMZ.md
@@ -46,7 +52,7 @@ Usage
   python collectors/watch.py                     # all sources
   python collectors/watch.py --only nga,ukmto    # some sources (keys: see SOURCES)
 """
-import argparse, hashlib, html, io, json, os, re, sys, traceback, urllib.error, urllib.parse, urllib.request
+import argparse, hashlib, html, io, json, os, re, subprocess, sys, traceback, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -188,11 +194,16 @@ NGA_STALE_DAYS = 30
 NGA_SMAPS = "https://msi.nga.mil/api/publications/smaps?navArea={a}&status=active&category=14&output=json"
 
 
-def src_nga(ctx):
-    # The broadcast-warn endpoint froze on 10 May 2024; the site's own pages read "smaps" (category=14 is required).
-    # Fields differ: msgText, msgSqncNumber, createdOn ("271205Z OCT 2026"); the area name is in the text header.
+NGA_MEMO = "https://msi.nga.mil/apology_objects/DailyMem{m}.txt"   # linked from NGA's own outage page
+NGA_MEMOS = {"4": "IV", "12": "XII", "A": "LAN", "P": "PAC", "C": "ARC"}
+NGA_MEMO_STALE_DAYS = 3
+MSG_HEAD = re.compile(r"\b(?:HYDROARC|HYDROLANT|HYDROPAC|NAVAREA [IVX]+) (\d+)/(\d{2})(?:\((\d+)\))?\.?")
+
+
+def nga_smaps(ctx):
+    """In-force warnings from the site's own API (msgText, msgSqncNumber, createdOn "271205Z OCT 2026")."""
     items = []
-    for a in ("4", "12", "A", "P", "C"):
+    for a in NGA_MEMOS:
         # NGA's firewall answers 403 to the usual UA (its parentheses and semicolon, tested 28 Oct 2026)
         d = ctx.json(NGA_SMAPS.format(a=a), f"nga-{a}", timeout=90, ua="noise-floor-watch")
         got = d.get("smaps") if isinstance(d, dict) else None
@@ -200,7 +211,7 @@ def src_nga(ctx):
             raise ValueError(f"NGA MSI: unexpected shape for navArea {a}: {list(d)[:6] if isinstance(d, dict) else type(d)}")
         for w in got:
             text = w.get("msgText") or ""
-            hm = re.search(r"\b(?:HYDROARC|HYDROLANT|HYDROPAC|NAVAREA [IVX]+) (\d+)/(\d{2})\.?", text)
+            hm = MSG_HEAD.search(text)
             w["navArea"] = a                               # the code NGA_AREAS names
             w["msgNumber"] = int(hm.group(1)) if hm else w.get("msgSqncNumber")
             w["issueDate"] = w.get("createdOn")
@@ -209,6 +220,40 @@ def src_nga(ctx):
             w["subregion"] = w.get("subRegion") if w.get("subRegion") not in (None, "", "null") else None
             w["text"] = text[hm.end():].strip() if hm else text   # the body, without the DTG and ID header lines
         items += got
+    return items
+
+
+def nga_memo_parse(text, area, now):
+    """One daily memorandum (every warning in force for one area) -> warnings in the API's field names."""
+    asof = re.search(r"IN FORCE AS OF (\d{6}Z [A-Z]{3}) (\d{2})\b", text)
+    if not asof:
+        raise ValueError(f"NGA MSI memorandum {area}: no 'IN FORCE AS OF' line; layout may have changed")
+    made = datetime.strptime(f"{asof[1]} {asof[2]}", "%d%H%MZ %b %y").replace(tzinfo=timezone.utc)
+    if now - made > timedelta(days=NGA_MEMO_STALE_DAYS):
+        raise ValueError(f"NGA MSI memorandum {area} is old: in force as of {iso(made)}")
+    parts = re.split(r"(?m)^(\d{6}Z [A-Z]{3}) (\d{2})[ \t\r]*$", text)
+    out = []
+    for dtg, yy, body in zip(parts[1::3], parts[2::3], parts[3::3]):
+        hm = MSG_HEAD.search(body[:80])
+        if hm:
+            out.append({"navArea": area, "msgNumber": int(hm[1]), "msgYear": "20" + hm[2], "subregion": hm[3],
+                        "issueDate": f"{dtg} 20{yy}", "text": body[hm.end():].strip()})
+    if not out:
+        raise ValueError(f"NGA MSI memorandum {area}: parsed to 0 warnings; layout may have changed")
+    return out
+
+
+def src_nga(ctx):
+    # The broadcast-warn endpoint froze on 10 May 2024; the site's own pages read "smaps" (category=14 is required).
+    try:
+        items = nga_smaps(ctx)
+    except (OSError, json.JSONDecodeError) as e:   # down or refusing: NGA's outage page links the daily memoranda
+        why = f"HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else e.__class__.__name__
+        items = []
+        for a, m in NGA_MEMOS.items():
+            body = ctx.get(NGA_MEMO.format(m=m), f"nga-memo-{a}", "txt", "text/plain", 90)
+            items += nga_memo_parse(body.decode("utf-8", "replace"), a, ctx.now)
+        ctx.msgs["NGA MSI"] = f"API unavailable ({why}); read NGA's daily memoranda"
     issued = [t for t in (dtg_iso(w.get("issueDate")) for w in items) if re.match(r"\d{4}-\d\d-\d\dT", t)]
     if issued and max(issued) < (ctx.now - timedelta(days=NGA_STALE_DAYS)).strftime("%Y-%m-%dT%H:%MZ"):
         raise ValueError(f"NGA MSI: feed looks frozen: the newest of {len(items)} in-force warnings was issued "
@@ -236,6 +281,13 @@ TEST_RE = re.compile(r"(?P<lat>\d{1,2}-\d\d-\d\d(?:\.\d+)?)\s*(?P<ns>[NS])\s*(?P
                      r"(?P<r50>\d+(?:\.\d+)?)\s*NM\s*(?P<r10k>\d+(?:\.\d+)?)\s*NM\s*"
                      r"(?P<end>\d{1,2}\s*[A-Za-z]{3})\s*(?P<start>\d{1,2}\s*[A-Za-z]{3})\s*"
                      r"(?P<loc>[^\n]+?)\s*GPS\s*#?\s*(?P<gps>\d\d-\d{2,3})\s*(?P<name>[A-Za-z0-9_-]+)")
+# Since December 2026 some schedules extract left to right, in the order of the column headings: name, GPS#, location,
+# start, end, range @10,000 ft, range @50 ft, coordinates.
+TEST_RE_LR = re.compile(r"(?P<name>[A-Za-z0-9_-]+)\s+GPS\s*#?\s*(?P<gps>\d\d-\d{2,3})\s+(?P<loc>[^\n]+?)\s+"
+                        r"(?P<start>\d{1,2}\s*[A-Za-z]{3})\s+(?P<end>\d{1,2}\s*[A-Za-z]{3})\s+"
+                        r"(?P<r10k>\d+(?:\.\d+)?)\s*NM\s+(?P<r50>\d+(?:\.\d+)?)\s*NM\s+"
+                        r"(?P<lat>\d{1,2}-\d\d-\d\d(?:\.\d+)?)\s*(?P<ns>[NS])\s*(?P<lon>\d{1,3}-\d\d-\d\d(?:\.\d+)?)\s*(?P<ew>[EW])")
+NO_TESTS_RE = re.compile(r"No\s+GPS\s+Testing\s+Events\s+Scheduled", re.I)
 UPDATE_RE = re.compile(r"LAST\s+UPDATE\s*:?\s*(\d{1,2})/(\d{1,2})/(\d{2,4})", re.I)
 
 
@@ -258,7 +310,7 @@ def navcen_tests_parse(text):
         return d.replace(year=d.year + 1) if d < upd - timedelta(days=120) else d
 
     tests = []
-    for t in TEST_RE.finditer(text):
+    for t in list(TEST_RE.finditer(text)) or TEST_RE_LR.finditer(text):
         start, end = day(t["start"]), day(t["end"])
         if end < start:
             end = end.replace(year=end.year + 1)
@@ -267,6 +319,9 @@ def navcen_tests_parse(text):
                       "lat": dms(t["lat"], t["ns"]), "lon": dms(t["lon"], t["ew"]),
                       "coords": f"{t['lat']}{t['ns']} {t['lon']}{t['ew']}",
                       "range_nm_50ft": float(t["r50"]), "range_nm_10000ft": float(t["r10k"])})
+    listed = len(re.findall(r"GPS\s*#?\s*\d\d-\d{2,3}", text))
+    if listed > len(tests):
+        raise ValueError(f"NAVCEN tests: {listed} tests listed but {len(tests)} parsed; layout may have changed")
     return upd, tests
 
 
@@ -279,9 +334,12 @@ def pdf_text(body):
 
 
 def src_navcen_tests(ctx):
-    upd, tests = navcen_tests_parse(pdf_text(ctx.get(NAVCEN_TESTS, "navcen_tests", "pdf", "application/pdf", 60)))
+    text = pdf_text(ctx.get(NAVCEN_TESTS, "navcen_tests", "pdf", "application/pdf", 60))
+    upd, tests = navcen_tests_parse(text)
     if not tests:
-        raise ValueError("NAVCEN tests: schedule parsed to 0 rows; layout may have changed")
+        if not NO_TESTS_RE.search(text):
+            raise ValueError("NAVCEN tests: schedule parsed to 0 rows; layout may have changed")
+        ctx.msgs["USCG NAVCEN"] = f"no tests scheduled (last update {upd})"
     json.dump({"source": NAVCEN_TESTS, "last_update": upd.isoformat(), "fetched_at": ctx.now.isoformat(), "tests": tests},
               open(os.path.join(ctx.out_dir, "navcen_gps_tests.json"), "w", encoding="utf-8"), indent=1)
     today = ctx.now.date().isoformat()
@@ -306,101 +364,38 @@ def src_navcen_tests(ctx):
     return out
 
 
-# ---------------- USCG NAVCEN: GPS user problem reports (GUIDE table) ----------------
-NAVCEN_REPORTS = "https://navcen.uscg.gov/guide-tool"   # /gps-problem-report-status redirects here (22 Oct 2026)
-ROW_RE = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.S | re.I)
-CELL_RE = re.compile(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", re.S | re.I)
-
-
-def navcen_reports_parse(page):
-    """GUIDE table -> [{index, date, location, type, user, navcen, cause, closed}]. Commented-out cells are dropped:
-    only what NAVCEN shows is used."""
-    i = page.find('id="gps_pr_table"')
-    if i < 0:
-        raise ValueError("NAVCEN reports: table gps_pr_table not found; layout may have changed")
-    body = re.sub(r"<!--.*?-->", "", page[i: page.find("</table>", i)], flags=re.S)
-    out = []
-    for row in ROW_RE.findall(body):
-        c = [text_of(x) for x in CELL_RE.findall(row)]
-        if len(c) < 7 or not c[0].isdigit():
-            continue
-        try:
-            d = datetime.strptime(c[1], "%m/%d/%Y").date().isoformat()
-        except ValueError:
-            d = c[1]
-        user, _, nav = c[4].partition("NAVCEN:")
-        out.append({"index": int(c[0]), "date": d, "location": c[2], "type": c[3],
-                    "user": user.replace("USER:", "", 1).strip(), "navcen": nav.strip(), "cause": c[5], "closed": c[6]})
-    return out
-
-
-def src_navcen_reports(ctx, since_days=14):
-    reps = navcen_reports_parse(ctx.html(NAVCEN_REPORTS, "navcen_reports", timeout=60))
-    if not reps:
-        raise ValueError("NAVCEN reports: table parsed to 0 rows")
-    ctx.notes["USCG NAVCEN reports"] = len(reps)
-    first = ctx.first("USCG NAVCEN reports")
-    floor = (ctx.now.date() - timedelta(days=since_days)).isoformat()
-    rev = ctx.state.setdefault("navcen_reports_rev", {})
-    out = []
-    for r in reps:
-        sig = hashlib.sha1(f"{r['cause']}|{r['closed']}|{r['navcen']}".encode()).hexdigest()[:12]
-        prev = rev.get(str(r["index"]))
-        rev[str(r["index"])] = sig
-        what = f"{r['user'] or 'GPS problem'} ({r['type']})"
-        detail = (f"Cause: {r['cause'] or 'open'}" + (f", closed {r['closed']}" if r["closed"] else "")
-                  + f". User: {r['user']}. NAVCEN: {r['navcen'] or 'no assessment yet'} (User reports are unverified.)")
-        if prev is None:
-            t = ctx.trig("USCG NAVCEN reports", "EFFECT", f"Report {r['index']}, {r['location']}: {what}", detail,
-                         NAVCEN_REPORTS, r["date"], key=str(r["index"]))
-            if first and r["date"] < floor:
-                t["baseline"] = True   # back catalogue: remembered, not listed
-            out.append(t)
-        elif prev != sig:
-            out.append(ctx.trig("USCG NAVCEN reports", "EFFECT",
-                                f"Report {r['index']} updated, {r['location']}: cause {r['cause'] or 'open'}", detail,
-                                NAVCEN_REPORTS, r["date"], key=f"{r['index']}|{sig}"))
-    return out
-
-
 # ---------------- UKMTO ----------------
-# ukmto.org renders its product lists client-side from this JSON API (found 14 Oct 2026). Type ids are productType.id in
-# the page's __NEXT_DATA__ on /ukmto-products/warnings and /advisories. Licence: OGL (credit in the digest).
-UKMTO_API = "https://sccd.royalnavy.mod.uk/api/ukmto"
-UKMTO_TYPES = {"Warning": "19089a80-069d-4974-8899-2a9802bb7cdf", "Advisory": "30ec4eba-f133-4df6-b7bb-9a2328b64ec6"}
-MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-          "November", "December")
+# The incident list www.ukmto.org's "recent incidents" page loads. Licence: OGL (credit in the digest). The free text
+# and vessel names are not copied: open the report for them.
+UKMTO_API = "https://sccd.royalnavy.mod.uk/api/ukmto/all"
 
 
 def src_ukmto(ctx):
     ctx.due("ukmto", 30)
-    # this month, plus last month during the first week so items near the boundary aren't missed
-    periods = sorted({(t.year, MONTHS[t.month - 1]) for t in (ctx.now, ctx.now - timedelta(days=7))})
+    doc = ctx.json(UKMTO_API, "ukmto")
+    need = ("sitecoreId", "incidentNumber", "utcDateCreated", "utcDateOfIncident", "incidentTypeName", "place")
+    if not isinstance(doc, list) or not doc or any(k not in r for r in doc[:50] for k in need):
+        raise ValueError("UKMTO: not the incident list (no records, or fields missing)")
+    # State from the older per-month reader has other ids: what it had already covered is baselined once.
+    seen_to = None if ctx.state.get("ukmto_list") else ctx.state["health"].get("UKMTO", {}).get("last_ok_iso")
+    ctx.state["ukmto_list"] = True
     out = []
-    for kind, type_id in UKMTO_TYPES.items():
-        counts = {}
-        for year, month in periods:
-            if year not in counts:
-                counts[year] = ctx.json(f"{UKMTO_API}/products-count/{type_id}/{year}", "ukmto")
-                if not isinstance(counts[year], list):
-                    raise ValueError(f"UKMTO {kind} counts: unexpected shape {type(counts[year]).__name__}")
-            m = next((x for x in counts[year] if x.get("name") == month), None)
-            if not m or not m.get("productItemCount"):
-                continue
-            for p in ctx.json(f"{UKMTO_API}/products/{m['id']}", "ukmto") or []:
-                ref, loc, pdf = p.get("reference") or p.get("name") or "", p.get("location") or "", p.get("pdfUrl") or ""
-                jmic = "jmic" in (ref + pdf).lower()
-                out.append(ctx.trig("UKMTO", "WARNING", f"UKMTO {kind}: {ref}" + (f", {loc}" if loc else ""),
-                                    ("JMIC advisory notes carry the multinational GNSS/AIS interference picture for the Red Sea, "
-                                     "Gulf of Aden, Arabian Gulf and Hormuz; cite with date and link, don't republish. "
-                                     if jmic else "") + "Open the product for the area and times.",
-                                    pdf or "https://www.ukmto.org/recent-incidents",
-                                    (p.get("issueDate") or "")[:16] + "Z" if p.get("issueDate") else None,
-                                    key=p.get("id") or pdf))
+    for r in doc:
+        ref = f"{r.get('incidentIssuer') or 'UKMTO'} {r['incidentNumber']}-{r['utcDateOfIncident'][2:4]}"
+        place = (r.get("place") or "").strip()
+        t = ctx.trig("UKMTO", "WARNING", f"UKMTO {r['incidentTypeName']}: {ref}" + (f", {place}" if place else ""),
+                     f"Incident {r['utcDateOfIncident'][:16]}Z. Open the report for the position and details.",
+                     r.get("pdf") if str(r.get("pdf")).startswith("https://") else "https://www.ukmto.org/recent-incidents",
+                     r["utcDateCreated"][:16] + "Z", key=r["sitecoreId"])
+        if seen_to and datetime.fromisoformat(r["utcDateCreated"].replace("Z", "+00:00")) <= datetime.fromisoformat(seen_to):
+            t["baseline"] = True
+        out.append(t)
     return out
 
 
 # ---------------- KingOfSat (private watch) ----------------
+ROW_RE = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.S | re.I)
+CELL_RE = re.compile(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", re.S | re.I)
 POS_RE = re.compile(r"^(\d{1,3}(?:\.\d)?)\s*°\s*([EW])\b")
 FREQ_RE = re.compile(r"\b(\d{4,5}\.\d{1,2})\b(?:\s*MHz)?\s*([HVLR])?\b")
 DATE_RE = re.compile(r"(20\d\d-\d\d-\d\d)")
@@ -696,7 +691,7 @@ def src_pagewatch(ctx):
 
 
 SOURCES = [("swpc", "NOAA SWPC", src_swpc), ("nga", "NGA MSI", src_nga),
-           ("navcen-tests", "USCG NAVCEN", src_navcen_tests), ("navcen-reports", "USCG NAVCEN reports", src_navcen_reports),
+           ("navcen-tests", "USCG NAVCEN", src_navcen_tests),
            ("ukmto", "UKMTO", src_ukmto), ("kingofsat", "KingOfSat", src_kingofsat),
            ("chayka", "Chayka (DL0AO)", src_chayka), ("sun-transit", "Sun transit", src_sun),
            ("cfradar", "Cloudflare Radar", src_cfradar), ("pagewatch", "Page watch", src_pagewatch)]
@@ -705,6 +700,56 @@ BASELINE_FIRST = {"UKMTO", "KingOfSat"}   # NGA returns only in-force warnings, 
 GRADE_ORDER = {"WARNING": 0, "EFFECT": 1, "NATURAL": 2}
 GRADE_HEAD = {"WARNING": "WARNING: official notices", "EFFECT": "EFFECT: reported or measured changes",
               "NATURAL": "NATURAL: space weather (rule it out first)"}
+
+
+# Sources not read any more, with what was seen.
+CLOSED = {"USCG NAVCEN reports": "not readable by script: navcen.uscg.gov answered HTTP 403 (checked 23 Dec 2026)"}
+# The official sources in the public status file: state label -> (registry id, name). Private-watch sources stay out.
+PUBLIC = {"NOAA SWPC": ("noaa-swpc", "NOAA SWPC space weather alerts"),
+          "NGA MSI": ("nga-msi", "NGA broadcast navigational warnings"),
+          "USCG NAVCEN": ("navcen-gps-tests", "USCG NAVCEN planned GPS tests"),
+          "USCG NAVCEN reports": ("navcen-reports", "USCG NAVCEN GPS problem reports"),
+          "UKMTO": ("ukmto", "UKMTO incident reports")}
+STATUS_TAG, STATUS_NAME = "declared-data", "watch-status.json"
+REPO = "metacog-osint/noise-floor"
+FAILING_SAY_DAYS = 1   # days since the first failed run: 1 is the second daily run in a row
+
+
+def days_failing(h, now):
+    since = h.get("failing_since")
+    return (now - datetime.fromisoformat(since)).days if since else 0
+
+
+def public_status(health, now):
+    """The status file: for each official source, ok / failing (since when) / closed, never error text or paths."""
+    out = []
+    for label, (sid, name) in PUBLIC.items():
+        h = health.get(label)
+        if not h:
+            continue
+        status = {"OK": "ok", "CLOSED": "closed"}.get(h.get("status"), "failing")
+        code = re.search(r"HTTP(?: Error)? (\d{3})", h.get("msg", ""))
+        note = h["msg"] if status == "closed" else ""
+        if status == "failing":
+            note = f"HTTP {code[1]}" if code else "could not be read"
+        elif status == "ok" and h.get("msg"):
+            note = h["msg"]
+        out.append({"id": sid, "name": name, "status": status,
+                    "last_ok": iso(datetime.fromisoformat(h["last_ok_iso"])) if h.get("last_ok_iso") else None,
+                    "failing_since": iso(datetime.fromisoformat(h["failing_since"])) if h.get("failing_since") else None,
+                    "days_failing": days_failing(h, now) if status == "failing" else 0, "note": note})
+    return {"schema": "noisefloor-watch-status/1", "generated_at": iso(now), "sources": out}
+
+
+def upload_status(path):
+    """Put the status file on its release. A failure is printed and doesn't fail the run."""
+    try:
+        r = subprocess.run(["gh", "release", "upload", STATUS_TAG, "-R", REPO, "--clobber", path],
+                           capture_output=True, text=True, timeout=120)
+        if r.returncode:
+            print(f"watch: status upload failed: {r.stderr.strip()[:200]}", file=sys.stderr)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"watch: status upload failed: {e.__class__.__name__}", file=sys.stderr)
 
 
 # ---------------- digest ----------------
@@ -765,6 +810,10 @@ def digest(path, now, new, health, panels):
                   f"{'n/a' if v['same_hour_baseline_pct'] is None else str(v['same_hour_baseline_pct']) + '%'} "
                   f"({v['baseline_samples']}) | {v['flag'] or ''} |" for k, v in ch["stations"].items()]
         L.append("")
+    failing = [(n, h) for n, h in health.items() if days_failing(h, now) >= FAILING_SAY_DAYS]
+    if failing:
+        L += ["## Failing sources", ""] + [f"- **{n}** has failed for {days_failing(h, now)} day(s) (since "
+                                          f"{h['failing_since'][:10]}): {h.get('msg', '')}" for n, h in failing] + [""]
     L += ["## Source health", "", "| Source | Status | Items | Last OK | Note |", "|---|---|---|---|---|"]
     L += [f"| {n} | {h.get('status', '')} | {h.get('count', '')} | {h.get('last_ok', 'never')} | {h.get('msg', '')} |"
           for n, h in health.items()]
@@ -810,6 +859,7 @@ def run(only=None, config=CONFIG, out=OUT, raw=RAW, now=None, opener=http_get, c
                     continue
                 new.append(t)
             msg = "baseline recorded (first run)" if first else ctx.msgs.get(label, "")
+            h.pop("failing_since", None)
             h.update(status="OK", count=ctx.notes.get(label, len(items)), msg=msg,
                      last_ok=f"{now:%Y-%m-%d %H:%MZ}", last_ok_iso=now.isoformat())
         except Throttled as e:
@@ -823,9 +873,17 @@ def run(only=None, config=CONFIG, out=OUT, raw=RAW, now=None, opener=http_get, c
                 h.update(last_ok=f"{now:%Y-%m-%d %H:%MZ}", last_ok_iso=now.isoformat())
         except Exception as e:
             state.get("last_fetch", {}).pop(key.split("-")[0], None)   # failed: allow a retry on the next run
+            # an error carried over from before this field existed counts from its last good run
+            h.setdefault("failing_since", (h.get("last_ok_iso") if h.get("status") == "ERROR" else None)
+                         or now.isoformat())
             h.update(status="ERROR", count="", msg=f"{e.__class__.__name__}: {e}"[:200])
             if os.environ.get("WATCH_DEBUG"):
                 traceback.print_exc()
+    for label, why in CLOSED.items():
+        if not only:
+            state["health"][label] = {"status": "CLOSED", "count": "", "msg": why}
+    with open(os.path.join(out, STATUS_NAME), "w", encoding="utf-8") as f:
+        json.dump(public_status(state["health"], now), f, indent=1)
     with open(os.path.join(out, "alerts.jsonl"), "a", encoding="utf-8") as f:
         for t in new:
             f.write(json.dumps(t, ensure_ascii=False) + "\n")
@@ -837,7 +895,7 @@ def run(only=None, config=CONFIG, out=OUT, raw=RAW, now=None, opener=http_get, c
     digest(path, now, new, state["health"], ctx.panels)
     return {"new_triggers": len(new), "baselined": baselined,
             "by_grade": {g: sum(1 for t in new if t["grade"] == g) for g in GRADE_ORDER if any(t["grade"] == g for t in new)},
-            "not_ok": {n: h["status"] for n, h in state["health"].items() if h.get("status") != "OK"},
+            "not_ok": {n: h["status"] for n, h in state["health"].items() if h.get("status") not in ("OK", "CLOSED")},
             "digest": os.path.relpath(path, ROOT) if path.startswith(ROOT) else path}
 
 
@@ -845,8 +903,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="comma-separated source keys: " + ",".join(k for k, _, _ in SOURCES))
     ap.add_argument("--config", default=CONFIG)
+    ap.add_argument("--no-upload", action="store_true", help="write watch-status.json but don't upload it")
     a = ap.parse_args()
     print(json.dumps(run(only=set(a.only.split(",")) if a.only else None, config=a.config)))
+    if not a.no_upload:
+        upload_status(os.path.join(OUT, STATUS_NAME))
     return 0
 
 
