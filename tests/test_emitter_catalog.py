@@ -108,6 +108,24 @@ def test_osm_match_radius():
     assert [g["ref"] for g in got] == ["node/1"]
 
 
+
+def test_s1_run_rows_grade_and_error():
+    import json
+    import tempfile
+    d = {"area": "t", "first_seen": "2026-07-20T03:22:15Z", "last_seen": "2026-10-19T03:22:15Z",
+         "fixes": [{"lat": 10.0, "lon": 20.0, "err_km": 14.2, "passes": 5, "geoms_hit": ["44A", "51D"],
+                    "geoms_cover": ["44A", "51D"]},
+                   {"lat": 11.0, "lon": 20.0, "err_km": 30.0, "passes": 3, "geoms_hit": ["44A"],
+                    "geoms_cover": ["44A", "51D"]}]}
+    with tempfile.TemporaryDirectory() as td:
+        p = os.path.join(td, "runs.json")
+        json.dump(d, open(p, "w"))
+        rows = ec.s1_run_rows([p])
+    assert [r["place_grade"] for r in rows] == ["C2", "C1"]       # no C3 until a same-time test passes
+    assert rows[0]["err_km"] == 14.2 and rows[0]["methods"] == ["s1-run"] and rows[0]["band"] == "c"
+    assert rows[0]["first_seen"] == "2026-07-20"
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):
