@@ -123,8 +123,13 @@ def main():
         with open(mpath, encoding="utf-8") as f:
             manifest = json.load(f)
     want = {}
-    rels = [rel["id"] for rel in api_pages(f"https://api.github.com/repos/{repo}/releases?per_page=100", token)
-            if rel["tag_name"].startswith(TAGS)]
+    releases = list(api_pages(f"https://api.github.com/repos/{repo}/releases?per_page=100", token))
+    rels = [rel["id"] for rel in releases if rel["tag_name"].startswith(TAGS)]
+    # every file of every release with its size and times, for the data catalog (tools/catalog.py); the listing of
+    # releases already carries them, so this costs no request
+    with open(os.path.join(out, "release-listing.json"), "w", encoding="utf-8") as f:
+        json.dump({rel["tag_name"]: [[a["name"], a["size"], a["created_at"], a["updated_at"]] for a in rel.get("assets") or []]
+                   for rel in releases}, f, separators=(",", ":"))
     with concurrent.futures.ThreadPoolExecutor(8) as ex:     # one listing per release, side by side, kept in order
         for assets in ex.map(lambda i: list_assets(repo, token, i), rels):
             want.update(assets)
