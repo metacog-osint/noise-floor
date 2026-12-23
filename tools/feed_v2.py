@@ -40,7 +40,7 @@ NEW_SPOOF_ITEMS = 5                                   # new spoofed-to places pe
 ABOVE_SPOOF_ITEMS = 5                                 # spoofed-to places above their usual level, biggest rise first
 ABOVE_REGION_ITEMS = 5                                # regions (where aircraft were) above their usual level, biggest rise first
 NCF = ["provide_pnt", "transport_by_air"]           # doctrine/ncf_map.json, product gnss-aircraft
-ADSBLOL = {"id": "adsblol-archive", "publisher": "adsb.lol", "url": "https://github.com/adsblol/globe_history_2026",
+ADSBLOL = {"id": "adsblol-archive", "publisher": "adsb.lol", "url": "https://github.com/adsblol",   # adsblol(day): its year
            "licence": "ODbL 1.0", "grade": "B2", "independence_group": "adsb-feeders", "source_type": "dataset",
            "descriptor": "Crowd-fed ADS-B receiver archive (readsb traces with navigation-accuracy fields); daily file "
                          "posted the next morning; evaluated by Noisefloor's validation days."}
@@ -242,6 +242,13 @@ def coverage_summary(board):
         "file": SITE_URL + c["file"] if c.get("file") else None}}
 
 
+def adsblol(day):
+    """The adsb.lol source row for a day, linking the year's archive repository that holds it."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import adsblol_archive
+    return {**ADSBLOL, "url": adsblol_archive.page(day)}
+
+
 def build(board, days, now=None, milair=None, sea=None):
     now = now or datetime.now(timezone.utc)
     day = (board.get("freshness") or {}).get("aircraft_day")
@@ -249,7 +256,7 @@ def build(board, days, now=None, milair=None, sea=None):
         raise ValueError("board has no aircraft day")
     as_of, published = f"{day}T23:59:59Z", utc(now)   # as_of: the feed header only; items are date-only (DAY_ONLY)
     cov = coverage(days, day)
-    src = [{**ADSBLOL, "accessed_at": published}]
+    src = [{**adsblol(day), "accessed_at": published}]
     base = {**COMMON, "data_as_of": f"{day}T00:00:00Z", **DAY_ONLY, "published_at": published, "sources": src, "status_class": "assessed"}
     if cov is not None:
         base["coverage_fraction"] = cov
@@ -634,7 +641,7 @@ def milair_items(rd, add, published, now, days=()):
     if health["days_behind"] > MILAIR_STALE_DAYS:
         return
     day = rd["day"]
-    src = [{**ADSBLOL, "accessed_at": rd.get("made_at") or published}, {**PLANE_ALERT, "accessed_at": published}]
+    src = [{**adsblol(day), "accessed_at": rd.get("made_at") or published}, {**PLANE_ALERT, "accessed_at": published}]
     for rid, meta in (rd.get("regions_meta") or {}).items():
         r = rd["regions"].get(rid)
         if not r or not (r[milair.ALL]["distinct"] or r[milair.ALL]["usual_distinct"]):
