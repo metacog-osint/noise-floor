@@ -90,7 +90,7 @@
       "phase": "Phase 1.2",
       "summary": "Short interference bursts timed to the minute, and departures from each area's own baseline.",
       "what": "Per-minute counts of aircraft with gross-bad reports catch bursts that an hourly majority rule would dampen. Each region and hour is also compared with the same hour on up to 14 earlier days.",
-      "how": "An anomaly is a share above the median by more than the larger of a fixed floor and 4 × MAD, with at least 30 aircraft-cell-hours behind it.",
+      "how": "An anomaly is a share above the median by more than the larger of a fixed floor and 4 × MAD, with at least 50 aircraft-cell-hours behind it.",
       "data": [
         "adsb.lol daily archive"
       ],
@@ -178,7 +178,7 @@
       "phase": "Prototype: first test week 8–14 Dec 2026; 28-day check to 11 Jan 2027",
       "summary": "GPS jamming and spoofing seen by weather balloons, which climb from the ground to about 30 km at fixed sites once or twice a day.",
       "what": "Each balloon reports its own GPS position with its temperature and, on some models, pressure. A fix lost while the balloon is still heard shows jamming and the height it began at; a position its own pressure, temperature or speed rules out shows spoofing, and its spoof point is compared with the places aircraft were sent the same days.",
-      "how": "tools/sonde_daily.py reads SondeHub's flight summaries once a day for 29 launch sites (24 near areas of interest, 5 controls) and full tracks only for flagged flights, drops every receiver field, and writes one file a day to the sonde-data release. First test, 8–14 Dec 2026: all 60 control flights clean; Kaunas lost GPS on 7 of 7 days; 14 of 18 spoof points sat on a same-day aircraft spoofing cluster.",
+      "how": "tools/sonde_daily.py reads SondeHub's flight summaries once a day for 35 launch sites (30 near areas of interest, 5 controls) and full tracks only for flagged flights, drops every receiver field, and writes one file a day to the sonde-data release. First test, 8–14 Dec 2026: all 60 control flights clean; Kaunas lost GPS on 7 of 7 days; 14 of 18 spoof points sat on a same-day aircraft spoofing cluster.",
       "data": [
         "SondeHub radiosonde telemetry (CC BY-SA 2.0)",
         "Noisefloor ADS-B spoofing clusters (adsb.lol, ODbL)"
@@ -210,7 +210,7 @@
       "how": "A collector records Finland's open AIS stream (Digitraffic), and detectors flag impossible speeds, course swinging against a fixed heading, positions on land, and many ships reported on one spot. The same detectors also look for rendezvous, loitering, going dark and identity changes, for the maritime work.",
       "data": [
         "Digitraffic AIS (CC BY 4.0)",
-        "Kystverket AIS (NLOD; licence text not yet read)"
+        "Kystverket AIS (NLOD 2.0)"
       ],
       "notes": "Validated 26 Oct 2026 for Finnish waters and the approaches, on a 24-hour capture held out and checked by rules set in advance: flagged ships were 0.13% in the control areas, 97% of those with a trusted position were in the eastern Gulf of Finland (140 times the control rate), and the aircraft map agreed (22 times). The ships' own lost-fix reports agreed less than set in advance (2.6 times against 3). Flagged ships peak at night, and the circle in inland Russia (Tver region) that their receivers were moved to on 24 Oct was used again by 19 ships. The flags point to GNSS spoofing of the ships' receivers rather than false AIS. Coverage is regional: Finland's open AIS only.",
       "links": [
@@ -230,7 +230,7 @@
       "name": "Declared interference and test notices",
       "status": "running",
       "phase": "Phase 2",
-      "summary": "What authorities say: announced GPS interference tests now; navigation warnings and NOTAMs next.",
+      "summary": "What authorities say: announced GPS interference tests and GNSS NOTAMs now; navigation warnings next.",
       "what": "Official notices that GNSS may be unreliable in an area and time window: maritime navigation warnings, US GPS interference test notices, NOTAMs and announced test events.",
       "how": "The FAA's public flight advisories for US GPS interference tests are read every morning (window, centre and radius by altitude). An anomaly or burst inside a test's window and reach is tagged on the map as consistent with an announced test, rather than counted as an incident. Other notices will join the same layer.",
       "data": [
@@ -238,7 +238,7 @@
         "NGA Maritime Safety Information broadcast warnings (next)",
         "US Coast Guard NAVCEN GPS test notices (next)",
         "UKMTO advisories (Open Government Licence; next)",
-        "FAA NOTAMs (API access pending)"
+        "GNSS NOTAMs from the FAA NOTAM service, by day"
       ],
       "notes": "Live: 214 announced US tests from Sep 2025 on, back-matched to the full history. It matched the White Sands test of Oct 2025 day by day and the Point Mugu test behind the 22 Sep 2026 Bay Area GPS loss. Announced events such as Jammertest serve as known positives.",
       "links": [
@@ -375,7 +375,7 @@
         "NASA CYGNSS",
         "UCAR COSMIC-2",
         "EPN and IGS stations via BKG (CC BY 4.0); NOAA CORS",
-        "ESA SMOS, NASA SMAP (licences UNVERIFIED for these products)"
+        "ESA SMOS (licence UNVERIFIED for this product), NASA SMAP"
       ],
       "notes": "CYGNSS validated 26 Oct 2026 on its pre-registered held-out test: all six checks hold on 21 unseen days (pooled AUC 0.974, 98.7% of jammed cells caught at 1 dB, 15.8% false alarms, at least 0.959 with each region left out). The separate check on announced US GPS tests came out \"not shown\" (AUC 0.57 against the 0.70 set in advance), although some tests are seen with the published timing. Location is coarse: the antenna beam is a few hundred km wide, so the map says where satellites were exposed, not where a transmitter is. Coverage is within about 38° of the equator (no Baltic). Sentinel-6A's own GPS receiver passed its four pre-registered checks on 21 held-out days on 31 Oct 2026 (pooled AUC 0.956; at least 0.918 with each region left out; no control cell-days raised; rank agreement 0.504 with CYGNSS); it reaches 66°N, places interference by region, not by site, and did not show the Gulf's spring 2026 rise. COSMIC-2's navigation antennas (UCAR's interference index) passed all five of their checks on the same 21 days (pooled AUC 0.919; at least 0.920 with each region left out; rank agreement 0.265 with CYGNSS); they follow the Gulf's spring rise, narrowly, and cover about 45°S to 45°N. Both are on the map as regions. The ground-station part is still a prototype; a station sees a ground jammer only within roughly 35–60 km (line of sight). Licences are checked before any other product here feeds a layer.",
       "links": [
@@ -574,11 +574,11 @@
         "Official sanctions lists (OFAC SDN, UK Sanctions List)",
         "Copernicus Sentinel-1 and -2",
         "VIIRS night lights (licence to confirm)",
-        "AIS (aisstream, private until its terms are clear)",
+        "AIS (aisstream, closing 31 Dec 2026)",
         "Declared warnings",
         "Public HF receivers (metadata only)"
       ],
-      "notes": "A public Sea map shows sanctioned, military, law-enforcement and Russian, Chinese, Iranian or North Korean-flagged vessels in Finland's open AIS, with official listings, reporting patterns and failed spoofing tests; everything else stays private. No open AIS feed covers the South China Sea or Indian Ocean, and no free source sees per-vessel satellite communications. Communications content is never published.",
+      "notes": "The public Sea page shows GNSS interference seen in ships' AIS reports from open feeds, and offshore AIS-off events by sea. It names no vessels; vessels are on Wake.",
       "links": [
         [
           "Sea map",

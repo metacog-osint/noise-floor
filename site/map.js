@@ -780,7 +780,7 @@
   function setSel(bx) {
     state.sel = bx && window.NFSelect && window.NFSelect.valid(bx) ? bx : null; state.selSum = null;
     selShape(); renderSel(); writeHash();
-    if (state.sel) document.getElementById("sel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (state.sel) document.getElementById("sel").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
   }
   function selHint(t) { var el = document.getElementById("sel-hint"); if (el) el.textContent = t; }
   function stopDraw() {
@@ -1094,7 +1094,7 @@
       });
       var td = document.createElement("td"), btn = document.createElement("button");
       btn.type = "button"; btn.className = "linkish"; btn.textContent = "Show";
-      btn.addEventListener("click", function () { state.spsFocus = c[0]; state.pinned = false; map.setView(ll, 4.5); layer.redraw(); mapEl.scrollIntoView({ behavior: "smooth", block: "center" }); });
+      btn.addEventListener("click", function () { state.spsFocus = c[0]; state.pinned = false; map.setView(ll, 4.5); layer.redraw(); mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); });
       td.appendChild(btn); tr.appendChild(td); body.appendChild(tr);
     });
     document.getElementById("map-table-note").textContent = rows.length ? "Ranked by aircraft-hours in active spoofing episodes" +
@@ -1136,7 +1136,7 @@
       });
       var td = document.createElement("td"), btn = document.createElement("button");
       btn.type = "button"; btn.className = "linkish"; btn.textContent = "Show";
-      btn.addEventListener("click", function () { state.focus = x.c.h; state.pinned = false; map.setView(ll, 5); layer.redraw(); mapEl.scrollIntoView({ behavior: "smooth", block: "center" }); });
+      btn.addEventListener("click", function () { state.focus = x.c.h; state.pinned = false; map.setView(ll, 5); layer.redraw(); mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); });
       td.appendChild(btn); tr.appendChild(td); body.appendChild(tr);
     });
     document.getElementById("map-table-note").textContent = rows.length ? "" : "No cell reached the first class on this day for this measure.";
@@ -1204,7 +1204,7 @@
     poly(e).forEach(function (loops) { loops.forEach(function (loop) { pts = pts.concat(loop); }); });
     if (pts.length) map.fitBounds(L.latLngBounds(pts), { maxZoom: 5, padding: [40, 40] });
     else map.setView([e.lat, e.lon], 5);
-    layer.redraw(); mapEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    layer.redraw(); mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   }
   function cell(tr, text, cls) { var td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; }
   function heavyCell(tr, hs) {     // A350/A380 share of the event's degraded aircraft (null before 25 Oct 2026)
@@ -2182,7 +2182,7 @@
       layer.redraw();
       var q = map.latLngToContainerPoint([p.lat, p.lon]);
       renderTip(hot.describe(p), q);
-      mapEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     });
     var msg = document.getElementById("hot-empty");
     msg.textContent = n ? "" : file === undefined ? "Loading…" : hot.empty(document, file);

@@ -4,7 +4,7 @@
 
 This is an open-source picture of where the electromagnetic spectrum is being contested and what that does to positioning, navigation and timing (PNT) and to satellite communications. It is built only from sources whose licences allow it, and every source is recorded in a licence registry before it is used. The project belongs to The Intelligence Company.
 
-**Status (Oct 2026):**
+**Status:**
 
 - **Phase 1 is built and validated:** the PNT processor and its analysis, tested on 20 days. Key findings:
   - It finds the known Baltic, Black Sea and Caucasus hotspots.
@@ -37,7 +37,7 @@ It is an **effect** measure, not attribution. Read [`docs/method-card.md`](docs/
 | `.github/workflows/` | CI, the daily run, the backfill and the site deploy |
 | `site_src/`, `tools/build_site.py` | The public site (generated into `site/`) |
 | `collectors/` | Community collectors (Bluesky, RSS/Atom). The account and feed lists are private and not in this repo. |
-| `nisar/` | NISAR L-band lane: emitters inside NISAR's receive bands (incl. GPS L2), sites and cross-fixes. Runs daily, privately, until it passes a ground-truth test; see [`docs/validation/nisar.md`](docs/validation/nisar.md) and [`nisar/README.md`](nisar/README.md) |
+| `nisar/` | NISAR L-band lane: emitters inside NISAR's receive bands (incl. GPS L2), sites and cross-fixes. Runs daily; the areas marked public are on the map as leads, not attribution. See [`docs/validation/nisar.md`](docs/validation/nisar.md) and [`nisar/README.md`](nisar/README.md) |
 | `registry/sources.csv` | Licence registry: every source, its licence, and what it may be used for. Checked by `tools/check_registry.py`. |
 | `docs/` | Design, method card and validation reports with figures |
 | `tools/` | Validation scripts and repository checks |
@@ -52,7 +52,8 @@ It is an **effect** measure, not attribution. Read [`docs/method-card.md`](docs/
 | Announced GPS tests | FAA flight advisories (faasafety.gov), US government work | Ingested as declared events |
 | Basemaps | Natural Earth, public domain | Ingested |
 | GPSJam | No licence stated | Comparison only: side-by-side maps and the outside agreement check (`docs/validation/agreement.md`), which publishes statistics about the comparison. Never an input. |
-| Stanford RFI, OpenSky, Cloudflare Radar and other sources not licensed for commercial use | — | Visual comparison only. Never ingested. |
+| Stanford RFI, OpenSky | — | Visual comparison only. Never ingested. |
+| Sources under non-commercial licences (Global Fishing Watch, Cloudflare Radar) | NC | Used with the credit they ask for; Noisefloor is non-commercial. Cloudflare Radar stays in private digests. |
 
 ## Run locally
 
