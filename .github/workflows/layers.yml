@@ -17,6 +17,11 @@ name: layers
 # Manual runs: `layers` picks layers; `day` remakes one day of each layer (or a day per layer) without uploading it
 # and keeps the files as a workflow artifact, for comparing with the published copy. Only a run on main deploys.
 on:
+  schedule:
+    # GitHub's cron fires hours late for this repository; these layers' days arrive 2-6 days after the fact, so a late
+    # start costs nothing. The second look catches days posted late; a look with nothing new takes under a minute.
+    - cron: "10 6 * * *"
+    - cron: "10 14 * * *"
   workflow_dispatch:
     inputs:
       layers:
