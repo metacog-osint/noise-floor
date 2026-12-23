@@ -612,7 +612,7 @@
     g.fill(); g.stroke(); g.restore();
   }
   function drawThin(g, zoom) {                         // thin coverage: diagonal hatching over the area
-    g.save(); g.fillStyle = hatch(g); g.globalAlpha = zoom < 3.5 ? 0.3 : 0.45; g.beginPath();   // light: a caveat, not data
+    g.save(); g.fillStyle = hatch(g); g.globalAlpha = zoom < 3.5 ? 0.16 : 0.28; g.beginPath();   // lighter still: a caveat, not data
     Object.keys(state.thin).forEach(function (r) {
       var sh = shapeOf(r);
       if (!sh.wrap && onScreen(sh.mb)) trace(g, sh.m, true);
