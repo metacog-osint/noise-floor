@@ -84,6 +84,11 @@ jobs:
           # below; the board waits for it.
           ( python3 tools/swx_now.py "$RUNNER_TEMP/release-files" site --upload || skip swx "Space weather" ) > "$RUNNER_TEMP/swx.log" 2>&1 &
           SWX=$!
+          # the day-by-day series for every country, sea and named region (contract nf-areas/1): reads only the release files
+          # and writes only site/data/areas, so it runs beside the builders below; only new or changed days are read
+          ( python3 tools/area_series.py site "$RUNNER_TEMP/release-files" site "$CACHE" --workers 4 \
+              || skip areas "Day-by-day series by country, sea and region" ) > "$RUNNER_TEMP/areas.log" 2>&1 &
+          AREAS=$!
           python3 tools/site_days.py "$RUNNER_TEMP/release-files"
           python3 tools/site_history.py site "$CACHE"
           python3 tools/milair.py site "$RUNNER_TEMP/release-files" site || skip milair "Military air reading"
@@ -105,6 +110,7 @@ jobs:
           python3 tools/map_thumb.py site || skip thumb "Home map thumbnail"
           python3 tools/events_site.py "$RUNNER_TEMP/release-files" site || skip events "Graded events, newest monthly counts"
           wait "$SWX" || true; cat "$RUNNER_TEMP/swx.log"
+          wait "$AREAS" || true; cat "$RUNNER_TEMP/areas.log"
           python3 tools/board.py "$RUNNER_TEMP/release-files" site || echo "::warning::status board skipped; the home page shows its loading text"
           if [ -e "$CACHE/.changed" ]; then rm "$CACHE/.changed"; echo "built=true" >> "$GITHUB_OUTPUT"; fi
       # The feed's history log (release feed-history, contract rev 2.1): fills last_change. A failure leaves the feed as
