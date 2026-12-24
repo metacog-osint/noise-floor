@@ -26,6 +26,7 @@ import io
 import json
 import os
 import re
+import ssl
 import sys
 import time
 import urllib.parse
@@ -55,10 +56,19 @@ RADIUS_KM = 2350.0                  # the horizon from 460 km
 
 # ------------------------------------------------------------------------------------------------ files
 
+def tls():
+    """Normal certificate checks, plus the intermediate certificate ESA's server leaves out of its reply (Sectigo Public
+    Server Authentication CA OV R36, valid to 21 Mar 2036). Windows finds it by itself; Linux needs it here."""
+    c = ssl.create_default_context()
+    c.load_verify_locations(os.path.join(TOOLS, "certs", "sectigo-ov-r36.pem"))
+    return c
+
+
 def _get(url, timeout=180, tries=4):
     for k in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=timeout) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=timeout,
+                                        context=tls()) as r:
                 return r.read()
         except OSError:
             if k == tries - 1:
