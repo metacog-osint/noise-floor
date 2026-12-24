@@ -1,0 +1,151 @@
+{
+ "version": "nf-contracts/1",
+ "note": "The fields other programs open in the published files, by dataset id of registry/datasets.json. tools/contracts.py checks them in the builder tests and, on the files really built, at every site update before the upload. A field here is never renamed, removed or given another type; add a new field beside it instead. In a name, [] stands for every row of a list and {} for every value of an object. A type ending in ? marks a field that may be missing. columns: a list that names the values of rows, and the names that must be in it. rows: the fewest values a row that is a plain list must hold. equals: a value readers compare. docs/catalog.md explains how to add one.",
+ "contracts": {
+  "aircraft-map": {
+   "fields": {"day": "date", "cols": "list", "cells": "list"},
+   "columns": {"cols": {"names": ["h3", "aircraft", "bad_live"], "rows": "cells"}}
+  },
+  "anomalies": {
+   "fields": {"day": "date", "anomalies": "list", "anomalies[].region": "string", "anomalies[].hour": "integer",
+    "anomalies[].measure": "string", "anomalies[].share": "number", "anomalies[].baseline_median": "number",
+    "anomalies[].n": "integer"}
+  },
+  "coverage": {
+   "fields": {"day": "date", "cols": "list", "regions": "list"},
+   "columns": {"cols": {"names": ["h3_2", "covered", "thin"], "rows": "regions"}}
+  },
+  "spoofing-day": {
+   "fields": {"day": "date", "version": "string", "active": "integer", "episodes": "integer", "classes": "object",
+    "cells": "list"},
+   "rows": {"cells": 2}
+  },
+  "spoofing-targets": {
+   "fields": {"day": "date", "version": "string", "clusters": "list", "clusters[].lat": "number", "clusters[].lon": "number",
+    "clusters[].aircraft": "integer", "clusters[].classes": "object", "clusters[].victim_cells": "list", "unplaced": "list"},
+   "rows": {"clusters[].victim_cells": 2}
+  },
+  "cygnss": {
+   "fields": {"day": "date", "raised_db": "number", "judged_cells": "integer", "raised_cells": "integer", "cells": "list"},
+   "rows": {"cells": 3}
+  },
+  "cosmic2": {
+   "fields": {"day": "date", "judged_cells": "integer", "raised_cells": "integer", "cells": "list"},
+   "rows": {"cells": 3}
+  },
+  "sentinel6": {
+   "fields": {"day": "date", "judged_cells": "integer", "raised_cells": "integer", "cells": "list"},
+   "rows": {"cells": 3}
+  },
+  "sentinel1": {
+   "fields": {"day": "date", "window": "list", "cells": "list"},
+   "rows": {"cells": 3}
+  },
+  "smap": {
+   "fields": {"day": "date", "window": "list", "sources": "list", "busy": "list"},
+   "rows": {"sources": 2, "busy": 2}
+  },
+  "limb-s4": {
+   "fields": {"feed": "string", "day": "date", "as_of": "datetime", "measure": "string", "credit": "list", "licence": "string",
+    "columns": "list", "hours": "list", "hours[].hour": "datetime", "hours[].cells": "list", "problems": "list?"},
+   "columns": {"columns": {"names": ["cell", "lat", "lon", "n", "p95", "max", "lst", "rfi"], "rows": "hours[].cells"}}
+  },
+  "ground-roti": {
+   "fields": {"feed": "string", "day": "date", "as_of": "datetime", "measure": "string", "units": "string", "credit": "list",
+    "licence": "string", "columns": "list", "stations": "list", "stations[].id": "string", "stations[].place": "string",
+    "hours": "list", "hours[].hour": "datetime", "hours[].stations": "list", "missing": "list?", "failed": "object?",
+    "problems": "list?"},
+   "columns": {"columns": {"names": ["station", "lat", "lon", "n", "p95", "max", "lst", "breaks"], "rows": "hours[].stations"}}
+  },
+  "sonde": {
+   "fields": {"day": "date", "version": "string", "made": "datetime", "partial": "boolean", "through": "datetime",
+    "credit": "string", "licence": "string", "counts.flights": "integer", "counts.in_flight": "integer", "sites": "list",
+    "sites[].id": "string", "sites[].name": "string", "sites[].role": "string", "sites[].flights": "integer",
+    "flights": "list", "flights[].site": "string", "flights[].site_name": "string", "flights[].country": "string",
+    "flights[].role": "string", "flights[].launch": "datetime", "flights[].launch_at": "list", "flights[].sounding": "string",
+    "flights[].class": "string", "flights[].jammed": "boolean?", "flights[].spoofed": "boolean?", "flights[].fix_loss": "list?",
+    "flights[].fix_loss[].seconds": "number?", "flights[].fix_loss[].onset_alt_m": "number?", "flights[].spoofing": "list?",
+    "flights[].spoofing[].type": "string?", "flights[].spoofing[].first": "datetime?", "flights[].spoofing[].last": "datetime?",
+    "flights[].spoofing[].false_at": "list?", "flights[].spoofing[].points": "list?"}
+  },
+  "sea-day": {
+   "fields": {"day": "date", "windows": "list", "windows[].start": "datetime", "windows[].end": "datetime",
+    "windows[].sources": "object", "windows[].ships": "integer", "windows[].affected": "integer", "windows[].instances": "list",
+    "windows[].cells": "object"}
+  },
+  "sea-page": {
+   "fields": {"baseline": "object", "sources": "list", "sources[].id": "string", "sources[].short": "string",
+    "sources[].licence": "string", "sources[].credit": "string"}
+  },
+  "days": {
+   "fields": {"[].day": "date"}
+  },
+  "events-day": {
+   "fields": {"day": "date", "anomalies": "list", "anomalies[].m": "string", "anomalies[].tier": "string",
+    "anomalies[].excess": "number", "anomalies[].lat": "number", "anomalies[].lon": "number", "anomalies[].cells": "list"}
+  },
+  "cell-countries": {
+   "fields": {"cells": "object", "cells{}": "object", "cells{}{}": "integer"}
+  },
+  "areas-index": {
+   "fields": {"contract": "string", "last_day": "date", "columns": "object", "areas": "list", "areas[].id": "string",
+    "areas[].name": "string"},
+   "equals": {"contract": "nf-areas/1"}
+  },
+  "board": {
+   "fields": {"built_utc": "datetime", "brief": "string", "problems": "list", "freshness.aircraft_day": "date",
+    "freshness.board_built": "datetime", "freshness_layers": "list", "freshness_layers[].key": "string",
+    "freshness_layers[].name": "string", "freshness_layers[].newest": "string", "freshness_layers[].age": "integer",
+    "freshness_layers[].allowed": "integer", "freshness_layers[].unit": "string", "freshness_layers[].state": "string"}
+  },
+  "feed": {
+   "fields": {"contract": "string", "generated_at": "datetime", "data_as_of": "datetime", "features": "list",
+    "features[].geometry": "object", "features[].properties.id": "string",
+    "features[].properties.title": "string", "features[].properties.summary": "string", "features[].properties.tier": "string",
+    "features[].properties.kind": "string", "features[].properties.data_as_of": "datetime",
+    "features[].properties.sources": "list", "health": "object"},
+   "equals": {"contract": "tic-feed/2"}
+  },
+  "swx-current": {
+   "fields": {"contract": "string", "generated": "datetime", "valid_for_s": "integer", "sources": "list",
+    "sources[].id": "string", "sources[].stale": "boolean", "sources[].fetched": "datetime?", "scales.noaa_updated": "datetime",
+    "scales.G.now": "integer", "scales.G.text": "string", "scales.G.max_24h": "integer", "scales.G.forecast": "list",
+    "scales.G.forecast[].day": "date", "scales.G.forecast[].max": "integer", "scales.G.forecast[].kp_max": "number?",
+    "scales.R.now": "integer", "scales.R.text": "string", "scales.R.max_24h": "integer", "scales.R.forecast": "list",
+    "scales.R.forecast[].day": "date", "scales.R.forecast[].p_r1_r2": "number", "scales.R.forecast[].p_r3_plus": "number",
+    "scales.S.now": "integer", "scales.S.text": "string", "scales.S.max_24h": "integer", "scales.S.forecast": "list",
+    "scales.S.forecast[].day": "date", "scales.S.forecast[].p_s1_plus": "number",
+    "indices.kp_3h": "list", "indices.kp_3h[].start": "datetime", "indices.kp_3h[].kp": "number", "indices.kp_3h[].g": "integer",
+    "indices.kp_3h[].kind": "string", "indices.kp_forecast": "list", "indices.kp_forecast[].start": "datetime",
+    "indices.kp_forecast[].kp": "number", "indices.kp_forecast_issued": "datetime?", "indices.r_3h": "list",
+    "indices.r_3h[].start": "datetime", "indices.r_3h[].max": "integer", "indices.s_3h": "list",
+    "indices.s_3h[].start": "datetime", "indices.s_3h[].max": "integer", "indices.ap": "object", "indices.f107": "object",
+    "indices.f107.sfu": "number", "episodes": "list", "episodes[].id": "string", "episodes[].scale": "string",
+    "episodes[].start": "datetime", "episodes[].end": "datetime?", "episodes[].level_max": "integer",
+    "alerts": "list", "alerts[].id": "string", "alerts[].issued": "datetime", "alerts[].kind": "string",
+    "advisories": "list?", "advisories_state": "string?", "advisories[].id": "string?", "advisories[].centre": "string?",
+    "advisories[].effect": "string?", "advisories[].valid_from": "datetime?", "advisories[].in_force": "boolean?",
+    "effects.gnss.text": "string?", "effects.hf.text": "string?", "effects.satcom.text": "string?",
+    "notices": "object?", "notices.items": "list?", "notices.read": "object?",
+    "particles": "object", "scintillation.s4_nowcast": "object?"},
+   "equals": {"contract": "nf-swx/1"}
+  },
+  "swx-days": {
+   "fields": {"contract": "string", "day": "date", "complete": "boolean", "kp": "list", "kp_max": "number", "g_max": "integer",
+    "r_max": "integer", "s_max": "integer", "flares_m_plus": "list", "flares_m_plus[].class": "string?",
+    "flares_m_plus[].time": "datetime?", "f107": "number", "ap": "number"}
+  },
+  "swx-index": {
+   "fields": {"days": "list", "days[].day": "date"}
+  },
+  "kp-history": {
+   "fields": {"contract": "string", "source.id": "string", "days": "list", "days[].day": "date", "days[].kp": "list",
+    "days[].definitive": "boolean"},
+   "equals": {"source.id": "gfz-kp"}
+  },
+  "swx-scales": {
+   "fields": {"levels": "object", "levels.G5.effects": "list", "levels{}.effects[].label": "string",
+    "levels{}.effects[].text": "string"}
+  }
+ }
+}
