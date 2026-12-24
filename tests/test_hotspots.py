@@ -123,9 +123,9 @@ def test_ended_first_day_only():
 
 def test_agreement_and_rank():
     per = {A: ({"above": 1}, {"aircraft": 300, "excess": 6}), C: ({"new": 4}, {"aircraft": 300, "excess": 0})}
-    # the two satellites count once, and agreement stops at 2
-    assert H.score_region({"above": 1}, ["cosmic2", "s6"]) == 2
-    assert H.score_region({"above": 1}, ["cosmic2", "s6", "event", "notam"]) == 3
+    # each measurement that agrees adds 1, and agreement stops at 2
+    assert H.score_region({"above": 1}, ["event"]) == 2
+    assert H.score_region({"above": 1}, ["event", "notam", "sonde"]) == 3
     assert H.score_region({"ended": 3}, ["event"]) == 3                       # agreement only for rising places
     places = H.rank(per, {A: ["event", "notam"]})
     assert [p["best"] for p in places] == [C, A] and [p["score"] for p in places] == [4, 3]
@@ -156,9 +156,10 @@ def test_top_cap():
 
 def test_words():
     f = {"jam_cells": 4, "days_prior": 30, "share": 20.0, "usual": 0.5, "excess": 19.5, "days_covered": 30}
-    r = H.reasons({"new": 4, "above": 2}, f, [], ("major", 32.0, 1, 3), ["COSMIC-2 (score 0.32)"], ["A1/26"])
+    r = H.reasons({"new": 4, "above": 2}, f, [], ("major", 32.0, 1, 3), ["A1/26"])
     assert r[0].startswith("New: GPS interference") and "20% of aircraft" in r[1] and "01:00 to 03:59 UTC" in r[2]
-    assert "COSMIC-2" in r[3] and "A1/26" in r[4]
+    assert "A1/26" in r[3]
+    assert "COSMIC" not in H.RULE and "Sentinel" not in H.RULE
     assert H.unusual({"new": 4}, f) == "Not seen here on any of the previous 30 days."
     assert H.unusual({"above": 2}, f).startswith("40 times its usual share")
     text = " ".join(r) + H.RULE
@@ -242,7 +243,8 @@ def test_build_end_to_end():
         last = DAYS[-1]
         write(os.path.join(site, "data", "events", f"{last}.json"),
               {"anomalies": [{"m": "jam", "tier": "major", "excess": 30.0, "h0": 4, "h1": 6, "cells": [A]}]})
-        write(os.path.join(site, "data", "cosmic2", f"{last}.json"), {"res": 2, "threshold": 0.2, "cells": [[A, 0.3, 100]]})
+        for k in ("cosmic2", "s6"):              # a satellite flag on the same area must change nothing
+            write(os.path.join(site, "data", k, f"{last}.json"), {"res": 2, "threshold": 0.2, "cells": [[A, 0.3, 100]]})
         ca = h3.cell_to_latlng(A)
         sp = {"type": "spoofed", "before": [ca[0] + 1, ca[1]], "points": [{"lat": 0, "lon": 0, "held": False, "adsb": {"matched": True}}]}
         write(os.path.join(site, "data", "sonde", f"{last}.json"), {"flights": [flight("7", "Testsite", ca, spoof=[sp])]})
@@ -252,7 +254,7 @@ def test_build_end_to_end():
         assert doc["version"] == H.VERSION and doc["rule"] == H.RULE
         p = doc["places"][0]
         assert p["rank"] == 1 and p["kinds"] == ["new", "above"] and p["score"] == 4 + 2 + 2, p
-        assert H.LANE["event"] in p["lanes"] and H.LANE["cosmic2"] in p["lanes"] and p["lanes"][0] == H.LANE["aircraft"]
+        assert H.LANE["event"] in p["lanes"] and not any("COSMIC" in x or "Sentinel" in x for x in p["lanes"] + p["reasons"]) and p["lanes"][0] == H.LANE["aircraft"]
         assert H.LANE["sonde"] in p["lanes"] and any(x.startswith("Weather balloons agree: a weather balloon from Testsite") for x in p["reasons"]), p
         assert p["score"] == 8                                                # agreement still stops at 2
         # a place in a region flagged for calibration says so, and says whether the flag touches its measure
