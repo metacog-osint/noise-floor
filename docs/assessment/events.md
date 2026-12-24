@@ -17,7 +17,7 @@
 > "Partially corroborated" (480 of them through the two official Baltic notices). Verdicts of the EFFECT events: 157,721 open, 905 benign_natural (N2 818, N1 87, N3 0),
 > **691 planned**, **0 deliberate_suspected** (no official jamming notice is on file). The FL250 radius is the change
 > that shows: over the same days as v0.2 (to 22 Oct), planned effect events fall from 908 to 685 (−25%) and lone test
-> notices rise from 644 to 753. Monthly counts by grade are public (Validation page); the register stays private.
+> notices rise from 644 to 753. Monthly counts by grade are public (Trends page); the register stays private.
 > Details: "Results, v1.0" below.
 
 > **Update, 24 Oct 2026 (evening): a full year of CYGNSS.** CYGNSS now covers all 383 days with aircraft data. Two rule fixes came with it: (1) a CYGNSS cell may attach to one event but never bridge two events that hold time-resolved observations (before this, chains of CYGNSS cells merged separate aircraft events); (2) rule P1 is decided on the time-resolved effects alone, with CYGNSS cells riding along. Register: 963,819 observations, 159,585 events, **8,632 "Multiple sources"** (499–863 a month, every month), 908 planned effect events, none resting on CYGNSS alone.
@@ -650,7 +650,7 @@ lists, it reads the site's events file, the per-hex table from the `pnt-data-YYY
 test list from `declared-data`, Kp from GFZ, the archived scintillation nowcast and EASA tables in the public data
 repository, and any CYGNSS grid kept for the day. It builds the days not yet in the register and the newest 10 again
 (CYGNSS grids arrive about 6 days late), then writes `events-monthly.json` to the release `events-data`. The deploy
-copies that file over the site's when it has the same version and a later last day, and renders the Validation page's
+copies that file over the site's when it has the same version and a later last day, and renders the Trends page's
 tables from it again (`tools/events_site.py`).
 
 The published months join two builds:

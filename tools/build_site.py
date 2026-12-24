@@ -327,8 +327,10 @@ def events_fills():
     sup = ["Single-source, unverified", "Partially corroborated", "Multiple sources"]
     ver = ["open", "benign_natural", "planned", "deliberate_suspected"]
     rows_s = [[mon(m["month"]), m["days"], n(m["signal_type"]["EFFECT"])] + [n(m["effect_support"][k]) for k in sup] for m in ms]
+    rows_s.reverse()                                     # newest month first, the total last
     rows_s.append(["Total", sum(m["days"] for m in ms), n(tot("signal_type", "EFFECT"))] + [n(tot("effect_support", k)) for k in sup])
     rows_v = [[mon(m["month"])] + [n(m["effect_verdict"][k]) for k in ver] for m in ms]
+    rows_v.reverse()
     rows_v.append(["Total"] + [n(tot("effect_verdict", k)) for k in ver])
     return {
         "{{EVENTS_VERSION}}": e(d["version"]),
@@ -378,8 +380,8 @@ def dataset_list(reg):
 
 
 def main(only=None):
-    """Build site/ from site_src/. only: render just these pages (the deploy re-renders validation.html after it adds a
-    newer events-monthly.json); nothing else is written."""
+    """Build site/ from site_src/. only: render just these pages (the deploy re-renders the page with the event tables after it adds
+    a newer events-monthly.json); nothing else is written."""
     asset_versions()
     rows = list(csv.DictReader(open(os.path.join(ROOT, "registry", "sources.csv"), encoding="utf-8")))
     os.makedirs(os.path.join(OUT, "reports"), exist_ok=True)

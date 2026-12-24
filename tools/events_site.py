@@ -6,8 +6,8 @@
 The PC's daily task builds new days into the events register and puts events-monthly.json in release events-data
 (tools/events.py daily --upload). The deploy fetches it into RELEASE_DIR (tools/fetch_release_files.py). When that copy
 has the same version as the site's committed file and a later last day, it replaces site/data/events-monthly.json and
-validation.html is rendered again from it (tools/build_site.py --only validation.html). Otherwise the committed file
-stays. Standard library only.
+every page that shows the counts (Trends) is rendered again from it with tools/build_site.py. Otherwise the committed
+file stays. Standard library only.
 """
 import json
 import os
@@ -25,6 +25,18 @@ def newer(release_copy, site_copy):
     if site_copy and release_copy.get("version") != site_copy.get("version"):
         return False
     return (release_copy.get("last_day") or "") > ((site_copy or {}).get("last_day") or "")
+
+
+def pages(src):
+    """The pages in site_src that show the counts: those with a {{TABLE:events_...}} or {{EVENTS_...}} placeholder."""
+    out = []
+    for name in sorted(os.listdir(src)):
+        if name.endswith(".html"):
+            with open(os.path.join(src, name), encoding="utf-8") as f:
+                text = f.read()
+            if "{{TABLE:events_" in text or "{{EVENTS_" in text:
+                out.append(name)
+    return out
 
 
 def load(path):
@@ -51,7 +63,10 @@ def main():
     import build_site
     if os.path.abspath(site) != os.path.abspath(build_site.OUT):
         sys.exit(f"build_site writes to {build_site.OUT}, not {site}")
-    build_site.main(["validation.html"])
+    show = pages(build_site.SRC)
+    if not show:
+        sys.exit("no page in site_src shows the event counts")
+    build_site.main(show)
     print(f"events: counts to {rel['last_day']} from release events-data (site copy ended {(cur or {}).get('last_day')})")
 
 

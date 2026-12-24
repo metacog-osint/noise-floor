@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Trends</h1>
-    <p class="page-sub">Daily charts since 1 October 2025: GPS error in eight areas, spoofing by region, and the space weather on the same days.</p>
+    <p class="page-sub">Daily charts since 1 October 2025: GPS error in eight areas, spoofing by region, and the space weather on the same days. Monthly counts of graded events follow them.</p>
   </div>
   <a class="howto-link" href="#howto">How to read these charts ↓</a>
 </div>
@@ -46,6 +46,18 @@
   <p class="small" id="spoof-new"></p>
   <div class="tw"><table data-tic-fold id="spoof-places"></table></div>
   <p class="small" id="spoof-places-note"></p>
+</div>
+
+<div class="chart-card" id="events">
+  <h2>Graded events by month, {{EVENTS_RANGE}}</h2>
+  <p class="sub">What the measurements observe in one place and time is joined into an event, and each event is graded by how well it is supported and by what it was judged to be. <a href="/methods#event-grades">How events are graded</a></p>
+  <p class="small">The grading rules ({{EVENTS_VERSION}}) are stated choices and have not been tested against held-out cases. The register of events stays private, and only these counts are published. Most effect events are a loss of 10 m accuracy against a region's own recent level, which is a weak signal.</p>
+  <h3>By support</h3>
+  {{TABLE:events_support}}
+  <h3>By verdict</h3>
+  {{TABLE:events_verdict}}
+  <p class="small">Months are in UTC. Besides these effect events, {{EVENTS_WARNING}} announced tests had no measured effect matched to them, and {{EVENTS_NATURAL}} geomagnetic storm periods are recorded as events of their own.{{EVENTS_BUILDS}}</p>
+  <p class="small">Data: <a href="/data/events-monthly.json">events-monthly.json</a>, derived from the <a href="https://www.adsb.lol/">adsb.lol</a> archive and published under ODbL 1.0 with attribution; also NASA CYGNSS, FAA flight advisories, the GFZ Potsdam Kp index (CC BY 4.0), ESA's scintillation nowcast: data provided by the European Space Agency (ESA) as part of its Space Safety Programme (S2P), © ESA 2026; and EASA's <a href="https://www.easa.europa.eu/en/domains/air-operations/global-navigation-satellite-system-outages-and-alterations">GNSS outages and alterations</a> FIR tables (source: EASA), placed with Natural Earth country outlines. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">Method and full results</a></p>
 </div>
 
 <p class="small">Tests against known events, with their charts (an SBAS outage, a geomagnetic storm, minute-level timing, hotspots, aircraft types): <a href="/validation#cases">Validation cases</a>.</p>

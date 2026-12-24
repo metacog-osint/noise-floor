@@ -864,6 +864,7 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
   .check-table tr:last-child { border-bottom: 0; }
   .check-table td { border: 0; padding: .125rem 0; }
   .check-table td:first-child { font-weight: 600; }
+  .check-table td[data-label]::before { content: attr(data-label) ": "; color: var(--mut); }
 }
 
 .ds td code { overflow-wrap: normal; }          /* a field name stays whole; the table scrolls in its own box */

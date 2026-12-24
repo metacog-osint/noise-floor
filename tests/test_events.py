@@ -667,6 +667,39 @@ def test_events_site_newer():
     assert not S.newer(None, cur)
 
 
+def test_events_site_renders_the_page_with_the_tables():
+    """A newer release copy reaches the page that shows the counts, and no other page is written."""
+    import json as _j
+    import shutil
+    import tempfile
+    import build_site as B
+    import events_site as S
+    assert S.pages(B.SRC) == ["charts.html"]
+    with tempfile.TemporaryDirectory() as tmp:
+        rel, out = os.path.join(tmp, "release"), os.path.join(tmp, "site")
+        os.makedirs(rel)
+        os.makedirs(os.path.join(out, "data"))
+        for f in ("charts.json", "sonde-sites.json", S.NAME):
+            shutil.copyfile(os.path.join(ROOT, "site", "data", f), os.path.join(out, "data", f))
+        d = S.load(os.path.join(out, "data", S.NAME))
+        last = d["months"][-1]
+        d["last_day"], last["month"] = "2031-05-17", "2031-05"
+        last["effect_support"]["Multiple sources"] = 987654
+        with open(os.path.join(rel, S.NAME), "w", encoding="utf-8") as f:
+            _j.dump(d, f)
+        was, argv = B.OUT, sys.argv
+        try:
+            B.OUT, sys.argv = out, ["events_site.py", rel, out]
+            S.main()
+        finally:
+            B.OUT, sys.argv = was, argv
+        assert [f for f in sorted(os.listdir(out)) if f.endswith(".html")] == ["charts.html"]
+        with open(os.path.join(out, "charts.html"), encoding="utf-8") as f:
+            text = f.read()
+        assert "17 May 2031" in text and "May 2031" in text and "987,654" in text
+        assert S.load(os.path.join(out, "data", S.NAME))["last_day"] == "2031-05-17"
+
+
 def test_tracked_inputs():
     notices = E.load_notices()
     assert len(notices) == 2 and all(n["class"] == "interference" and n["points"] for n in notices)

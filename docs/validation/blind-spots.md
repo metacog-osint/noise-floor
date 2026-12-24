@@ -1,6 +1,6 @@
 # Blind spots: GPSJam's jamming-scale region-days that Noisefloor can't score (first run, 17 Dec 2026)
 
-**Tool:** `tools/blind_spots.py`, tests in `tests/test_blind_spots.py`. **Page:** `/validation#blind-spots`.
+**Tool:** `tools/blind_spots.py`, tests in `tests/test_blind_spots.py`. **Page:** `/map#blind-spots`.
 **Files:** `/data/blind-spots/index.json` and `/data/blind-spots/blind-spots.csv`, rebuilt at each deploy after
 `tools/agreement.py` from the GPSJam days it keeps.
 
