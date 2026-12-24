@@ -8,6 +8,7 @@
   var AREA_ORDER = ["Baltic", "Central Europe", "Black Sea", "Russia", "Belarus", "Eastern Mediterranean", "Cyprus",
                     "Israel", "Turkey", "Iran", "Arabian Peninsula", "Red Sea", "Gulf", "Gulf states and Iraq", "Korea",
                     "Southeast Asia", "Control"];
+  var FIRST = 10;         // stations shown before "Show all"
   var MIN_YEAR_N = 20;    // a year with fewer soundings shows a dash
   var MIN_MONTH_N = 15;   // a month with fewer is drawn pale (the onset rule's own minimum)
   function esc(s) {
@@ -63,22 +64,22 @@
     var head = '<tr><th scope="col">Station</th><th scope="col">2018–21</th>' + years.map(function (y) {
       return '<th scope="col">' + y + (y === lastYear ? '<br><span class="small">to ' + esc(day(d.through).replace(/ \d{4}$/, "")) + "</span>" : "") + "</th>";
     }).join("") + '<th scope="col">Rise began</th></tr>';
-    var rows = "", cur = null;
+    var rows = "", cur = null, k = 0;
     byArea(d.stations.filter(function (s) { return s.featured; })).forEach(function (s) {
-      var a = area(s);
+      var a = area(s), more = ++k > FIRST ? " hidden" : "";
       if (a !== cur) {
         cur = a;
-        rows += '<tr class="sonde-area"><th colspan="' + (years.length + 3) + '" scope="rowgroup">' +
+        rows += '<tr class="sonde-area"' + more + '><th colspan="' + (years.length + 3) + '" scope="rowgroup">' +
                 esc(a === "Control" ? "Controls, far from known interference" : a) + "</th></tr>";
       }
-      rows += '<tr class="' + (s.onset && !radar(s) ? "sonde-hit" : "") + '"><td><button type="button" class="linkish" data-igra="' +
+      rows += '<tr class="' + (s.onset && !radar(s) ? "sonde-hit" : "") + '"' + more + '><td><button type="button" class="linkish" data-igra="' +
               esc(s.id) + '">' + esc(s.name) + "</button>" + (s.country ? ' <span class="small">' + esc(s.country) + "</span>" : "") +
               tag(s) + "</td>" + cell(span(s, 2018, 2021)) + years.map(function (y) { return cell(span(s, y, y)); }).join("") +
               "<td>" + (s.onset ? esc(mon(s.onset)) + (s.onset_change ?
                 ' <span class="igra-mark" title="The station changed sonde then">▼<span class="sr-only"> sonde changed then</span></span>' : "") : '<span class="small">–</span>') + "</td></tr>";
     });
     return '<div class="tw"><table class="sonde-table igra-table"><thead>' + head + "</thead><tbody>" + rows +
-           "</tbody></table></div>";
+           "</tbody></table></div>" + (k > FIRST ? '<div class="tic-fold-bar"><button type="button" class="tic-fold-more" id="igra-all">Show all ' + k + " stations</button></div>" : "");
   }
 
   // W: the box's own width in CSS pixels (340-720), so the labels keep their size on a phone
@@ -176,7 +177,7 @@
     if (!s.m0) return '<p class="small">' + esc(s.name) + ": no sounding on file since 2018 with a temperature above 5 km, so nothing to show.</p>";
     var all = span(s, 0, 9999);
     var t = d.thresholds || {};
-    return legend(s) + chart(d, s, W) + how(d, s) + marks(d, s) + '<p class="small">' + esc(s.name) + (s.area && !s.control ? " (" + esc(s.area) + ")" : "") +
+    return legend(s) + chart(d, s, W) + how(d, s) + marks(d, s) + '<details class="small"><summary>How this station’s share is counted</summary><p>' + esc(s.name) + (s.area && !s.control ? " (" + esc(s.area) + ")" : "") +
       ": the share of each month's soundings whose winds stopped at least " + ((t.loss_min_m || 2000) / 1000) +
       " km below the top of the temperature readings (winds lost)" + (s.cut ? ", or whose whole report ended under " + pct(t.short_frac || 0.7) +
       " of the station's usual height for the time of year (cut short). Reports that end exactly at the 100 hPa level, about 16 km, are left out of the second: " +
@@ -186,14 +187,15 @@
       (s.onset ? "Rise began " + esc(mon(s.onset)) + ": the first month 20 points over that share, held in 2 of the next 3 (or in those on file so far)." +
         (s.cut && s.lost_onset && s.lost_onset !== s.onset ? " Counting lost winds alone, " + esc(mon(s.lost_onset)) + "." : "")
                : "No rise by that rule (20 points over its 2018–2021 share, held in 2 of the next 3 months)." +
-        (s.cut && s.lost_onset ? " Counting lost winds alone, a rise began " + esc(mon(s.lost_onset)) + "." : "")) + "</p>";
+        (s.cut && s.lost_onset ? " Counting lost winds alone, a rise began " + esc(mon(s.lost_onset)) + "." : "")) + "</p></details>";
   }
 
   function render(el, d) {
     var lastYear = +d.through.slice(0, 4);
     var byId = {};
     d.stations.forEach(function (s) { byId[s.id] = s; });
-    var pick = d.stations.filter(function (s) { return s.featured && !radar(s); }).map(function (s) {
+    // open on the station of the page's worked example, else the featured one with the highest share this year
+    var pick = d.stations.filter(function (s) { return s.site === "26629"; }).map(function (s) { return { s: s }; })[0] || d.stations.filter(function (s) { return s.featured && !radar(s); }).map(function (s) {
       var c = span(s, lastYear, lastYear);
       return { s: s, x: c.n >= 50 ? c.hit / c.n : -1 };
     }).sort(function (a, b) { return b.x - a.x; })[0];
@@ -209,15 +211,11 @@
     el.innerHTML = "<p>Soundings to <strong>" + esc(day(d.through)) + "</strong> from " + d.stations.length +
       " stations. The table shows the " + sites + " launch sites listed on this page that report to the archive" +
       (others ? " and " + others + (others === 1 ? " other station" : " other stations") + " whose share rose" : "") +
-      "; every station is in the list under it.</p><ul class=\"small\">" +
-      (d.stations.some(function (s) { return s.cut; }) ? "<li>The share counts soundings whose <strong>winds were lost</strong> and soundings whose <strong>report was cut short</strong>. " +
-        "Either can be a lost GPS fix, but a report can also be cut short by an early burst, a bad batch of balloons or a station sending less. A rise alone doesn’t prove interference.</li>" : "") +
-      (d.stations.some(radar) ? '<li><span class="igra-tag">radar</span> The station tracks its balloons from the ground, not by GPS: ' +
-        d.stations.filter(radar).length + " of the " + d.stations.length + ". Its share counts lost winds only, and a rise is unlikely to be GPS interference.</li>" : "") +
+      "; every station is in the list under it.</p>" + table(d, lastYear) +
+      '<p class="small">' + (d.stations.some(function (s) { return s.onset_change; }) ? '<span class="igra-mark">▼</span> The station changed ' +
+        "instrument as its rise began, so the month may mark the new instrument. " : "") +
       (d.stations.some(function (s) { return s.cut && s.featured; }) && d.stations.some(function (s) { return s.featured && !s.cut && !radar(s); }) ?
-        '<li><span class="igra-tag">winds only</span> Too few soundings in 2018–2021 to know the station’s usual height, so its share counts lost winds only.</li>' : "") +
-      (d.stations.some(function (s) { return s.onset_change; }) ? '<li><span class="igra-mark">▼</span> The station changed sonde as its rise began, so the month may ' +
-        "mark the new sonde, not when interference started.</li>" : "") + "</ul>" + table(d, lastYear) +
+        '<span class="igra-tag">winds only</span> Too few soundings in 2018–2021 to judge a report cut short, so the share counts lost winds only.' : "") + "</p>" +
       '<p><label for="igra-pick">Station, month by month: </label><select id="igra-pick">' + opts + "</select></p>" +
       '<div id="igra-detail" aria-live="polite"></div>' +
       '<p class="small">Made ' + esc(when(d.made)) + ". " + esc(d.licence) + ' <a href="/data/igra/history.json">This history as JSON</a>; ' +
@@ -235,6 +233,13 @@
     el.querySelector(".igra-table").addEventListener("click", function (e) {
       var b = e.target.closest("button[data-igra]");
       if (b) show(b.getAttribute("data-igra"), true);
+    });
+    var all = el.querySelector("#igra-all");
+    if (all) all.addEventListener("click", function () {
+      el.querySelectorAll(".igra-table tr[hidden]").forEach(function (r) { r.hidden = false; });
+      all.parentNode.remove();
+      var b = el.querySelectorAll(".igra-table button[data-igra]")[FIRST];
+      if (b) b.focus({ preventScroll: true });       // the keyboard goes on from the first new row
     });
     show(pick ? pick.s.id : d.stations[0].id);
   }
