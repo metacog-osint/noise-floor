@@ -203,6 +203,23 @@ eq(S.todayNotes(two, NOW), "2 ICAO advisories are in force, the newest from CRC:
 eq(S.todayNotes(Object.assign(copy(cur), { alerts: [] }), NOW), "", "today: nothing to name");
 eq(S.todayNotes(null, NOW), "", "today: no file");
 
+// Kp 4.67 is NOAA's 5− and already counts as G1
+const five = copy(cur);
+five.indices.kp_3h.forEach((w) => { if (w.start >= "2026-12-10T03" && w.start < "2026-12-10T09") { w.kp = 4.67; w.g = 1; } });
+r = facts("2026-12-10T03:00:00Z", "2026-12-10T09:00:00Z", { current: five });
+ok(r.sentence.includes("largest Kp 4.67, written 5− (G1, minor, on NOAA's scale)"), "5−: sentence", r.sentence);
+ok(r.short.includes("Kp up to 4.67, written 5− (G1, minor)"), "5−: short", r.short);
+
+// under a list with one line for its day, an event keeps its own line only when it says more
+const res = (o) => Object.assign({ coverage: "full", kp: { g: 0 }, r: { max: 0 }, s: { max: 0 }, icao: { state: "none" } }, o);
+const whole = res({});
+ok(!S.standsOut(res({}), whole), "nothing more than the day");
+ok(!S.standsOut(res({ kp: { g: 2 }, r: { max: 2 }, s: { max: 1 }, icao: { state: "day" } }), whole), "below G3, S2 and R3");
+ok(S.standsOut(res({ kp: { g: 3 } }), whole) && S.standsOut(res({ s: { max: 2 } }), whole) && S.standsOut(res({ r: { max: 3 } }), whole), "G3, S2, R3");
+ok(S.standsOut(res({ icao: { state: "valid" } }), whole), "an advisory in force in those hours");
+ok(S.standsOut(res({ coverage: "part" }), whole) && S.standsOut(res({ coverage: "none", kp: null, r: null, s: null }), whole), "fewer readings than the day");
+ok(!S.standsOut(res({ coverage: "none", kp: null, r: null, s: null }), res({ coverage: "none", kp: null, r: null, s: null })), "no readings either way");
+
 // 12. wording: what was measured, never a reason, never a calm reading by default
 for (const t of said) {
   ok(typeof t === "string" && t.length > 0 && !/because|caused|due to|explain|likely|quiet|calm|undefined|NaN|null/i.test(t), "wording", t);

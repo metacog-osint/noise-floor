@@ -99,7 +99,7 @@
     h += '<h3 id="reg-canada-h">Canada, by zone</h3>';
     if (live(z)) {
       var word = function (x) { return x && x.word ? esc(cap(x.word)) : x && num(x.level) !== null ? "Level " + esc(x.level) : "–"; };
-      h += '<p class="swx-what">Natural Resources Canada\'s own levels, from the magnetic field measured in each zone: quiet, unsettled, active or stormy. The same word stands for a different disturbance in each zone, so the zones do not compare.</p>' +
+      h += '<p class="swx-what">Natural Resources Canada\'s own levels, from the magnetic field measured in each zone: quiet, unsettled, active, stormy or major storm. The same word stands for a different disturbance in each zone, so the zones do not compare. The 6-hour and 24-hour columns are NRCan\'s own reviews and can lag the newest reading.</p>' +
         table(["Zone", "Now", "Highest in the last 6 hours", "Highest in the last 24 hours"], (z.zones || []).map(function (q) {
           return [esc(cap(q.zone)), word(q.current), word((q.review_6h || {}).max), word((q.review_24h || {}).max)];
         }));

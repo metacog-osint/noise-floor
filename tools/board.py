@@ -449,6 +449,23 @@ def top_events(site, day, places):
 
 
 # ---------------------------------------------------------------- declared and official
+NOTAM_CANCEL = re.compile(r"^\s*(NOTAM\s+)?CNL\s*\.?\s*$", re.I)   # the same rule as site_src/map-notams.js
+
+
+def notam_counts(index_row, doc):
+    """The day's counts without the notices whose whole text only cancels another one. The day file keeps them.
+    n counts every notice with its copies, groups and counts count copies once. Without the day file the index row's
+    own counts stand."""
+    n, groups, counts = index_row["n"], index_row["groups"], dict(index_row.get("counts") or {})
+    for r in (doc or {}).get("notices") or []:
+        if NOTAM_CANCEL.match(r.get("text") or ""):
+            n -= 1 + len(r.get("copies") or [])
+            groups -= 1
+            if counts.get(r.get("kind")):
+                counts[r["kind"]] -= 1
+    return {"n": n, "groups": groups, "counts": counts}
+
+
 def declared(release, site, now):
     out = {}
     tests = load(os.path.join(release, "faa_gps_tests.json"))
@@ -470,7 +487,7 @@ def declared(release, site, now):
     nt = load(os.path.join(site, "data", "notams", "index.json"))    # pipeline/gnss_notams.py site, run before the board
     if nt and nt.get("days"):
         d = nt["days"][-1]
-        out["notams"] = {"day": d["day"], "n": d["n"], "groups": d["groups"], "counts": d.get("counts") or {},
+        out["notams"] = {"day": d["day"], **notam_counts(d, load(os.path.join(site, "data", "notams", d["day"] + ".json"))),
                          "source_note": nt.get("source_note")}
     return out
 
