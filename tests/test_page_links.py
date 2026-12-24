@@ -1,5 +1,5 @@
 """Links between pages: every link to a section of Validation, Methods, the reports, the Guide or the Balloons page lands
-on an id that page has, moved pages redirect, and Validation links to every dated report. Run: python tests/test_page_links.py"""
+on an id that page has, moved pages redirect, and Validation or Balloons links to every dated report. Run: python tests/test_page_links.py"""
 import os
 import re
 import sys
@@ -63,7 +63,7 @@ def test_moved_pages():
 
 
 def test_reports():
-    text = read(SITE, "validation.html")
+    text = read(SITE, "validation.html") + read(SITE, "balloons.html")
     for r in B.REPORTS:
         assert f'href="/{r[:-5]}' in text, r
         assert 'href="/validation"' in read(SITE, r), r
