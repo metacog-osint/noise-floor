@@ -118,7 +118,7 @@
 
     // four numbers, each beside its usual level: the median of the 30 days before (tools/board.py usual)
     var st = [];
-    if (c) st.push([n(c.regions_today), "areas with GPS interference", n(c.regions_usual), c.new_count + " started " + week(b, day) + ", " + (c.ended_count ? n(c.ended_count) + " ended, " : "") + n(c.below_count || 0) + " fell below jamming scale"]);
+    if (c) st.push([n(c.regions_today), "areas with GPS interference", n(c.regions_usual), c.new_count + " started " + week(b, day) + ", " + (c.first_seen_count ? n(c.first_seen_count) + " first seen, " : "") + (c.ended_count ? n(c.ended_count) + " ended, " : "") + n(c.below_count || 0) + " fell below jamming scale"]);
     var s = b.spoofing;
     var v0 = s && s.victims && s.victims[0], vw = v0 && (v0.label_where || (v0.near && "near " + v0.near));
     if (s && s.active != null) st.push([n(s.active), "times an aircraft was shown a false GPS position (spoofing)", n(s.active_usual), n(s.aircraft) + " aircraft affected" + (vw ? "; the most episodes " + vw + ", where the aircraft were" : "")]);
@@ -222,6 +222,7 @@
         return count ? "<dt>" + head + " (" + n(count) + ")</dt><dd>" + esc(names(rows, count, skip)) + "</dd>" : "";
       };
       set("wk", group("Started", c.new || [], c.new_count) +
+        group("First seen, with too few aircraft before to tell whether it is new", c.first_seen || [], c.first_seen_count) +
         group("Fell below jamming scale", c.below || [], c.below_count) +
         group("Too few aircraft to tell", why("few_aircraft"), few, "not_covered") +
         group("Under jamming scale, but no lower share", why("share_not_lower"), flat) +

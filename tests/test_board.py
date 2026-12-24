@@ -111,7 +111,7 @@ def test_build_survives_missing_sources():
         os.makedirs(os.path.join(tmp, "release"))
         with open(os.path.join(tmp, "release", "2026-10-25.s1.json"), "w", encoding="utf-8") as f:
             json.dump({"day": "2026-10-25"}, f)
-        contracts.check("board", B.build(os.path.join(tmp, "release"), os.path.join(tmp, "site"), now))
+        contracts.check("board", B.build(os.path.join(tmp, "release"), os.path.join(tmp, "site"), now), unseen=("changes",))
     finally:
         B.fetch = old_fetch
         shutil.rmtree(tmp, ignore_errors=True)
@@ -402,16 +402,72 @@ def test_changes_ties_break_on_region():
         places = _places(tmp, [])
         os.makedirs(os.path.join(tmp, "data", "gnss"))
         regions = sorted({h3.latlng_to_cell(la, lo, 2) for la, lo in ((25.3, 51.5), (52.3, 76.9), (39.9, 116.4), (55.0, 20.0))})
-        days = [{"day": f"2026-11-{d:02d}"} for d in range(1, 16)]
+        days = [{"day": f"2026-11-{d:02d}"} for d in range(1, 31)]
         for i, d in enumerate(days):
-            on = regions if i == len(days) - 1 else []
-            cells = [[c, 10, 3, 3, 10, 0, 0, 0] for r in on for c in hexes_in(r, 3)]
+            bad = 3 if i == len(days) - 1 else 0
+            cells = [[c, 10, bad, bad, 10, 0, 0, 0] for r in regions for c in hexes_in(r, 3)]
             json.dump({"cols": COLS, "cells": cells or [[hexes_in(h3.latlng_to_cell(0.0, 0.0, 2), 1)[0], 10, 0, 0, 10, 0, 0, 0]]},
                       open(os.path.join(tmp, "data", "gnss", f"{d['day']}.json"), "w"))
         c = B.changes(tmp, days, places)
         assert [r["region"] for r in c["new"]] == regions and c["new_count"] == 4, c["new"]
+        assert c["first_seen"] == [] and c["first_seen_count"] == 0, c["first_seen"]
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_started_needs_a_test():
+    """Interference started only where 3+ cells of 5+ aircraft were heard on 15+ of the 30 days before; elsewhere it was
+    first seen. A region at jamming scale on one of those 30 days is neither."""
+    tmp = tempfile.mkdtemp()
+    try:
+        places = _places(tmp, [])
+        os.makedirs(os.path.join(tmp, "data", "gnss"))
+        always, just15, only14, thin, unseen, before = [h3.latlng_to_cell(la, lo, 2) for la, lo in (
+            (25.3, 51.5), (52.3, 76.9), (39.9, 116.4), (55.0, 49.0), (55.0, 20.0), (22.0, 96.0))]
+        days = [{"day": f"2026-10-{d:02d}"} for d in range(1, 32)] + [{"day": f"2026-11-{d:02d}"} for d in range(1, 7)]
+        assert len(days) == 37
+        for i, d in enumerate(days):
+            cells = [[hexes_in(h3.latlng_to_cell(0.0, 0.0, 2), 1)[0], 10, 0, 0, 10, 0, 0, 0]]
+            def put(r, n, aircraft, bad):
+                cells.extend([c, aircraft, bad, bad, aircraft, 0, 0, 0] for c in hexes_in(r, n))
+            if i < 30:
+                put(always, 3, 5, 0)
+                put(just15, 3 if i < 15 else 2, 5, 0)
+                put(only14, 3, 5 if i < 14 else 4, 0)
+                put(thin, 2, 40, 20)                                # many aircraft, but in too few cells
+                put(before, 3, 10, 3 if i == 0 else 0)
+            elif i == 36:
+                for r in (always, just15, only14, thin, unseen, before):
+                    put(r, 3, 10, 3)
+            json.dump({"cols": COLS, "cells": cells}, open(os.path.join(tmp, "data", "gnss", f"{d['day']}.json"), "w"))
+        c = B.changes(tmp, days, places)
+        got = lambda k: {r["region"]: r["testable_before"] for r in c[k]}  # noqa: E731
+        assert got("new") == {always: 30, just15: 15} and c["new_count"] == 2, c["new"]
+        assert got("first_seen") == {only14: 14, thin: 0, unseen: 0} and c["first_seen_count"] == 3, c["first_seen"]
+        assert "first seen" in c["rule"]
+        contracts.check("board", {"changes": c}, only=("changes",))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_brief_first_seen():
+    """A first-seen area is never said to have started, and beside one the brief never says that none started."""
+    near = BRIEF_NEAR
+    say = lambda n, below, first, few=0: B.brief({"changes": {  # noqa: E731
+        "new": near("Doha")[:n], "new_count": n, "below": near("Manama")[:below], "below_count": below,
+        "first_seen": near("Smolensk", "Sittwe", "Riga")[:first], "first_seen_count": first,
+        "unclear_reasons": {"few_aircraft": few}}})
+    why = ", but too few aircraft were heard there before then to tell whether it is new."
+    assert say(1, 1, 1) == ("GPS interference started in one area this week, near Doha; it fell below jamming scale in one, near "
+                            "Manama. It was first seen in one area this week, near Smolensk" + why), say(1, 1, 1)
+    assert say(0, 1, 2) == ("GPS interference fell below jamming scale in one area, near Manama. It was first seen in two areas "
+                            "this week, near Smolensk and Sittwe" + why), say(0, 1, 2)
+    assert say(0, 0, 3) == ("GPS interference was first seen in three areas this week, among them Smolensk and Sittwe" + why), say(0, 0, 3)
+    assert say(1, 0, 1).startswith("GPS interference started in one area this week, near Doha; none fell below jamming scale. It was")
+    assert say(0, 1, 1, 2).endswith("whether it is new. In two areas with recent interference, too few aircraft were heard to "
+                                    "tell whether it goes on."), say(0, 1, 1, 2)
+    line = B.summary_line({"changes": {"regions_today": 7, "day": "2026-10-25", "new_count": 0, "first_seen_count": 2}})
+    assert line == "7 areas with GPS interference on 25 Oct 2026, 2 first seen this week where few aircraft were heard before.", line
 
 
 def test_brief_old_data():
