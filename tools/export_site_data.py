@@ -60,6 +60,16 @@ def daily(day):
     return pq.read_table(os.path.join(DAILY, f"{day}.parquet")).to_pylist()
 
 
+def unknown(day):
+    """{cell: aircraft heard there that day with no accuracy reading within a minute} (<day>.unknown.parquet, pnt_daily's
+    near rule), or None for a day graded by the carried rule."""
+    p = os.path.join(DAILY, f"{day}.unknown.parquet")
+    if not os.path.exists(p):
+        return None
+    t = pq.read_table(p).to_pydict()
+    return dict(zip(t["h3"], t["unknown"]))
+
+
 def write(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -77,6 +87,11 @@ def map_day(day, path):
         obj["cols"].append("bad_any")
         for c, r in zip(obj["cells"], rows):
             c.append(r["bad_nacp_any"])
+    unk = unknown(day)
+    if unk is not None:                                     # heard there, accuracy unknown: not in aircraft
+        obj["cols"].append("unknown")
+        for c in obj["cells"]:
+            c.append(unk.get(c[0], 0))
     return write(path, obj), stats(obj)
 
 
@@ -135,13 +150,15 @@ def bay():
     return [{"m": m, "t": f"{m // 60:02d}:{m % 60:02d}Z", "aircraft": per.get(m, 0)} for m in range(lo_m, hi_m + 1)]
 
 
-def region_share(rows, box, min_aircraft=MAP_MIN_AIRCRAFT):
+def region_share(rows, box, min_aircraft=MAP_MIN_AIRCRAFT, unk=None):
     """Share of aircraft-hexes in a box worse than 93 m, live (post-exposure aircraft left out), over the cells with
     min_aircraft or more aircraft, as on the map and in the area files. None under AREA_MIN_SAMPLE aircraft-hexes, where
-    one aircraft moves the share by points."""
+    one aircraft moves the share by points. unk (unknown()): adds the aircraft-hexes in the same cells whose accuracy is
+    unknown, which the share leaves out."""
     sel = [r for r in rows if r["aircraft"] >= min_aircraft and in_box(r, box)]
     ac, bad = sum(r["aircraft"] for r in sel), sum(r["bad_nacp_live"] for r in sel)
-    return {"share": round(100 * bad / ac, 1) if ac >= AREA_MIN_SAMPLE else None, "aircraft_hexes": ac, "bad_live": bad}
+    return {"share": round(100 * bad / ac, 1) if ac >= AREA_MIN_SAMPLE else None, "aircraft_hexes": ac, "bad_live": bad,
+            **({} if unk is None else {"unknown": sum(unk.get(r["h3"], 0) for r in sel)})}
 
 
 def hotspots():
@@ -157,10 +174,10 @@ def hotspots():
 
 def hotspot_day(day, path):
     """One day's shares in every daily-trend area (DAILY_AREAS), for the charts page."""
-    rows = daily(day)
+    rows, unk = daily(day), unknown(day)
     return write(path, {"day": day, "licence": "ODbL 1.0; derived from adsb.lol",
                         "measure": AREA_MEASURE, "min_aircraft": MAP_MIN_AIRCRAFT,
-                        "regions": {name: {**region_share(rows, box), "box": list(box), "min_aircraft": MAP_MIN_AIRCRAFT} for name, box in DAILY_AREAS.items()}})
+                        "regions": {name: {**region_share(rows, box, unk=unk), "box": list(box), "min_aircraft": MAP_MIN_AIRCRAFT} for name, box in DAILY_AREAS.items()}})
 
 
 def types():

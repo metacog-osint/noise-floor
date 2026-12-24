@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""reading_age_test.py: the carried accuracy reading against the --fresh-out rule (docs/validation/reading-age.md).
+"""reading_age_test.py: the carried accuracy reading against the near rule (docs/validation/reading-age.md).
 
   python tools/reading_age_test.py day 2026-06-11 [--raw FOLDER]     # both table sets from one read, compared
   python tools/reading_age_test.py score [--report report.json]      # the marks in the write-up, over all compared days
@@ -63,7 +63,7 @@ def day_cmd(a):
         raise SystemExit(f"{a.day}: no adsb.lol archive")
     old, new, pub = (os.path.join(work, k) for k in ("carried", "fresh", "published"))
     try:
-        s = P.run(a.day, raw, old, a.workers, fresh_out=new)
+        s = P.run(a.day, raw, old, a.workers, reading="carried", other_out=new)
     finally:
         if not a.raw:
             shutil.rmtree(raw, ignore_errors=True)

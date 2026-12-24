@@ -119,7 +119,8 @@ def test_keep_old_versions():
         pq = os.path.join(tmp, "2026-11-10.hourly.parquet")
         with open(pq, "wb") as f:
             f.write(b"Q")
-        assert J.keep_old_versions(tag, [new, pq]) == ["2026-11-10.anomalies.v1.json"]      # parquet is not copied
+        assert J.keep_old_versions(tag, [new, pq]) == ["2026-11-10.anomalies.v1.json", "2026-11-10.hourly.v1.parquet"]
+        assert RELEASES[tag]["2026-11-10.hourly.v1.parquet"] == b"P"
         assert RELEASES[tag]["2026-11-10.anomalies.v1.json"] == b'{"v":1}'
         fake_gh("release", "upload", tag, new, "--clobber")                                  # the overwrite itself
         assert J.keep_old_versions(tag, [new]) == []                                         # identical rerun: no copy

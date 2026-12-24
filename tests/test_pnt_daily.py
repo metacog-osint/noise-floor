@@ -139,7 +139,7 @@ def test_day():
         assert len(lp_min) == 60 and all(r["bad_nacp"] == 1 and r["latched"] == 1 for r in lp_min), "latched minutes"
         q_cell = q["h3"]
         assert not [r for r in m if r["h3"] == q_cell], "dropped suspect leaves no bad minutes"
-        assert json.load(open(os.path.join(out, "2025-10-16.summary.json")))["method_version"] == "1.4"
+        assert json.load(open(os.path.join(out, "2025-10-16.summary.json")))["method_version"] == P.METHOD_VERSION
     finally:
         shutil.rmtree(tmp)
 
@@ -252,8 +252,8 @@ def test_position_loss():
         shutil.rmtree(tmp)
 
 
-def test_fresh_out():
-    """--fresh-out: the main set is untouched; the second grades a report only by a reading within a minute of it."""
+def test_reading_rules():
+    """The two reading rules: the carried set is untouched; the near one grades a report only by a reading within a minute of it."""
     import h3
     import pyarrow.parquet as pq
     # one record: severe at 0 s, silent for an hour, then a report 20 s before a good reading, then nothing for 10 minutes
@@ -280,20 +280,31 @@ def test_fresh_out():
     try:
         build_day(tmp, "2025-10-16")
         off, on, fresh = (os.path.join(tmp, x) for x in ("off", "on", "fresh"))
-        P.run("2025-10-16", tmp, off, workers=2)
-        s = P.run("2025-10-16", tmp, on, workers=2, position_loss=True, fresh_out=fresh)
+        P.run("2025-10-16", tmp, off, workers=2, reading="carried")
+        s = P.run("2025-10-16", tmp, on, workers=2, position_loss=True, reading="carried", other_out=fresh)
         for name in ("2025-10-16.parquet", "2025-10-16.hourly.parquet", "2025-10-16.minute.parquet", "2025-10-16.region_hourly.parquet"):
             assert pq.read_table(os.path.join(off, name)).equals(pq.read_table(os.path.join(on, name))), name
-        assert "reading_age" not in s and s["method_version"] == P.METHOD_VERSION
+        assert "reading_age" not in s and s["method_version"] == "1.4" and s["method"]["reading_rule"] == "carried"
         s1 = json.load(open(os.path.join(fresh, "2025-10-16.summary.json")))
-        assert s1["method_version"] == P.METHOD_VERSION + "-fresh" and s1["reading_age"]["max_s"] == 60, s1
+        assert s1["method_version"] == "1.6" and s1["method"]["reading_max_s"] == 60 and s1["reading_age"]["max_s"] == 60, s1
         main = {r["h3"]: r["aircraft"] for r in pq.read_table(os.path.join(on, "2025-10-16.parquet")).to_pylist()}
         got = {r["h3"]: r["aircraft"] for r in pq.read_table(os.path.join(fresh, "2025-10-16.parquet")).to_pylist()}
         unk = {r["h3"]: r["unknown"] for r in pq.read_table(os.path.join(fresh, "2025-10-16.unknown.parquet")).to_pylist()}
         if s["avionics_suspects"] == s1["avionics_suspects"]:
             assert {k: got.get(k, 0) + unk.get(k, 0) for k in set(got) | set(unk)} == main, (main, got, unk)
+        # the near rule as the main set, alone and with the other rule beside it: the same tables either way
+        near, old = os.path.join(tmp, "near"), os.path.join(tmp, "old")
+        s2 = P.run("2025-10-16", tmp, near, workers=2, position_loss=True, reading="near")
+        assert s2["method_version"] == "1.6" and s2["position_loss"] == s["position_loss"], s2
+        P.run("2025-10-16", tmp, near + "2", workers=2, reading="near", other_out=old)
+        for name in ("parquet", "hourly.parquet", "minute.parquet", "region_hourly.parquet", "unknown.parquet"):
+            t = pq.read_table(os.path.join(fresh, f"2025-10-16.{name}"))
+            assert t.equals(pq.read_table(os.path.join(near, f"2025-10-16.{name}"))) and t.equals(pq.read_table(os.path.join(near + "2", f"2025-10-16.{name}"))), name
+            if name != "unknown.parquet":
+                assert pq.read_table(os.path.join(old, f"2025-10-16.{name}")).equals(pq.read_table(os.path.join(off, f"2025-10-16.{name}"))), name
+        assert not os.path.exists(os.path.join(old, "2025-10-16.unknown.parquet"))
         try:
-            P.run("2025-10-16", tmp, on, workers=1, fresh_out=on)
+            P.run("2025-10-16", tmp, on, workers=1, other_out=on)
         except ValueError:
             pass
         else:
@@ -352,5 +363,5 @@ if __name__ == "__main__":
     print("PASS test_heavy_apart")
     test_position_loss()
     print("PASS test_position_loss")
-    test_fresh_out()
-    print("PASS test_fresh_out")
+    test_reading_rules()
+    print("PASS test_reading_rules")
