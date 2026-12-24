@@ -5,7 +5,7 @@
 
 Sources:
   site_src/*.html     page bodies; first line is a JSON comment with title, description, nav
-  site_src/lanes.json every lane: status, what, how, data, notes, links (Home grid + Lanes page)
+  site_src/reports/*.html dated reports, linked from Validation or Balloons (/reports/<name>)
   registry/sources.csv the licence registry (Sources page)
 Nothing private may go into site_src/: the public-repo check runs on these files like any other.
 """
@@ -25,27 +25,17 @@ REPO = "https://github.com/metacog-osint/noise-floor"
 SITE = "https://noisefloor.theintelligence.company"   # absolute URLs for link previews (Open Graph)
 e = html.escape
 
-STATUS = {  # key: (label, css class, one-line meaning)
-    "validated": ("Validated", "st-validated", "built and tested against known events"),
-    "partial": ("Partly validated", "st-partial", "built; first controls passed, more tests open"),
-    "running": ("Running", "st-running", "collecting or operating now"),
-    "built": ("Built", "st-built", "a working tool"),
-    "prototype": ("Prototype", "st-prototype", "a first result, not yet a product"),
-    "planned": ("Planned", "st-planned", "designed, not built"),
-    "parked": ("Parked", "st-parked", "set aside with its final state written down; revisited on a named trigger"),
-}
 ORBIT_GEO = "https://orbit.theintelligence.company/geo"
-TABS = [("home", "Today", ""), ("map", "Map", "map"), ("charts", "Trends", "charts"), ("sea", "Sea", "sea"), ("space", "Space", "space")]
+TABS = [("home", "Today", ""), ("map", "Map", "map"), ("charts", "Trends", "charts"), ("sea", "Sea", "sea"),
+        ("balloons", "Balloons", "balloons"), ("space", "Space", "space")]
 SECTIONS = {   # tab -> sub-pages shown in the section bar: (page key, label, href, one line for the About menu)
     # the GEO belt moved to Orbit on 18 Nov 2026 (Orbit owns objects in orbit; Noisefloor keeps sun outages)
     "space": [("space", "Space weather", "space", ""), ("sun", "Sun outages", "sun", ""), ("orbit-geo", "GEO belt (Orbit)", ORBIT_GEO, "")],
     "about": [("guide", "Plain-language guide", "guide", "What the site shows, in everyday words"),
-              ("balloons", "Weather balloons", "balloons", "What weather balloons can and can't show about GPS interference"),
               ("methods", "Methods", "methods", "How each measure works and what it can't see"),
-              ("validation", "Validation", "validation", "What was tested, including what failed"),
+              ("validation", "Validation", "validation", "Every measurement, its latest test and what failed"),
               ("data", "Data and downloads", "data", "Daily files, their columns and licences"),
               ("sources", "Sources and licences", "sources", "Every source, and what it may be used for"),
-              ("lanes", "Roadmap", "lanes", "What is built, being tested or planned"),
               ("terms", "Terms", "terms", "Use, reuse and limits")],
 }
 SECTION_OF = {k: tab for tab, pages in SECTIONS.items() for k, _, _, _ in pages}
@@ -114,20 +104,15 @@ PAGE = """<!doctype html>
 <p>A daily, open picture of interference with satellite navigation and communications, from licence-clean sources. It measures effects, not causes, and no grade names a perpetrator.</p>
 <p class="small">Aircraft data: <a href="https://www.adsb.lol/">adsb.lol</a> contributors (ODbL 1.0); derived data is published under ODbL. NISAR data: NASA/JPL-ISRO via ASF DAAC. Every source and its licence: <a href="/sources">Sources and licences</a>.</p>
 </div>
-<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="https://theintelligence.company/tradecraft/">Tradecraft</a><a href="/terms">Terms</a><a href="{repo}">Source code (AGPL-3.0)</a></nav>
+<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="https://theintelligence.company/tradecraft/">Tradecraft</a><a href="/terms">Terms</a><a href="{repo}">Source code (AGPL-3.0)</a></nav>
 </div></footer>
 </body>
 </html>
 """
 
 
-def chip(status):
-    label, cls, _ = STATUS[status]
-    return f'<span class="chip {cls}">{e(label)}</span>'
-
-
 def nav_html(active):
-    """The six main items: five tabs and the About menu. A page inside a section lights up its tab."""
+    """The seven main items: six tabs and the About menu. A page inside a section lights up its tab."""
     tab = SECTION_OF.get(active, active)
     tabs = "".join(f'<a href="/{href}"' + (' aria-current="page"' if key == tab else "") + f">{e(label)}</a>"
                    for key, label, href in TABS)
@@ -158,7 +143,9 @@ def read_page(name):
     return json.loads(m.group(1)), raw[m.end():]
 
 
-ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "tic-swx.js", "tic-swx.css", "balloons.js", "balloons-history.js", "blind-spots.js")
+ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-notams.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "tic-swx.js", "tic-swx.css", "balloons.js", "balloons-history.js", "blind-spots.js")
+REPORTS = ("reports/case-studies.html", "reports/first-year.html", "reports/balloon-sites.html")   # dated reports; Validation or Balloons links to each
+REDIRECTS = (("/lanes", "/validation"), ("/reports", "/validation#cases"))   # moved pages (Cloudflare Pages _redirects)
 FONTS = os.path.join(SRC, "fonts")     # IBM Plex (SIL OFL 1.1, fonts/OFL.txt), served from this site so no visit contacts a font service
 ASSET_V = {}            # file -> short content hash; pages ask for /file?v=hash, so browsers can cache assets for a year
 
@@ -182,7 +169,7 @@ def data_version(folder):
     return h.hexdigest()[:10]
 
 
-def render(meta, body, updated, narrow=False, path=""):
+def render(meta, body, narrow=False, path=""):
     layout = meta.get("layout")
     cls = f' class="{layout}"' if layout in ("wide", "home") else (' class="narrow"' if narrow else "")
     html = PAGE.format(title=e(meta["title"]), description=e(meta["description"]), nav=nav_html(meta.get("nav", "")),
@@ -191,63 +178,6 @@ def render(meta, body, updated, narrow=False, path=""):
     for f, v in ASSET_V.items():
         html = html.replace(f'"/{f}"', f'"/{f}?v={v}"')
     return html
-
-
-def status_counts(lanes):
-    c = Counter(l["status"] for l in lanes)
-    items = "".join(f'<div class="count"><b>{c[k]}</b><span>{chip(k)}</span></div>' for k in STATUS if c[k])
-    return f'<div class="counts">{items}</div>'
-
-
-def lane_grid(data):
-    out = []
-    for g in data["groups"]:
-        lanes = [l for l in data["lanes"] if l["group"] == g["id"]]
-        if not lanes:
-            continue
-        cards = "".join(
-            f'<div class="card">{chip(l["status"])}<h3><a href="/lanes#{e(l["id"])}">{e(l["name"])}</a></h3>'
-            f'<p>{e(l["summary"])}</p></div>' for l in lanes)
-        out.append(f'<h3>{e(g["name"])}</h3><div class="grid">{cards}</div>')
-    return "".join(out)
-
-
-def lanes_page(data):
-    legend = "".join(f'<span title="{e(STATUS[k][2])}">{chip(k)} <span class="small">{e(STATUS[k][2])}</span></span>'
-                     for k in STATUS)
-    toc = " · ".join(f'<a href="#g-{e(g["id"])}">{e(g["name"])}</a>' for g in data["groups"])
-    parts = [
-        '<h1>Roadmap</h1>',
-        '<p class="lede">Every capability, built and planned. Each answers one question with its own data and method. Statuses say '
-        'how far each has got; planned items are designs, not results.</p>',
-        f'<div class="legend">{legend}</div>', status_counts(data["lanes"]), f'<p class="small">Jump to: {toc} · <a href="#build-order">Build order</a></p>',
-    ]
-    for g in data["groups"]:
-        parts.append(f'<h2 id="g-{e(g["id"])}">{e(g["name"])}</h2><p>{e(g["intro"])}</p>')
-        for l in (x for x in data["lanes"] if x["group"] == g["id"]):
-            links = " · ".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in l.get("links", []))
-            data_list = "".join(f"<li>{e(d)}</li>" for d in l.get("data", []))
-            parts.append(
-                f'<article class="lane" id="{e(l["id"])}"><header>{chip(l["status"])}<h3>{e(l["name"])}</h3>'
-                f'<span class="phase">{e(l["phase"])}</span></header>'
-                f'<p><strong>{e(l["summary"])}</strong></p><dl>'
-                f'<dt>What</dt><dd><p>{e(l["what"])}</p></dd>'
-                f'<dt>How</dt><dd><p>{e(l["how"])}</p></dd>'
-                f'<dt>Data</dt><dd><ul>{data_list}</ul></dd>'
-                f'<dt>Notes</dt><dd><p>{e(l["notes"])}</p></dd>'
-                + (f"<dt>More</dt><dd><p>{links}</p></dd>" if links else "") + "</dl></article>")
-    parts.append("""<h2 id="build-order">Build order</h2>
-<p>Each phase is finished, validated and committed before the next starts.</p>
-<div class="tw"><table data-tic-fold><thead><tr><th>Phase</th><th>Scope</th><th>Status</th></tr></thead><tbody>
-<tr><td>1. Foundation</td><td>Licence registry, GNSS processor, method card, validation against known events</td><td>""" + chip("validated") + """</td></tr>
-<tr><td>2. Daily and public</td><td>Daily pipeline and backfill, public map, declared-interference lane, home status board</td><td>""" + chip("running") + """</td></tr>
-<tr><td>3. SATCOM v1</td><td>Sun outages with alerts (running; the interference register folded in), the GEO belt (moved to Orbit, 18 Nov 2026), satellite-internet health (parked until permissions); the L-band risk overlay was dropped</td><td>""" + chip("running") + """ sun outages</td></tr>
-<tr><td>4. Spoofing and maritime</td><td>ADS-B spoofing (validated), AIS spoofing at sea and dark ships (prototypes, held-out tests next), declared-warning layers</td><td>""" + chip("validated") + """ ADS-B spoofing</td></tr>
-<tr><td>5. Emitters</td><td>Sentinel-1 RFI board, weather-radar spokes</td><td>""" + chip("parked") + """</td></tr>
-<tr><td>6. Assessment</td><td>Event model and grading (v1.0, rules frozen; exclusions folded in), community lane, the home status board as the daily status; weekly assessment later</td><td>""" + chip("built") + """ events; community collection running</td></tr>
-<tr><td>7. Extensions</td><td>Spaceborne and network GNSS; NISAR L-band emitters (pulled forward)</td><td>""" + chip("partial") + """ NISAR</td></tr>
-</tbody></table></div>""")
-    return "\n".join(parts)
 
 
 def sources_page(rows):
@@ -328,7 +258,7 @@ def _day(d):
 
 
 def sonde_sites_fills(top=30):
-    """The ranked launch-site table on /balloons, from site/data/sonde-sites.json (tools/sonde_site_rank.py)."""
+    """The ranked launch-site tables on /reports/balloon-sites, from site/data/sonde-sites.json (tools/sonde_site_rank.py)."""
     path = os.path.join(OUT, "data", "sonde-sites.json")
     if not os.path.exists(path):
         sys.exit("site/data/sonde-sites.json missing: run tools/sonde_site_rank.py first")
@@ -345,10 +275,14 @@ def sonde_sites_fills(top=30):
 
     def heard(p):
         h = p.get("heard")
-        return "not checked" if h is None else (f"heard: {h} flights" if h else "not heard")
-    rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+        return "not checked" if h is None else (f"heard: {h} flight{'' if h == 1 else 's'}" if h else "not heard")
+    def place(p):                                        # "Samara (Russia)": the name, never the FIPS code
+        name = re.sub(r" \((?:Rs|\d+-\d)\)", "", p["name"])     # NOAA's own tags: "(Rs)", "(26629-0)"
+        country = p.get("country_name") or p["country"]
+        return f"{name} ({country})" if country else name
+    rows = [[p["rank"], place(p), p["value"], f'{round(100 * p["aircraft_cover"])}%',
              why(p), heard(p)] for p in ranked[:top]]
-    heard_rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+    heard_rows = [[p["rank"], place(p), p["value"], f'{round(100 * p["aircraft_cover"])}%',
                    why(p), heard(p)] for p in ranked if p.get("heard")][:top]
     n_heard = sum(1 for p in ranked if p.get("heard"))
     head = ["Rank", "Launch site", "Value (0–100)", "Ground within 300 km with aircraft", "Interference", "SondeHub, 7 days"]
@@ -447,23 +381,16 @@ def main(only=None):
     """Build site/ from site_src/. only: render just these pages (the deploy re-renders validation.html after it adds a
     newer events-monthly.json); nothing else is written."""
     asset_versions()
-    data = json.load(open(os.path.join(SRC, "lanes.json"), encoding="utf-8"))
     rows = list(csv.DictReader(open(os.path.join(ROOT, "registry", "sources.csv"), encoding="utf-8")))
-    updated = data["updated"]
-    for l in data["lanes"]:
-        if l["status"] not in STATUS:
-            sys.exit(f"lane {l['id']}: unknown status {l['status']}")
-    os.makedirs(OUT, exist_ok=True)
-    fills = {"{{UPDATED}}": e(updated), "{{LANE_COUNT}}": str(len(data["lanes"])),
-             "{{STATUS_COUNTS}}": status_counts(data["lanes"]), "{{LANE_GRID}}": lane_grid(data),
-             "{{SOURCE_COUNT}}": str(len(rows)), "{{VESSELS_V}}": data_version("vessels")}
+    os.makedirs(os.path.join(OUT, "reports"), exist_ok=True)
+    fills = {"{{SOURCE_COUNT}}": str(len(rows)), "{{VESSELS_V}}": data_version("vessels")}
     reg = json.load(open(os.path.join(ROOT, "registry", "datasets.json"), encoding="utf-8"))
     fills.update({"{{DATASET_COUNT}}": str(len(reg["datasets"])), "{{DATASET_LIST}}": dataset_list(reg)})
     fills.update(chart_fills())
     fills.update(events_fills())
     fills.update(sonde_sites_fills())
     written = []
-    for name in ("index.html", "map.html", "sea.html", "space.html", "sun.html", "charts.html", "guide.html", "balloons.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html"):
+    for name in ("index.html", "map.html", "sea.html", "space.html", "sun.html", "charts.html", "guide.html", "balloons.html", "methods.html", "validation.html", "data.html", "terms.html", "404.html") + REPORTS:
         if only and name not in only:
             continue
         meta, body = read_page(name)
@@ -472,19 +399,16 @@ def main(only=None):
         if "{{" in body:
             sys.exit(f"{name}: unfilled placeholder")
         open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n").write(
-            render(meta, body, updated, narrow=name in ("guide.html", "balloons.html", "methods.html", "terms.html", "404.html"),
+            render(meta, body, narrow=name in ("guide.html", "balloons.html", "methods.html", "terms.html", "404.html"),
                    path="" if name == "index.html" else name[:-5]))
         written.append(name)
     if only:
         print("built:", ", ".join(written))
         return
-    open(os.path.join(OUT, "lanes.html"), "w", encoding="utf-8", newline="\n").write(render(
-        {"title": "Roadmap · Noisefloor", "description": "Every Noisefloor lane, built and planned: what it measures, how, which sources, and its limits.",
-         "nav": "lanes"}, lanes_page(data), updated, path="lanes"))
     open(os.path.join(OUT, "sources.html"), "w", encoding="utf-8", newline="\n").write(render(
         {"title": "Sources and licences · Noisefloor", "description": "Noisefloor's licence registry: every source, its licence and how it may be used.",
-         "nav": "sources"}, sources_page(rows), updated, path="sources"))
-    written += ["lanes.html", "sources.html"]
+         "nav": "sources"}, sources_page(rows), path="sources"))
+    written.append("sources.html")
     for f in ASSETS:
         open(os.path.join(OUT, f), "wb").write(asset_bytes(f))
     os.makedirs(os.path.join(OUT, "fonts"), exist_ok=True)
@@ -511,13 +435,14 @@ def main(only=None):
     rules += [("/feed.xml", f"Cache-Control: {short}")]
     rules += [("/feeds/*", f"Cache-Control: {short}")]                        # written at deploy (site_feeds.py)
     open(os.path.join(OUT, "_headers"), "w", newline="\n").write("".join(f"{p}\n  {h}\n" for p, h in rules))
+    open(os.path.join(OUT, "_redirects"), "w", newline="\n").write("".join(f"{a} {z} 301\n" for a, z in REDIRECTS))
     for name in written:                      # a duplicate id once broke the charts page (two elements, one anchor)
         ids = re.findall(r'\sid="([^"]+)"', open(os.path.join(OUT, name), encoding="utf-8").read())
         dup = sorted({i for i in ids if ids.count(i) > 1})
         if dup:
             sys.exit(f"{name}: duplicate ids {dup}")
-    expected = set(written) | set(ASSETS) | {"robots.txt", "favicon.ico", "og-card.png", "_headers", "data", "fonts", "feed.xml", "feeds"}   # written at deploy: feed.xml (site_days.py), feeds/ (site_feeds.py)
-    stray = sorted(set(os.listdir(OUT)) - expected)
+    expected = {n.split("/")[0] for n in written} | set(ASSETS) | {"robots.txt", "favicon.ico", "og-card.png", "_headers", "_redirects", "data", "fonts", "feed.xml", "feeds"}   # written at deploy: feed.xml (site_days.py), feeds/ (site_feeds.py)
+    stray = sorted((set(os.listdir(OUT)) - expected) | ({f"reports/{f}" for f in os.listdir(os.path.join(OUT, "reports"))} - set(written)))
     if stray:
         sys.exit(f"unexpected files in site/: {stray} (remove them, or add them to the build)")
     print("built:", ", ".join(sorted(expected)))

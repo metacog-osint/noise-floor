@@ -230,7 +230,7 @@
       columnChart(box, {
         aria: "Aircraft with a GPS report worse than 93 m, per minute, over the Bay Area and Central Valley, 22 September 2026, 17:30 to 20:45 UTC",
         values: b.map(function (r) { return r.aircraft; }), color: cssVar("--series-1"), unitLabel: "aircraft with a 93 m-or-worse report",
-        band: { from: 18 * 60 + 30 - m0, to: 20 * 60 + 29 - m0, label: "NOTAM window per a public post (UNVERIFIED)" },
+        band: { from: 18 * 60 + 30 - m0, to: 20 * 60 + 29 - m0, label: "Announced GPS test (FAA)" },
         label: function (i) { var d = new Date(Date.UTC(2026, 8, 22, Math.floor(b[i].m / 60), b[i].m % 60)); return b[i].t + " · " + central(d); },
         xTicks: b.map(function (r, i) { return { i: i, m: r.m }; }).filter(function (r) { return r.m % 30 === 0; }).map(function (r) { return { i: r.i, label: b[r.i].t.replace("Z", "") }; })
       });
