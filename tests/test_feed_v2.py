@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import feed_v2  # noqa: E402
+import contracts  # noqa: E402
 
 BOARD = {
     "built_utc": "2026-10-30T06:10Z",
@@ -38,6 +39,7 @@ DAYS = [{"day": f"2026-10-{d:02d}", "hexes": 20000} for d in range(1, 29)] + [{"
 
 def main():
     feed = feed_v2.build(BOARD, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+    contracts.check("feed", feed)
     ids = [f["properties"]["id"] for f in feed["features"]]
     assert len(ids) == 8, ids                      # summary, 1 new, 1 ended, 1 below, 1 standing, 1 rise (Caucasus below threshold), 1 event, 1 spoof
     assert len(set(ids)) == len(ids), "ids must be unique"

@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import sonde_daily as S  # noqa: E402
+import contracts  # noqa: E402
 
 T0 = datetime(2026, 12, 13, 11, 30, tzinfo=timezone.utc)
 
@@ -250,6 +251,39 @@ def test_run_day_offline():
     doc = S.run_day("2026-12-13", sites, A, fetch=down, log=lambda *x: None)
     assert doc["counts"]["flights"] == 1 and doc["sites"][1]["flights"] is None
     assert len(doc["problems"]) == 1 and "again after a wait" in doc["problems"][0]
+
+
+def test_contract():
+    """The fields other programs read (registry/contracts.json), on a day still under way with one flight that lost its fix
+    and was then given a false position, and one that needed no track."""
+    class A:
+        targets, cache, no_tracks, pause = None, None, False, 0
+    t0 = T0 - timedelta(hours=12)
+    up = climb(600)
+    for f in up[-20:]:
+        f["sats"] = 5
+    false = [dict(climb(1, start=700 + k, alt0=up[-1]["alt"] + 5 * (100 + k))[0], lat=54.70, lon=31.90, alt=980, temp=-56.0)
+             for k in range(120)]
+    clean = [frame(0, 50.2, -5.3, 1121, 8, t=t0), frame(1, 50.1, -4.5, 25219, 9, -72.0, t=t0 + timedelta(hours=1)),
+             frame(2, 50.1, -4.1, 176, 9, 9.6, t=t0 + timedelta(minutes=90))]
+    flagged = [dict(clean[0]), dict(clean[1], sats=4), dict(clean[2])]
+
+    def fetch(url, **kw):
+        if "spoof-targets" in url:
+            return {"clusters": []}
+        one = "launchsite=03808" in url
+        return {"radiosondes": {"C1": {"launchsite": "03808", "summary": clean}} if one else
+                {"K1": {"launchsite": "26629", "summary": flagged}}}
+    sites = [{"id": "03808", "name": "Camborne", "area": "Control", "role": "control", "country": "GB"},
+             {"id": "26629", "name": "Kaunas", "area": "Baltic", "role": "watch", "country": "LT"}]
+    real, S.track = S.track, lambda *a, **k: up + false
+    try:
+        doc = S.run_day("2026-12-13", sites, A, fetch=fetch, log=lambda *x: None, now=T0 + timedelta(hours=12))
+    finally:
+        S.track = real
+    f = {x["site"]: x for x in doc["flights"]}["26629"]
+    assert doc["partial"] is True and f["fix_loss"] and f["spoofed"] is True, f
+    contracts.check("sonde", doc)
 
 
 def test_same_day():

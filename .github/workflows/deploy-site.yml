@@ -143,6 +143,12 @@ jobs:
         with:
           path: ${{ runner.temp }}/release-files
           key: release-files-${{ github.run_id }}-${{ github.run_attempt }}
+      # The fields other programs read (registry/contracts.json), in the files really built. A site file that lost one stops
+      # here, so the site keeps its last good copy. A release file is out already, and a missing file has its own warning:
+      # both are only named.
+      - name: The fields other programs read are still there
+        if: steps.pick.outputs.sha != ''
+        run: python3 tools/contracts.py site "$RUNNER_TEMP/release-files"
       - if: steps.pick.outputs.sha != ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:

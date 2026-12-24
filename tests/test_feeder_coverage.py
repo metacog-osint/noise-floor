@@ -9,6 +9,7 @@ import h3
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import feeder_coverage as C  # noqa: E402
+import contracts  # noqa: E402
 
 COLS = ["h3", "aircraft", "bad_live", "bad_raw", "capable", "capable_bad10", "bad_any"]
 
@@ -124,6 +125,7 @@ def test_write_roundtrip():
     rows = {r[0]: r for r in got["regions"]}
     assert rows[h3.cell_to_parent(k, 2)][:5] == [h3.cell_to_parent(k, 2), 1, True, 0, "not_covered"]
     assert got["day"] == "2026-11-02" and got["aircraft_hours_from"] is None
+    contracts.check("coverage", got)
     assert len(got["regions"]) > 2000                   # every land region is listed
     assert "QA" in got["countries"] or "AE" in got["countries"]
 

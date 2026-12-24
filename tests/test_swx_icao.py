@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import contracts  # noqa: E402
 import swx_icao as I  # noqa: E402
 import swx_now as X  # noqa: E402
 
@@ -126,6 +127,7 @@ assert e["gnss"]["level"] == "none" and e["gnss"]["text"].endswith("No ICAO spac
 assert e["satcom"]["text"].endswith("No ICAO space weather centre has a SATCOM advisory in force.")     # a forecast is not an observed effect
 assert "ICAO" not in e["spacecraft"]["text"]
 assert [s["id"] for s in cur["sources"]][-1] == "icao-swx-advisories" and cur["sources"][-1]["stale"] is False
+contracts.check("swx-current", cur, only=("advisories",))
 lost = X.build(raw, meta, NOW, icao=dict(icao, error="HTTP 503"))
 assert "not read this run" in lost["advisories_state"] and "ICAO" not in lost["effects"]["gnss"]["text"] and lost["sources"][-1]["stale"] is True
 none = X.build(raw, meta, NOW)
