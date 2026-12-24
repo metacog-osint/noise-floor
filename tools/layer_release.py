@@ -33,7 +33,9 @@ WORK_NOTES = ("Per-day working tables of the map layers whose files cover a wind
               "s1.<day>.parquet: per Sentinel-1 pass and H3 res-4 cell, whether the radar's own RFI annotation flagged "
               "it (tools/s1_rfi_global.py); contains modified Copernicus Sentinel data, free for any use with "
               "attribution, read through Microsoft Planetary Computer. smap.<day>.parquet: per SMAP L1C cell, looks "
-              "and RFI-flagged looks (tools/smap_rfi.py); NASA SMAP (NSIDC DAAC), NASA open data. Not a product: "
+              "and RFI-flagged looks (tools/smap_rfi.py); NASA SMAP (NSIDC DAAC), NASA open data. swarm.<day>.parquet: per "
+              "map cell, steps and summed drop in GPS signal strength on the Swarm satellites (tools/swarm_daily.py); data "
+              "provided by the European Space Agency (ESA), © ESA. Not a product: "
               "the map files are in s1-data and smap-data.")
 
 
