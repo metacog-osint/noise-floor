@@ -150,6 +150,75 @@ def test_not_covered_is_never_zero():
         shutil.rmtree(d)
 
 
+def test_same_share_as_the_board():
+    """A named area has one share a day: its area file, the day's hotspots file and the trend the board reads agree,
+    though the source files hold cells that only one or two aircraft crossed, and one day's release file followed the old rule."""
+    import board as B
+    import export_site_data as E
+    import site_days as D
+    areas = {m["name"]: k for k, m in enumerate(PUB.meta) if m["kind"] == "region" and "DAILY_AREAS" in str(m.get("defined_in"))}
+    assert set(areas) == set(E.DAILY_AREAS)
+    rng, d, saved = np.random.default_rng(3), tempfile.mkdtemp(), E.DAILY
+    days = ["2026-01-01", "2026-01-02"]
+    try:
+        E.DAILY = os.path.join(d, "daily")
+        maps = os.path.join(d, "gnss")
+        os.makedirs(E.DAILY)
+        os.makedirs(maps)
+        for day in days:
+            rows, seen = [], set()
+            for name, k in areas.items():
+                for c in cells_of(k)[:60]:
+                    if c in seen:                                                  # two boxes overlap
+                        continue
+                    seen.add(c)
+                    lat, lon = h3.cell_to_latlng(c)
+                    n = int(rng.integers(1, 7)) if name != "Caucasus" else 1       # the Caucasus: no cell with 3 aircraft
+                    bad = n if n < 3 else int(rng.integers(0, 3))                  # the small cells would move the share
+                    rows.append({"h3": c, "lat": lat, "lon": lon, "aircraft": n, "bad_nacp_live": bad, "bad_nacp": bad,
+                                 "capable": 0, "cap_bad_acc10": 0})
+            pq.write_table(pa.Table.from_pylist(rows), os.path.join(E.DAILY, f"{day}.parquet"))
+            E.map_day(day, os.path.join(maps, f"{day}.json"))
+            shutil.copyfile(os.path.join(maps, f"{day}.json"), os.path.join(d, f"{day}.map.json"))
+            write = E.hotspot_day(day, os.path.join(d, f"{day}.hotspots.json"))
+            assert write > 0
+        p = os.path.join(d, f"{days[0]}.hotspots.json")
+        with open(p, encoding="utf-8") as f:
+            old = json.load(f)
+        for r in old["regions"].values():                                          # as the old rule published it
+            r.update(share=99.0, aircraft_hexes=999)
+            r.pop("min_aircraft")
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(old, f)
+        tp = os.path.join(d, "trend.json")
+        for _ in range(2):                                                         # the second run reads the build cache
+            assert D.write_trend(days, d, tp, maps=maps, cache=os.path.join(d, "cache")) == 2
+            with open(tp, encoding="utf-8") as f:
+                trend = json.load(f)
+            board = {a["name"]: a for a in B.hotspots(trend)["areas"]}
+            for name, k in areas.items():
+                for i, day in enumerate(days):
+                    counts = S.day_counts(PUB, d, day)
+                    v = S.values(counts, k, int(PUB.size[k]), int(PUB.n_regions[k]))[0]
+                    got = trend["regions"][name]
+                    assert got["aircraft_hexes"][i] == (v["aircraft_cells"] or 0), (name, day, got["aircraft_hexes"][i], v["aircraft_cells"])
+                    want = v["severe_share_pct"]
+                    assert (got["share"][i] is None) == (want is None) and (want is None or abs(got["share"][i] - want) <= 0.051), (name, day)
+                assert board[name]["today"] == trend["regions"][name]["share"][1]
+        assert board["Caucasus"]["today"] is None and board["Cyprus–Levant"]["today"] < 60
+        with open(os.path.join(d, f"{days[1]}.hotspots.json"), encoding="utf-8") as f:
+            new = json.load(f)["regions"]
+        assert all(new[n]["share"] == trend["regions"][n]["share"][1] for n in areas), "the day's own file follows the rule too"
+        os.remove(os.path.join(maps, f"{days[0]}.json"))                           # no map file: no share under another rule
+        D.write_trend(days, d, tp, maps=maps)
+        with open(tp, encoding="utf-8") as f:
+            r = json.load(f)["regions"]["Cyprus–Levant"]
+        assert r["share"][0] is None and r["share"][1] is not None
+    finally:
+        E.DAILY = saved
+        shutil.rmtree(d)
+
+
 def test_coverage_class():
     assert S.coverage_class(2, 2, 0, 100) == "not_covered"
     assert S.coverage_class(1, 1, 0, 1) == "covered", "a one-cell country can be covered"
