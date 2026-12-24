@@ -68,5 +68,13 @@ has("a gap inside the 7 map days is dated", gap, "2 started in the last 7 days w
 has("a gap inside the 7 map days: heading", gap, "| Last 7 days with data (");
 lacks("a gap inside the 7 map days", gap, "his week");
 
+// areas with recent interference that can't be said to have fallen below jamming scale are listed by reason
+const wk = async (extra) => { const b = aged(1); Object.assign(b.changes, extra); return text((await run({ zone: "UTC", clock: "24" }, b)).els.wk); };
+const un = await wk({ unclear_count: 4, unclear_reasons: { few_aircraft: 3, share_not_lower: 1 },
+  unclear: [{ label: "Kazan", reason: "few_aircraft" }, { label: "Brest", reason: "few_aircraft" }, { label: "Lviv", reason: "share_not_lower" }] });
+has("too few aircraft", un, "Too few aircraft to tell (3) Kazan, Brest, and 1 more");
+has("no lower share", un, "Under jamming scale, but no lower share (1) Lviv");
+lacks("a board without the new fields", await wk({}), "Too few aircraft");
+
 console.log(bad ? `${bad} of ${n} failed` : `all ${n} passed`);
 process.exit(bad ? 1 : 0);
