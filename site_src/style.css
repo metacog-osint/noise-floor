@@ -146,7 +146,7 @@ main.home { padding-top: 0; }
   .tl-row { flex-wrap: wrap; }
   .tl-day { min-width: 0; flex-basis: 100%; }
   nav.tabs, .tabs-scroll { gap: 0; }
-  .tabs-scroll a, .menu > summary { padding: 0 .4rem; }
+  .tabs-scroll a, .menu > summary { padding: 0 .3rem; font-size: var(--fs-sm); }   /* six tabs and About fit at 390 px */
 }
 
 /* ---- tool pages: a short head, the tool, then one "How to read this" section at the end ---- */
@@ -161,6 +161,7 @@ main.home { padding-top: 0; }
 /* ---- common components ---- */
 .callout { border: 1px solid var(--line); background: var(--card); border-radius: var(--r); padding: 1rem 1.25rem; margin: 1.25rem 0; max-width: 46rem; }
 .callout p { margin: .3rem 0; }
+.callout > ul:only-child { margin: 0; padding-left: 1.25rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; margin: 1rem 0 1.25rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.125rem; display: flex; flex-direction: column; gap: .375rem; }
 .card h3 { margin: 0; font-size: var(--fs-md); }
@@ -203,6 +204,11 @@ dl.gloss { margin: .75rem 0 1.5rem; max-width: 46rem; }
 .igra-chart { width: 100%; height: auto; max-width: 46rem; display: block; }
 dl.gloss dt { font-weight: 600; margin-top: .875rem; }
 dl.gloss dd { margin: .125rem 0 0; }
+main dl.gloss-cols { columns: 3 17rem; column-gap: 2rem; max-width: none; }   /* the Guide's term lists: columns where there is room */
+.gloss-cols > div { break-inside: avoid; padding-bottom: .625rem; }
+dl.gloss-cols dt { margin-top: 0; }
+.gloss-short { font-size: var(--fs-sm); }
+main > .checks-full { max-width: none; }   /* a list or table as wide as the page on a narrow page */
 .flow { display: grid; gap: .625rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin: 1rem 0; }
 .flow div { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: .75rem .875rem; font-size: var(--fs-sm); }
 .flow b { display: block; font-size: var(--fs-md); margin-bottom: .2rem; }

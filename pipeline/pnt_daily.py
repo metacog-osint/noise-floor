@@ -35,6 +35,13 @@ Method (docs/method-card.md):
     position. The degraded share can't see these aircraft, because they send nothing to grade. It changes none of the
     core tables, which come out the same with or without it.
 
+  * Option --fresh-out DIR (off by default; docs/validation/reading-age.md): a second set of tables from the same read,
+    in which a report is graded only by an accuracy reading close to it in time. About one trace point in four carries
+    NACp and NIC; the core tables keep the last value until a new one arrives, with no time limit. In the second set a
+    value over READING_MAX_S old is replaced by the aircraft's next one if that comes within READING_MAX_S, and otherwise
+    the report's accuracy is unknown. The reports kept are the same in both sets. An aircraft whose reports in a hex are
+    all unknown is left out of `aircraft` there and counted in <day>.unknown.parquet, so its presence isn't lost.
+
 Input is the day's tar, or its split parts (.tar.aa, .tar.ab ...), read as one stream without unpacking. The raw
 bytes are SHA-256 hashed during the same pass, for provenance.
 
@@ -58,6 +65,9 @@ Output (in --out, default data/pnt/daily):
                                  mlat_only only if never on ADS-B in that hex that day)
   and a "position_loss" block in the summary. Position loss = mlat_only / heard, a lower bound (aircraft with neither
   ADS-B nor MLAT positions can't be placed) that depends on MLAT coverage (mlat_any says where MLAT works).
+  With --fresh-out only, in that folder beside its own core tables:
+  YYYY-MM-DD.unknown.parquet     h3, unknown: aircraft heard in the hex that day with no accuracy reading to grade them by
+  and a "reading_age" block in the summary, with how often old and next readings agree with fresh ones.
 
 Usage
   python pipeline/pnt_daily.py 2025-10-16 --raw <folder with v2025.10.16-planes-readsb-prod-0.tar*>
@@ -90,6 +100,8 @@ HEAVY_TYPES = frozenset({"A359", "A35K", "A388"})   # --heavy-apart: NACp 0 on o
 BATCH = 400           # trace files per worker task
 PL_MIN_ALT_FT = 10000  # --position-loss: aircraft at or above this (approach and departure MLAT gaps stay out)
 PL_VERSION = "0.1"
+READING_MAX_S = 60.0  # --fresh-out: an accuracy reading grades a report only within this many seconds of it
+AGE_BINS = (("0-1 min", 60.0), ("1-5 min", 300.0), ("5-15 min", 900.0), ("15-30 min", 1800.0), ("over 30 min", math.inf))
 
 # cell layout: [reports, gross bad, nic bad, acc bad]
 R, G, N, A = range(4)
@@ -178,8 +190,61 @@ def add_position_flags(flags, hh, dd):
         c[0] += 1; c[1] += bool(f & 1); c[2] += f == 2; c[3] += bool(f & 2)
 
 
-def score_trace(raw, day0, pl=None):
+def reading_near(rs, k, t):
+    """The accuracy reading that grades a report at t: the last one before it (rs[k - 1]) or else the next (rs[k]), if
+    within READING_MAX_S; None if neither is. rs: [(t, value)] in time order; k: how many came at or before t."""
+    if t - rs[k - 1][0] <= READING_MAX_S:
+        return rs[k - 1][1]
+    if k < len(rs) and rs[k][0] - t <= READING_MAX_S:
+        return rs[k][1]
+    return None
+
+
+def reading_check(rn, kept, lo, hi):
+    """Counts for the summary's reading_age block. rn: the aircraft's NACp readings [(t, value)]; kept: [(t, k)] of its kept
+    reports; lo, hi: the UTC day in the trace's own seconds.
+      <age bin>: [kept reports, severe by the carried reading, of those with a next reading within READING_MAX_S: severe
+                  by the carried one, severe by both, good by the carried one, good then severe]
+      after_break: first reading after more than READING_MAX_S without one, with another within READING_MAX_S after it:
+                  [breaks, severe now, next severe, next and now severe, old severe, old and now severe]"""
+    out = {name: [0] * 6 for name, _ in AGE_BINS}
+    for t, k in kept:
+        age, sev = t - rn[k - 1][0], rn[k - 1][1] < NACP_BAD
+        c = out[next(name for name, top in AGE_BINS if age <= top)]
+        c[0] += 1; c[1] += sev
+        if k < len(rn) and rn[k][0] - t <= READING_MAX_S:
+            nxt = rn[k][1] < NACP_BAD
+            if sev:
+                c[2] += 1; c[3] += nxt
+            else:
+                c[4] += 1; c[5] += nxt
+    b = out["after_break"] = [0] * 6
+    for (t0, v0), (t1, v1), (t2, v2) in zip(rn, rn[1:], rn[2:]):
+        if t1 - t0 > READING_MAX_S and t2 - t1 <= READING_MAX_S and lo <= t1 < hi:
+            old, now, nxt = v0 < NACP_BAD, v1 < NACP_BAD, v2 < NACP_BAD
+            b[0] += 1; b[1] += now; b[2] += nxt; b[3] += nxt and now; b[4] += old; b[5] += old and now
+    return out
+
+
+def record(rep, typ, cap):
+    """score_trace's record from its kept reports."""
+    if not rep:
+        return {}, (0, 0, 0.0, 0.0, 0, 0, "", False), []
+    cells = defaultdict(lambda: [0, 0, 0, 0])
+    bad_min = set()
+    for t, la, lo, g, hx, hour, minute, nb, ab in rep:
+        c = cells[(hx, hour)]
+        c[R] += 1; c[G] += g; c[N] += nb; c[A] += ab
+        if g:
+            bad_min.add((hx, minute))
+    gross = sum(r[3] for r in rep)
+    meta = (len(rep), gross, sum(r[1] for r in rep), sum(r[2] for r in rep), rep[0][0], rep[-1][0], typ, cap)
+    return dict(cells), meta, sorted(bad_min)
+
+
+def score_trace(raw, day0, pl=None, fresh=None):
     """One trace file -> aircraft record, or None if not usable. pl: a dict to receive position_flags (--position-loss).
+    fresh: a dict to receive the --fresh-out results: rec (a second record), unknown (hexes with no graded report), check.
 
     Record: (cells, meta, bad_minutes).
       cells: {(h3_int, hour): [reports, gross_bad, nic_bad, acc_bad]}
@@ -200,10 +265,16 @@ def score_trace(raw, day0, pl=None):
     last_t = -1e9
     rep = []                     # (t, lat, lon, gross_bad, hx, hour, minute, nic_bad, acc_bad)
     cap = False
+    rn, ri, near = [], [], []    # --fresh-out: NACp and NIC readings [(t, value)]; how many of each preceded each report
     for p in d.get("trace", []):
         det = p[8] if len(p) > 8 else None
         if det:
             nacp = det.get("nac_p", nacp); nic = det.get("nic", nic); ver = det.get("version", ver)
+            if fresh is not None:
+                if det.get("nac_p") is not None:
+                    rn.append((p[0], nacp))
+                if det.get("nic") is not None:
+                    ri.append((p[0], nic))
         if p[0] - last_t < SAMPLE_S:
             continue
         if (p[9] if len(p) > 9 else None) not in GOOD_TYPES or ver != 2 or nacp is None or nic is None:
@@ -219,29 +290,37 @@ def score_trace(raw, day0, pl=None):
         cap = cap or nacp >= NACP_ACC
         rep.append((p[0], p[1], p[2], nacp < NACP_BAD, h3.str_to_int(h3.latlng_to_cell(p[1], p[2], RES)), hour,
                     int(sec // 60), nic < NIC_BAD, nacp < NACP_ACC))
-    if not rep:
-        return {}, (0, 0, 0.0, 0.0, 0, 0, "", False), []
-    cells = defaultdict(lambda: [0, 0, 0, 0])
-    bad_min = set()
-    for t, la, lo, g, hx, hour, minute, nb, ab in rep:
-        c = cells[(hx, hour)]
-        c[R] += 1; c[G] += g; c[N] += nb; c[A] += ab
-        if g:
-            bad_min.add((hx, minute))
-    gross = sum(r[3] for r in rep)
-    meta = (len(rep), gross, sum(r[1] for r in rep), sum(r[2] for r in rep), rep[0][0], rep[-1][0], d.get("t") or "", cap)
-    return dict(cells), meta, sorted(bad_min)
+        if fresh is not None:
+            near.append((len(rn), len(ri)))
+    typ = d.get("t") or ""
+    if fresh is not None:
+        graded = []
+        for x, (kn, ki) in zip(rep, near):
+            a, c = reading_near(rn, kn, x[0]), reading_near(ri, ki, x[0])
+            if a is not None and c is not None:
+                graded.append((*x[:3], a < NACP_BAD, *x[4:7], c < NIC_BAD, a < NACP_ACC, a >= NACP_ACC))
+        fresh["rec"] = record([g[:9] for g in graded], typ, any(g[9] for g in graded))
+        fresh["unknown"] = {x[4] for x in rep} - {g[4] for g in graded}
+        fresh["check"] = reading_check(rn, [(x[0], kn) for x, (kn, _) in zip(rep, near)], day0 - base, day0 - base + 86400)
+    return record(rep, typ, cap)
+
+
+def add_check(total, one):
+    for k, v in one.items():
+        total[k] = [a + b for a, b in zip(total.get(k, [0] * len(v)), v)]
 
 
 def work(args):
-    batch, day0, pl_on = (args + (False,))[:3]
+    batch, day0, pl_on, fresh_on = (args + (False, False))[:4]
     recs, st = [], defaultdict(int)
     hh, dd, n_pl = defaultdict(lambda: [0, 0, 0, 0]), defaultdict(lambda: [0, 0, 0, 0]), 0
+    fr = {"recs": [], "unknown": [], "unknown_only": [], "check": {}}
     for raw in batch:
         st["files"] += 1
         flags = {} if pl_on else None
+        fresh = {} if fresh_on else None
         try:
-            r = score_trace(raw, day0, flags)
+            r = score_trace(raw, day0, flags, fresh)
         except Exception:
             st["parse_errors"] += 1
             continue
@@ -253,6 +332,14 @@ def work(args):
             n_pl += 1
         if r[1][0]:
             recs.append(r)
+            if fresh_on:
+                if fresh["rec"][1][0]:
+                    fr["recs"].append(fresh["rec"]); fr["unknown"].append(fresh["unknown"])
+                else:
+                    fr["unknown_only"].append(fresh["unknown"])
+                add_check(fr["check"], fresh["check"])
+    if fresh_on:
+        return recs, dict(st), ((dict(hh), dict(dd), n_pl) if pl_on else None), fr
     if pl_on:
         return recs, dict(st), (dict(hh), dict(dd), n_pl)
     return recs, dict(st)
@@ -529,9 +616,12 @@ def score(bad, n):
     return round(100 * max(bad - 1, 0) / n, 2)
 
 
-def run(day, raw_dir, out_dir, workers, heavy_apart=False, also=None, position_loss=False):
+def run(day, raw_dir, out_dir, workers, heavy_apart=False, also=None, position_loss=False, fresh_out=None):
     """Process one day into out_dir. also: optional (out_dir, heavy_apart) for a second output set from the same read,
-    for like-for-like comparisons. position_loss: also write the loss tables to out_dir. Returns the first set's summary."""
+    for like-for-like comparisons. position_loss: also write the loss tables to out_dir.
+    fresh_out: a folder for the --fresh-out set from the same read. Returns the first set's summary."""
+    if fresh_out and os.path.abspath(fresh_out) == os.path.abspath(out_dir):
+        raise ValueError("fresh_out must not be the main output folder")
     parts = day_parts(raw_dir, day)
     day0 = int(datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp())
     t0 = time.time()
@@ -539,13 +629,18 @@ def run(day, raw_dir, out_dir, workers, heavy_apart=False, also=None, position_l
     recs, st = [], defaultdict(int)
     hh, dd, n_pl = defaultdict(lambda: [0, 0, 0, 0]), defaultdict(lambda: [0, 0, 0, 0]), 0
     skipped = {}
-    jobs = ((b, d0, True) for b, d0 in batches(stream, day0, skipped)) if position_loss else batches(stream, day0, skipped)
+    fresh = {"recs": [], "unknown": [], "unknown_only": [], "check": {}}
+    jobs = ((b, d0, position_loss, bool(fresh_out)) for b, d0 in batches(stream, day0, skipped))
     with Pool(workers) as pool:
         for res in pool.imap_unordered(work, jobs, chunksize=1):
             r, s = res[0], res[1]
             recs.extend(r)
             for k, v in s.items():
                 st[k] += v
+            if fresh_out:
+                for k in ("recs", "unknown", "unknown_only"):
+                    fresh[k].extend(res[3][k])
+                add_check(fresh["check"], res[3]["check"])
             if position_loss:
                 h, d, k = res[2]
                 n_pl += k
@@ -561,7 +656,21 @@ def run(day, raw_dir, out_dir, workers, heavy_apart=False, also=None, position_l
     s = finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, workers, pl)
     for extra_out, extra_mode in ([also] if also and not isinstance(also, list) else (also or [])):
         finish(day, extra_out, extra_mode, recs, st, chain, parts, t0, t_read, workers)
+    if fresh_out:
+        finish(day, fresh_out, False, fresh["recs"], st, chain, parts, t0, t_read, workers, fresh=fresh)
     return s
+
+
+def write_unknown(day, out_dir, fresh, drop):
+    """--fresh-out: write <day>.unknown.parquet (suspects left out, as in the core tables); returns the summary block."""
+    import pyarrow as pa, pyarrow.parquet as pq
+    n = Counter(hx for i, u in enumerate(fresh["unknown"]) if i not in drop for hx in u)
+    n.update(hx for u in fresh["unknown_only"] for hx in u)
+    rows = sorted(n.items())
+    pq.write_table(pa.table({"h3": [h3.int_to_str(hx) for hx, _ in rows], "unknown": pa.array([v for _, v in rows], pa.int32())}),
+                   os.path.join(out_dir, f"{day}.unknown.parquet"), compression="zstd")
+    return {"max_s": READING_MAX_S, "aircraft_unknown_only": len(fresh["unknown_only"]),
+            "aircraft_hexes_unknown": sum(n.values()), "hexes_with_unknown": len(rows), "check": fresh["check"]}
 
 
 def write_position_loss(day, out_dir, hh, dd, n_aircraft):
@@ -586,8 +695,9 @@ def write_position_loss(day, out_dir, hh, dd, n_aircraft):
                           "a lower bound that depends on MLAT coverage"}
 
 
-def finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, workers, pl=None):
-    """heavy_apart: False (v1.4), or True / a mode string (v1.5): keep, apart, ring, keep-any, ring-any (see heavy_apart_cells)."""
+def finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, workers, pl=None, fresh=None):
+    """heavy_apart: False (v1.4), or True / a mode string (v1.5): keep, apart, ring, keep-any, ring-any (see heavy_apart_cells).
+    fresh: run()'s --fresh-out results, whose recs are given as recs."""
     mode = "keep" if heavy_apart is True else (heavy_apart or "")
     if mode == "drop":            # comparison only: A350/A380 left out of every count, as if absent
         recs = [r for r in recs if r[1][6] not in HEAVY_TYPES]
@@ -655,6 +765,7 @@ def finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, worker
         "bad_live_aircraft": pa.array([v[1] for _, v in rh], pa.int32()),
         "heavy_bad_live_aircraft": pa.array([v[2] for _, v in rh], pa.int32()),
     }), os.path.join(out_dir, f"{day}.region_hourly.parquet"), compression="zstd")
+    age = write_unknown(day, out_dir, fresh, drop) if fresh else None
     mrows = sorted(minute.items())
     pq.write_table(pa.table({
         "h3": [h3.int_to_str(hx) for (hx, _), _ in mrows],
@@ -665,7 +776,7 @@ def finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, worker
         **({"heavy_apart": pa.array([v[2] for _, v in mrows], pa.int32())} if heavy_apart else {}),
     }), os.path.join(out_dir, f"{day}.minute.parquet"), compression="zstd")
     summary = {
-        "day": day, "method_version": "1.5" if heavy_apart else (METHOD_VERSION + "-noheavy" if mode == "drop" else METHOD_VERSION), "inputs": [os.path.basename(p) for p in parts],
+        "day": day, "method_version": METHOD_VERSION + "-fresh" if fresh else "1.5" if heavy_apart else (METHOD_VERSION + "-noheavy" if mode == "drop" else METHOD_VERSION), "inputs": [os.path.basename(p) for p in parts],
         "input_bytes": chain.nbytes, "input_sha256": chain.sha.hexdigest(),
         "input_skipped_bytes": getattr(chain, "skipped", {}).get("bytes", 0),
         "input_skipped_stretches": getattr(chain, "skipped", {}).get("stretches", 0),
@@ -689,6 +800,7 @@ def finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, worker
         "latching": latch_diag,
         **({"heavy_apart": apart_diag} if heavy_apart else {}),
         **({"position_loss": pl} if pl else {}),
+        **({"reading_age": age} if age else {}),
         "type_counts_all": dict(Counter(m[6] or "?" for _, m, _ in recs).most_common()),   # all types (was top 80)
         "avionics_suspect_centroids": sorted(where),   # [mean lat, mean lon, hours, type]; no identifiers
     }
@@ -710,10 +822,12 @@ def main():
     ap.add_argument("--compare-out", help="also write the other setting (with or without --heavy-apart) here, same read")
     ap.add_argument("--position-loss", action="store_true",
                     help="also write <day>.loss.parquet and .loss_daily.parquet (aircraft heard but sending no GNSS position)")
+    ap.add_argument("--fresh-out", metavar="DIR",
+                    help="also write a set here, same read, graded only by accuracy readings within a minute of each report")
     a = ap.parse_args()
     mode = (a.heavy_unjudged + ("-any" if a.heavy_any else "")) if a.heavy_apart else False
     s = run(a.day, a.raw, a.out, a.workers, mode, (a.compare_out, False if a.heavy_apart else "keep") if a.compare_out else None,
-            position_loss=a.position_loss)
+            position_loss=a.position_loss, fresh_out=a.fresh_out)
     print(json.dumps({k: s[k] for k in ("day", "seconds", "files", "aircraft", "avionics_suspects", "hexes", "hex_hours", "reports_used")}
                      | {"latched_aircraft": s["latching"]["latched_aircraft"]}))
 

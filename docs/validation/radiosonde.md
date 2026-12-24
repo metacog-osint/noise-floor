@@ -53,6 +53,22 @@ Heraklion, Riyadh, Hail, Tabuk and Al Qaysumah.
 balloons were told they were there at 0 m while reading −40 to −81 °C. On 14 Dec they were placed 16 km from the
 cluster, at about 2 km height. The balloons came after the first aircraft, since these clusters run all day.
 
+## Three flights in detail
+
+**Kaunas, 13 Dec 2026, 12Z** (serial Y3653130, launched 11:52 UTC). The balloon lost its fix while climbing, at 16.6 km
+by its own pressure. When positions came back they stood still at the last fix, while the balloon rose to 22.4 km, burst
+and fell. At 13:04 UTC, on the way down, its GPS moved it to 54.70 N 31.93 E near Smolensk, 484 km from the last good
+fix and about 1 km up. Its own pressure then said 13–14 km and it read −56 to −58 °C. The point is 1.15 km from that
+day's aircraft cluster, and the balloon was there 35 minutes before the first aircraft.
+
+**Abu Dhabi and Al Ain, 8, 9, 10 and 14 Dec 2026.** The false points around the Musandam peninsula and the Strait of
+Hormuz (see "The Gulf" above) are 230–250 km from the Abu Dhabi launch site. Both sites were clean on 11–13 Dec. Here
+the aircraft came first, because the aircraft spoofing there runs all day.
+
+**Bucuresti, 12 Dec 2026, 00Z** (serial X5031641). The balloon lost its fix at 12.0 km by GPS. At 01:18 UTC it was placed
+in central Ukraine, 660 km from its last good fix, at 76–93 m, while it read −60 to −63 °C. No airliners fly there, and
+the nearest aircraft cluster was 211 km away. A balloon can show a spoof point that aircraft cannot confirm.
+
 ## How the rules were set (in sample)
 
 The first run used every rule at its first setting. It had three faults, each fixed in the same week:
@@ -85,6 +101,25 @@ Two smaller fixes came from single flights:
   the balloon is usually later.
 - **SondeHub rate-limits its API.** The reader waits on HTTP 429 and pauses between sites. A site it still can't read
   is listed in the day file's problems, not left out silently.
+
+**Limits of balloons as a sensor.**
+- **Few sites.** Launch sites are often hundreds of kilometres apart. Most of the Horn of Africa, the Sahel and Libya
+  have almost no current soundings.
+- **Radio range.** Weather services plan for 200–350 km of reception range (ITU-R RS.1165-2). In September 2024 SondeHub
+  heard 440 of the 1,011 launch sites it lists (sondehub-infra wiki).
+- **Not heard is not clean.** The balloon may have flown cleanly, been jammed or not flown at all.
+- **Height, not direction.** By the standard radio-horizon rule over flat ground, a balloon 10 km up sees a transmitter
+  on the ground to about 400 km, and one 30 km up to about 700 km. A hill or a tall mast adds more. The onset height
+  bounds the distance to a jammer and gives no direction.
+- **Lost fixes with other causes.** Frames also drop in the first minutes after launch, at the burst, when the balloon
+  drifts out of range, and when a unit is faulty.
+- **Stations without GPS.** Many Russian stations track their balloons by ground radar, so their winds show nothing
+  about GPS (`igra-wind-loss.md`).
+
+**What balloons add to aircraft.** Airliners cruise at 10–12 km and climb or descend only near airports, while a balloon
+samples every height to about 30 km above one place at fixed hours. It flies over closed airspace and when jamming stops
+aircraft reporting a position. Its own thermometer and barometer say on the spot that a GPS position is wrong. Its data
+come from other people and receivers, so agreement with aircraft is agreement between two independent sources.
 
 ## The check set in advance (to run on 15 Dec 2026 – 11 Jan 2027, rules frozen at `sonde-1`)
 
