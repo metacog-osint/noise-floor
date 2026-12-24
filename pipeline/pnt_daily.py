@@ -35,12 +35,13 @@ Method (docs/method-card.md):
     position. The degraded share can't see these aircraft, because they send nothing to grade. It changes none of the
     core tables, which come out the same with or without it.
 
-  * Option --fresh-out DIR (off by default; docs/validation/reading-age.md): a second set of tables from the same read,
-    in which a report is graded only by an accuracy reading close to it in time. About one trace point in four carries
-    NACp and NIC; the core tables keep the last value until a new one arrives, with no time limit. In the second set a
-    value over READING_MAX_S old is replaced by the aircraft's next one if that comes within READING_MAX_S, and otherwise
-    the report's accuracy is unknown. The reports kept are the same in both sets. An aircraft whose reports in a hex are
-    all unknown is left out of `aircraft` there and counted in <day>.unknown.parquet, so its presence isn't lost.
+  * Reading rule (--reading; docs/validation/reading-age.md). About one trace point in four carries NACp and NIC.
+      carried (v1.4): the last value grades every report until a new one arrives, with no time limit.
+      near (v1.6): a value over READING_MAX_S old is replaced by the aircraft's next one if that comes within
+        READING_MAX_S, and otherwise the report's accuracy is unknown. An aircraft whose reports in a hex are all unknown
+        is left out of `aircraft` there and counted in <day>.unknown.parquet, so its presence isn't lost.
+    The reports kept are the same under both rules. READING is the default. --other-out DIR also writes the set under the
+    other rule, from the same read.
 
 Input is the day's tar, or its split parts (.tar.aa, .tar.ab ...), read as one stream without unpacking. The raw
 bytes are SHA-256 hashed during the same pass, for provenance.
@@ -65,7 +66,7 @@ Output (in --out, default data/pnt/daily):
                                  mlat_only only if never on ADS-B in that hex that day)
   and a "position_loss" block in the summary. Position loss = mlat_only / heard, a lower bound (aircraft with neither
   ADS-B nor MLAT positions can't be placed) that depends on MLAT coverage (mlat_any says where MLAT works).
-  With --fresh-out only, in that folder beside its own core tables:
+  With the near reading rule only:
   YYYY-MM-DD.unknown.parquet     h3, unknown: aircraft heard in the hex that day with no accuracy reading to grade them by
   and a "reading_age" block in the summary, with how often old and next readings agree with fresh ones.
 
@@ -82,7 +83,9 @@ from multiprocessing import Pool
 
 import h3, orjson
 
-METHOD_VERSION = "1.4"
+READING = "carried"     # the reading rule of the published tables: carried or near (see above)
+VERSIONS = {"carried": "1.4", "near": "1.6"}    # 1.5 is --heavy-apart
+METHOD_VERSION = VERSIONS[READING]
 RES = 4
 GOOD_TYPES = {"adsb_icao"}
 NACP_BAD = 8          # gross: NACp < 8, EPU >= 0.05 NM (93 m)
@@ -100,7 +103,7 @@ HEAVY_TYPES = frozenset({"A359", "A35K", "A388"})   # --heavy-apart: NACp 0 on o
 BATCH = 400           # trace files per worker task
 PL_MIN_ALT_FT = 10000  # --position-loss: aircraft at or above this (approach and departure MLAT gaps stay out)
 PL_VERSION = "0.1"
-READING_MAX_S = 60.0  # --fresh-out: an accuracy reading grades a report only within this many seconds of it
+READING_MAX_S = 60.0  # near rule: an accuracy reading grades a report only within this many seconds of it
 AGE_BINS = (("0-1 min", 60.0), ("1-5 min", 300.0), ("5-15 min", 900.0), ("15-30 min", 1800.0), ("over 30 min", math.inf))
 
 # cell layout: [reports, gross bad, nic bad, acc bad]
@@ -244,7 +247,7 @@ def record(rep, typ, cap):
 
 def score_trace(raw, day0, pl=None, fresh=None):
     """One trace file -> aircraft record, or None if not usable. pl: a dict to receive position_flags (--position-loss).
-    fresh: a dict to receive the --fresh-out results: rec (a second record), unknown (hexes with no graded report), check.
+    fresh: a dict to receive the near-rule results: rec (a second record), unknown (hexes with no graded report), check.
 
     Record: (cells, meta, bad_minutes).
       cells: {(h3_int, hour): [reports, gross_bad, nic_bad, acc_bad]}
@@ -265,7 +268,7 @@ def score_trace(raw, day0, pl=None, fresh=None):
     last_t = -1e9
     rep = []                     # (t, lat, lon, gross_bad, hx, hour, minute, nic_bad, acc_bad)
     cap = False
-    rn, ri, near = [], [], []    # --fresh-out: NACp and NIC readings [(t, value)]; how many of each preceded each report
+    rn, ri, near = [], [], []    # near rule: NACp and NIC readings [(t, value)]; how many of each preceded each report
     for p in d.get("trace", []):
         det = p[8] if len(p) > 8 else None
         if det:
@@ -616,12 +619,18 @@ def score(bad, n):
     return round(100 * max(bad - 1, 0) / n, 2)
 
 
-def run(day, raw_dir, out_dir, workers, heavy_apart=False, also=None, position_loss=False, fresh_out=None):
+def run(day, raw_dir, out_dir, workers, heavy_apart=False, also=None, position_loss=False, reading=None, other_out=None):
     """Process one day into out_dir. also: optional (out_dir, heavy_apart) for a second output set from the same read,
     for like-for-like comparisons. position_loss: also write the loss tables to out_dir.
-    fresh_out: a folder for the --fresh-out set from the same read. Returns the first set's summary."""
-    if fresh_out and os.path.abspath(fresh_out) == os.path.abspath(out_dir):
-        raise ValueError("fresh_out must not be the main output folder")
+    reading: the reading rule, carried or near (default READING). other_out: a folder for the set under the other rule,
+    from the same read. heavy_apart and also go with the main set's rule. Returns the main set's summary."""
+    reading = reading or READING
+    if reading not in VERSIONS:
+        raise ValueError(f"reading must be one of {sorted(VERSIONS)}")
+    if other_out and os.path.abspath(other_out) == os.path.abspath(out_dir):
+        raise ValueError("other_out must not be the main output folder")
+    need_near = reading == "near" or bool(other_out)
+    need_carried = reading == "carried" or bool(other_out)
     parts = day_parts(raw_dir, day)
     day0 = int(datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp())
     t0 = time.time()
@@ -630,14 +639,15 @@ def run(day, raw_dir, out_dir, workers, heavy_apart=False, also=None, position_l
     hh, dd, n_pl = defaultdict(lambda: [0, 0, 0, 0]), defaultdict(lambda: [0, 0, 0, 0]), 0
     skipped = {}
     fresh = {"recs": [], "unknown": [], "unknown_only": [], "check": {}}
-    jobs = ((b, d0, position_loss, bool(fresh_out)) for b, d0 in batches(stream, day0, skipped))
+    jobs = ((b, d0, position_loss, need_near) for b, d0 in batches(stream, day0, skipped))
     with Pool(workers) as pool:
         for res in pool.imap_unordered(work, jobs, chunksize=1):
             r, s = res[0], res[1]
-            recs.extend(r)
+            if need_carried:
+                recs.extend(r)
             for k, v in s.items():
                 st[k] += v
-            if fresh_out:
+            if need_near:
                 for k in ("recs", "unknown", "unknown_only"):
                     fresh[k].extend(res[3][k])
                 add_check(fresh["check"], res[3]["check"])
@@ -653,16 +663,19 @@ def run(day, raw_dir, out_dir, workers, heavy_apart=False, also=None, position_l
     check_input_read(chain, parts)
     t_read = time.time() - t0
     pl = write_position_loss(day, out_dir, hh, dd, n_pl) if position_loss else None
-    s = finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, workers, pl)
+    sets = {"carried": (recs, None), "near": (fresh["recs"], fresh)}
+    main_recs, main_fresh = sets[reading]
+    s = finish(day, out_dir, heavy_apart, main_recs, st, chain, parts, t0, t_read, workers, pl, main_fresh)
     for extra_out, extra_mode in ([also] if also and not isinstance(also, list) else (also or [])):
-        finish(day, extra_out, extra_mode, recs, st, chain, parts, t0, t_read, workers)
-    if fresh_out:
-        finish(day, fresh_out, False, fresh["recs"], st, chain, parts, t0, t_read, workers, fresh=fresh)
+        finish(day, extra_out, extra_mode, main_recs, st, chain, parts, t0, t_read, workers, fresh=main_fresh)
+    if other_out:
+        other_recs, other_fresh = sets["carried" if reading == "near" else "near"]
+        finish(day, other_out, False, other_recs, st, chain, parts, t0, t_read, workers, fresh=other_fresh)
     return s
 
 
 def write_unknown(day, out_dir, fresh, drop):
-    """--fresh-out: write <day>.unknown.parquet (suspects left out, as in the core tables); returns the summary block."""
+    """Near rule: write <day>.unknown.parquet (suspects left out, as in the core tables); returns the summary block."""
     import pyarrow as pa, pyarrow.parquet as pq
     n = Counter(hx for i, u in enumerate(fresh["unknown"]) if i not in drop for hx in u)
     n.update(hx for u in fresh["unknown_only"] for hx in u)
@@ -697,9 +710,12 @@ def write_position_loss(day, out_dir, hh, dd, n_aircraft):
 
 def finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, workers, pl=None, fresh=None):
     """heavy_apart: False (v1.4), or True / a mode string (v1.5): keep, apart, ring, keep-any, ring-any (see heavy_apart_cells).
-    fresh: run()'s --fresh-out results, whose recs are given as recs."""
+    fresh: run()'s near-rule results, whose recs are given as recs."""
     mode = "keep" if heavy_apart is True else (heavy_apart or "")
     if mode == "drop":            # comparison only: A350/A380 left out of every count, as if absent
+        if fresh:
+            keep = [i for i, r in enumerate(recs) if r[1][6] not in HEAVY_TYPES]
+            fresh = {**fresh, "unknown": [fresh["unknown"][i] for i in keep]}
         recs = [r for r in recs if r[1][6] not in HEAVY_TYPES]
         heavy_apart = False
     unjudged = mode.split("-")[0] or "keep"
@@ -775,8 +791,11 @@ def finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, worker
         "heavy": pa.array([v[3] for _, v in mrows], pa.int32()),
         **({"heavy_apart": pa.array([v[2] for _, v in mrows], pa.int32())} if heavy_apart else {}),
     }), os.path.join(out_dir, f"{day}.minute.parquet"), compression="zstd")
+    version = VERSIONS["near" if fresh else "carried"]
+    if mode:
+        version = version + "-noheavy" if mode == "drop" else version + "-heavy" if fresh else "1.5"
     summary = {
-        "day": day, "method_version": METHOD_VERSION + "-fresh" if fresh else "1.5" if heavy_apart else (METHOD_VERSION + "-noheavy" if mode == "drop" else METHOD_VERSION), "inputs": [os.path.basename(p) for p in parts],
+        "day": day, "method_version": version, "inputs": [os.path.basename(p) for p in parts],
         "input_bytes": chain.nbytes, "input_sha256": chain.sha.hexdigest(),
         "input_skipped_bytes": getattr(chain, "skipped", {}).get("bytes", 0),
         "input_skipped_stretches": getattr(chain, "skipped", {}).get("stretches", 0),
@@ -788,7 +807,8 @@ def finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, worker
         "method": {"h3_res": RES, "types": sorted(GOOD_TYPES), "adsb_version": 2, "nacp_bad_below": NACP_BAD,
                    "nic_bad_below": NIC_BAD, "nacp_acc_bad_below": NACP_ACC,
                    "acc_capable_if_any_report_nacp_ge": NACP_ACC, "min_alt_ft": MIN_ALT_FT,
-                   "sample_s": SAMPLE_S, "aircraft_bad_if_frac_reports_bad_ge": 0.5,
+                   "sample_s": SAMPLE_S, "reading_rule": "near" if fresh else "carried",
+                   "reading_max_s": READING_MAX_S if fresh else None, "aircraft_bad_if_frac_reports_bad_ge": 0.5,
                    "suspect": {"min_live_gross_bad_frac": SUSPECT_BAD_FRAC, "peer_min": PEER_MIN,
                                "peer_bad_max": PEER_BAD_MAX, "anomalous_frac": SUSPECT_ANOMALOUS_FRAC,
                                "min_judged_hex_hours": SUSPECT_MIN_JUDGED},
@@ -822,12 +842,13 @@ def main():
     ap.add_argument("--compare-out", help="also write the other setting (with or without --heavy-apart) here, same read")
     ap.add_argument("--position-loss", action="store_true",
                     help="also write <day>.loss.parquet and .loss_daily.parquet (aircraft heard but sending no GNSS position)")
-    ap.add_argument("--fresh-out", metavar="DIR",
-                    help="also write a set here, same read, graded only by accuracy readings within a minute of each report")
+    ap.add_argument("--reading", choices=sorted(VERSIONS), default=READING,
+                    help="which accuracy reading grades a report: the last one, however old (carried), or one within a minute (near)")
+    ap.add_argument("--other-out", metavar="DIR", help="also write the set under the other reading rule here, same read")
     a = ap.parse_args()
     mode = (a.heavy_unjudged + ("-any" if a.heavy_any else "")) if a.heavy_apart else False
     s = run(a.day, a.raw, a.out, a.workers, mode, (a.compare_out, False if a.heavy_apart else "keep") if a.compare_out else None,
-            position_loss=a.position_loss, fresh_out=a.fresh_out)
+            position_loss=a.position_loss, reading=a.reading, other_out=a.other_out)
     print(json.dumps({k: s[k] for k in ("day", "seconds", "files", "aircraft", "avionics_suspects", "hexes", "hex_hours", "reports_used")}
                      | {"latched_aircraft": s["latching"]["latched_aircraft"]}))
 
