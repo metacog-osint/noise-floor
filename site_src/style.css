@@ -857,6 +857,13 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
   .check-head { display: none; }
   .check-row, .check-two { grid-template-columns: 1fr; gap: .2rem; }
   .check-row > span:not(.check-name) { padding-left: 1em; }
+  /* a table of checks reads one check at a time: its name, the result, the outcome */
+  .check-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .check-table, .check-table tbody, .check-table tr, .check-table td { display: block; width: auto; }
+  .check-table tr { padding: .625rem .75rem; border-bottom: 1px solid var(--line-2); }
+  .check-table tr:last-child { border-bottom: 0; }
+  .check-table td { border: 0; padding: .125rem 0; }
+  .check-table td:first-child { font-weight: 600; }
 }
 
 .ds td code { overflow-wrap: normal; }          /* a field name stays whole; the table scrolls in its own box */
