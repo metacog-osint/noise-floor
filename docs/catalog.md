@@ -42,7 +42,7 @@ url = spoofing["url_template"].replace("{day}", day).replace("{month}", day[:7])
 
 ## Contracts: fields that stay
 
-`registry/contracts.json` lists, for 29 datasets, the fields other programs open. **A field in it is never renamed, removed
+`registry/contracts.json` lists, for 26 datasets, the fields other programs open. **A field in it is never renamed, removed
 or given another type.** To change one, add a new field beside it. No test guards the
 other fields.
 
