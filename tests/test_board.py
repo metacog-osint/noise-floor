@@ -81,6 +81,17 @@ def test_declared_tests_window():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_cancelled_notices_are_not_counted():
+    row = {"day": "2026-12-23", "n": 7, "groups": 4, "counts": {"interference": 2, "other": 2}}
+    doc = {"notices": [{"kind": "interference", "text": "GPS PRN 03 U/S", "copies": [{}, {}]},
+                       {"kind": "other", "text": "NOTAM CNL.", "copies": []},
+                       {"kind": "other", "text": "CNL.", "copies": [{}]},
+                       {"kind": "interference", "text": "GPS OPR UNRELIABLE."}]}
+    assert B.notam_counts(row, doc) == {"n": 4, "groups": 2, "counts": {"interference": 2, "other": 0}}
+    assert B.notam_counts(row, None) == {"n": 7, "groups": 4, "counts": row["counts"]}      # no day file
+    assert row["counts"]["other"] == 2                                                       # the index is not changed
+
+
 def test_build_survives_missing_sources():
     tmp = tempfile.mkdtemp()
     old_fetch = B.fetch
