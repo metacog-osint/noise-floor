@@ -449,6 +449,56 @@ def test_changes_dates_its_week():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_below_needs_a_test():
+    """A region fell below jamming scale only when the 3-cell test could have fired on 5+ of the last 7 days and its
+    share is lower than before; the rest are counted apart, with the reason."""
+    tmp = tempfile.mkdtemp()
+    try:
+        places = _places(tmp, [])
+        os.makedirs(os.path.join(tmp, "data", "gnss"))
+        lower, few4, just5, unseen, flat = [h3.latlng_to_cell(la, lo, 2) for la, lo in
+                                            ((25.3, 51.5), (52.3, 76.9), (39.9, 116.4), (55.0, 49.0), (55.0, 20.0))]
+        assert len({lower, few4, just5, unseen, flat}) == 5
+        days = [{"day": f"2026-11-{d:02d}"} for d in range(1, 21)]
+        for i, d in enumerate(days):
+            k = i - 13                                              # 0 to 6 on the last 7 days, negative before
+            cells = [[hexes_in(h3.latlng_to_cell(0.0, 0.0, 2), 1)[0], 10, 0, 0, 10, 0, 0, 0]]
+            def put(r, n, aircraft, bad):
+                cells.extend([c, aircraft, bad, bad, aircraft, 0, 0, 0] for c in hexes_in(r, n))
+            for r in (lower, few4, just5, unseen, flat):
+                if k < 0:
+                    put(r, 3, 10, 3 if k >= -4 else 0)              # at jamming scale on 4 of the days before
+            if k >= 0:
+                put(lower, 3, 10, 0)
+                put(few4, 3, 10 if k < 4 else 4, 0)                 # 4 testable days, then 3 cells of 4 aircraft
+                put(just5, 3 if k < 5 else 2, 10, 0)                # 5 testable days, then 2 cells of 10
+                put(flat, 3, 10, 1)                                 # 10% severe, no cell at jamming scale; 9.2% before
+            json.dump({"cols": COLS, "cells": cells}, open(os.path.join(tmp, "data", "gnss", f"{d['day']}.json"), "w"))
+        c = B.changes(tmp, days, places)
+        assert {r["region"] for r in c["below"]} == {lower, just5} and c["below_count"] == 2, c["below"]
+        assert {r["region"]: (r["reason"], r["testable_days"]) for r in c["unclear"]} == \
+            {few4: ("few_aircraft", 4), unseen: ("few_aircraft", 0), flat: ("share_not_lower", 7)}, c["unclear"]
+        assert c["unclear_count"] == 3 and c["unclear_reasons"] == {"few_aircraft": 2, "share_not_lower": 1}
+        row = next(r for r in c["below"] if r["region"] == lower)
+        assert row["share7_pct"] == 0 and row["share30_pct"] == 9.23 and c["ended_count"] == 0, row
+        assert "it fell" not in B.brief({"changes": {**c, "below": [], "below_count": 0}})
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_brief_too_few_aircraft():
+    """Areas with too few aircraft to test get a sentence of their own; an area whose share did not drop gets none."""
+    near = BRIEF_NEAR
+    say = lambda new, below, few, flat=0: B.brief({"changes": {  # noqa: E731
+        "new": near("Doha") * new, "new_count": new, "below": near("Manama") * below, "below_count": below,
+        "unclear_count": few + flat, "unclear_reasons": {"few_aircraft": few, "share_not_lower": flat}}})
+    tail = " In {} with recent interference, too few aircraft were heard to tell whether it goes on."
+    assert say(1, 1, 5) == ("GPS interference started in one area this week, near Doha; it fell below jamming scale in one, "
+                            "near Manama." + tail.format("five areas"))
+    assert say(0, 0, 1) == "GPS interference has not started or fallen below jamming scale in any area this week." + tail.format("one area")
+    assert "too few" not in say(1, 1, 0, 3)
+
+
 def test_brief_country_names():
     """A country name reads 'in Turkey'; a place keeps 'near Tel Aviv'."""
     s = B.brief({"changes": {"new": [], "new_count": 0,

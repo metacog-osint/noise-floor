@@ -200,8 +200,13 @@
         if (rest > 0) named.push(named.length ? "and " + n(rest) + " more" : n(rest) + " with no named place nearby");
         return named.join(", ") || "None";
       };
+      // areas with recent interference and no jamming-scale day this week that can't be said to have fallen below it
+      var un = c.unclear_reasons || {}, few = un.few_aircraft || 0, flat = un.share_not_lower || 0;
+      var why = function (k) { return (c.unclear || []).filter(function (r) { return r.reason === k; }); };
       set("wk", "<dt>Started (" + n(c.new_count) + ")</dt><dd>" + esc(names(c.new || [], c.new_count)) + "</dd>" +
         "<dt>Fell below jamming scale (" + n(c.below_count || 0) + ")</dt><dd>" + esc(names(c.below || [], c.below_count)) + "</dd>" +
+        (few ? "<dt>Too few aircraft to tell (" + n(few) + ")</dt><dd>" + esc(names(why("few_aircraft"), few)) + "</dd>" : "") +
+        (flat ? "<dt>Under jamming scale, but no lower share (" + n(flat) + ")</dt><dd>" + esc(names(why("share_not_lower"), flat)) + "</dd>" : "") +
         "<dt>Ended (" + n(c.ended_count) + ")</dt><dd>" + esc(names(c.ended || [], c.ended_count)) + "</dd>" +
         "<dt>Running " + n(c.long_running_days) + " days or more</dt><dd>" + n(c.long_running) + " areas</dd>");
     }

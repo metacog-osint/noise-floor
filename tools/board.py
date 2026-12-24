@@ -35,6 +35,12 @@ JAM_MIN_AIRCRAFT, JAM_SCORE, REGION_HEXES = 5, 10.0, 3        # the map's colour
 # the 30 days before) and a pooled 7-day severe-error share at background level. In regions never at jamming scale,
 # 95% of 7-day windows with 500+ aircraft-cells a day pooled to 0.92% or less (live day maps 10 Oct-15 Nov 2026).
 ENDED_MIN_AIRCRAFT, ENDED_COVER, ENDED_MAX_SHARE = 500, 0.5, 1.0
+# "Fell below jamming scale" needs the test to have been able to fire: on this many of the last 7 map days the region had
+# REGION_HEXES+ hexes with JAM_MIN_AIRCRAFT+ aircraft (feeder_coverage's "not covered" turned round). Replayed over the
+# 446 day maps to 22 Dec 2026: of region-days called "fell below", those with a 7-day severe share of 10%+ went from
+# 23.9% to 1.2%; the regions moved out had a median of 9 aircraft-cells a day (1,774 for the rest) and were back at
+# jamming scale on 49% of their testable days in the next 14 (13% for the rest).
+BELOW_MIN_TESTABLE = 5
 LOOKBACK = 60                                                 # days of day maps read for the changes section
 FAR_KM = 1000                                                 # a new spoofed-to place this far from its aircraft is named in the summary
 LOSS_BOXES = {"Suwałki–Ełk": (53.5, 54.35, 21.6, 23.0)}       # added to the trend's named areas (position-loss write-up)
@@ -202,15 +208,39 @@ def ended_check(r, last7, before, totals):
     return covered and share is not None and share <= ENDED_MAX_SHARE, share, min(ac)
 
 
+def testable_regions(cells, cols):
+    """The H3 res-2 regions where jam_regions() could fire: REGION_HEXES+ hexes with JAM_MIN_AIRCRAFT+ aircraft."""
+    import h3
+    i_h, i_a = cols.index("h3"), cols.index("aircraft")
+    count = {}
+    for c in cells:
+        if c[i_a] >= JAM_MIN_AIRCRAFT:
+            r = h3.cell_to_parent(c[i_h], 2)
+            count[r] = count.get(r, 0) + 1
+    return {r for r, n in count.items() if n >= REGION_HEXES}
+
+
+def below_check(r, last7, before, totals, testable):
+    """Whether a region with no jamming-scale day in the last 7 can be said to have fallen below jamming scale:
+    (None or the reason it can't, days of the 7 on which the test could fire, severe share % over the 30 before)."""
+    n = sum(1 for d in last7 if r in testable.get(d, ()))
+    a7, b7, a30, b30 = (sum(totals.get(d, {}).get(r, [0, 0])[k] for d in ds) for ds in (last7, before) for k in (0, 1))
+    share30 = round(100 * b30 / a30, 2) if a30 else None
+    if n < BELOW_MIN_TESTABLE:
+        return "few_aircraft", n, share30
+    return (None if a7 and a30 and b7 / a7 < b30 / a30 else "share_not_lower"), n, share30
+
+
 def changes(site, days, places):
     import h3
     recent = [d["day"] for d in days][-LOOKBACK:]
-    per_day, totals = {}, {}
+    per_day, totals, testable = {}, {}, {}
     for day in recent:
         m = load(os.path.join(site, "data", "gnss", f"{day}.json"))
         if m and m.get("cells"):
             per_day[day] = jam_regions(m["cells"], m["cols"])
             totals[day] = region_totals(m["cells"], m["cols"])
+            testable[day] = testable_regions(m["cells"], m["cols"])
     ds = sorted(per_day)
     if len(ds) < 14:
         raise ValueError(f"only {len(ds)} day maps")
@@ -229,11 +259,17 @@ def changes(site, days, places):
                 "near_kind": kind, "near_ref": ref, "where": places.where(la, lo, [r]), **places.label(la, lo, [r]), **extra}
 
     new = [row(r, {"days_in_last7": sum(1 for d in last7 if r in per_day[d])}) for r in seen7 if r not in seen_before]
-    ended, below = [], []
+    ended, below, unclear = [], [], []
     for r, n in seen_before.items():
         if n >= 3 and r not in seen7:
             ok, share, fewest = ended_check(r, last7, before, totals)
-            (ended if ok else below).append(row(r, {"days_in_prior30": n, "share7_pct": share, "min_aircraft": fewest}))
+            why, seen, share30 = below_check(r, last7, before, totals, testable)
+            x = row(r, {"days_in_prior30": n, "share7_pct": share, "min_aircraft": fewest, "share30_pct": share30,
+                        "testable_days": seen})
+            if ok or not why:
+                (ended if ok else below).append(x)
+            else:
+                unclear.append({**x, "reason": why})
     span = ds[-LOOKBACK:]
     long_running = [r for r in set().union(*(per_day[d] for d in span))
                     if sum(1 for d in span if r in per_day[d]) >= 0.9 * len(span)]
@@ -242,6 +278,8 @@ def changes(site, days, places):
     new.sort(key=lambda x: (-x["days_in_last7"], x["region"]))
     ended.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
     below.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
+    unclear.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
+    few, flat = ([x for x in unclear if x["reason"] == k] for k in ("few_aircraft", "share_not_lower"))
     # All map cells together: the share of aircraft with severe GPS error, worldwide, and its usual level.
     world = [[sum(t[k] for t in totals[d].values()) for k in (0, 1)] for d in ds]
     shares = [round(100 * bad / n, 2) if n else None for n, bad in world]
@@ -250,10 +288,15 @@ def changes(site, days, places):
             "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
             "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0]}, "new": new[:8], "new_count": len(new),
             "below": below[:8], "below_count": len(below), "ended": ended[:8], "ended_count": len(ended),
+            "unclear": few[:8] + flat[:8], "unclear_count": len(unclear),
+            "unclear_reasons": {"few_aircraft": len(few), "share_not_lower": len(flat)},
             "long_running": len(long_running), "long_running_days": len(span),
             "rule": f"an H3 res-2 region with {REGION_HEXES}+ hexes at jamming scale; new = in the last 7 days and none of "
-                    "the 30 before; fell below jamming scale = on 3+ of those 30 days and none of the last 7; ended = "
-                    f"fell below it, with {ENDED_MIN_AIRCRAFT}+ aircraft-hexes (and half the region's usual number) on each "
+                    "the 30 before; fell below jamming scale = on 3+ of those 30 days and none of the last 7, with "
+                    f"{REGION_HEXES}+ hexes of {JAM_MIN_AIRCRAFT}+ aircraft on {BELOW_MIN_TESTABLE}+ of the last 7 (so the test could fire) and a 7-day "
+                    "severe-error share lower than over the 30 before; unclear = the same, but without enough aircraft "
+                    "(few_aircraft) or without a lower share (share_not_lower); ended = "
+                    f"on 3+ of those 30 days and none of the last 7, with {ENDED_MIN_AIRCRAFT}+ aircraft-hexes (and half the region's usual number) on each "
                     f"of the last 7 days and a 7-day severe-error share of {ENDED_MAX_SHARE:g}% or less (background); "
                     f"long-running = 90% of the days read ({len(span)})"}
 
@@ -802,7 +845,9 @@ def brief(b):
        which the page's position-loss row shows.
     2. GPS interference by area (changes(): H3 res-2 regions with 3+ cells at jamming scale): it "started this week"
        in a region seen on any of the last 7 days and none of the 30 before. A region seen on 3+ of those 30 days and
-       none of the last 7 "fell below jamming scale"; it "ended" only when it also passes ended_check() (enough
+       none of the last 7 "fell below jamming scale" when the test could have fired on 5+ of the 7 days and its share
+       of aircraft with severe error is lower than over the 30 (below_check()). Where too few aircraft were heard for
+       that, the brief gives their number in a sentence of its own and claims nothing. It "ended" only when it also passes ended_check() (enough
        aircraft on each of the last 7 days and a background-level severe-error share), because a region can drop
        under the 3-cell mark while degraded aircraft and graded events go on (suite review 15 Nov 2026, Mistake 2;
        it replaced "has stopped" on 16 Nov). "Fell" appears only in "fell below jamming scale". Neither says "this
@@ -857,6 +902,10 @@ def brief(b):
             out.append("GPS interference has not started or fallen below jamming scale in any area this week.")
         else:
             out.append(f"GPS interference did not start or fall below jamming scale in any area {week}.")
+        k = (c.get("unclear_reasons") or {}).get("few_aircraft") or 0
+        if k:
+            out[-1] += (f" In {_num(k)} area{'' if k == 1 else 's'} with recent interference, too few aircraft were heard "
+                        "to tell whether it goes on.")
     if started_first:
         out.insert(0, out.pop())
     st = b.get("standing") or {}
@@ -1024,14 +1073,14 @@ def build(release, site, now=None, skipped=None):
         section("top_events", top_events, site, days[-1]["day"], places)
         section("coverage", coverage, site, days[-1]["day"], places, days)
         cls = {}
-        try:                            # each new, below and ended region carries its coverage class on the newest day
+        try:                            # each new, below, ended and unclear region carries its coverage class on the newest day
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import feeder_coverage as C
             m = load(os.path.join(site, "data", "gnss", f"{days[-1]['day']}.json")) or {}
             cls = C.class_of(m.get("coverage") or C.site_block(m)) if m.get("cells") else {}
         except Exception as e:  # noqa: BLE001
             board["problems"].append(f"coverage classes: {type(e).__name__}: {str(e)[:160]}")
-        for key in ("new", "below", "ended"):
+        for key in ("new", "below", "ended", "unclear"):
             for r in ((board.get("changes") or {}).get(key) or []) if cls else []:
                 r["coverage"] = cls.get(r["region"], "not_covered")
         for r in ((board.get("standing") or {}).get("rows") or []) if cls else []:

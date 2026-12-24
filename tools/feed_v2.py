@@ -306,8 +306,8 @@ def build(board, days, now=None, milair=None, sea=None):
                 title, says = "ended", (f"{seen}, at background level with enough aircraft to tell. Check position loss "
                                         "before reading this as an easing (assumption NF-AS-3).")
             else:
-                title, says = "fell below jamming scale", (f"{seen}; that is not yet background level, or too few aircraft "
-                                                           "were seen to tell, so this is not an end.")
+                title, says = "fell below jamming scale", (f"{seen}, lower than over the 30 days before but not shown to be at "
+                                                           "background level, so this is not an end.")
                 if r.get("coverage") in COVER_WORDS:
                     says += f" On {plain_day(day)} {COVER_WORDS[r['coverage']]}."
             add(geom, {
