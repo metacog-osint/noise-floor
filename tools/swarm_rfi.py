@@ -9,14 +9,15 @@ files of 6 to 11 hours within about 30 minutes of each file's end (Fast/Level1b)
 The index is tools/rx_rfi.py (each link against the receiver's own median for its elevation bin, then the median over
 the links in view); the map is the back-projection of tools/cosmic2_rfi.py. A ground jammer in view lowers every link
 at once, so a cell scores high when the satellites lose signal strength whenever they could see it. The score places a
-region about 2,000 km wide, never a site. Pre-registration and results: docs/validation/swarm.md.
+region about 2,000 km wide, never a site. Not published as a layer: on held-out days it flagged only one region
+(docs/validation/swarm.md).
 
 Commands
   index DAY... [--stream day|fast] [--procs N]   -> data/swarm/idx/<day>.<sat>.parquet (t in GPS time as Unix seconds,
                                                     lat, lon, idx, n); receiver files are read in memory and not kept
   grid DAY...                                    -> data/swarm/grid/<day>.r2.k2350.parquet
 
-Data: ESA Swarm Level 1b, regulated by ESA's data policy and terms (registry row `swarm-gps-ro`); broadcast navigation IGS via BKG.
+Data: ESA Swarm Level 1b, regulated by ESA's data policy and terms (registry row `swarm-gpsr`); broadcast navigation IGS via BKG.
 """
 import argparse
 import datetime as dt
