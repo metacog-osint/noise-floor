@@ -18,6 +18,25 @@ failed.
 - **Stanford GPS Lab's RFI data** (rfi.stanford.edu) is a planned third check. Its data is CC BY-NC 4.0 with the
   credit "Source: Stanford GPS Lab, rfi.stanford.edu."; it has not been downloaded or scored.
 
+## In plain words
+
+Both maps are built from aircraft broadcasts (ADS-B), but from different networks of receivers: Noisefloor from
+adsb.lol, GPSJam from airplanes.live and ADS-B Exchange. The world is split into regions of about 87,000 km² (H3
+resolution 2) made of map cells of about 1,770 km² (H3 resolution 4). A cell with 5 or more aircraft is high when more
+than about 1 in 10 of them had severe GPS error. A region is at jamming scale on a day when 3 or more of its cells are
+high.
+
+**Why the match fell from August 2026.** Neither map changed how it measures. The interference changed. The strong
+interference over the Gulf and Israel from March to July 2026 weakened from August. New weak areas appeared in eastern
+Hungary, near Kraków and in Turkey, and GPSJam had parts of Finland at jamming scale on more days. Strong events (10 or
+more high cells in a GPSJam region) are matched as often as before. The fall is in weak and moderate events. In weak,
+patchy interference GPSJam counts more aircraft as bad than Noisefloor does, because Noisefloor counts an aircraft only
+when half its reports in a cell are bad. A smaller part comes from places where adsb.lol sees too few aircraft (near
+Khulna and Yerevan). Where GPS interference is weak or patchy, Noisefloor's jamming-scale regions are a conservative
+reading. Switching to the any-report count because it agrees better with GPSJam would tune Noisefloor to GPSJam, and
+that count reads high in busy airspace, so the published measure stays as it is. The tests behind this are in
+"Why the hit rate fell from August 2026" below.
+
 ## Pre-registered rules (written 16 Dec 2026, before the tool was run on the full set)
 
 What was already known when these rules were written: the November 2026 comparisons in `bad-any.md` and
