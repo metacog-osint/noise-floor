@@ -13,6 +13,7 @@ import ais_nmea  # noqa: E402
 import openwaters_ais as OW  # noqa: E402
 import sea_ais as S  # noqa: E402
 import sea_site  # noqa: E402
+import contracts  # noqa: E402
 
 T0 = 1_796_000_000
 CLEAN, SPOOF, SHARED = 230000001, 273000002, 244000003
@@ -72,11 +73,13 @@ def test_site(tmp, rec):
     w = {"start": "2026-12-02T10:00:00Z", "end": "2026-12-02T10:10:00Z", "minutes": 10, **rec}
     w2 = {**w, "start": "2026-12-02T11:00:00Z", "end": "2026-12-02T11:10:00Z"}
     json.dump({"day": "2026-12-02", "windows": [w, w2]}, open(os.path.join(rel, "2026-12-02.sea.json"), "w"))
+    contracts.check("sea-day", {"day": "2026-12-02", "windows": [w, w2]})
     out = sea_site.build(sea_site.load_days(rel), os.path.join(ROOT, "site"))
     assert out["period"]["windows"] == 2 and len(out["by_hour"]) == 2 and out["by_day"][0]["affected"] == 2
     assert len(out["instances"]) == 2 and out["areas"][0]["instances"] == 2
     assert out["shown_to"][0]["lat"] == 57.7 and out["latest"]["start"] == "2026-12-02T11:00:00Z"
     assert {s["id"] for s in out["sources"]} == set(S.FEEDS)
+    contracts.check("sea-page", out)
     assert out["by_area_day"] and all(r["day"] == "2026-12-02" and r["hours"] == 2 for r in out["by_area_day"])
     assert sea_site.build([], ROOT) is None
 

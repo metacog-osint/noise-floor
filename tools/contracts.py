@@ -97,16 +97,25 @@ def errors(contract, doc):
     return out
 
 
-def check(dataset, *docs, unseen=()):
+def under(name, tops):
+    """Whether a field is one of `tops` or inside one: 'notices.read' and 'notices' are under 'notices'."""
+    return any(name == t or name.startswith((t + ".", t + "[]", t + "{}")) for t in tops)
+
+
+def check(dataset, *docs, unseen=(), only=None):
     """For the builder tests: every document keeps the contract, and together they show a value for every field in it, the
-    optional ones too, so a renamed optional field fails as well. Fields a test can't produce are named in `unseen`."""
+    optional ones too, so a renamed optional field fails as well. `unseen` names the fields (with all inside them) that a
+    test can't produce; `only` limits the check to some, for the test of a part of a document."""
     c = load()[dataset]
+    if only:
+        c = {"fields": {n: k for n, k in c["fields"].items() if under(n, only)}}
+        assert c["fields"], f"{dataset}: no field under {only}"
+    docs = [json.loads(json.dumps(doc)) for doc in docs]       # as published: tuples become lists, keys become text
     for doc in docs:
-        doc = json.loads(json.dumps(doc))              # as published: tuples become lists, keys become text
         bad = errors(c, doc)
         assert not bad, f"{dataset}: {'; '.join(bad[:6])} (registry/contracts.json: other programs read these fields)"
-    empty = [n for n in c["fields"] if n not in unseen
-             and not any(v is not None for doc in docs for v in values(json.loads(json.dumps(doc)), n)[0])]
+    empty = [n for n in c["fields"] if not under(n, unseen)
+             and not any(v is not None for doc in docs for v in values(doc, n)[0])]
     assert not empty, f"{dataset}: this test shows no value for {', '.join(empty)}"
 
 
