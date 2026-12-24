@@ -4,9 +4,9 @@
   "indicators": [
     {
       "id": "NF-IND-1",
-      "text": "A region reaches jamming scale on days in the last 7 and on none of the 30 before",
+      "text": "A region reaches jamming scale on days in the last 7 and on none of the 30 before, when enough aircraft were heard on 15 or more of those 30",
       "series": "changes: new regions",
-      "rule": "H3 res-2 region with 3+ res-4 cells at hex score >= 10 (>= 5 aircraft); new = in the last 7 days and none of the 30 before",
+      "rule": "H3 res-2 region with 3+ res-4 cells at hex score >= 10 (>= 5 aircraft); new = in the last 7 days and none of the 30 before, with 3+ res-4 cells of 5+ aircraft on 15+ of those 30",
       "baseline": "30 days before the last 7 (rolling)",
       "gentry": {
         "predictive": true,

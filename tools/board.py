@@ -44,6 +44,12 @@ ENDED_MIN_AIRCRAFT, ENDED_COVER, ENDED_MAX_SHARE = 500, 0.5, 1.0
 # 23.9% to 1.2%; the regions moved out had a median of 9 aircraft-cells a day (1,774 for the rest) and were back at
 # jamming scale on 49% of their testable days in the next 14 (13% for the rest).
 BELOW_MIN_TESTABLE = 5
+# "Started" needs the same of the days before: on this many of the 30 the region could have reached jamming scale.
+# Replayed over the 447 day maps to 23 Dec 2026, with each region counted once a week: 163 regions started and 69 were
+# only first seen. Aircraft-cells a day in the last 7 days against the 30 before had a median ratio of 0.98 in the
+# started regions and 3.02 in the first-seen ones, and 37 of the 59 first-seen regions with any aircraft before already
+# had a severe share of 10% or more over those 30 days (1 of the 163).
+NEW_MIN_TESTABLE = 15
 LOOKBACK = 60                                                 # days of day maps read for the changes section
 FAR_KM = 1000                                                 # a new spoofed-to place this far from its aircraft is named in the summary
 LOSS_BOXES = {"Suwałki–Ełk": (53.5, 54.35, 21.6, 23.0)}       # added to the trend's named areas (position-loss write-up)
@@ -261,7 +267,12 @@ def changes(site, days, places):
         return {"region": r, "lat": round(la, 2), "lon": round(lo, 2), "near": name, "near_at": at,
                 "near_kind": kind, "near_ref": ref, "where": places.where(la, lo, [r]), **places.label(la, lo, [r]), **extra}
 
-    new = [row(r, {"days_in_last7": sum(1 for d in last7 if r in per_day[d])}) for r in seen7 if r not in seen_before]
+    new, first_seen = [], []            # started, or only first seen because too few aircraft were heard before
+    for r in seen7:
+        if r not in seen_before:
+            n = sum(1 for d in before if r in testable[d])
+            (new if n >= NEW_MIN_TESTABLE else first_seen).append(
+                row(r, {"days_in_last7": sum(1 for d in last7 if r in per_day[d]), "testable_before": n}))
     ended, below, unclear = [], [], []
     for r, n in seen_before.items():
         if n >= 3 and r not in seen7:
@@ -279,6 +290,7 @@ def changes(site, days, places):
     # Ties break on the region id, so the same week names the same places on every build (new regions came from a
     # set, and Doha and Pavlodar became Doha and Beijing between two builds on 15 Nov 2026).
     new.sort(key=lambda x: (-x["days_in_last7"], x["region"]))
+    first_seen.sort(key=lambda x: (-x["days_in_last7"], x["region"]))
     ended.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
     below.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
     unclear.sort(key=lambda x: (-x["days_in_prior30"], x["region"]))
@@ -290,12 +302,14 @@ def changes(site, days, places):
     return {"day": ds[-1], "last7": {"from": last7[0], "to": last7[-1], "calendar_days": _days_between(last7[0], last7[-1]) + 1},
             "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
             "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0]}, "new": new[:8], "new_count": len(new),
+            "first_seen": first_seen[:8], "first_seen_count": len(first_seen),
             "below": below[:8], "below_count": len(below), "ended": ended[:8], "ended_count": len(ended),
             "unclear": few[:8] + flat[:8], "unclear_count": len(unclear),
             "unclear_reasons": {"few_aircraft": len(few), "share_not_lower": len(flat)},
             "long_running": len(long_running), "long_running_days": len(span),
             "rule": f"an H3 res-2 region with {REGION_HEXES}+ hexes at jamming scale; new = in the last 7 days and none of "
-                    "the 30 before; fell below jamming scale = on 3+ of those 30 days and none of the last 7, with "
+                    f"the 30 before, with {REGION_HEXES}+ hexes of {JAM_MIN_AIRCRAFT}+ aircraft on {NEW_MIN_TESTABLE}+ of those 30 (so the test "
+                    "could fire); first seen = the same, but on fewer of those 30, so it may not be new; fell below jamming scale = on 3+ of those 30 days and none of the last 7, with "
                     f"{REGION_HEXES}+ hexes of {JAM_MIN_AIRCRAFT}+ aircraft on {BELOW_MIN_TESTABLE}+ of the last 7 (so the test could fire) and a 7-day "
                     "severe-error share lower than over the 30 before; unclear = the same, but without enough aircraft "
                     "(few_aircraft) or without a lower share (share_not_lower); ended = "
@@ -865,7 +879,9 @@ def brief(b):
        "rose" or "fell": the comparison is with the month before, and a lower share can mean jammed aircraft stopped
        reporting a position at all, which the page's position-loss row shows.
     2. GPS interference by area (changes(): H3 res-2 regions with 3+ cells at jamming scale): it "started this week"
-       in a region seen on any of the last 7 days and none of the 30 before. A region seen on 3+ of those 30 days and
+       in a region seen on any of the last 7 days and none of the 30 before, when the test could have fired on 15+
+       of the 30 (NEW_MIN_TESTABLE). With fewer such days it was only "first seen", which a sentence of its own says
+       with the reason, and then the brief never says that interference started in none. A region seen on 3+ of those 30 days and
        none of the last 7 "fell below jamming scale" when the test could have fired on 5+ of the 7 days and its share
        of aircraft with severe error is lower than over the 30 (below_check()). Where too few aircraft were heard for
        that, the brief gives their number in a sentence of its own and claims nothing. It "ended" only when it also passes ended_check() (enough
@@ -913,17 +929,26 @@ def brief(b):
                 rows = [r for r in c.get(key) or [] if r.get("near")][:1]
                 areas = "" if n or tails else f" area{'' if k == 1 else 's'}"
                 tails.append(f"{verb} {_num(k)}{areas}{_named([_brief_name(r) for r in rows], k, ', including ', _countries(rows))}")
+        fn = c.get("first_seen_count") or 0
+        rows = [r for r in c.get("first_seen") or [] if r.get("near")][:2]
+        first = (f"was first seen in {_num(fn)} area{'' if fn == 1 else 's'} {week}"
+                 f"{_named([_brief_name(r) for r in rows], fn, ', among them ', _countries(rows))}, but too few aircraft were heard "
+                 f"there before then to tell whether it is new.") if fn else ""
         tail = (", and " if "," in tails[0] else " and ").join(tails) if tails else ""
         if n and tails:
             out.append(f"GPS interference {started}; it {tail}.")
         elif n:
             out.append(f"GPS interference {started}; none fell below jamming scale.")
         elif tails:
-            out.append(f"GPS interference {tail}; it started in none {week}.")
+            out.append(f"GPS interference {tail}" + ("." if fn else f"; it started in none {week}."))
+        elif fn:
+            out.append(f"GPS interference {first}")
         elif week == "this week":
             out.append("GPS interference has not started or fallen below jamming scale in any area this week.")
         else:
             out.append(f"GPS interference did not start or fall below jamming scale in any area {week}.")
+        if fn and (n or tails):
+            out[-1] += f" It {first}"
         k = (c.get("unclear_reasons") or {}).get("few_aircraft") or 0
         if k:
             out[-1] += (f" In {_num(k)} area{'' if k == 1 else 's'} with recent interference, too few aircraft were heard "
@@ -951,6 +976,8 @@ def summary_line(b):
     if ch:
         parts.append(f"{ch['regions_today']} areas with GPS interference on {_dayname(ch['day'])}"
                      + (f", {ch['new_count']} new {week_words(ch, old_day(b))}" if ch["new_count"] else "")
+                     + (f", {ch['first_seen_count']} first seen {week_words(ch, old_day(b))} where few aircraft were heard before"
+                        if ch.get("first_seen_count") else "")
                      + (f", {ch['ended_count']} ended" if ch.get("ended_count") else "")
                      + (f", {ch['below_count']} below jamming scale" if ch.get("below_count") else ""))
     hs = (b.get("hotspots") or {}).get("areas") or []
@@ -1102,14 +1129,14 @@ def build(release, site, now=None, skipped=None):
         section("top_events", top_events, site, days[-1]["day"], places)
         section("coverage", coverage, site, days[-1]["day"], places, days)
         cls = {}
-        try:                            # each new, below, ended and unclear region carries its coverage class on the newest day
+        try:                            # each new, first-seen, below, ended and unclear region carries its coverage class on the newest day
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import feeder_coverage as C
             m = load(os.path.join(site, "data", "gnss", f"{days[-1]['day']}.json")) or {}
             cls = C.class_of(m.get("coverage") or C.site_block(m)) if m.get("cells") else {}
         except Exception as e:  # noqa: BLE001
             board["problems"].append(f"coverage classes: {type(e).__name__}: {str(e)[:160]}")
-        for key in ("new", "below", "ended", "unclear"):
+        for key in ("new", "first_seen", "below", "ended", "unclear"):
             for r in ((board.get("changes") or {}).get(key) or []) if cls else []:
                 r["coverage"] = cls.get(r["region"], "not_covered")
         for r in ((board.get("standing") or {}).get("rows") or []) if cls else []:

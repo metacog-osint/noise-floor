@@ -296,6 +296,22 @@ def build(board, days, now=None, milair=None, sea=None):
             "requirement_ids": ["NF-PIR-2"], "warning_problem_id": "NF-WP-1", "indicator_id": "NF-IND-1",
             "hypothesis_id": "NF-WP-1-H1", "direction": "supports", "indicator_state": "present",
             **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
+    # First seen this week, with too few aircraft before to say it started (board.NEW_MIN_TESTABLE): an observation with
+    # nothing to compare it with, so it is routine and carries no expected value, signal, baseline or indicator.
+    for r in ch.get("first_seen") or []:
+        geom, pts = h3_polygon(r["region"])
+        k = r.get("testable_before") or 0
+        add(geom, {
+            "id": f"noisefloor-first-seen-{r['region']}-{day}", "subject_id": f"noisefloor:region:{r['region']}",
+            "last_change": "new", "kind": "observation", "tier": "routine",
+            "product_category": "current", "precision_class": "area",
+            "title": f"GPS interference first seen{where(r)}, where few aircraft were heard before",
+            "summary": f"At jamming scale on {r['days_in_last7']} of the last 7 days. "
+                       + (f"On only {k} of the 30 days before were enough aircraft heard here to show interference at that scale"
+                          if k else "On none of the 30 days before were enough aircraft heard here to show interference at that scale")
+                       + ", so it may have begun earlier.",
+            "measure": {"name": "days_at_jamming_scale_last7", "value": r["days_in_last7"]},
+            "requirement_ids": ["NF-PIR-2"], **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
     for key in ("ended", "below"):      # ended passes board.ended_check(); below only dropped under the 3-cell mark
         for r in ch.get(key) or []:
             geom, pts = h3_polygon(r["region"])

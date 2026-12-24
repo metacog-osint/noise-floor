@@ -1,5 +1,6 @@
 """Contract v2 feed (tools/feed_v2.py) from a small board: every item passes the doctrine kit's tradecraft linter.
 Run as a plain script: python tests/test_feed_v2.py"""
+import copy
 import os
 import sys
 from datetime import datetime, timezone
@@ -63,6 +64,18 @@ def main():
     assert rise["tier"] == "anomaly" and rise["baseline_ref"]["type"] == "rolling"
     new = next(p for i, p in by.items() if i.startswith("noisefloor-new-"))
     assert new["indicator_id"] == "NF-IND-1" and new["indicator_state"] == "present"
+    # first seen where too few aircraft were heard before: an observation with nothing to compare it with
+    b = copy.deepcopy(BOARD)
+    b["changes"]["first_seen"] = [{"region": "823cdffffffffff", "near": "Sittwe", "days_in_last7": 1, "testable_before": 2}]
+    for k, says in ((2, "On only 2 of the 30 days before were enough"), (0, "On none of the 30 days before were enough")):
+        b["changes"]["first_seen"][0]["testable_before"] = k
+        out = feed_v2.build(b, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+        assert not feed_v2.check(out), feed_v2.check(out)
+        fs = next(f["properties"] for f in out["features"] if f["properties"]["id"] == "noisefloor-first-seen-823cdffffffffff-2026-10-29")
+        assert fs["tier"] == "routine" and fs["measure"] == {"name": "days_at_jamming_scale_last7", "value": 1}, fs
+        assert not {"signal", "baseline_ref", "indicator_id", "hypothesis_id", "direction"} & set(fs), fs
+        assert says in fs["summary"] and "may have begun earlier" in fs["summary"], fs["summary"]
+        assert "started" not in fs["title"] + fs["summary"] and "newly" not in fs["title"], fs["title"]
     assert all(p["coverage_fraction"] == 0.75 for p in by.values()), "coverage = 15000 / median 20000"
     assert all(p["us_person_data"] == "none" and p["kind"] == "observation" for p in by.values())
     ev = next(f for f in feed["features"] if f["properties"]["id"].startswith("noisefloor-event-"))
