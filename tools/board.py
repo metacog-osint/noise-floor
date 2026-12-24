@@ -50,6 +50,7 @@ BELOW_MIN_TESTABLE = 5
 # started regions and 3.02 in the first-seen ones, and 37 of the 59 first-seen regions with any aircraft before already
 # had a severe share of 10% or more over those 30 days (1 of the 163).
 NEW_MIN_TESTABLE = 15
+SHORT_DAY = 0.6                                               # a day under this share of its usual aircraft-cells is short (tools/area_series.py LOW_VOLUME)
 LOOKBACK = 60                                                 # days of day maps read for the changes section
 FAR_KM = 1000                                                 # a new spoofed-to place this far from its aircraft is named in the summary
 LOSS_BOXES = {"Suwałki–Ełk": (53.5, 54.35, 21.6, 23.0)}       # added to the trend's named areas (position-loss write-up)
@@ -240,6 +241,17 @@ def below_check(r, last7, before, totals, testable):
     return (None if a7 and a30 and b7 / a7 < b30 / a30 else "share_not_lower"), n, share30
 
 
+def short_day(day, cells):
+    """The newest day against the median of the 30 days before when far fewer aircraft were heard on it (under SHORT_DAY),
+    else None. `cells` is each day's worldwide aircraft-cells, oldest first. The day's counts stand as they are."""
+    med = usual(cells)
+    if not med or cells[-1] >= SHORT_DAY * med:
+        return None
+    pct = round(100 * cells[-1] / med)
+    return {"day": day, "pct_of_usual": pct, "note": f"Far fewer aircraft than usual were heard on {_dayname(day)}, about {pct}% of "
+            "the usual number, so the counts for that day are likely to read low."}
+
+
 def changes(site, days, places):
     import h3
     recent = [d["day"] for d in days][-LOOKBACK:]
@@ -301,7 +313,9 @@ def changes(site, days, places):
     # The windows count map days, so a day the source never posted stretches them: `last7` says which dates they cover.
     return {"day": ds[-1], "last7": {"from": last7[0], "to": last7[-1], "calendar_days": _days_between(last7[0], last7[-1]) + 1},
             "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
-            "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0]}, "new": new[:8], "new_count": len(new),
+            "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0],
+                      "aircraft_hexes_usual": usual([n for n, _ in world])},
+            "short_day": short_day(ds[-1], [n for n, _ in world]), "new": new[:8], "new_count": len(new),
             "first_seen": first_seen[:8], "first_seen_count": len(first_seen),
             "below": below[:8], "below_count": len(below), "ended": ended[:8], "ended_count": len(ended),
             "unclear": few[:8] + flat[:8], "unclear_count": len(unclear),
@@ -898,6 +912,7 @@ def brief(b):
        usual level" in (1) and (2). "Went on", never "rose": it says the level held. Up to two are named, highest
        share first, and the sentence gives the range of the listed areas' medians (an area held by the 8% mark is
        under 10%).
+    When far fewer aircraft than usual were heard on the newest day (short_day()), the brief opens by saying so.
     When the newest aircraft day is more than 2 UTC days old, the brief opens by naming it, and no sentence says "this
     week" or "the last 30 days": they give the dates they cover. A gap inside the last 7 map days is dated the same way.
     A section that is missing leaves its sentence out."""
@@ -965,6 +980,8 @@ def brief(b):
                    f"{_named([_brief_name(r) for r in rows], k, ', among them ', _countries(rows))}"
                    + (f": a median of {span} of aircraft there had severe GPS error over the "
                       f"{'30 days to ' + _dayname(old) if old else 'last 30 days'}." if span else "."))
+    if out and (c or {}).get("short_day"):
+        out.insert(0, c["short_day"]["note"])
     if old and out:
         out.insert(0, f"No new aircraft data since {_dayname(old)}, so this describes that day and the days before it.")
     return " ".join(out)
@@ -975,6 +992,7 @@ def summary_line(b):
     ch = b.get("changes")
     if ch:
         parts.append(f"{ch['regions_today']} areas with GPS interference on {_dayname(ch['day'])}"
+                     + (f" (when only {ch['short_day']['pct_of_usual']}% of the usual aircraft were heard)" if ch.get("short_day") else "")
                      + (f", {ch['new_count']} new {week_words(ch, old_day(b))}" if ch["new_count"] else "")
                      + (f", {ch['first_seen_count']} first seen {week_words(ch, old_day(b))} where few aircraft were heard before"
                         if ch.get("first_seen_count") else "")
@@ -1125,6 +1143,10 @@ def build(release, site, now=None, skipped=None):
         section("hotspots", hotspots, trend)
     if days:
         section("changes", changes, site, days, places)
+        sd = (board.get("changes") or {}).get("short_day")
+        if sd:
+            board["problems"].append(f"short day: {sd['day']} has {sd['pct_of_usual']}% of its usual aircraft-cells, so its counts are "
+                                     "likely to read low")
         section("standing", standing_section, release, site, days, places)
         section("top_events", top_events, site, days[-1]["day"], places)
         section("coverage", coverage, site, days[-1]["day"], places, days)

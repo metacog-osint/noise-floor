@@ -3150,6 +3150,7 @@
     {"name": "changes.unclear", "type": "list", "unit": null, "what": "regions with recent interference and none seen in the 7 days that can't be said to have fallen below; reason is few_aircraft or share_not_lower"},
     {"name": "changes.unclear_count", "type": "integer", "unit": "regions", "what": "how many, all reasons"},
     {"name": "changes.unclear_reasons", "type": "object", "unit": "regions", "what": "how many for each reason"},
+    {"name": "changes.short_day", "type": "object", "unit": null, "what": "null on an ordinary day; when the newest day has under 60% of its usual aircraft-cells (the median of the 30 days before), its day, pct_of_usual and a note that its counts are likely to read low"},
     {"name": "changes.last7", "type": "object", "unit": null, "what": "first and last date of the 7 map days compared, and calendar_days, over 7 when the source missed a day"},
     {"name": "standing", "type": "object", "unit": null, "what": "standing interference"},
     {"name": "top_events", "type": "object", "unit": null, "what": "the day's largest events"},

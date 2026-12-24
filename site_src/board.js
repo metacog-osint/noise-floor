@@ -127,6 +127,11 @@
     if (lo.length) st.push([pct(lo[0].share), "of aircraft over " + area(lo[0]) + " sent no GPS position", pct(lo[0].usual), "Placed only by timing their signals at ground receivers (multilateration)"]);
     set("stats", st.map(function (x) { return '<div class="stat"><b>' + esc(x[0]) + "</b><span>" + esc(x[1]) + '</span><small class="usual">Usual: ' + (x[2] === "–" ? "not known yet" : esc(x[2])) + "</small><small>" + esc(x[3]) + "</small></div>"; }).join(""));
 
+    // a day with far fewer aircraft than usual (tools/board.py short_day): its counts stand, with this note above them
+    var sd = c && c.short_day;
+    set("short-day", sd ? esc(sd.note) : "");
+    if ($("short-day")) $("short-day").hidden = !sd;
+
     // map, table and events
     if (day) {
       set("map-day", ", " + esc(dayShort(day)));
