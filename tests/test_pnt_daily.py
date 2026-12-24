@@ -252,6 +252,56 @@ def test_position_loss():
         shutil.rmtree(tmp)
 
 
+def test_fresh_out():
+    """--fresh-out: the main set is untouched; the second grades a report only by a reading within a minute of it."""
+    import h3
+    import pyarrow.parquet as pq
+    # one record: severe at 0 s, silent for an hour, then a report 20 s before a good reading, then nothing for 10 minutes
+    far, late = (52.0, 13.0), (45.0, 0.0)
+    d = trace("fffff1", [(0, 50.0, 10.0, 35000, BAD), (40, 50.0, 10.0, 35000, None), (3600, *far, 35000, None),
+                         (3620, *far, 35000, GOOD), (3640, *far, 35000, None), (4300, *late, 35000, None)])
+    H = lambda p: h3.str_to_int(h3.latlng_to_cell(*p, 4))
+    f = {}
+    cells, meta, _ = P.score_trace(json.dumps(d).encode(), DAY0, None, f)
+    assert cells == P.score_trace(json.dumps(d).encode(), DAY0)[0]                       # the main record doesn't change
+    assert cells[(H(far), 1)][P.R] == 2 and cells[(H(far), 1)][P.G] == 1, cells          # the hour-old severe value counts
+    fc, fm, _ = f["rec"]
+    assert fc[(H((50.0, 10.0)), 0)] == [2, 2, 2, 2] and fc[(H(far), 1)] == [2, 0, 0, 0], fc    # the next value replaces it
+    assert f["unknown"] == {H(late)} and (H(late), 1) not in fc and fm[0] == meta[0] - 1 == 4, (f["unknown"], fm)
+    c = f["check"]
+    assert c["0-1 min"][:2] == [3, 2] and c["over 30 min"] == [1, 1, 1, 0, 0, 0] and c["5-15 min"][0] == 1, c
+    assert P.reading_near([(0, 7), (100, 9)], 1, 61) == 9 and P.reading_near([(0, 7), (100, 9)], 1, 60) == 7
+    assert P.reading_near([(0, 7), (200, 9)], 1, 100) is None and P.reading_near([(0, 7)], 1, 61) is None
+    # after a break: old severe, first reading severe, next one good
+    b = P.reading_check([(0, 0), (500, 0), (530, 10)], [], 0, 86400)["after_break"]
+    assert b == [1, 1, 0, 0, 1, 1], b
+    # a whole day: every aircraft-hex of the main set is either graded or unknown in the second (apart from suspects)
+    tmp = tempfile.mkdtemp()
+    try:
+        build_day(tmp, "2025-10-16")
+        off, on, fresh = (os.path.join(tmp, x) for x in ("off", "on", "fresh"))
+        P.run("2025-10-16", tmp, off, workers=2)
+        s = P.run("2025-10-16", tmp, on, workers=2, position_loss=True, fresh_out=fresh)
+        for name in ("2025-10-16.parquet", "2025-10-16.hourly.parquet", "2025-10-16.minute.parquet", "2025-10-16.region_hourly.parquet"):
+            assert pq.read_table(os.path.join(off, name)).equals(pq.read_table(os.path.join(on, name))), name
+        assert "reading_age" not in s and s["method_version"] == P.METHOD_VERSION
+        s1 = json.load(open(os.path.join(fresh, "2025-10-16.summary.json")))
+        assert s1["method_version"] == P.METHOD_VERSION + "-fresh" and s1["reading_age"]["max_s"] == 60, s1
+        main = {r["h3"]: r["aircraft"] for r in pq.read_table(os.path.join(on, "2025-10-16.parquet")).to_pylist()}
+        got = {r["h3"]: r["aircraft"] for r in pq.read_table(os.path.join(fresh, "2025-10-16.parquet")).to_pylist()}
+        unk = {r["h3"]: r["unknown"] for r in pq.read_table(os.path.join(fresh, "2025-10-16.unknown.parquet")).to_pylist()}
+        if s["avionics_suspects"] == s1["avionics_suspects"]:
+            assert {k: got.get(k, 0) + unk.get(k, 0) for k in set(got) | set(unk)} == main, (main, got, unk)
+        try:
+            P.run("2025-10-16", tmp, on, workers=1, fresh_out=on)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("the second set may not overwrite the main one")
+    finally:
+        shutil.rmtree(tmp)
+
+
 def test_short_read_fails_the_day():
     tmp = tempfile.mkdtemp()
     try:
@@ -302,3 +352,5 @@ if __name__ == "__main__":
     print("PASS test_heavy_apart")
     test_position_loss()
     print("PASS test_position_loss")
+    test_fresh_out()
+    print("PASS test_fresh_out")
