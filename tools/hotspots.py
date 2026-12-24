@@ -5,7 +5,7 @@
 
 Ranks places by how far each moved from its own usual level that day, from measurements the deploy already has:
 SITE/data/gnss/<day>.json (aircraft day maps), events/<day>.json (anomaly events), spoof/<day>.json (regional
-spoofed share and its level), cosmic2/ and s6/<day>.json (satellite receivers), notams/<day>.json (GNSS NOTAMs) and
+spoofed share and its level), notams/<day>.json (GNSS NOTAMs) and
 sonde/<day>.json (weather balloons, tools/sonde_daily.py from SondeHub; the earlier day files give each launch site's
 own record).
 Every day the day maps cover gets a file, so past days replay. A per-day summary of each day map is cached in
@@ -25,10 +25,8 @@ against its own previous 30 days, and gives points:
   ended       3  the first day the board's "ended" check passes (on 3+ of the 30 days before last week, none of the
                  last 7, steady traffic and a 7-day share of 1% or less)
   agreement   +1 each, at most +2, only with one of the aircraft points above: an anomaly event over the region;
-                 the satellites' own receivers (COSMIC-2 or Sentinel-6 rating the region at or above their own
-                 threshold the same day; one point for both); a GNSS NOTAM (interference or test) over it; a weather
-                 balloon within 300 km of the region's centre (where it really was) that was spoofed onto one of
-                 the same days' aircraft spoofing clusters, or that lost its GPS fix at a launch site heard on 7+
+                 a GNSS NOTAM (interference or test) over it; a weather balloon within 300 km of the region's centre
+                 (where it really was) that was spoofed onto one of the same days' aircraft spoofing clusters, or that lost its GPS fix at a launch site heard on 7+
                  of its earlier days (up to 30) and losing GPS on under half of them (one point for any balloon)
 Neighbouring regions with points join into one place (rising and ended kept apart); a place takes its best region's
 points, plus 1 when 3 or more of its regions have points. Places with MIN_SCORE or more are kept, at most TOP, by
@@ -58,7 +56,8 @@ import sys
 from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "hotspots-1.3"
+VERSION = "hotspots-1.4"      # 1.4: COSMIC-2 and Sentinel-6 no longer count as agreement. Their maps show the usual
+                              # places better than the day (docs/validation/satellite-layers-day-check.md)
 JAM_MIN_AIRCRAFT, JAM_SCORE, REGION_HEXES = 5, 10.0, 3      # as tools/board.py (the map's colouring rule)
 AREA_MIN_SAMPLE = 50          # aircraft-cells a day before a region's share counts (tools/board.py)
 USUAL_DAYS, USUAL_MIN = 30, 7
@@ -75,8 +74,8 @@ RULE = ("Each area about 300 km across against its own previous 30 days. Points:
         "previous 30 days) 4; severe GPS error at least twice its usual share and 5, 10 or 25+ points above it 1, 2 or 3; "
         "more cells at jamming scale than on any of the previous 7 days 1; at jamming scale today next to an area that "
         "was yesterday (spread) 1; spoofing above its usual level 2, or 3 at "
-        "three times its usual; interference ended 3; each other measurement that agrees (an anomaly event, the "
-        "COSMIC-2 or Sentinel-6 satellites' receivers, a GNSS NOTAM, a weather balloon spoofed onto an aircraft spoofing "
+        "three times its usual; interference ended 3; each other measurement that agrees (an anomaly event, "
+        "a GNSS NOTAM, a weather balloon spoofed onto an aircraft spoofing "
         "cluster or losing GPS more often than its launch site's own record) 1, at most 2; 1 more when 3 or more neighbouring "
         "areas take part. Shown: 3 points or more, at most 12 places. A ranked list of measurements, not a warning or "
         "a prediction.")
@@ -257,8 +256,7 @@ def score_region(sig, agree):
     if not base:
         return 0
     rising = any(k in sig for k in ("new", "above", "growing", "spread", "spoofing"))
-    lanes = {"satellite" if a in ("cosmic2", "s6") else a for a in agree}     # the two satellites count once
-    return base + (min(AGREE_MAX, len(lanes)) if rising else 0)
+    return base + (min(AGREE_MAX, len(set(agree))) if rising else 0)
 
 
 def rank(per_region, agree_by_region):
@@ -291,14 +289,6 @@ def event_regions(ev):
     return out
 
 
-def raised_regions(doc):
-    """Regions a satellite-receiver file (cosmic2, s6) rates at or above its own threshold."""
-    if not doc or doc.get("res") != 2:
-        return {}
-    th = doc.get("threshold") or 0
-    return {c[0]: c[1] for c in doc.get("cells") or [] if c[1] >= th}
-
-
 def km(a, b):
     p1, p2 = math.radians(a[0]), math.radians(b[0])
     x = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2
@@ -320,15 +310,6 @@ def spoof_levels(doc):
         return {}
     today = {r[0]: r[2] for r in doc.get("share2") or []}
     return {r: [v[0], v[1], today.get(r, 0)] for r, v in doc["level2"].items()}
-
-
-def near_file(site, kind, day, back):
-    for k in range(back + 1):
-        d = (date.fromisoformat(day) - timedelta(days=k)).isoformat()
-        doc = load(os.path.join(site, "data", kind, f"{d}.json"))
-        if doc:
-            return doc
-    return None
 
 
 # ---------- weather balloons (sonde/<day>.json): what a day's balloons say, and each launch site's own record
@@ -394,12 +375,11 @@ def sonde_summaries(site):
 
 # ---------- words
 LANE = {"aircraft": "Aircraft GPS reports (ADS-B)", "spoofing": "Aircraft spoofing reports (ADS-B)",
-        "event": "An hourly anomaly event", "cosmic2": "COSMIC-2 satellites' GPS receivers",
-        "s6": "Sentinel-6 satellite's GPS receiver", "notam": "A GNSS notice to airmen (NOTAM)",
+        "event": "An hourly anomaly event", "notam": "A GNSS notice to airmen (NOTAM)",
         "sonde": "Weather balloons' own GPS (SondeHub)"}
 
 
-def reasons(sig, f, agree, ev=None, sat=None, nt=None, sonde=None):
+def reasons(sig, f, agree, ev=None, nt=None, sonde=None):
     """Plain sentences for a place, the strongest first."""
     out = []
     if "new" in sig:
@@ -425,8 +405,6 @@ def reasons(sig, f, agree, ev=None, sat=None, nt=None, sonde=None):
         hours = f", {ev[2]:02d}:00 to {ev[3]:02d}:59 UTC" if ev[2] is not None and ev[3] is not None else ""
         out.append(f"An hourly anomaly event ({ev[0]}) covered it{hours}, up to {ev[1]:.0f} points above that hour's "
                    "usual share.")
-    if sat:
-        out.append("Satellite receivers flagged the same area: " + ", ".join(sat) + ".")
     if nt:
         out.append(f"A GNSS NOTAM (interference or test) covered it: {', '.join(nt[:3])}.")
     if sonde:
@@ -474,8 +452,6 @@ def build_day(day, ds, S, site, places=None, sondes=None):
         if sig:
             per[r] = (sig, f)
     evs = event_regions(load(os.path.join(site, "data", "events", f"{day}.json")))
-    c2 = raised_regions(near_file(site, "cosmic2", day, 0))
-    s6 = raised_regions(near_file(site, "s6", day, 0))
     circles = notam_circles(load(os.path.join(site, "data", "notams", f"{day}.json")))
     sd = sondes or {}
     balloons = sonde_evidence(sd.get(day), [sd[d] for d in sorted(sd) if d < day])
@@ -487,10 +463,6 @@ def build_day(day, ds, S, site, places=None, sondes=None):
         a, d = [], {}
         if r in evs:
             a.append("event"); d["event"] = evs[r]
-        if r in c2:
-            a.append("cosmic2"); d.setdefault("sat", []).append(f"COSMIC-2 (score {c2[r]:.2f})")
-        if r in s6:
-            a.append("s6"); d.setdefault("sat", []).append(f"Sentinel-6 (score {s6[r]:.2f})")
         if circles:
             ll = h3.cell_to_latlng(r)
             hit = [c[3] for c in circles if km(ll, (c[0], c[1])) <= c[2] + 150]
@@ -511,7 +483,7 @@ def build_day(day, ds, S, site, places=None, sondes=None):
         lanes += [a for a in p["agree"] if a not in lanes]
         row = {"rank": n, "score": p["score"], "lat": round(lat, 2), "lon": round(lon, 2), "regions": p["regions"],
                "kinds": [k for k in ("new", "above", "growing", "spread", "spoofing", "ended") if k in {k for r in p["regions"] for k in per[r][0]}],
-               "lanes": [LANE[x] for x in lanes], "reasons": reasons(sig, f, p["agree"], d.get("event"), d.get("sat"), d.get("notam"), d.get("sonde")),
+               "lanes": [LANE[x] for x in lanes], "reasons": reasons(sig, f, p["agree"], d.get("event"), d.get("notam"), d.get("sonde")),
                "unusual": unusual(sig, f), "facts": f, "wide": len(p["regions"]) >= WIDE_REGIONS}
         if blk is not None:                     # the day's coverage and calibration where this place lies
             worst, cal = C.notes(blk, p["regions"])
@@ -532,7 +504,7 @@ def build_day(day, ds, S, site, places=None, sondes=None):
     return {"day": day, "version": VERSION, "rule": RULE,
             "note": "A ranked list of measurements against each place's own usual level: not a warning, not a prediction "
                     "and not attribution.",
-            "licence": "ODbL 1.0; derived from adsb.lol, with UCAR COSMIC-2 (CC BY 4.0), Copernicus Sentinel-6, GNSS "
+            "licence": "ODbL 1.0; derived from adsb.lol, with GNSS "
                        "NOTAMs and SondeHub radiosonde telemetry (CC BY-SA 2.0; credit SondeHub and its receiver operators) "
                        "as credited on the map",
             "baseline_days": min(i, USUAL_DAYS), "places": out}
