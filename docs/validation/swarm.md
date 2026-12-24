@@ -1,0 +1,71 @@
+# GPS receivers of ESA's Swarm satellites: held-out test (pre-registration, 24 Dec 2026)
+
+**Tools:** `tools/swarm_rfi.py` (reader, index and map), `tools/swarm_checks.py` (these checks), with the shared index
+`tools/rx_rfi.py` and the back-projection of `tools/cosmic2_rfi.py`.
+**First test:** `docs/research/2026-12-23-new-sources.md` section 1, on 8 to 20 Dec 2026.
+
+Sections 1 to 3 were written and committed before any receiver file of a held-out day was opened.
+
+## 1. Method, frozen
+
+Nothing is tuned here. The settings are those of the first test:
+
+- GPSx_RO whole-day files, satellites A, B and C; signal S1C; every fifth second; 5-degree elevation bins with each
+  satellite's own median for that day as the baseline; 10-degree mask; at least four links;
+- an epoch is "down" when the median link is 2 dB or more under its baseline; 10 s bins;
+- each H3 res-2 cell scored by the correlation between "the satellite could see this cell" (within 2,350 km) and the
+  share of the bin that was down; cells to 85 degrees latitude with 30 or more bins;
+- a cell is **flagged** at a score of T = 0.447 or more, the 95th percentile of clean cells on 8 and 12 Dec 2026.
+
+The code was run again on the first test's days before this was committed. It gave the published figures (pooled AUC
+0.921, lowest region-out 0.870, T 0.4469), and the "first test" column below.
+
+## 2. Days and areas
+
+- **Held-out days:** the 21 days of `docs/validation/space-receivers.md` section 3, every 19th day from 1 Oct 2025 to
+  16 Oct 2026. None was used for Swarm. A day without files is skipped and reported, not replaced; under 18 days with
+  files there is no result. A day with one or two satellites is scored with what it has.
+- **Storm days:** 12 Nov 2025, 20 Jan 2026 and 22 Mar 2026, the three highest daily Ap values (GFZ) from 1 Oct 2025 to
+  22 Dec 2026 that are not already held-out days. They count only in check H5.
+- **Aircraft reference:** the daily H3 res-4 tables at res 2, 20 or more aircraft; jammed at 10% severe share or more,
+  clean under 2%.
+- **Control boxes** (as for the other receivers): central Pacific, South Atlantic, Brazil interior, Australia interior,
+  southern Africa interior.
+- **Natural-cause areas.** The ionosphere also lowers signal strength: after sunset within about 20 degrees of the
+  magnetic equator, and in the auroral zones and polar caps. Four areas where that is strong and no GPS interference is
+  known:
+
+| Area | Latitude | Longitude |
+|---|---|---|
+| Equatorial South America and Atlantic | 35 S to 12 S | 80 W to 20 W |
+| Equatorial Pacific | 20 S to 20 N | 170 W to 130 W |
+| Arctic North America | 60 N to 82 N | 165 W to 45 W |
+| Southern Ocean and Antarctica | 85 S to 52 S | all |
+
+South America north of 12 S is left out because interference was reported around the Caribbean in the period, and its
+satellites' view reaches that far.
+
+## 3. Checks and marks
+
+| # | Check | First test | Holds if | Fails if |
+|---|---|---|---|---|
+| H1 | Pooled AUC, jammed against clean cell-days | 0.921 | 0.85 or more | under 0.75 |
+| H2 | Lowest leave-one-region-out AUC (`cygnss_checks.region_heldout`) | 0.870 | 0.80 or more | under 0.70 |
+| H3 | Control-box cell-days flagged | 0.0% | 5% or less | over 15% |
+| H4 | Natural-cause areas, held-out days: cell-days flagged, each area on its own | 0.0% in all four | 5% or less in every area | over 15% in any |
+| H5 | Natural-cause areas on each storm day | not measured | 10% or less in every area on every storm day | over 25% in any |
+| H6 | Jammed cell-days flagged | 70.8% | 50% or more | under 30% |
+| H7 | Clean cell-days flagged | 4.8% | 10% or less | over 20% |
+| H8 | Cells aircraft can't judge (under 20 aircraft): AUC of the Swarm score, cells Sentinel-6A raised against the rest | 0.916 | 0.80 or more | under 0.70 |
+
+**The test is passed only if all eight hold.** A result between the marks is "weakened" and is not a pass.
+
+**Reported without a mark, with what follows from each:**
+
+- Each region's own AUC and share flagged. A region with 5 or more jammed cell-days and an own AUC under 0.80 is named
+  wherever the layer is shown as a place it misses.
+- Jammed cell-days more than 1,000 km from every jammed cell-day of the first test's seven days.
+- The Persian Gulf box, mean score of the five spring days minus the eight winter days. Interference there rose sharply
+  in spring 2026. At zero or below, the layer is described as showing where, not whether it rose or fell.
+- Days flagged at 16 places, beside the days Sentinel-6A raised them. Angarsk, Ulan-Ude and Kabul were raised by
+  Sentinel-6A and not flagged by Swarm on every day of the first test.
