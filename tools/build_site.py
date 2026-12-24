@@ -222,11 +222,14 @@ def sources_page(rows):
 </script>"""
 
 
-def _table(head, rows):
-    th = "".join(f"<th>{e(h)}</th>" for h in head)
-    body = "".join("<tr>" + "".join(f'<td{" class=\"num\"" if i else ""}>{e("–" if v is None else str(v))}</td>'
+def _table(head, rows, blocks=False):
+    """blocks: on a phone each row reads as a block, with the column's name before each value (.check-table),
+    and the window shows three rows."""
+    th = "".join(f'<th{" class=\"num\"" if blocks and i else ""}>{e(h)}</th>' for i, h in enumerate(head))
+    lab = (lambda i: f' data-label="{e(head[i])}"') if blocks else (lambda i: "")
+    body = "".join("<tr>" + "".join(f'<td{" class=\"num\"" + lab(i) if i else ""}>{e("–" if v is None else str(v))}</td>'
                                     for i, v in enumerate(r)) + "</tr>" for r in rows)
-    return f'<div class="tw"><table data-tic-fold><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+    return f'<div class="tw"><table{" class=\"check-table\" data-tic-fold=\"3 10\"" if blocks else " data-tic-fold"}><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
 def chart_fills():
@@ -339,8 +342,8 @@ def events_fills():
         "{{EVENTS_WARNING}}": n(tot("signal_type", "WARNING")),
         "{{EVENTS_NATURAL}}": n(tot("signal_type", "NATURAL")),
         "{{TABLE:events_support}}": _table(["Month (UTC)", "Days", "Effect events", "Single-source", "Partially corroborated",
-                                            "Multiple sources"], rows_s),
-        "{{TABLE:events_verdict}}": _table(["Month (UTC)", "Open", "Benign natural", "Planned", "Deliberate suspected"], rows_v),
+                                            "Multiple sources"], rows_s, blocks=True),
+        "{{TABLE:events_verdict}}": _table(["Month (UTC)", "Open", "Benign natural", "Planned", "Deliberate suspected"], rows_v, blocks=True),
     }
 
 

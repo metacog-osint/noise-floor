@@ -47,6 +47,25 @@
       tbody.appendChild(tr);
     });
   }
+  // the first ten rows, then a button for the rest; a row can be tall, so the rows are counted and not the height
+  var FIRST = 10;
+  function firstRows(tbody) {
+    var rest = [].slice.call(tbody.rows, FIRST), box = tbody.closest(".tw");
+    if (!rest.length || !box) return;
+    var b = el("button", "Show all " + tbody.rows.length + " places", "linkish");
+    b.type = "button";
+    rest.forEach(function (tr) { tr.hidden = true; });
+    b.addEventListener("click", function () {
+      var first = rest[0].cells[0];
+      rest.forEach(function (tr) { tr.hidden = false; });
+      b.parentNode.remove();
+      first.setAttribute("tabindex", "-1");
+      first.focus({ preventScroll: true });
+    });
+    var p = el("p", null, "small");
+    p.appendChild(b);
+    box.parentNode.insertBefore(p, box.nextSibling);
+  }
   function fill(doc) {
     var t = doc.totals || {};
     var s = document.getElementById("blind-spots-summary");
@@ -57,9 +76,9 @@
         num(t.regions_no_sensor) + " of those regions.";
     }
     var tb = document.querySelector("#blind-spots-table tbody");
-    if (tb) { tb.textContent = ""; rows(tb, doc.top || [], true); }
+    if (tb) { tb.textContent = ""; rows(tb, doc.top || [], true); firstRows(tb); }
     var nb = document.querySelector("#blind-spots-none tbody");
-    if (nb) { nb.textContent = ""; rows(nb, doc.no_sensor_top || [], false); }
+    if (nb) { nb.textContent = ""; rows(nb, doc.no_sensor_top || [], false); firstRows(nb); }
   }
   function go() {
     if (!document.getElementById("blind-spots-table")) return;
