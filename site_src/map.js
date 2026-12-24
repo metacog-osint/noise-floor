@@ -1242,17 +1242,20 @@
     layer.redraw(); mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   }
   function cell(tr, text, cls) { var td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; }
-  function heavyCell(tr, hs) {     // A350/A380 share of the event's degraded aircraft (null before 25 Oct 2026)
-    if (hs === null || hs === undefined) return cell(tr, "–", "mut num");
-    var td = cell(tr, "", "num"), txt = Math.round(hs * 100) + "%";
-    if (hs >= 0.5) { var b = document.createElement("strong"); b.textContent = txt; td.appendChild(b); td.title = "Mostly A350/A380 reports"; }
-    else td.textContent = txt;
-    return td;
-  }
-  function swxUnder(td, h0, h1) {    // under an event's time: the space weather measured in the same hours (swx-hours.js), context and never a reason
-    var s = document.createElement("span");
-    s.className = "note swx"; s.setAttribute("data-swx-day", state.day); s.setAttribute("data-swx-h0", h0); s.setAttribute("data-swx-h1", h1);
-    s.setAttribute("data-swx-short", ""); s.setAttribute("data-swx-nolink", ""); td.className = "swx-td"; td.appendChild(s);
+  // Under an event's place, a second line: the A350/A380 share of its degraded aircraft (null before 25 Oct 2026) and
+  // the announced test it fits. Nothing is added when there is neither.
+  function eventNote(td, hs, test) {
+    var has = hs !== null && hs !== undefined;
+    if (!has && !test) return;
+    var s = document.createElement("span"); s.className = "ev-note";
+    if (has) {
+      s.appendChild(document.createTextNode("A350/A380: "));
+      var v = document.createElement(hs >= 0.5 ? "strong" : "span"); v.textContent = Math.round(hs * 100) + "%";
+      if (hs >= 0.5) v.title = "Mostly A350/A380 reports";
+      s.appendChild(v);
+    }
+    if (test) s.appendChild(document.createTextNode((has ? " · " : "") + "Fits announced test " + test));
+    td.appendChild(s);
   }
   function showButton(tr, e, label) {
     var td = document.createElement("td"), btn = document.createElement("button");
@@ -1418,10 +1421,9 @@
 
     rows.anom.forEach(function (e) {
       var tr = document.createElement("tr"), w = when(state.day, e.h0 * 60, e.h1 * 60 + 59);
-      cell(tr, TIER[e.tier]); swxUnder(cell(tr, w[1]), e.h0, e.h1); cell(tr, evWhere(e)).title = ll2(e.lat, e.lon);
+      cell(tr, TIER[e.tier]); cell(tr, w[1]);
+      var at = cell(tr, evWhere(e)); at.title = ll2(e.lat, e.lon); eventNote(at, e.m === "jam" ? e.hs : null, e.test);
       cell(tr, e.regions, "num"); cell(tr, e.peak.toFixed(0) + "%", "num"); cell(tr, "+" + e.excess.toFixed(0) + " pts", "num");
-      heavyCell(tr, e.m === "jam" ? e.hs : null);
-      cell(tr, e.test || "–", e.test ? "" : "mut");
       showButton(tr, e, TIER[e.tier] + " anomaly at " + w[0]); anomBody.appendChild(tr);
     });
     var shown = state.evAll.anom ? rows.anomAll.length : rows.anom.length;
@@ -1432,14 +1434,17 @@
 
     rows.burst.forEach(function (e) {
       var tr = document.createElement("tr"), w = when(state.day, mins(e.t0), mins(e.t1));
-      swxUnder(cell(tr, w[1]), Math.floor(mins(e.t0) / 60), Math.floor(mins(e.t1) / 60)); cell(tr, evWhere(e)).title = ll2(e.lat, e.lon); cell(tr, e.peak, "num"); cell(tr, e.regions, "num");
-      heavyCell(tr, e.hs);
-      cell(tr, e.test || "–", e.test ? "" : "mut");
+      cell(tr, w[1]); var at = cell(tr, evWhere(e)); at.title = ll2(e.lat, e.lon); eventNote(at, e.hs, e.test);
+      cell(tr, e.peak, "num"); cell(tr, e.regions, "num");
       showButton(tr, e, "burst at " + w[0]); burstBody.appendChild(tr);
     });
     document.getElementById("ev-burst-note").textContent = rows.burstAll.length ? "Ranked by peak aircraft." : "No bursts on this day.";
     moreButton("ev-burst-more", "burst", rows.burst.length, rows.burstAll.length, "bursts");
-    if (window.SwxHours) window.SwxHours.fillAll(document.getElementById("ev-body")).then(function () { document.getElementById("ev-swx").hidden = false; });
+    var swx = document.getElementById("ev-swx"), swxLine = document.getElementById("ev-swx-line");
+    if (window.SwxHours && swx && swxLine) {          // one line for the day: every event on this list is from the same UTC day
+      swxLine.setAttribute("data-swx-day", state.day);
+      window.SwxHours.fillAll(swx).then(function () { swx.hidden = false; });
+    }
 
     if (!jam) {
       var sp = sbasSplit(ev.sbas), rk = Object.keys(sp.routine);
@@ -2348,7 +2353,7 @@
       if (days && days.indexOf(day) < 0) return null;  // no file for this day: don't ask (and log a 404)
       return fetch("/data/notams/" + day + ".json").then(function (r) { return r.ok ? r.json() : null; });
     }).catch(function () { return null; })
-      .then(function (nt) { if (state.day !== day) return; state.nt = nt; renderNotams(); if (state.ntShow) layer.redraw(); });
+      .then(function (nt) { if (state.day !== day) return; state.nt = window.NFNotams ? NFNotams.shown(nt) : nt; renderNotams(); if (state.ntShow) layer.redraw(); });
     syncTimeline();
     fetch("/data/events/" + day + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (ev) { if (state.day !== day) return; state.ev = ev; state.evLoading = false; renderEvents(); renderNotams(); layer.redraw(); renderSel(); });

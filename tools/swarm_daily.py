@@ -94,18 +94,19 @@ def ready(files, day, today):
 def make_days(days, today, procs):
     """Fetch and sum every day of `days` that has no sums yet and whose files are complete."""
     todo = [d for d in days if not os.path.exists(sums_path(d))]
-    need = [d for d in todo if not any(os.path.exists(Q.links_path(d, s)) for s in S.SATS)]
+    need = [d for d in todo if not all(os.path.exists(Q.links_path(d, s)) for s in S.SATS)]
+    go = []
     if need:
         files = {(k, s): S.listing(k, s) for s in S.SATS for k in ("GPS", "MOD")}
-        go = []
         for d in need:
             sats, ok = ready(files, d, today)
             print(f"{d}: files for satellites {''.join(sats) or 'none'}" + ("" if ok else ", not complete"))
             go += [d] if ok else []
         if go:
             Q.links(go, procs)
-    for d in todo:
-        write_sums(d)
+    for d in todo:                              # never a day left half fetched by a run that was cut short
+        if d not in need or d in go:
+            write_sums(d)
 
 
 def regions(db, kind):

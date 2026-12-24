@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=1f0fd36c29">
+<link rel="stylesheet" href="/style.css?v=945dc4cacb">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -43,8 +43,8 @@
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
-<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space">Space</a></div><details class="menu current"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/balloons"><b>Weather balloons</b><span>What weather balloons can and can&#x27;t show about GPS interference</span></a><a href="/methods" aria-current="page"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>Every measurement, its latest test and what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav><p data-tic-swx hidden></p></div>
-<nav class="subnav" aria-label="About"><div class="wrap"><a href="/guide">Plain-language guide</a><a href="/balloons">Weather balloons</a><a href="/methods" aria-current="page">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/terms">Terms</a></div></nav>
+<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/balloons">Balloons</a><a href="/space">Space</a></div><details class="menu current"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods" aria-current="page"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>Every measurement, its latest test and what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav><p data-tic-swx hidden></p></div>
+<nav class="subnav" aria-label="About"><div class="wrap"><a href="/guide">Plain-language guide</a><a href="/methods" aria-current="page">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/terms">Terms</a></div></nav>
 </header>
 <main id="main" class="narrow">
 <h1>How it works</h1>
@@ -70,6 +70,7 @@
   <li><strong>Faulty avionics:</strong> an aircraft bad where its peers are fine is dropped for the day. A jammed flight is bad among bad neighbours and stays in.</li>
   <li><strong>Post-exposure:</strong> after an aircraft's first genuinely jammed cell-hour, later degraded reports 300 km or more away, among healthy peers, are tagged as carried over rather than counted as new interference.</li>
   <li><strong>Small samples:</strong> the cell score subtracts one bad aircraft (the formula GPSJam publishes), and maps colour only cells with 5 or more aircraft.</li>
+  <li><strong>Named areas:</strong> the share for a named area counts only cells that three or more aircraft crossed that day, as the map does. It is not given when fewer than 50 aircraft-cells are left (an aircraft-cell is one aircraft in one map cell on one day).</li>
 </ul>
 <h3>Known biases</h3>
 <ul>
@@ -265,6 +266,13 @@
 <div class="check-body">
 <p>Sentinel-6A flies about 1,340 km up and tracks GPS to know its own position. When a jammer is in view, every link it tracks weakens at once. Each second, Noisefloor compares each link's strength with what the receiver usually logs at that elevation, and takes the median across links. A cell about 300 km across is scored by how often strength was lost while the satellite was within 3,800 km.</p>
 <p><strong>Limits.</strong> A score draws on everything within 3,800 km, so it shows regions. It covers 66°S to 66°N. It places jamming regions, but adds little about which days are worse. <a href="/validation#sentinel6">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/s6_rfi.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="swarm">
+<summary class="check-row check-two"><span class="check-name">Added noise in the GPS bands (Swarm)</span><span>How far GPS signal strength fell on three ESA satellites while they were near an area, averaged over 8 days.</span></summary>
+<div class="check-body">
+<p>The three Swarm satellites fly about 420 to 490 km up, nearly from pole to pole, and track GPS to know their own position. Noisefloor reads the strength of the encrypted P(Y) signal, which weakens sooner than the civil one when noise rises on L1 or L2. Each link is compared with the usual strength for that receiver, GPS satellite and elevation. The middle value of the links is then compared with the same latitude over the Americas, the Atlantic and the Pacific. A cell about 300 km across gives the average drop over 8 days of passes within 1,000 km: raised at 3 dB, strong at 10 dB.</p>
+<p><strong>Limits.</strong> The map shows regions about 2,000 km wide. It can't tell a jammer from a radar, or L1 from L2. Strong areas spill, so cells within 1,500 km of one are hatched as not judged; that includes the Gulf, Afghanistan and Libya on most days. It misses weaker interference, such as that near Myanmar. ESA posts the data about three days late. <a href="/validation#swarm">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swarm_pcode.py">Code</a></p>
 </div>
 </details>
 <details class="check" id="cosmic2">

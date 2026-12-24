@@ -12,10 +12,13 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function hm(d) { return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); }
-  function local(d) {                      // " (9:00 PM CST)" in the reader's zone, named; nothing when the reader chose UTC
-    try {
+  function local(d) {                      // " (9:00 PM CST)" in the reader's zone, named; with the day when it is not the UTC
+    try {                                  // day, " (23 Dec, 10:00 PM CST)"; nothing when the reader chose UTC
       if (!T || T.zone() === "UTC") return "";
-      return " (" + T.format(d, { date: false }) + ")";
+      var o = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: T.zone(), day: "numeric", month: "numeric" }).formatToParts(d).forEach(function (p) { o[p.type] = p.value; });
+      var day = +o.day === d.getUTCDate() && +o.month === d.getUTCMonth() + 1 ? "" : +o.day + " " + MON[+o.month - 1] + ", ";
+      return " (" + day + T.format(d, { date: false }) + ")";
     } catch (e) { return ""; }
   }
   function when(s) { var d = new Date(s); return isNaN(d) ? "" : d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear() + ", " + hm(d) + " UTC" + local(d); }

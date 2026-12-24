@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=1f0fd36c29">
+<link rel="stylesheet" href="/style.css?v=945dc4cacb">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -32,7 +32,7 @@
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=3cb502eca8"></script><script defer src="/dash.js?v=ad25d275ff"></script><script defer src="/board.js?v=d36cdd4978"></script><link rel="stylesheet" href="/tic-related.css?v=76d9c948fd"><script defer src="/tic-related.js?v=44a2847dad"></script>
+<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=48e5558ddc"></script><script defer src="/dash.js?v=ad25d275ff"></script><script defer src="/board.js?v=e74b90022b"></script><link rel="stylesheet" href="/tic-related.css?v=76d9c948fd"><script defer src="/tic-related.js?v=44a2847dad"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -43,7 +43,7 @@
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
-<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/" aria-current="page">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/balloons"><b>Weather balloons</b><span>What weather balloons can and can&#x27;t show about GPS interference</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>Every measurement, its latest test and what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav><p data-tic-swx hidden></p></div>
+<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/" aria-current="page">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/balloons">Balloons</a><a href="/space">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>Every measurement, its latest test and what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav><p data-tic-swx hidden></p></div>
 </header>
 <main id="main" class="home">
 <section class="brief" aria-labelledby="brief-h">
@@ -127,7 +127,7 @@
       <p class="sub">Hours when the share of aircraft with severe GPS error rose well above an area's own recent level. Each figure is for the event's worst area and hour: an aircraft that crossed two map cells in that hour counts twice.</p>
       <ul class="evl" id="ev-list"><li class="loading">Loading…</li></ul>
       <p class="small" id="ev-more"></p>
-      <p class="small" id="ev-swx" hidden>Under each event: the space weather measured in the same hours, as context and not as a reason for the event. Kp is the planetary index of geomagnetic activity; G, R and S are NOAA's levels for geomagnetic storms, radio blackouts and radiation storms (0 is below the scale); ICAO advisories are space weather advisories for aviation. <a href="/methods#space-weather-same-hours">What these levels mean</a></p>
+      <p class="small" id="ev-swx" hidden><span id="ev-swx-line"></span> It is context for the events above, not a reason for them. An event has its own line only when its hours reached G3, S2 or R3, had an ICAO advisory in force, or have fewer readings than the whole day. Kp is the planetary index of geomagnetic activity; G, R and S are NOAA's levels for geomagnetic storms, radio blackouts and radiation storms (0 is below the scale); ICAO advisories are space weather advisories for aviation. <a href="/methods#space-weather-same-hours">What these levels mean</a></p>
     </section>
   </div>
 

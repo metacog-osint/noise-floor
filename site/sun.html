@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=1f0fd36c29">
+<link rel="stylesheet" href="/style.css?v=945dc4cacb">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -43,7 +43,7 @@
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
-<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space" aria-current="page">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/balloons"><b>Weather balloons</b><span>What weather balloons can and can&#x27;t show about GPS interference</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>Every measurement, its latest test and what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav><p data-tic-swx hidden></p></div>
+<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/balloons">Balloons</a><a href="/space" aria-current="page">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>Every measurement, its latest test and what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav><p data-tic-swx hidden></p></div>
 <nav class="subnav" aria-label="Space"><div class="wrap"><a href="/space">Space weather</a><a href="/sun" aria-current="page">Sun outages</a><a href="https://orbit.theintelligence.company/geo">GEO belt (Orbit)</a></div></nav>
 </header>
 <main id="main">
@@ -106,14 +106,14 @@
 
 <section aria-labelledby="tell-h">
 <h2 id="tell-h">Telling a sun outage from interference</h2>
-<div class="tw"><table data-tic-fold>
+<div class="tw"><table data-tic-fold class="sun-compare">
   <thead><tr><th></th><th>Sun outage</th><th>Uplink (feeder-link) interference</th><th>Ground jamming near receivers</th></tr></thead>
   <tbody>
-    <tr><td><strong>When</strong></td><td>Same time each day, give or take two minutes, for about six days. Predictable months ahead.</td><td>Any time. Often hours or days at a stretch.</td><td>Any time.</td></tr>
-    <tr><td><strong>Where</strong></td><td>Only receivers in one band of latitude on a given day. The band moves north in autumn and south in spring.</td><td>The whole satellite footprint at once.</td><td>The area around the jammer.</td></tr>
-    <tr><td><strong>What's lost</strong></td><td>Every channel on every satellite at that slot, at that receiver.</td><td>Specific transponders or channels; content can be replaced.</td><td>Whatever that dish receives.</td></tr>
-    <tr><td><strong>Length</strong></td><td>Minutes.</td><td>Hours to weeks.</td><td>Hours, or continuous.</td></tr>
-    <tr><td><strong>Who can confirm</strong></td><td>Anyone, from geometry.</td><td>The operator, by geolocation; ITU filings.</td><td>Local reports; the operator may not see it.</td></tr>
+    <tr><td><strong>When</strong></td><td data-label="Sun outage">Same time each day, give or take two minutes, for about six days. Predictable months ahead.</td><td data-label="Uplink (feeder-link) interference">Any time. Often hours or days at a stretch.</td><td data-label="Ground jamming near receivers">Any time.</td></tr>
+    <tr><td><strong>Where</strong></td><td data-label="Sun outage">Only receivers in one band of latitude on a given day. The band moves north in autumn and south in spring.</td><td data-label="Uplink (feeder-link) interference">The whole satellite footprint at once.</td><td data-label="Ground jamming near receivers">The area around the jammer.</td></tr>
+    <tr><td><strong>What's lost</strong></td><td data-label="Sun outage">Every channel on every satellite at that slot, at that receiver.</td><td data-label="Uplink (feeder-link) interference">Specific transponders or channels; content can be replaced.</td><td data-label="Ground jamming near receivers">Whatever that dish receives.</td></tr>
+    <tr><td><strong>Length</strong></td><td data-label="Sun outage">Minutes.</td><td data-label="Uplink (feeder-link) interference">Hours to weeks.</td><td data-label="Ground jamming near receivers">Hours, or continuous.</td></tr>
+    <tr><td><strong>Who can confirm</strong></td><td data-label="Sun outage">Anyone, from geometry.</td><td data-label="Uplink (feeder-link) interference">The operator, by geolocation; ITU filings.</td><td data-label="Ground jamming near receivers">Local reports; the operator may not see it.</td></tr>
   </tbody>
 </table></div>
 <p>A short loss at the predicted time does not rule out interference at the same moment. It only means the loss itself is not evidence of interference.</p>
@@ -133,7 +133,7 @@
 </ul>
 </section>
 
-<p class="small terms-caveat">Everything here is measured from public data and is a reading, not a verdict; each place is compared with its own usual level. <a href="/methods">How it works</a></p>
+<p class="small terms-caveat">The times on this page are calculated from the positions of the sun, the satellite and the dish. <a href="/methods">How it works</a></p>
 <details class="more-detail terms-block" id="terms">
   <summary>Terms on this page</summary>
   <ul class="small">

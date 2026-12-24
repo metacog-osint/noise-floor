@@ -89,7 +89,7 @@ assert fl["latest"] == {"day": "2026-12-10", "fluence": 120000000.0, "satellite"
 assert [f["day"] for f in fl["days"] if f["role"] == "primary"] == [f"2026-12-{d:02d}" for d in range(5, 11)]
 assert {f["satellite"] for f in fl["days"] if f["role"] == "secondary"} == {"GOES-18"}
 assert fl["h72"]["days"] == ["2026-12-08", "2026-12-09", "2026-12-10"] and fl["h72"]["fluence"] == 494000000.0 and fl["h72"]["above"] is False
-assert "590 pfu at GOES-19 (under NOAA's alert level of 1,000 pfu" in el["text"] and "1,029 pfu at GOES-18 (over NOAA's alert level" in el["text"] and "1.2 x 10^8" in el["text"] and "under the 10^9" in el["text"]
+assert "590 pfu at GOES-19 at 11 Dec 2026 01:45 UTC (under NOAA's alert level of 1,000 pfu" in el["text"] and "1,029 pfu at GOES-18 at " in el["text"] and "(over NOAA's alert level" in el["text"] and "1.2 x 10^8" in el["text"] and "under the 10^9" in el["text"]
 
 # the forecast is NOAA's table as issued: Forecast Day 1, 2 and 3 after the observed day, never mixed with measured values
 fc = geo["forecast"]

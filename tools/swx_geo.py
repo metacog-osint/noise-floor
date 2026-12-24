@@ -617,7 +617,8 @@ def electron_text(by_sat, prim, h72, s_now):
     parts = []
     for e in read:
         side = (f"over NOAA's alert level of {ALERT_PFU:,} pfu" if e["above_alert"] else f"under NOAA's alert level of {ALERT_PFU:,} pfu")
-        parts.append(f"{e['pfu']:,.0f} pfu at {e['satellite']} ({side}; highest in 24 hours {e['max_24h_pfu']:,.0f} pfu)")
+        at = f" at {time_text(ts(e['time']))}" if e.get("time") else ""
+        parts.append(f"{e['pfu']:,.0f} pfu at {e['satellite']}{at} ({side}; highest in 24 hours {e['max_24h_pfu']:,.0f} pfu)")
     text = "Electrons at 2 MeV and above at geostationary orbit: " + " and ".join(parts) + "."
     if prim:
         f = prim[-1]

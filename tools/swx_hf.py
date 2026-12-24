@@ -254,7 +254,7 @@ def wspr_block(h0, getter=get):
             "rows_below": sum(r["reading"] == "below its usual range" for r in rows),
             "reading_note": "A share below its usual range says fewer of the usual pairs were heard. It does not say why: "
                             "absorption, a band that closed early, stations off the air and a failed upload all look the "
-                            "same in this count. On a quiet day in the hindcast (8 Dec 2026) 7.8% of rows read below their usual "
+                            "same in this count. On one quiet day used as a test (8 Dec 2026) 7.8% of rows read below their usual "
                             "range. Spots are as reported and include some false decodes.",
             "source": "wspr-live"}
 

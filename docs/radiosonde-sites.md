@@ -2,7 +2,8 @@
 
 Made 16 Dec 2026 with `tools/sonde_site_rank.py` and remade the same day as version `sonde-sites-1.1` (see Changes). Aircraft days: 15 Nov – 14 Dec 2026.
 SondeHub flights heard: 8 – 14 Dec 2026. Data: `site/data/sonde-sites.json` (GeoJSON, every scored station with each
-part of its score). Shown on the site at `/balloons#sites`.
+part of its score). Shown on the site at
+`/reports/balloon-sites`.
 
 ## The score, in plain words
 

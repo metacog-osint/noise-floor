@@ -11,39 +11,38 @@
 <summary class="check-row"><span class="check-name">Aircraft with severe GPS error</span><span>Outside check against GPSJam, 438 days to 15 Dec 2026</span><span>It found 72% of the area-days GPSJam had at jamming scale, but under 70% in each month since August 2026.</span><span><span class="chip st-partial">Pass, with a limit</span></span></summary>
 <div class="check-body">
 <div id="agreement">
-<p>Noisefloor's jamming readings were scored against <a href="https://gpsjam.org/">GPSJam</a>, the longest-running public daily map of the same measure, on every day both have since 1 Oct 2025. Both maps are built from aircraft broadcasts (ADS-B), but from different networks of receivers: Noisefloor from adsb.lol, GPSJam from airplanes.live and ADS-B Exchange. The rules and pass marks were committed before the full run.</p>
-<p><strong>How it is scored.</strong> The map is split into regions of about 87,000 km² (H3 resolution 2) and UTC days. On each side, a map cell of about 1,770 km² with 5 or more aircraft is high when more than about 1 in 10 of its aircraft had severe GPS error (the same formula on both sides: 100 × (bad − 1) / aircraft, 10 or more). A region is at jamming scale on a day when 3 or more of its cells are high, the rule this site's board uses. A region-day is scored only when both sources see at least 10 of its cells with 3 or more aircraft.</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check (mark set in advance)</th><th>Result, 1 Oct 2025 – 15 Dec 2026 (438 days)</th><th>Outcome</th></tr></thead>
+<p>Noisefloor's readings were scored against <a href="https://gpsjam.org/">GPSJam</a>, a public daily map of the same measure built from other networks of aircraft receivers. The check covers every day both maps have from 1 Oct 2025 to 15 Dec 2026, and its rules and pass marks were set in advance. An area here is about 87,000 km². It is at jamming scale on a day when 3 or more of its map cells had severe GPS error on more than about 1 in 10 aircraft. An area-day is scored only when both maps see enough of the area.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Hit rate: of the region-days GPSJam has at jamming scale, the share Noisefloor also has (0.70 or more)</td><td>0.724: 8,136 of 11,233</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>False-alarm ratio: of Noisefloor's region-days at jamming scale, the share GPSJam does not have (0.30 or less)</td><td>0.163: 1,586 of 9,722</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Agreement on the level of each cell, low, medium or high (linearly weighted kappa 0.40 or more)</td><td>0.569 over 9,698,790 cell-days; 97.2% at the same level, 0.59% at opposite ends</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Coverage: GPSJam's region-days at jamming scale where Noisefloor sees too little to score (no mark)</td><td>11,780, more than the 11,233 it can score. Counted as misses, the hit rate is 0.354</td><td><span class="chip st-partial">Gap</span></td></tr>
-    <tr><td>The hit rate month by month (no mark set for a month)</td><td>Under 0.70 in every month since August 2026 (0.617 to 0.676), against 0.729 to 0.829 from October 2025 to July 2026. Last 30 scored days: 0.628. Not explained when first run; <a href="#agreement-fall">tested 17 Dec 2026</a></td><td><span class="chip st-partial">Falling</span></td></tr>
+    <tr><td>Hit rate: of the area-days GPSJam has at jamming scale, the share Noisefloor also has (0.70 or more)</td><td>0.724: 8,136 of 11,233</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>False-alarm ratio: of Noisefloor's area-days at jamming scale, the share GPSJam does not have (0.30 or less)</td><td>0.163: 1,586 of 9,722</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Agreement on the level of each cell: low, medium or high (weighted kappa of 0.40 or more)</td><td>0.569, with 97.2% of cell-days at the same level</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Area-days GPSJam has at jamming scale that Noisefloor sees too little to score (no mark)</td><td>11,780. Counted as misses, they bring the hit rate to 0.354</td><td><span class="chip st-partial">Gap</span></td></tr>
+    <tr><td>Hit rate month by month (no mark)</td><td>0.617 to 0.676 in every month since August 2026, against 0.729 to 0.829 before</td><td><span class="chip st-partial">Falling</span></td></tr>
   </tbody>
 </table></div>
-<p><strong>Where the two disagree most.</strong> Of 58 regions with enough data, the share of aircraft with severe GPS error differs most near Bogota (Noisefloor reads 0.11 of GPSJam), Pskov (4.5 times), Tomsk (4.2), north-east of Vaasa in Finland (0.27), St. Petersburg (3.4), north of Yaoundé in Cameroon (0.30), Batumi (3.3), Tel Aviv, Istanbul (0.32 each) and Tampere (0.41). The tests set in advance explain some of it: adsb.lol's feeders see under half as much near Bogota and Tomsk; and near Tel Aviv, Istanbul, Tampere and Bogota, Noisefloor's rule that an aircraft is bad in a cell only when half its reports there are bad accounts for the gap (counting any bad report brings the ratio to 0.91–1.24). Near Pskov, St. Petersburg and Batumi both see much the same traffic and both have the region at jamming scale on most days, yet Noisefloor's share is 3 to 4.5 times higher; GPSJam does not publish which accuracy value it counts as bad, so a difference in definition can't be ruled out. That was not tested. Altitude and aircraft mix could not be tested: neither source's daily file carries them.</p>
-<p id="agreement-fall"><strong>Why the hit rate fell from August 2026</strong> (tested 17 Dec 2026, after the full run; no rule or figure above changed). Neither map changed how it measures. In 425 regions that never reach jamming scale, GPSJam's share of aircraft with severe GPS error stayed at 0.05–0.06% every month. adsb.lol's feeders saw more, not less: covered cells rose from about 0.62 to 0.67 of GPSJam's. The GPS interference changed. The strong interference over the Gulf and Israel from March to July 2026 weakened from August. New weak areas appeared in eastern Hungary, near Kraków and in Turkey, and GPSJam had parts of Finland at jamming scale on more days. Strong events (10 or more high cells in a GPSJam region) are matched as often as before (0.83–0.91). The fall is in weak and moderate events: with 3–4 high cells, the hit rate went from 0.47 to 0.28–0.39. In weak, patchy interference GPSJam counts more aircraft as bad than Noisefloor does, because Noisefloor counts an aircraft only when half its reports in a cell are bad. On the 45 days where it can be checked, counting any bad report finds 334 of the 495 misses. A smaller part comes from places where adsb.lol sees too few aircraft (near Khulna and Yerevan). Season was not supported: October to December 2025 scored 0.73–0.78. Aircraft that stop sending positions over the Baltic did not add misses there. The published measure stays as it is. Switching to the any-report count because it agrees better with GPSJam would tune Noisefloor to GPSJam, and that count reads high in busy airspace. Where GPS interference is weak or patchy, Noisefloor's jamming-scale regions are a conservative reading. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/agreement.md#why-the-hit-rate-fell-from-august-2026-separate-test-17-dec-2026">The tests, region by region and month by month</a></p>
-<p><strong>Limits.</strong> GPSJam is not ground truth: it is another map from aircraft broadcasts, and many receivers feed several networks, so agreement shows that two separate pipelines read the same airspace alike, not that any emitter was confirmed. The rates cover only airspace both sources see. Episodes shorter than a day or smaller than a region are below what this check resolves. A trial on 291 of the days was seen before two clarifications to the rules (neither changed a rule or a mark). Stanford GPS Lab's RFI data is planned as a third check.</p>
-<p>Comparison: GPSJam (gpsjam.org, John Wiseman), built from airplanes.live and ADS-B Exchange data. GPSJam states no licence or terms for its site or files; nothing from it is used in any map, file or event here, and the files below carry statistics about the comparison only. The same check runs at each update on the newest days: <a href="/data/agreement/index.json">the latest figures</a> and one file per month (<a href="/data#site-files">Data</a>). <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/agreement.md">Full record: the rules, the results and every month</a></p>
+<p id="agreement-fall"><strong>Why the match fell from August 2026.</strong> A separate test on 17 Dec 2026 found that the interference had changed and that neither map had changed how it measures. The strong interference over the Gulf and Israel weakened, and new weak areas appeared in eastern Hungary, near Kraków and in Turkey. Strong events are matched as often as before (0.83 to 0.91). In weak or patchy interference Noisefloor counts fewer aircraft than GPSJam does, because it counts one only when at least half its reports in a cell are bad. Its jamming-scale areas are a conservative reading there.</p>
+<p><strong>Limits.</strong> GPSJam is another map from aircraft broadcasts, and many receivers feed several networks. Agreement does not confirm that a jammer was there. The rates cover only airspace that both maps see.</p>
+<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/agreement.md">Full record: the rules, every month and the areas that differ most</a>. The same check runs at each update (<a href="/data/agreement/index.json">latest figures</a>, <a href="/data#site-files">monthly files</a>). Comparison: GPSJam (gpsjam.org, John Wiseman), built from airplanes.live and ADS-B Exchange data. Nothing from GPSJam is used in any map, file or event here.</p>
 </div>
+<p><strong>Named areas.</strong> The daily share for each of the eight named areas counts only map cells that three or more aircraft crossed, and so do the <a href="/data/areas/index.json">area files</a>. Over 62 days (23 Oct – 23 Dec 2026) the two gave the same share for all eight areas on every day.</p>
 <p>The first test, on 20 days from October 2025 to September 2026, is in the <a href="/reports/first-year#adsb">first-year report</a>.</p>
 </div>
 </details>
 <details class="check" id="coverage">
 <summary class="check-row"><span class="check-name">Coverage: where the site can't see</span><span>11 days, 18 Nov to 14 Dec 2026</span><span>Covered areas showed interference on 98% of the area-days when GPSJam did.</span><span><span class="chip st-validated">Pass</span></span></summary>
 <div class="check-body">
-<p>Noisefloor sees only where adsb.lol's volunteer receivers hear aircraft. Each day, each area about 300 km across is <strong>not covered</strong> when fewer than 3 of its map cells had 5 or more aircraft (below that, Noisefloor's jamming-scale test cannot fire), <strong>thin</strong> when fewer than 10 of its 49 cells had 3 or more aircraft, and <strong>covered</strong> otherwise. Tested on 11 days, 18 Nov – 14 Dec 2026, against GPSJam's daily files (used only to score the rule), with the pass marks written before the test ran:</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>Noisefloor sees only where adsb.lol's volunteer receivers hear aircraft. Each day every area about 300 km across is classed as covered, thin or not covered (<a href="/methods#coverage">the rule</a>). The classes were tested on 11 days against GPSJam's daily files, with pass marks written before the test ran.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Covered areas: Noisefloor shows interference where GPSJam saw it (70% or more)</td><td>98% of 448 area-days; Noisefloor covers 86% of GPSJam's cells there</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Not-covered areas: Noisefloor shows little of what GPSJam saw (20% or less)</td><td>19% of 414 area-days, never with the 3 cells its area test needs; Noisefloor covers 4% of GPSJam's cells there</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Thin areas (no pass mark)</td><td>97% of 68 area-days; 30% of GPSJam's cells</td><td><span class="chip st-partial">Read with care</span></td></tr>
+    <tr><td>Covered areas: Noisefloor shows interference where GPSJam saw it (70% or more)</td><td>98% of 448 area-days</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Not-covered areas: Noisefloor shows little of what GPSJam saw (20% or less)</td><td>19% of 414 area-days</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Thin areas (no mark)</td><td>97% of 68 area-days, from 30% of GPSJam's cells</td><td><span class="chip st-partial">Read with care</span></td></tr>
   </tbody>
 </table></div>
-<p>Over 28 days (17 Nov – 14 Dec 2026), Ethiopia was not covered on every day, the Volga–Urals on 97.5% of area-days, western Russia on 88% (thin on the rest) and Pakistan with northern India on 61% (thin 9%, covered 31%). On 14 Dec 2026, 75 countries and territories had every listed city in a not-covered area, among them Ukraine, Ethiopia, Sudan and Yemen. Where a measure is known to read high or low, the day's files say so: the share with severe GPS error reads low where 25% or more of the aircraft heard sent no GNSS position (Kaliningrad, the Baltic states, north-eastern Poland, southern Finland on most days); the 10 m measure reads high in hours an SBAS was flagged; the any-report count reads high in busy daytime traffic over the south-western US. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/coverage-flag.md">Full coverage report</a></p>
+<p>On 14 Dec 2026, 75 countries and territories had every listed city in a not-covered area, among them Ukraine, Ethiopia, Sudan and Yemen. A quiet reading there means "not seen". <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/coverage-flag.md">Full coverage report</a></p>
 </div>
 </details>
 <details class="check" id="position-loss">
@@ -56,20 +55,17 @@
 <details class="check" id="spoofing">
 <summary class="check-row"><span class="check-name">Aircraft shown at false positions (spoofing)</span><span>12 held-out days, version 0.6, 15 Nov 2026</span><span>All six checks passed. In quiet areas 0.0023% of aircraft-hours were flagged.</span><span><span class="chip st-validated">Pass</span></span></summary>
 <div class="check-body">
-<p>Spoofed aircraft report positions they can't physically have flown: near-zero ground speed at altitude, circles or a fixed point at altitude, jumps to another track and back. Tested on 22 days, Feb 2024 – May 2026, against public reporting of where and when aircraft were spoofed:</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>A spoofed aircraft reports positions it can't have flown, such as almost no speed at altitude, or a jump to another track and back. The detector was checked against published spoofing points and against positions that ground receivers worked out for themselves (MLAT).</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Places aircraft were shown match published spoofing points</td><td>Beirut airport within 1 km (early 2024), Amman 3 km (Oct 2024, up to 695 aircraft a day), Cairo 9 km, Smolensk 9 km, Moscow Sheremetyevo 2 km; Beirut gave way to Amman between the 2024 dates, as OPSGROUP reported</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Independent check with multilateration (MLAT) positions</td><td>90% of the episodes MLAT can test are confirmed; at least 43% of the positions MLAT shows as false are caught. Offset tracks with no jump are missed</td><td><span class="chip st-partial">Partly</span></td></tr>
-    <tr><td>Quiet controls (six regions, 25.6 million aircraft-hours)</td><td>0.002% of aircraft-hours flagged; one unexplained cluster over northern Florida on 6 Mar 2024</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Held-out days with the method frozen (12 days by date rule, checks committed before processing)</td><td>All five checks passed: controls 0.002%; Middle East 0.39% and Baltic 0.81% of aircraft-hours (194× and 407× the controls); MLAT confirmed 91.5% of testable episodes; Beirut on 20 Feb and 20 Jun 2024, Amman on 20 Oct 2024</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>A stricter MLAT check to print "MLAT-confirmed" beside spoofing rows (the same 12 held-out days, four checks committed before the run)</td><td>Two of four checks failed: where no spoofing was found, in the US, Canada and Australia, 2.6% of aircraft-hours met the rule (mark 2% or less), and it confirmed 71.3% of the spoofing episodes MLAT could test (mark 75% or more). MLAT can test 18% of active episodes around the Baltic and western Russia, 8 of 198 around the Black Sea and 1 of 819 in the Middle East. Not shown on the site. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/mlat-check.md">MLAT check report</a></td><td><span class="chip st-failed">Fail</span></td></tr>
+    <tr><td>Version 0.6 on 12 held-out days (six checks, set in advance)</td><td>Quiet areas 0.0023% of aircraft-hours, Middle East 0.397%, Baltic and western Russia 0.904%. MLAT confirmed 568 of the 618 episodes it could test</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Places aircraft were shown match published points (22 days, February 2024 to May 2026)</td><td>Beirut airport within 1 km, Amman 3 km, Cairo 9 km, Smolensk 9 km, Moscow Sheremetyevo 2 km</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>False positions caught, on the same 22 days</td><td>At least 43% of the positions MLAT shows as false. Offset tracks with no jump are missed</td><td><span class="chip st-partial">Partly</span></td></tr>
+    <tr><td>A stricter rule for an "MLAT-confirmed" label (four checks, set in advance)</td><td>Two failed. In the US, Canada and Australia 2.6% of aircraft-hours met the rule (mark 2% or less), and it confirmed 71.3% of testable episodes (mark 75% or more). <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/mlat-check.md">The label is not used</a></td><td><span class="chip st-failed">Fail</span></td></tr>
   </tbody>
 </table></div>
-<p>Version 0.5 (the default from late Oct to 15 Nov 2026) also lets indicated airspeed, from air data rather than GNSS, qualify an aircraft for these tests. A spoofer controls GNSS ground speed, so an aircraft spoofed for its whole visible flight was never tested before. Over 41 days it finds 13% more episodes, mostly at Russian points the published lists don't name; the controls stay at 0.002% and all five held-out checks still pass, though two of those 12 days were seen while designing the change.</p>
-<p>Version 0.6 became the default on 15 Nov 2026, after it passed all six checks on the same 12 days: quiet controls 0.0023%, Middle East 0.397%, Baltic and western Russia 0.904%, and 568 of 618 testable episodes confirmed by MLAT. It adds very low speeds at cruise height and short jumps far away (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing-v06.md">0.6 test</a>). Version 0.6.1, adopted the same day, removed 12 probable false alarms from turboprops flying into strong winds (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing-v061.md">0.6.1 test</a>). Since the 14 Dec 2026 data day, version 0.6.2 no longer counts an episode as active when it looks like the leftover of the same aircraft's recent one (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/spoofing-light-plan.md">test and results</a>).</p>
-<p>Spoofing and jamming are mostly separate: the Black Sea is mostly jammed, Egypt and Jordan mostly spoofed with clean accuracy values. Offset-track spoofing is missed. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing.md">Full spoofing report</a></p>
+<p>Two of the 12 held-out days had been seen while version 0.5 was designed. Version 0.6.2, in use since the 14 Dec 2026 data day, drops some false alarms and leftover episodes. Reports: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing.md">the first tests</a>, <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing-v06.md">0.6</a>, <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing-v061.md">0.6.1</a> and <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/spoofing-light-plan.md">0.6.2</a>.</p>
 </div>
 </details>
 <details class="check" id="egnos">
@@ -93,17 +89,16 @@
 <details class="check" id="storm-days">
 <summary class="check-row"><span class="check-name">Geomagnetic storms and severe GPS error</span><span>7 storms, October 2025 to December 2026</span><span>The worldwide share did not move. At high latitude it was 0.18 points higher on storm days, and the cause is not known.</span><span><span class="chip st-built">Done</span></span></summary>
 <div class="check-body">
-<p>NOAA's description of a G3 geomagnetic storm says that "intermittent satellite navigation and low-frequency radio navigation problems may occur" (<a href="https://www.swpc.noaa.gov/noaa-scales-explanation">NOAA Space Weather Scales</a>). One check asked whether Noisefloor's daily series were different on storm days. Storm days are UTC days that reached G3 ("strong") or above on NOAA's scale of geomagnetic storms, read from the Kp index of GFZ Potsdam: 12 days between 1 Oct 2025 and 10 Dec 2026, of which 11 could be used, in 7 separate storms. Each storm day was set against the same weekday in the four weeks before and after it, and the typical difference over the storms was compared with 10,000 placements of the same pattern on ordinary days. The series, the storm days, the comparison, the mark for "moved" (a typical difference of 0.1 percentage points or more, reached by no more than 2.5% of the placements) and the least number of storms for any verdict (7) were committed before any storm day was set against another day. Run on 11 Dec 2026:</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Series (set before the run)</th><th>Result</th><th>Outcome</th></tr></thead>
+<p>This check asked whether the daily aircraft series differ on days with a strong geomagnetic storm (NOAA level G3 or above). It set 11 storm days, in 7 storms, against the same weekdays in the four weeks before and after, and against 10,000 placements of the same pattern on ordinary days. The rules were set in advance. A series "moved" if it differed by 0.1 percentage points or more and no more than 2.5% of placements reached that difference.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Series</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Share of aircraft with severe GPS error (worse than 93 m), worldwide</td><td>0.009 points higher on storm days, on a usual level near 0.37%. Ordinary days differ by that much in 64% of placements. The check would have seen a shift of 0.043 points or more</td><td><span class="chip st-planned">Did not move</span></td></tr>
-    <tr><td>The same share at high latitude (60 to 72° N, 30° W to 20° E: Iceland, the Norwegian Sea, Norway and western Sweden)</td><td>0.18 points higher on storm days, against 0.04 to 0.40% on the weekdays around them; 1.3% of placements reach that. Five of the seven storms were above their ordinary days and two below, days within one storm differed from −0.37 to +1.01 points, and the two days with the highest Kp stood at +0.03 and −0.37</td><td><span class="chip st-partial">Moved, cause unknown</span></td></tr>
-    <tr><td>Position loss (the share of aircraft heard that sent no GNSS position), worldwide and at high latitude</td><td>Too few storm days to say: the daily files begin on 11 Oct 2026 and no day since has reached G3</td><td><span class="chip st-planned">Too few days</span></td></tr>
-    <tr><td>Every series, on days with an ICAO GNSS space weather advisory</td><td>Too few storm days to say: the record of advisories begins on 11 Dec 2026, after the last day of aircraft data in the check</td><td><span class="chip st-planned">Too few days</span></td></tr>
+    <tr><td>Share of aircraft with severe GPS error, worldwide</td><td>0.009 points higher, on a usual level near 0.37%. The check would have seen a shift of 0.043 points</td><td><span class="chip st-planned">Did not move</span></td></tr>
+    <tr><td>The same share at high latitude (60 to 72° N, Iceland to western Sweden)</td><td>0.18 points higher, which 1.3% of placements reach. Five storms were above their ordinary days and two below</td><td><span class="chip st-partial">Moved, cause unknown</span></td></tr>
+    <tr><td>Aircraft sending no position, and days with an ICAO advisory</td><td>Both records begin after the last storm day in the check</td><td><span class="chip st-planned">Too few days</span></td></tr>
   </tbody>
 </table></div>
-<p>This sets two things measured on the same days side by side. It does not say that storms cause, or do not cause, GPS errors in aircraft. The high-latitude difference is small in absolute terms: 18 aircraft-cells in 10,000 (an aircraft-cell is one aircraft in one map cell on one day), in an area where about 15 a day carry severe GPS error, so a few aircraft crossing it can make a difference of that size. The check cannot tell why the share was higher there. Different aircraft or routes on those days, a change in which aircraft the ground receivers heard, the behaviour of particular avionics, interference on the same days and chance would all have to be ruled out first, and none was tested. Seven storms was the least the rule allowed. The <a href="/reports/case-studies#storm">earlier test</a> found the 93 m measure flat on 12 Nov 2025, and this check agrees for that storm. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/swx-storm-days.md">Full record: the rule, the plan and the result</a></p>
+<p>The check does not say that storms cause, or do not cause, GPS errors in aircraft. The high-latitude difference is so small that a few aircraft could make it. Other routes, interference on the same days and chance were not ruled out. Storm days are read from the Kp index of GFZ Potsdam. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/swx-storm-days.md">Full record</a></p>
 </div>
 </details>
 <details class="check" id="events">
@@ -133,43 +128,35 @@
 <details class="check" id="sea">
 <summary class="check-row"><span class="check-name">Ships with false positions</span><span>US waters, 30 Jun 2026; Finnish waters, 25 to 26 Oct 2026</span><span>There were 0.18 false alarms for every 1,000 ships heard in ten minutes. In Finnish waters three of four checks passed.</span><span><span class="chip st-partial">Pass, with a limit</span></span></summary>
 <div class="check-body">
-<p>The <a href="/sea">Sea page</a> flags ships whose AIS positions fail tests for GNSS interference. To find how often it flags a ship that was most likely fine, the same tests ran on one whole day of US coastal AIS, where no GNSS interference is expected, cut into the same 10-minute windows the hourly capture uses. A ship heard in one window is one ship-window.</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>The <a href="/sea">Sea page</a> flags ships whose reported positions (AIS) fail tests for GNSS interference. False alarms were counted on one day of US coastal data (NOAA/BOEM MarineCadastre), where no interference is expected. The method was also tested on a 24-hour capture of Finnish waters, with four checks set in advance.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Quiet water: US waters, 30 Jun 2026 (NOAA/BOEM MarineCadastre, CC0), 144 windows of 10 minutes, run with the current rules on 4 Dec 2026</td><td>430 of 2,391,992 ship-windows flagged: 0.18 per 1,000 (95% range 0.16 to 0.20), from 83 of 25,181 ships. No jump was longer than 6.5 km. 99% were fishing boats, tugs, towing, dredging and similar vessels whose ship type sets a low speed limit: most likely fast boats under a slow ship type, not interference</td><td><span class="chip st-built">Measured</span></td></tr>
+    <tr><td>False alarms in US waters, for each ship heard in a 10-minute window</td><td>430 of 2,391,992, or 0.18 per 1,000 (95% range 0.16 to 0.20). Most were probably fast boats that report a slow ship type</td><td><span class="chip st-built">Measured</span></td></tr>
+    <tr><td>Finland: few ships flagged in the control areas (1.5% or less)</td><td>1 of 746 ships (0.13%)</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Finland: flagged ships are concentrated in the eastern Gulf of Finland (60% or more, and 10 times the control rate)</td><td>37 of 38, at 140 times the control rate</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Finland: flagged ships report a lost fix more often than other ships there (3 times or more)</td><td>2.6 times as often: 8 of 40 against 12 of 157</td><td><span class="chip st-failed">Fail</span></td></tr>
+    <tr><td>Finland: the aircraft map agrees (5 times the control share or more)</td><td>22 times: 85.7% against 3.9%</td><td><span class="chip st-validated">Pass</span></td></tr>
   </tbody>
 </table></div>
-<p>The method was first tested on a 24-hour capture of Finnish waters, 25 to 26 Oct 2026, with four checks set in advance:</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
-  <tbody>
-    <tr><td>Few ships flagged in the control areas (1.5% or less)</td><td>1 of 746 ships (0.13%)</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Flagged ships are concentrated in the eastern Gulf of Finland (60% or more, and 10 times the control rate)</td><td>37 of 38 flagged ships with a trusted position were there; 18.8% of the ships there were flagged, 140 times the control rate</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Flagged ships report a lost fix more often than other ships there (3 times or more)</td><td>2.6 times as often: 8 of 40 against 12 of 157</td><td><span class="chip st-failed">Fail</span></td></tr>
-    <tr><td>The aircraft map agrees (5 times the control share or more)</td><td>85.7% of aircraft at jamming scale in the eastern Gulf against 3.9% in the control areas: 22 times</td><td><span class="chip st-validated">Pass</span></td></tr>
-  </tbody>
-</table></div>
-<p>The rules have changed a little since. On 12 hours of 4 Dec 2026 the current rules flagged none of 688 ships in the control areas and 20 of 243 in the eastern Gulf. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/ais-baltic.md">Baltic test in full</a></p>
-<p>The false-alarm rate comes from one day and one country; it measures false alarms, not missed ships. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/sea-baseline.md">Method and full results</a></p>
+<p>The false-alarm rate comes from one day and one country, and it does not count missed ships. The rules have changed a little since the Finnish test. Reports: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/sea-baseline.md">false alarms</a> and <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/ais-baltic.md">Finnish waters</a>.</p>
 </div>
 </details>
 <details class="check" id="sonde">
 <summary class="check-row"><span class="check-name">Weather balloons</span><span>First week, 8 to 14 Dec 2026</span><span>All 60 control flights were clean. A 28-day check with fixed rules ends on 11 Jan 2027.</span><span><span class="chip st-running">Running</span></span></summary>
 <div class="check-body">
-<p>A radiosonde reports its own GPS fix with its temperature and, on some types, pressure, so a lost fix or a position its own pressure, temperature or climb rule out needs little interpretation. First test, 8–14 Dec 2026: 298 flights from 29 sites heard by SondeHub. One week, with the rules set on that week: a test of the method, not a validation. The check set in advance runs on the next 28 days.</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>A weather balloon's radiosonde reports its own GPS fix with its temperature and, on some types, pressure. A lost fix, or a position its other readings rule out, points to interference. The first test covered 298 flights from 29 sites heard by SondeHub. Its rules were set on that same week, so it tests the method and does not validate it.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Control sites (Camborne, Herstmonceux, Watnall, Payerne, Stuttgart)</td><td>60 of 60 flights clean</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Spoof points on a same-day aircraft spoofing cluster</td><td>14 of 18 (12 within 1 km, 2 within the cluster's own spread)</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Kaunas, beside the southern Baltic hotspot</td><td>Lost GPS on 7 of 7 days, median onset 17.3 km; on 13 Dec sent to Smolensk, 35 minutes before the first aircraft there</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Abu Dhabi and Al Ain</td><td>Spoofed on 8, 9, 10 and 14 Dec, to the same Musandam and Hormuz points as aircraft; clean 11–13 Dec</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>28 days with the rules frozen (set in advance)</td><td>Runs 15 Dec 2026 – 11 Jan 2027</td><td><span class="chip st-planned">Open</span></td></tr>
+    <tr><td>Control sites in the UK, Switzerland and Germany</td><td>60 of 60 flights clean</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>False positions fall where aircraft were also being shown that day</td><td>14 of 18</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Kaunas, Lithuania, beside the southern Baltic interference</td><td>Lost GPS on 7 of 7 days, at a median height of 17.3 km</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Abu Dhabi and Al Ain</td><td>Shown at false positions on 8, 9, 10 and 14 Dec, at the same places as aircraft</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>28 days with the rules set in advance</td><td>15 Dec 2026 to 11 Jan 2027</td><td><span class="chip st-planned">Open</span></td></tr>
   </tbody>
 </table></div>
-<p>Coverage is the volunteer receivers': no Russian, Belarusian or Iranian sondes, some Saudi sites, one or two flights a day a site.</p>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">Full radiosonde test report</a>. In plain words: <a href="/balloons">Weather balloons and GPS interference</a>.</p>
+<p>Volunteer receivers heard no balloons from Russia, Belarus or Iran in that week, and most sites fly one or two a day. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">Full radiosonde test report</a>. In plain words: <a href="/balloons">Weather balloons and GPS interference</a>.</p>
 </div>
 </details>
 </div>
@@ -179,126 +166,105 @@
 <details class="check" id="cygnss">
 <summary class="check-row"><span class="check-name">GPS noise from orbit (CYGNSS)</span><span>21 held-out days in 2026</span><span>The AUC was 0.974. It caught 98.7% of jammed cells and flagged 15.8% of clean ones.</span><span><span class="chip st-validated">Pass</span></span></summary>
 <div class="check-body">
-<p>NASA's CYGNSS satellites listen to GPS reflections from the sea. The noise in each measurement, ahead of any reflection, rises when a jammer is in the antenna beam. Tested on six days in 2026 against the aircraft map:</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>NASA's CYGNSS satellites listen to GPS reflections from the sea. The noise they record rises when a jammer is in the antenna beam. The method was fixed on six days in 2026, then tested against the aircraft map on 21 other days with the checks set in advance.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Separates aircraft-jammed areas (10% or more of aircraft degraded) from clean ones (under 2%)</td><td>AUC 0.98 over 11,463 cell-days; at a 1 dB threshold fixed in advance, 98% of jammed cells caught and 16% of clean cells flagged (5% at 2 dB). The positives come from four regions, three-quarters from the Gulf</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Quiet controls (central Pacific, South Atlantic, interior Brazil, Australia, southern Africa)</td><td>0.8% of control cells read 1 dB or more</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Held-out days: 21 more days chosen by date rule, method frozen, checks set in advance</td><td>AUC 0.974 (224 jammed, 39,713 clean cell-days); 98.7% of jammed cells caught at 1 dB, 15.8% of clean cells flagged; controls 0.7%; leaving any one region out, AUC stays at 0.959 or above</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>A full year, method frozen (383 days, descriptive)</td><td>AUC 0.974 over 746,753 paired cell-days; 97.7% of jammed cells caught at 1 dB, 16.1% of clean cells flagged. The March 2026 Gulf surge shows in both sensors (aircraft 63% degraded, CYGNSS 1.5–1.9 dB rising to 3.9 dB)</td><td><span class="chip st-validated">Holds</span></td></tr>
-    <tr><td>Tracks change over time</td><td>Persian Gulf: CYGNSS follows the spring rise in aircraft degradation (rank correlation 0.82 over 21 days), but from late June to October it stays at 2.8–3.8 dB while aircraft fall back to 1–5% degraded. Why is open</td><td><span class="chip st-partial">Partly</span></td></tr>
-    <tr><td>Why the Gulf stays raised after June: does aircraft spoofing persist? (check set before download, 7 days by date rule)</td><td>Aircraft spoofing in the Gulf was 0.000% of aircraft-hours before the March 2026 surge and 0.178% from July to October, present on all four days. It persisted, though it may not explain the whole CYGNSS level</td><td><span class="chip st-validated">Supported</span></td></tr>
-    <tr><td>Announced US GPS tests (36 sites, 39 days)</td><td>Overall not shown (AUC 0.57). White Sands and China Lake read high on about 40% of in-window passes against 5% outside, but strong tests are heard by neighbouring sites hundreds of km away, which blurs the comparison</td><td><span class="chip st-partial">Partly</span></td></tr>
-    <tr><td>Position of an emitter</td><td>Not tested. The beam is a few hundred km wide, so the map shows exposure, not a transmitter site</td><td><span class="chip st-planned">Open</span></td></tr>
+    <tr><td>Separates aircraft-jammed cells from clean ones (21 held-out days)</td><td>AUC 0.974. It caught 98.7% of 224 jammed cells and flagged 15.8% of clean ones. With any one region left out the AUC is 0.959 or above</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Quiet controls</td><td>0.7% of readings were raised</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>A full year with the same method (383 days, descriptive)</td><td>AUC 0.974, with 97.7% of jammed cells caught and 16.1% of clean cells flagged</td><td><span class="chip st-validated">Holds</span></td></tr>
+    <tr><td>Follows change over time</td><td>It followed the spring 2026 rise in the Gulf, then stayed raised to October while aircraft recovered. Spoofing of aircraft continued there, which may explain part of it</td><td><span class="chip st-partial">Partly</span></td></tr>
+    <tr><td>Announced US GPS tests (36 sites, 39 days)</td><td>AUC 0.57, so not shown overall. White Sands and China Lake read high on about 40% of passes during tests, against 5% outside them</td><td><span class="chip st-partial">Partly</span></td></tr>
   </tbody>
 </table></div>
-<p>About 80% of the cells CYGNSS flags have no aircraft coverage: the Red Sea, Iran, Iraq, Myanmar, Sudan and the Arabian Sea. It covers only about 38°N to 38°S, so not the Baltic. Its satellites also stop returning data for minutes at a time over Iraq, Iran and the Levant; the cause isn't confirmed.</p>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/cygnss.md">Full CYGNSS validation report</a></p>
+<p>The beam is a few hundred kilometres wide, so the map shows exposure and does not place a transmitter. It covers about 38° N to 38° S. About 80% of the cells it flags have no aircraft coverage to compare with. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/cygnss.md">Full CYGNSS report</a></p>
 </div>
 </details>
 <details class="check" id="sentinel6">
 <summary class="check-row"><span class="check-name">GPS interference from orbit (Sentinel-6A)</span><span>21 held-out days</span><span>The AUC was 0.956. It did not show the Gulf rise of spring 2026.</span><span><span class="chip st-partial">Pass, with a limit</span></span></summary>
 <div class="check-body">
-<p>The Sentinel-6A satellite (66° inclination, about 1,340 km up) tracks GPS for its own navigation. When a jammer is in view, every link it tracks weakens at once. Each second, Noisefloor compares each link's signal strength with what the receiver usually logs at that elevation, and takes the median across links. A cell about 300 km across is scored by how often the receiver lost strength while it could see the cell, from up to 3,800 km away. Method and pass marks were fixed on six days, then tested on 21 held-out days against the aircraft map:</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>The Sentinel-6A satellite tracks GPS for its own navigation, and every link weakens at once when a jammer is in view. The method and pass marks were fixed on six days, then tested against the aircraft map on 21 held-out days.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Separates aircraft-jammed cells from clean ones (21 held-out days)</td><td>AUC 0.956 (407 jammed, 16,874 clean cell-days); 0.957 on the six tuning days</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Leaving any one region out</td><td>AUC stays at 0.918 or above (Eastern Europe holds 348 of the 407 jammed cell-days)</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Quiet controls (central Pacific, South Atlantic, interior Brazil, Australia, southern Africa)</td><td>0.0% of 6,216 control cell-days at or above the threshold</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Agreement with CYGNSS where both judge</td><td>Rank correlation 0.504 over 76,369 cells</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Tracks change over time (Persian Gulf, spring 2026; reported, no pass mark)</td><td>Gulf cells averaged 0.201 on the spring days and 0.207 on the winter days: Sentinel-6A rates the Gulf raised all year and does not show the spring rise the aircraft and CYGNSS saw</td><td><span class="chip st-failed">Not shown</span></td></tr>
-    <tr><td>Rises on the days aircraft see interference, within the same region (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">events check</a>, 21 days, set in advance)</td><td>59.8% of 224 regions scored higher on their event days (mark 60%; sign test p = 0.002): borderline. It places jamming regions (38% of aircraft observations raised against 15% of random land points) but adds little day to day</td><td><span class="chip st-partial">Weakened</span></td></tr>
-    <tr><td>Position of an emitter</td><td>Not tested. A cell's score draws on everything within 3,800 km, so the map shows regions, not transmitter sites</td><td><span class="chip st-planned">Open</span></td></tr>
+    <tr><td>Separates aircraft-jammed cells from clean ones</td><td>AUC 0.956 (407 jammed and 16,874 clean cell-days). With any one region left out it is 0.918 or above</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Quiet controls</td><td>None of 6,216 cell-days flagged</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Agreement with CYGNSS where both judge</td><td>Rank correlation 0.504</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Shows the Gulf rise of spring 2026 (no mark)</td><td>Mean score 0.201 in spring and 0.207 in winter</td><td><span class="chip st-failed">Not shown</span></td></tr>
+    <tr><td>Rises in a region on the days aircraft see interference (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">events check</a>, set in advance)</td><td>59.8% of 224 regions scored higher on their event days (mark 60%)</td><td><span class="chip st-partial">Weakened</span></td></tr>
   </tbody>
 </table></div>
-<p>It reaches 66°N, so it covers the Baltic, which CYGNSS can't see. Myanmar is weaker (own AUC 0.80).</p>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/space-receivers.md">Full Sentinel-6A validation report</a></p>
+<p>Eastern Europe holds 348 of the 407 jammed cell-days, and Myanmar is weaker (AUC 0.80). A score draws on everything within 3,800 km, so the map shows regions and not transmitter sites. It reaches 66° N, so it covers the Baltic. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/space-receivers.md">Full Sentinel-6A report</a></p>
 </div>
 </details>
 <details class="check" id="cosmic2">
 <summary class="check-row"><span class="check-name">GPS interference from orbit (COSMIC-2)</span><span>21 held-out days</span><span>The AUC was 0.919. It finds the regions but does not follow which days are worse.</span><span><span class="chip st-partial">Pass, with a limit</span></span></summary>
 <div class="check-body">
-<p>The six COSMIC-2 satellites (24° inclination, about 550 km up) track GPS on two navigation antennas each, one looking forward along the track and one backward. UCAR, which runs the mission's data centre, computes an interference index for each antenna every second. A cell about 300 km across is scored by how often that index was raised while a satellite could see the cell, from up to 2,500 km away, each antenna counting only its own side. Method and pass marks were fixed on six days, then tested on 21 held-out days against the aircraft map:</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>The six COSMIC-2 satellites track GPS on two navigation antennas each, and UCAR computes an interference index for each antenna every second. The method and pass marks were fixed on six days, then tested against the aircraft map on 21 held-out days.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Separates aircraft-jammed cells from clean ones (21 held-out days)</td><td>AUC 0.919 (200 jammed, 13,092 clean cell-days); 0.922 on the six tuning days</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Leaving any one region out</td><td>AUC stays at 0.920 or above</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Quiet controls (central Pacific, South Atlantic, interior Brazil, Australia, southern Africa)</td><td>0.0% of 6,216 control cell-days at or above the threshold</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Agreement with CYGNSS where both judge</td><td>Rank correlation 0.265 over 76,369 cells</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Tracks change over time (Persian Gulf, spring 2026)</td><td>Gulf cells averaged 0.333 on the spring days and 0.273 on the winter days (+0.059 against a +0.05 mark): the spring rise shows, narrowly</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Rises on the days aircraft see interference, within the same region (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">events check</a>, 21 days, set in advance)</td><td>46.2% of 171 regions scored higher on their event days (sign test p = 0.86): it places jamming regions (39% of aircraft observations raised against 19% of random land points) but doesn't track which days</td><td><span class="chip st-failed">Fail</span></td></tr>
-    <tr><td>Position of an emitter</td><td>Not tested. A cell's score draws on everything within 2,500 km, so the map shows regions, not transmitter sites</td><td><span class="chip st-planned">Open</span></td></tr>
+    <tr><td>Separates aircraft-jammed cells from clean ones</td><td>AUC 0.919 (200 jammed and 13,092 clean cell-days). With any one region left out it is 0.920 or above</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Quiet controls</td><td>None of 6,216 cell-days flagged</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Agreement with CYGNSS where both judge</td><td>Rank correlation 0.265</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Shows the Gulf rise of spring 2026</td><td>Mean score 0.059 higher in spring than in winter (mark 0.05)</td><td><span class="chip st-validated">Passed narrowly</span></td></tr>
+    <tr><td>Rises in a region on the days aircraft see interference (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">events check</a>, set in advance)</td><td>46.2% of 171 regions scored higher on their event days</td><td><span class="chip st-failed">Fail</span></td></tr>
   </tbody>
 </table></div>
-<p>It covers about 45°S to 45°N, so not the Baltic. It is strongest over Myanmar (own AUC 0.97), where Sentinel-6A is weakest. Only three to five of the six satellites delivered data on the test days.</p>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/space-receivers.md">Full COSMIC-2 validation report</a></p>
+<p>A score draws on everything within 2,500 km, so the map shows regions and not transmitter sites. It covers about 45° S to 45° N, which leaves out the Baltic. Three to five of the six satellites delivered data on the test days. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/space-receivers.md">Full COSMIC-2 report</a></p>
 </div>
 </details>
 <details class="check" id="smap">
 <summary class="check-row"><span class="check-name">L-band radars (SMAP)</span><span>14 Arctic radars, two unseen weeks</span><span>The AUC was 0.988 against a quiet background. An earlier check on 31 US radars failed.</span><span><span class="chip st-partial">Partly</span></span></summary>
 <div class="check-body">
-<p>NASA's SMAP satellite listens in the protected 1400–1427 MHz band and flags each look that carries interference. Long-range air-surveillance radars transmit just below the band and can spill into it. For each 36 km cell, Noisefloor counts the share of looks flagged over 7 days and how far it stands above the cells 100–300 km around.</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>NASA's SMAP satellite listens at 1400–1427 MHz and flags each look that carries interference. Long-range air-surveillance radars transmit just below that band and can spill into it. The checks asked whether cells near known radars are flagged more often than cells far away.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>US long-range radar sites from a 2010 FAA file (31 sites, one week, set in advance)</td><td>AUC 0.502: cells near the sites were flagged no more often than cells far away (6.7% against 7.1%)</td><td><span class="chip st-failed">Fail</span></td></tr>
-    <tr><td>North Warning System long-range radars (14 active sites, two unseen weeks, set in advance)</td><td>AUC 0.988: cells near the radars were flagged on a median 80% of looks, far cells 2%; 10 of 14 sites heard in both weeks; 1.2% of far cells flagged half the time or more</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Crowded regions</td><td>Most looks are flagged across Europe, western Russia, East Asia and much of the Middle East, so single emitters can't be told apart there</td><td><span class="chip st-partial">Partly</span></td></tr>
-    <tr><td>GPS jammers</td><td>Not tested and not expected: GPS uses other parts of L-band</td><td><span class="chip st-planned">Out of scope</span></td></tr>
+    <tr><td>31 US radar sites from a 2010 list, one week (set in advance)</td><td>AUC 0.502: a median 6.7% of looks flagged near the sites and 7.1% far away</td><td><span class="chip st-failed">Fail</span></td></tr>
+    <tr><td>14 Arctic radars of the North Warning System, two unseen weeks (set in advance)</td><td>AUC 0.988: a median 80% of looks flagged near the sites and 2% far away. 10 of 14 were heard in both weeks</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Position of the same 14 radars, 18 Nov to 19 Dec 2026 (set in advance)</td><td>All 14 found, with a median error of 7.3 km. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/smap-corner-fix.md">Position test</a></td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Crowded regions</td><td>Most looks are flagged in Europe, western Russia, East Asia and much of the Middle East, so single emitters can't be told apart</td><td><span class="chip st-partial">Partly</span></td></tr>
   </tbody>
 </table></div>
-<p>The second check was not blind: the idea came from always-flagged cells noticed in Labrador. The site list is complete, the weeks were unseen and the pass marks were committed first.</p>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/smap-rfi.md">Full SMAP validation report</a></p>
+<p>The Arctic check was not blind, because the idea came from flagged cells noticed in Labrador. GPS uses other parts of L-band, so this is not expected to show GPS jammers. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/smap-rfi.md">Full SMAP report</a></p>
 </div>
 </details>
 <details class="check" id="nisar">
 <summary class="check-row"><span class="check-name">L-band emitters (NISAR)</span><span>30 days over a known jamming area</span><span>It found emitters on 12 of 13 passes. The published Shiraz jammer was not confirmed, and a check on US GPS tests failed.</span><span><span class="chip st-partial">Partly</span></span></summary>
 <div class="check-body">
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>NISAR is a radar satellite whose data also carries traces of other L-band transmitters. The checks asked whether the detections are real and in the right place.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Image method on the published Shiraz case (GPS World, 18 May 2026; jammer on 8 and 20 Jan 2026). The article's coordinate (27.32°N 52.87°E) is 257 km south of Shiraz, though it also says "about 50 km SW of Shiraz", so the known answer itself is uncertain</td><td>56 detections over 6 passes, none within 50 km of the jammer; 21 on the date it was reported off</td><td><span class="chip st-failed">Fail</span></td></tr>
-    <tr><td>Processor tables on the same area, 40 passes June–October 2026</td><td>Site in the swath on all 40 passes; no solid detection within 50 km. The jammer may have been off or moved, or the method misses it</td><td><span class="chip st-planned">Not confirmed</span></td></tr>
-    <tr><td>Broadband detector on an area with documented L1/L2/L5 jamming (30 days, 335 passes)</td><td>Solid detections on 12 of the 13 passes that covered it, 9 of them in the slice containing GPS L2. The tone detector saw nothing at the L2 centre there</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>False alarms on vegetation</td><td>Heavily forested regions with no reported jamming gave 1–4 detections each over 37–83 passes</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Repeatability</td><td>Strong detections repeat from pass to pass within 9–24 km, and agree across ascending and descending geometries</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Announced US GPS tests (pre-registered 26 Oct 2026, 16 sites)</td><td>5 hits in 24 in-window frames (20.8%) against 93 in 507 control frames (18.3%); none of the hits at GPS L2. They fit other L-band emitters near the ranges</td><td><span class="chip st-failed">Fail</span></td></tr>
-    <tr><td>Known long-range radar sites (descriptive, not pre-registered)</td><td>Six published radars have a repeat site within 50 km: 3.3 and 13.2 km for sites seen from several orbit tracks, 19-39 km for sites seen from one; median about 17 km. Identities unconfirmed</td><td><span class="chip st-planned">Descriptive</span></td></tr>
-    <tr><td>Position accuracy against a surveyed emitter</td><td>Not yet tested</td><td><span class="chip st-planned">Open</span></td></tr>
+    <tr><td>A published jammer near Shiraz, Iran, on 8 and 20 Jan 2026 (first method, from images)</td><td>56 detections on 6 passes, none within 50 km of the jammer. The article's own position for it is uncertain</td><td><span class="chip st-failed">Fail</span></td></tr>
+    <tr><td>The same area on 40 passes, June to October 2026</td><td>No solid detection within 50 km. The jammer may have been off or moved, or the method misses it</td><td><span class="chip st-planned">Not confirmed</span></td></tr>
+    <tr><td>An area with documented jamming, 30 days</td><td>Solid detections on 12 of the 13 passes that covered it</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Forested regions with no reported jamming</td><td>1 to 4 detections each over 37 to 83 passes</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Repeat passes</td><td>Strong detections repeat within 9 to 24 km</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Announced US GPS tests at 16 sites (set in advance)</td><td>A hit in 20.8% of frames during tests and 18.3% at other times. No hit during a test was at GPS L2</td><td><span class="chip st-failed">Fail</span></td></tr>
+    <tr><td>Position measured against a surveyed emitter</td><td>Not yet tested</td><td><span class="chip st-planned">Open</span></td></tr>
   </tbody>
 </table></div>
-<p>Since 28 Oct 2026 the repeat sites are on the <a href="/map#ni=1">map</a> as leads, with this status beside them (<a href="/methods#nisar-map">how the layer works</a>). Until a known emitter is confirmed and positions are checked against a surveyed one, treat every site as something to look into, not a finding.</p>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/nisar.md">Full NISAR validation report</a></p>
+<p>The sites on the <a href="/map#ni=1">map</a> are leads (<a href="/methods#nisar-map">how the layer works</a>). Until a known emitter is confirmed, treat each one as something to look into, not a finding. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/nisar.md">Full NISAR report</a></p>
 <p class="small">A post by @auonsson prompted the idea of reading NISAR for emitters.</p>
 </div>
 </details>
 <details class="check" id="s1rfi">
-<summary class="check-row"><span class="check-name">C-band radar activity (Sentinel-1)</span><span>Four weeks, 2 to 29 Oct 2026</span><span>Busy regions stand out and quiet controls read zero. A check on three published radar sites failed, so only regions are shown.</span><span><span class="chip st-partial">Partly</span></span></summary>
+<summary class="check-row"><span class="check-name">C-band radar activity (Sentinel-1)</span><span>Four weeks in October 2026, and location tests on 23 Dec 2026</span><span>Busy regions stand out and quiet controls read zero. A check on three published radar sites failed and later location tests were mixed, so only regions are shown.</span><span><span class="chip st-partial">Partly</span></span></summary>
 <div class="check-body">
-<p>Sentinel-1 radar products carry the processor's own reports of radio interference in each burst. Read alone, without the imagery, they show where C-band emitters such as military radars were heard.</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check (set before any area was run)</th><th>Result</th><th>Verdict</th></tr></thead>
+<p>Sentinel-1's own processor reports radio interference in each radar burst. Read without the imagery, those reports show where C-band emitters such as military radars were heard.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
   <tbody>
-    <tr><td>Quiet control (Gibson Desert, Western Australia)</td><td>56 products, 3,276 bursts, none flagged, no sites</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Sites line up with radar locations published by Bellingcat (2022): Rostov-on-Don, Pogonovo/Liski, Negev</td><td>A site lay within 30 km of the published point in two areas (16 and 25 km), but the points themselves ranked low within each busy area; Pogonovo/Liski was quiet. Reports place an emitter only to tens of kilometres</td><td><span class="chip st-failed">Fail</span></td></tr>
+    <tr><td>Quiet control in Western Australia (set in advance)</td><td>None of 3,276 bursts flagged</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Sites match three radar locations published by Bellingcat in 2022 (set in advance)</td><td>Two areas had a site within 30 km, but the published points ranked low in their areas. The third area was quiet</td><td><span class="chip st-failed">Fail</span></td></tr>
+    <tr><td>Worldwide, 2 to 29 Oct 2026</td><td>Median share of passes with interference: Persian Gulf 1.00, Levant 0.83, Iran 0.60, quiet controls 0.00</td><td><span class="chip st-planned">Descriptive</span></td></tr>
+    <tr><td>Against the aircraft map over the same four weeks</td><td>AUC 0.747</td><td><span class="chip st-planned">Descriptive</span></td></tr>
+    <tr><td>Four later location tests, 23 Dec 2026 (each set in advance)</td><td>Two failed: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/s1-peak-of-run.md">one stated too small an error</a> and <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/s1-stripe.md">one found nothing near the sites</a>. Two passed: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/s1-peak-of-run-retest.md">the first method with a 15 km error</a>, narrowly, and <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/s1-same-time-karpathos.md">a radar reported in the same months</a>, 7.0 km from its reference point</td><td><span class="chip st-partial">Mixed</span></td></tr>
   </tbody>
 </table></div>
-<p>Region-scale interference shows clearly: 82% of bursts were flagged over the Gulf, 21–35% in the two busy test areas, none in the control. Single sites are not published, because the reports place an emitter only to tens of kilometres.</p>
-<p><strong>Worldwide, four weeks (2–29 Oct 2026; descriptive, not a test).</strong> Every IW product of each day, 563–1,000 a day, scored by region (cells about 110 km across):</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Measure</th><th>Result</th></tr></thead>
-  <tbody>
-    <tr><td>Cells with four or more passes</td><td>13,437 of 17,856 covered (75%)</td></tr>
-    <tr><td>Median share of passes with interference, known regions</td><td>Persian Gulf 1.00, Levant 0.83, Iran (interior) 0.60, Red Sea 0.60, South China Sea 0.57, Iraq 0.56, Egypt / Sinai / Suez 0.37</td></tr>
-    <tr><td>Median share, quiet controls (central Pacific; Brazil, Australia and southern Africa interiors)</td><td>0.00 in each</td></tr>
-    <tr><td>Against the aircraft map, cells with 140+ aircraft over the same 28 days</td><td>AUC 0.747 (47 jammed, 3,717 clean); median share 0.48 jammed, 0.00 clean</td></tr>
-  </tbody>
-</table></div>
-<p>The map's "C-band radar activity" layer shows these 28-day shares. It shows radars and other C-band transmitters by region, not GPS interference and not transmitter sites.</p>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/s1-rfi.md">Full Sentinel-1 RFI report</a></p>
+<p>The map layer shows radars and other C-band transmitters by region. It does not show GPS interference. The reports place an emitter only to tens of kilometres, so single sites are not published. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/s1-rfi.md">Full Sentinel-1 report</a></p>
 </div>
 </details>
 </div>
@@ -383,46 +349,21 @@
 <details class="check" id="source-areas">
 <summary class="check-row"><span class="check-name">Estimated source areas</span><span>218 US and 39 other test notices</span><span>Too few tests reached aircraft to score the method, so no source areas are shown.</span><span><span class="chip st-parked">Not possible</span></span></summary>
 <div class="check-body">
-<p>Can Noisefloor say where GPS interference comes from, as an area with a stated uncertainty? The radio-horizon localizer finds where the edges of an interference area meet: an aircraft first loses an accurate position about one radio horizon from a jammer on the ground. On five Baltic days it came a mean 23.1 km from two jammer sites fixed by a TDOA network, but a fixed point between the sites did as well, so a larger test was set up. Its cases are interference tests whose centre or jammer position is published: 218 FAA GPS test advisories (1 Oct 2025 – 16 Dec 2026) and 39 test notices from other countries (NOTAMs in force from September to mid-December 2026). The rules and the pass mark were committed before the test ran.</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Step (rule set in advance)</th><th>Result</th><th>Outcome</th></tr></thead>
-  <tbody>
-    <tr><td>Did the test reach aircraft? A test-day is active with 10 or more map-cell hours within 400 km of the centre where at least 20% of 3 or more aircraft had severe GPS error, and 3 times the same hours a week earlier</td><td>52 of 1,641 screened test-days, all at White Sands Missile Range, New Mexico. On 1,468 of them no map cell within 400 km reached the mark at all</td><td><span class="chip st-partial">Few</span></td></tr>
-    <tr><td>Enough cases: 20 or more, from 8 or more separate centres</td><td>2 cases, from 2 centres (the White Sands advisories' centres lie within about 110 km of each other)</td><td><span class="chip st-planned">Too few to judge</span></td></tr>
-    <tr><td>Enough data for an estimate: 300 or more aircraft losing accuracy above 20,000 ft in the test's hours</td><td>178 and 103: neither case could be estimated</td><td><span class="chip st-planned">Not estimated</span></td></tr>
-    <tr><td>Error at most 40 km, better than the centre of the interference area, and the stated radius honest on 70% of cases</td><td>Not reached: no case was scored</td><td><span class="chip st-planned">Not tested</span></td></tr>
-  </tbody>
-</table></div>
-<p>So no source areas are shown on the map, in the files or in the feed. Most announced tests left no trace in this measure: an advisory gives the largest area where GPS may not be available, not a sign that the transmitter was on or reached aircraft at cruise height. Two errors in reading the non-US notices were fixed after the first screen and before the localizer ran: warnings that interference may occur in a whole flight region, with no test and no source, had been read as tests. Neither changed the outcome. What would make the test possible: a year of non-US test notices (the record begins in November 2026), a separate test, set in advance, of a measure that sees weaker tests, and single-site days at a known jammer. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/source-areas.md">Full record: the rules, the screen and the result</a> and <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/source-areas-cases.csv">the case list with each source</a></p>
-<p>Earlier tests of the same localizer against two known sites near Kaliningrad are in the <a href="/reports/first-year#year">first-year report</a>. It gave an area but could not tell two sites 21 km apart.</p>
+<p>An aircraft first loses an accurate position about one radio horizon from a jammer on the ground, so the edges of an affected area should point back to the source. The test needed at least 20 announced GPS tests at 8 or more separate centres, with the rules set in advance. Of 1,641 test-days screened, 52 reached aircraft, all at White Sands Missile Range, New Mexico. That gave 2 cases, and neither had enough data for an estimate, so no case was scored.</p>
+<p>An advisory gives the largest area where GPS may not be available. It does not show that the transmitter was on. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/source-areas.md">Full record</a> and <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/source-areas-cases.csv">case list</a>. In <a href="/reports/first-year#year">earlier tests</a> the method gave an area but could not tell two sites 21 km apart.</p>
 </div>
 </details>
 <details class="check" id="ground">
 <summary class="check-row"><span class="check-name">Ground reference stations</span><span>6 stations, 8 days</span><span>No station was flagged while nearby aircraft were degraded. The jammers were beyond the stations' line of sight.</span><span><span class="chip st-parked">Not used</span></span></summary>
 <div class="check-body">
-<p>Permanent GNSS reference stations log every satellite's signal strength. Six European stations 110–486 km from the Kaliningrad coast were tested on six jammed days and two quiet days, with the rule fixed before any download.</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
-  <tbody>
-    <tr><td>Do stations near the southern Baltic see the interference that aircraft see?</td><td>No flagged minutes on any of 48 station-days, while aircraft within 150 km were degraded for 1,945 minutes. A ground antenna sees a coastal jammer only within about 35–60 km, against about 410 km for an aircraft at cruise</td><td><span class="chip st-planned">Null (expected)</span></td></tr>
-  </tbody>
-</table></div>
-<p>The detector itself works: it caught a local drop at one Latvian station on 16–17 May 2026 that its neighbours didn't see. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/ground-stations.md">Full ground-station report</a></p>
+<p>Six European reference stations, 110–486 km from the Kaliningrad coast, were read on six jammed days and two quiet days, with the rule fixed before any download. No station flagged a minute on any of the 48 station-days, while aircraft within 150 km were degraded for 1,945 minutes. A ground antenna sees a coastal jammer only within about 35–60 km, against about 410 km for an aircraft at cruise height. The detector itself works, because it caught a local drop at one Latvian station on 16 and 17 May 2026. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/ground-stations.md">Full ground-station report</a></p>
 </div>
 </details>
 <details class="check" id="srb">
 <summary class="check-row"><span class="check-name">Solar radio bursts in GPS signal strength</span><span>19 burst days since 2003</span><span>It detected 6 of the 8 strongest bursts, and the mark was 80%.</span><span><span class="chip st-failed">Fail</span></span></summary>
 <div class="check-body">
-<p>A strong solar radio burst near GPS frequencies raises the noise in every GNSS antenna that can see the Sun. The carrier-to-noise ratio that receivers report (signal strength against noise) then falls at every sunlit station at once, and not at stations on the night side. A check looked for that pattern in the 30-second files of up to 51 fixed stations of the International GNSS Service. What it measures is receiver carrier-to-noise; the cause is inferred, so a detection would read "a drop consistent with a solar radio burst". The rule, the test days and three pass marks were committed before any station file was read. The test days are every day from 2003 on which NOAA's event list gives a burst of 10,000 solar flux units (SFU) or more at 1415 MHz, 19 in all, with a quiet day for each. Run on 11 Dec 2026:</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Mark (set before the test)</th><th>Result</th><th>Verdict</th></tr></thead>
-  <tbody>
-    <tr><td>Strong bursts are detected: at least 80% of the days with 50,000 SFU or more</td><td>6 of 8 days (75%). Detected: 6 and 13 Dec 2006, 15 Feb and 24 Sep 2011, 28 Aug 2022, 14 Dec 2023, with drops of 2.5 to 14 dB or most satellites lost. Missed: 9 Oct 2024, when NOAA lists 70,000 SFU and the sunlit stations fell by no more than 0.3 dB, and 11 Nov 2025, when they fell by 2.4 dB without meeting the rule</td><td><span class="chip st-failed">Fail</span></td></tr>
-    <tr><td>No false detections</td><td>None on 21 quiet days (474 of 504 hours could be checked) and none outside NOAA's listed bursts on the 21 days with one</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>The 17 stations a daily run would use, on their own</td><td>No false detection on 18 quiet days, but only 41% of those hours could be checked, and none of the 4 strong days from 2022 could be tested: these stations lie between 66° W and 121° E, so when a burst peaks too few of them are sunlit, or too few are in the dark</td><td><span class="chip st-planned">Pass, nothing tested</span></td></tr>
-  </tbody>
-</table></div>
-<p>The check failed its own test, so it is not shown anywhere else on this site or in any data file. Looked at afterwards, and no part of the test: on 11 Nov 2025 the drop lasted one 30-second sample and the rule asks for two; on 9 Oct 2024 the receivers recorded nothing on the L1 signal and about 1 dB on L2. Of the 11 weaker days (10,000 to 50,000 SFU), 3 were detected. A flux listed at 1415 MHz did not by itself say what receivers recorded at 1575 MHz. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/srb-cn0.md">Full record: the rule, the test and the result</a></p>
+<p>A strong solar radio burst lowers GPS signal strength at every sunlit ground station at once, and at none on the night side. The check looked for that pattern at up to 51 stations on the 19 days since 2003 with a burst of 10,000 solar flux units or more at 1415 MHz. The rule, the days and the pass marks were set in advance.</p>
+<p>It detected 6 of the 8 strongest bursts (75%) and missed those of 9 Oct 2024 and 11 Nov 2025, so it failed its mark of 80%. It made no false detection on 21 quiet days. The 17 stations a daily run would use could not test any of the four strong bursts since 2022. Because it failed, it is not used anywhere on this site or in its data. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/srb-cn0.md">Full solar burst report</a></p>
 </div>
 </details>
 <details class="check" id="swarm">
@@ -448,22 +389,13 @@
 <details class="check" id="smos">
 <summary class="check-row"><span class="check-name">L-band radars (SMOS)</span><span>14 days, October 2026</span><span>The AUC was 0.535, which is close to chance.</span><span><span class="chip st-failed">Fail</span></span></summary>
 <div class="check-body">
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/smos-rfi.md">Full SMOS report</a></p>
+<p>The check looked for the same 14 Arctic radars that <a href="#smap">SMAP</a> hears, in two weeks chosen in advance. SMOS heard 2 of them in both weeks, and the mark was 8. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/smos-rfi.md">Full SMOS report</a></p>
 </div>
 </details>
 <details class="check" id="radar">
 <summary class="check-row"><span class="check-name">Interference lines in weather radar</span><span>One day, 23 Oct 2026, 29 radars</span><span>Of 36 detections checked by eye, 31 were real, but crossing them did not locate an emitter.</span><span><span class="chip st-parked">Not used</span></span></summary>
 <div class="check-body">
-<p>A transmitter in a weather radar's band paints a thin line along one bearing. One day of open German and Finnish radar data (23 Oct 2026, 29 radars):</p>
-<div class="tw"><table data-tic-fold>
-  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
-  <tbody>
-    <tr><td>Finds a known source: the sun</td><td>Found in 43 of 54 sweeps with the sun in the beam, to within 0.23° of its computed bearing; 8 of the 11 misses were in rain</td><td><span class="chip st-validated">Pass</span></td></tr>
-    <tr><td>Detections are real spokes, not weather</td><td>Of 36 random clear-air detections reviewed by eye, 31 were spokes, 4 ambiguous and 1 rain (one reviewer, not blind)</td><td><span class="chip st-partial">Partly</span></td></tr>
-    <tr><td>Locates an emitter by crossing bearings from several radars</td><td>One three-radar crossing, against 2.7 expected by chance</td><td><span class="chip st-failed">Not yet</span></td></tr>
-  </tbody>
-</table></div>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radar-spokes.md">Full weather-radar report</a></p>
+<p>A transmitter in a weather radar's band paints a thin line along one bearing. The method found the sun, a known source, in 43 of 54 sweeps that should have shown it. Crossing the bearings of several radars gave one three-radar crossing, against 2.7 expected by chance, so it did not locate an emitter. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radar-spokes.md">Full weather-radar report</a></p>
 </div>
 </details>
 <details class="check" id="pico">
@@ -479,6 +411,7 @@
 <h2 id="next">Checks still open</h2>
 <ul>
   <li><strong>Weather balloons:</strong> 28 days with the rules fixed in advance, from 15 Dec 2026 to 11 Jan 2027.</li>
+  <li><strong>Balloon winds lost in the World Meteorological Organization's network:</strong> a second source of balloon data, on 28 days with the <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde-wmo.md">rules set in advance</a>. The daily run began in December 2026.</li>
   <li><strong>Severe GPS error:</strong> a second outside check, against Stanford GPS Lab's interference data (rfi.stanford.edu, CC BY-NC 4.0), on the <a href="#agreement">same rules as GPSJam's</a>.</li>
   <li><strong>NISAR:</strong> position accuracy, measured against a surveyed emitter or an announced test.</li>
   <li><strong>Source areas:</strong> the same test again when a year of test notices has built up, and days with a single known active site.</li>
@@ -504,7 +437,8 @@
   <li><strong>Set in advance.</strong> The rule and the pass mark were written down and published before the data was read, so they could not be adjusted to the result. Some reports call this pre-registered.</li>
   <li><strong>Held-out days.</strong> Days that were not used to design the method.</li>
   <li><strong>Known positives and look-alikes.</strong> Cases where interference is documented, and cases that look like it but are not, used to test the methods.</li>
-  <li><strong>CYGNSS, COSMIC-2, NISAR, SMAP.</strong> Satellite missions whose receivers hear GPS signals from orbit.</li>
+  <li><strong>CYGNSS, COSMIC-2, Sentinel-6A.</strong> Satellites whose receivers pick up GPS signals, and interference with them, from orbit.</li>
+  <li><strong>NISAR, SMAP, Sentinel-1.</strong> Satellites that measure the Earth by radar or radio. They also pick up other transmitters in their own bands.</li>
   <li><strong>MLAT, TDOA.</strong> Multilateration: finding an aircraft by the time difference of its signal at several ground receivers.</li>
   <li><strong>FIR.</strong> Flight information region: a block of airspace managed by one country or authority.</li>
   <li><strong>SBAS, EGNOS.</strong> A satellite correction service for aircraft GPS, and Europe&#x27;s version of it.</li>

@@ -5,7 +5,7 @@
 
 Sources:
   site_src/*.html     page bodies; first line is a JSON comment with title, description, nav
-  site_src/reports/*.html dated reports, linked from Validation (/reports/<name>)
+  site_src/reports/*.html dated reports, linked from Validation or Balloons (/reports/<name>)
   registry/sources.csv the licence registry (Sources page)
 Nothing private may go into site_src/: the public-repo check runs on these files like any other.
 """
@@ -26,12 +26,12 @@ SITE = "https://noisefloor.theintelligence.company"   # absolute URLs for link p
 e = html.escape
 
 ORBIT_GEO = "https://orbit.theintelligence.company/geo"
-TABS = [("home", "Today", ""), ("map", "Map", "map"), ("charts", "Trends", "charts"), ("sea", "Sea", "sea"), ("space", "Space", "space")]
+TABS = [("home", "Today", ""), ("map", "Map", "map"), ("charts", "Trends", "charts"), ("sea", "Sea", "sea"),
+        ("balloons", "Balloons", "balloons"), ("space", "Space", "space")]
 SECTIONS = {   # tab -> sub-pages shown in the section bar: (page key, label, href, one line for the About menu)
     # the GEO belt moved to Orbit on 18 Nov 2026 (Orbit owns objects in orbit; Noisefloor keeps sun outages)
     "space": [("space", "Space weather", "space", ""), ("sun", "Sun outages", "sun", ""), ("orbit-geo", "GEO belt (Orbit)", ORBIT_GEO, "")],
     "about": [("guide", "Plain-language guide", "guide", "What the site shows, in everyday words"),
-              ("balloons", "Weather balloons", "balloons", "What weather balloons can and can't show about GPS interference"),
               ("methods", "Methods", "methods", "How each measure works and what it can't see"),
               ("validation", "Validation", "validation", "Every measurement, its latest test and what failed"),
               ("data", "Data and downloads", "data", "Daily files, their columns and licences"),
@@ -112,7 +112,7 @@ PAGE = """<!doctype html>
 
 
 def nav_html(active):
-    """The six main items: five tabs and the About menu. A page inside a section lights up its tab."""
+    """The seven main items: six tabs and the About menu. A page inside a section lights up its tab."""
     tab = SECTION_OF.get(active, active)
     tabs = "".join(f'<a href="/{href}"' + (' aria-current="page"' if key == tab else "") + f">{e(label)}</a>"
                    for key, label, href in TABS)
@@ -143,8 +143,8 @@ def read_page(name):
     return json.loads(m.group(1)), raw[m.end():]
 
 
-ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "tic-swx.js", "tic-swx.css", "balloons.js", "balloons-history.js", "blind-spots.js")
-REPORTS = ("reports/case-studies.html", "reports/first-year.html")   # dated reports; Validation links to them
+ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-notams.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "tic-swx.js", "tic-swx.css", "balloons.js", "balloons-history.js", "blind-spots.js")
+REPORTS = ("reports/case-studies.html", "reports/first-year.html", "reports/balloon-sites.html")   # dated reports; Validation or Balloons links to each
 REDIRECTS = (("/lanes", "/validation"), ("/reports", "/validation#cases"))   # moved pages (Cloudflare Pages _redirects)
 FONTS = os.path.join(SRC, "fonts")     # IBM Plex (SIL OFL 1.1, fonts/OFL.txt), served from this site so no visit contacts a font service
 ASSET_V = {}            # file -> short content hash; pages ask for /file?v=hash, so browsers can cache assets for a year
@@ -258,7 +258,7 @@ def _day(d):
 
 
 def sonde_sites_fills(top=30):
-    """The ranked launch-site table on /balloons, from site/data/sonde-sites.json (tools/sonde_site_rank.py)."""
+    """The ranked launch-site tables on /reports/balloon-sites, from site/data/sonde-sites.json (tools/sonde_site_rank.py)."""
     path = os.path.join(OUT, "data", "sonde-sites.json")
     if not os.path.exists(path):
         sys.exit("site/data/sonde-sites.json missing: run tools/sonde_site_rank.py first")
@@ -275,10 +275,14 @@ def sonde_sites_fills(top=30):
 
     def heard(p):
         h = p.get("heard")
-        return "not checked" if h is None else (f"heard: {h} flights" if h else "not heard")
-    rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+        return "not checked" if h is None else (f"heard: {h} flight{'' if h == 1 else 's'}" if h else "not heard")
+    def place(p):                                        # "Samara (Russia)": the name, never the FIPS code
+        name = re.sub(r" \((?:Rs|\d+-\d)\)", "", p["name"])     # NOAA's own tags: "(Rs)", "(26629-0)"
+        country = p.get("country_name") or p["country"]
+        return f"{name} ({country})" if country else name
+    rows = [[p["rank"], place(p), p["value"], f'{round(100 * p["aircraft_cover"])}%',
              why(p), heard(p)] for p in ranked[:top]]
-    heard_rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+    heard_rows = [[p["rank"], place(p), p["value"], f'{round(100 * p["aircraft_cover"])}%',
                    why(p), heard(p)] for p in ranked if p.get("heard")][:top]
     n_heard = sum(1 for p in ranked if p.get("heard"))
     head = ["Rank", "Launch site", "Value (0–100)", "Ground within 300 km with aircraft", "Interference", "SondeHub, 7 days"]

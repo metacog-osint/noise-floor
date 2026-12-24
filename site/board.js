@@ -86,6 +86,20 @@
     return xs.length < 2 ? (xs[0] || "") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
   }
 
+  function spaceWeather(day) {             // one line for the day under the list; an event keeps its own only where it says more
+    var S = window.SwxHours;
+    S.day(day).then(function (whole) {
+      S.fill($("ev-swx-line"), whole, { link: false });
+      $("ev-swx").hidden = false;
+      Array.prototype.forEach.call($("ev-list").querySelectorAll("[data-swx-day]"), function (el) {
+        S.hours(day, el.getAttribute("data-swx-h0"), el.getAttribute("data-swx-h1")).then(function (r) {
+          if (S.standsOut(r, whole)) S.fill(el, r, { short: true, link: false });
+          else if (el.parentNode) el.parentNode.removeChild(el);
+        });
+      });
+    });
+  }
+
   function render(b) {
     var h = b.hotspots, c = b.changes, day = (h && h.day) || (c && c.day) || "";
     // the bottom line
@@ -159,7 +173,8 @@
           '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC" + esc(localHours(te.day, e.h0, e.h1)) + "</span>" + (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") +
           (window.SwxHours ? '<span class="note swx" data-swx-day="' + esc(te.day) + '" data-swx-h0="' + (+e.h0) + '" data-swx-h1="' + (+e.h1) + '" data-swx-short data-swx-nolink></span>' : "") + "</li>";
       }).join("") : '<li class="loading">No major or notable event that day.</li>');
-      if (window.SwxHours && evs.length) window.SwxHours.fillAll($("ev-list")).then(function () { var k = $("ev-swx"); if (k) k.hidden = false; });
+      if (window.SwxHours && evs.length && $("ev-swx-line")) spaceWeather(te.day);
+      else if ($("ev-swx")) $("ev-swx").hidden = true;
       var more = [];
       if (all.length > 6) more.push(n(all.length - 6) + " more major or notable event" + (all.length === 7 ? "" : "s") + " on the map");
       if (te.bursts) more.push(n(te.bursts) + " short burst" + (te.bursts === 1 ? "" : "s") + " of interference, minutes long");
@@ -194,8 +209,8 @@
       // The list holds at most eight areas and an area may have no named place, so the rest of the count is said:
       // "…, and 1 more".
       var COV = { not_covered: " (not covered that day)", thin: " (thin coverage that day)" };
-      var names = function (xs, count) {
-        var named = xs.filter(function (r) { return r.label || r.near; }).map(function (r) { return (r.label || r.near) + (COV[r.coverage] || ""); });
+      var names = function (xs, count, skip) {       // skip: a coverage note the group's own heading already says
+        var named = xs.filter(function (r) { return r.label || r.near; }).map(function (r) { return (r.label || r.near) + (r.coverage !== skip && COV[r.coverage] || ""); });
         var rest = (count || 0) - named.length;
         if (rest > 0) named.push(named.length ? "and " + n(rest) + " more" : n(rest) + " with no named place nearby");
         return named.join(", ") || "None";
@@ -203,12 +218,15 @@
       // areas with recent interference and no jamming-scale day this week that can't be said to have fallen below it
       var un = c.unclear_reasons || {}, few = un.few_aircraft || 0, flat = un.share_not_lower || 0;
       var why = function (k) { return (c.unclear || []).filter(function (r) { return r.reason === k; }); };
-      set("wk", "<dt>Started (" + n(c.new_count) + ")</dt><dd>" + esc(names(c.new || [], c.new_count)) + "</dd>" +
-        "<dt>Fell below jamming scale (" + n(c.below_count || 0) + ")</dt><dd>" + esc(names(c.below || [], c.below_count)) + "</dd>" +
-        (few ? "<dt>Too few aircraft to tell (" + n(few) + ")</dt><dd>" + esc(names(why("few_aircraft"), few)) + "</dd>" : "") +
-        (flat ? "<dt>Under jamming scale, but no lower share (" + n(flat) + ")</dt><dd>" + esc(names(why("share_not_lower"), flat)) + "</dd>" : "") +
-        "<dt>Ended (" + n(c.ended_count) + ")</dt><dd>" + esc(names(c.ended || [], c.ended_count)) + "</dd>" +
-        "<dt>Running " + n(c.long_running_days) + " days or more</dt><dd>" + n(c.long_running) + " areas</dd>");
+      var group = function (head, rows, count, skip) {           // a group with nothing in it is left out
+        return count ? "<dt>" + head + " (" + n(count) + ")</dt><dd>" + esc(names(rows, count, skip)) + "</dd>" : "";
+      };
+      set("wk", group("Started", c.new || [], c.new_count) +
+        group("Fell below jamming scale", c.below || [], c.below_count) +
+        group("Too few aircraft to tell", why("few_aircraft"), few, "not_covered") +
+        group("Under jamming scale, but no lower share", why("share_not_lower"), flat) +
+        group("Ended", c.ended || [], c.ended_count) +
+        (c.long_running ? "<dt>Running " + n(c.long_running_days) + " days or more</dt><dd>" + n(c.long_running) + " areas</dd>" : ""));
     }
 
     // across the spectrum (the rows are in the page; dash.js fills space weather, sun outages, solar radio and at sea)
