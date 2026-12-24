@@ -13,7 +13,8 @@ aircraft's next reading, if that came within 60 seconds. The next reading was al
 up to a minute old, 64% for those 1 to 5 minutes old, and 33% for those over 30 minutes old. Readings over a minute old graded 1.9% of reports.
 
 ## The rule under test
-`--fresh-out` writes a second set of tables from the same read. The main set is the same with or without it.
+The two rules are named `carried` (the last value, however old) and `near` (this one). `--reading` picks one, and
+`--other-out` also writes the set under the other rule from the same read.
 
 1. The kept reports are the same in both sets, so the positions and the aircraft heard don't change.
 2. A report is graded by the last NACp and NIC if each is at most 60 seconds old. Otherwise it is graded by the aircraft's

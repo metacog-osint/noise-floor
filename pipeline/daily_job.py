@@ -134,6 +134,12 @@ def outputs(day):
             + [os.path.join(ANALYSIS, f"{day}.{k}") for k in ("sbas.json", "anomalies.json", "bursts.json")])
 
 
+def extra_tables(day):
+    """Tables some days have beside outputs(): distinct aircraft per region-hour (from 17 Nov 2026), and aircraft heard with
+    their accuracy unknown (the near reading rule)."""
+    return [p for p in (os.path.join(DAILY, f"{day}.{k}.parquet") for k in ("region_hourly", "unknown")) if os.path.exists(p)]
+
+
 def loss_outputs(day):
     """--position-loss files, if this run made them."""
     return [p for p in (os.path.join(DAILY, f"{day}.{k}") for k in ("loss.parquet", "loss_daily.parquet")) if os.path.exists(p)]
@@ -159,8 +165,7 @@ def upload(day, with_analysis=True, extra=(), done=True):
            "--notes", NOTES.format(month=day[:7]), "--latest=false")
         _ASSETS[(REPO, tag)] = {}
     files = outputs(day) if with_analysis else outputs(day)[:4]
-    rh = os.path.join(DAILY, f"{day}.region_hourly.parquet")    # distinct aircraft per region-hour (from 17 Nov 2026)
-    files += [rh] if os.path.exists(rh) else []
+    files += extra_tables(day)
     keep_old_versions(tag, [*files, *extra, os.path.join(SITE, f"{day}.hotspots.json"), os.path.join(SITE, f"{day}.map.json")])
     gh("release", "upload", tag, "-R", REPO, "--clobber", *files, *extra, os.path.join(SITE, f"{day}.hotspots.json"))
     if done:
@@ -169,24 +174,25 @@ def upload(day, with_analysis=True, extra=(), done=True):
 
 
 def keep_old_versions(tag, paths):
-    """Before an upload replaces a day's JSON outputs (a forced rerun, --reanalyse, --spoof-only), keep the earlier ones
-    as `<name>.v<n>.json` on the same release (retention rule, 18 Nov 2026). Skipped when the old asset is byte-for-byte
+    """Before an upload replaces a day's outputs (a forced rerun, --reanalyse, --spoof-only), keep the earlier ones as
+    `<name>.v<n>.json` or `<name>.v<n>.parquet` on the same release (retention rule, 18 Nov 2026; tables from 24 Dec). Skipped when the old asset is byte-for-byte
     the new file. The `.v<n>` names match no reader's pattern. Raises on any failure, so the overwrite does not go ahead."""
     have = assets(REPO, tag) or {}
     kept = []
     for p in paths:
         name = os.path.basename(p)
-        if not name.endswith(".json") or name not in have or not os.path.exists(p):
+        ext = os.path.splitext(name)[1]
+        if ext not in (".json", ".parquet") or name not in have or not os.path.exists(p):
             continue
         with tempfile.TemporaryDirectory() as tmp:
             old = download(REPO, tag, name, tmp, have[name])
             if open(old, "rb").read() == open(p, "rb").read():
                 continue
-            stem = name[:-len(".json")]
+            stem = name[:-len(ext)]
             n = 1
-            while f"{stem}.v{n}.json" in have:
+            while f"{stem}.v{n}{ext}" in have:
                 n += 1
-            dst = os.path.join(tmp, f"{stem}.v{n}.json")
+            dst = os.path.join(tmp, f"{stem}.v{n}{ext}")
             os.replace(old, dst)
             gh("release", "upload", tag, "-R", REPO, dst)          # no --clobber: a unique name
             have[os.path.basename(dst)] = os.path.getsize(dst) if os.path.exists(dst) else 0

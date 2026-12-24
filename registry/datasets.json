@@ -73,6 +73,8 @@
   {"where": "release:layer-work", "why": "working files behind the 7-day and 28-day satellite windows"},
   {"where": "release:swx-data-history/dst-offset.json", "why": "a note the space weather builder keeps for itself on which USGS Dst series it reads"},
   {"where": "release:superseded", "why": "earlier versions of published files, kept for the record"},
+  {"where": "release:superseded-pnt-{month}", "why": "earlier versions of published files, kept for the record"},
+  {"where": "release:staging-pnt-{month}", "why": "files being checked before they replace the published ones"},
   {"where": "site:/data/today-map.svg", "why": "picture for the Today page"},
   {"where": "site:/data/today-map-dark.svg", "why": "picture for the Today page"},
   {"where": "site:/feeds/{any}", "why": "listed one by one in /feeds/index.json"}
