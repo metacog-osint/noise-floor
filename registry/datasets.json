@@ -316,7 +316,7 @@
    "file": "{day}.hotspots.json",
    "format": "json",
    "status": "live",
-   "meaning": "The day's share of aircraft-cells with severe GPS error in each named area of the Trends page.",
+   "meaning": "The day's share of aircraft-cells with severe GPS error in each named area of the Trends page, over cells with 3 or more aircraft. A file without min_aircraft also counts cells that only one or two aircraft crossed.",
    "cannot_see": "Places with too few aircraft: read the day's coverage file first, because no reading there means not seen, never quiet. Aircraft that stop sending a position altogether are missing here too (see position loss).",
    "cadence": "daily",
    "licence": "odbl",
@@ -330,6 +330,7 @@
     {"name": "regions{}.share", "type": "number", "unit": "%", "what": "share of aircraft-cells with severe GPS error"},
     {"name": "regions{}.aircraft_hexes", "type": "integer", "unit": "aircraft-cells", "what": "the denominator"},
     {"name": "regions{}.bad_live", "type": "integer", "unit": "aircraft-cells", "what": "the numerator"},
+    {"name": "min_aircraft", "type": "integer", "unit": "aircraft", "what": "fewest aircraft in a cell that counts"},
     {"name": "regions{}.box", "type": "list", "unit": "deg", "what": "lat min, lat max, lon min, lon max"}
    ]
   },
@@ -1509,7 +1510,7 @@
    "path": "/data/trend.json",
    "format": "json",
    "status": "live",
-   "meaning": "The daily share of aircraft-cells with severe GPS error in each named area of the Trends page, since 1 Oct 2025.",
+   "meaning": "The daily share of aircraft-cells with severe GPS error in each named area of the Trends page, since 1 Oct 2025, over cells with 3 or more aircraft. The files under /data/areas give the same shares.",
    "cannot_see": "Places with too few aircraft: read the day's coverage file first, because no reading there means not seen, never quiet. Aircraft that stop sending a position altogether are missing here too (see position loss).",
    "cadence": "site update",
    "licence": "odbl",
@@ -1518,6 +1519,7 @@
    "freshness_key": "aircraft",
    "fields": [
     {"name": "measure", "type": "string", "unit": null, "what": "what share means"},
+    {"name": "min_aircraft", "type": "integer", "unit": "aircraft", "what": "fewest aircraft in a cell that counts"},
     {"name": "days", "type": "list", "unit": null, "what": "UTC days, oldest first"},
     {"name": "regions", "type": "object", "unit": null, "what": "one entry per named area"},
     {"name": "regions{}.box", "type": "list", "unit": "deg", "what": "lat min, lat max, lon min, lon max"},
