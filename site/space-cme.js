@@ -41,9 +41,9 @@
   }
   function kpNote(k) {                     // NOAA's G level for the top of the range, by NOAA's own threshold
     if (!k || k.max === null || k.max === undefined) return "";
-    var g = Math.max(0, Math.min(5, Math.floor(k.max) - 4));
+    var g = [4.67, 5.67, 6.67, 7.67, 9].filter(function (e) { return k.max >= e - 1e-6; }).length;   // NOAA's G levels by Kp
     return g > 0 ? "A Kp of " + k.max + " would be G" + g + " (" + NAMES[g] + ") on NOAA's geomagnetic storm scale."
-      : "That is below Kp 5, where NOAA's geomagnetic storm scale begins (G1).";
+      : "That is below G1, where NOAA's geomagnetic storm scale begins (Kp 4.67).";
   }
   function kpAngles(k) {
     var a = (k && k.by_clock_angle_deg) || {}, bits = ["90", "135", "180"].filter(function (x) { return a[x] !== null && a[x] !== undefined; })
@@ -80,6 +80,7 @@
     if (impactText(f.impact)) subs.push("<p>" + esc(impactText(f.impact)) + "</p>");
     if (cmeLine(f)) subs.push("<p>" + cmeLine(f) + "</p>");
     var earlier = (f.earlier_runs || []).filter(function (r) { return r && ms(r.run_completed) !== null; });
+    if (earlier.every(function (r) { return ms(r.predicted_arrival) === t; })) earlier = [];   // nothing changed: nothing to say
     subs.push('<p class="small">Model run ' + (f.link ? link(f.link, f.run || "in NASA's catalogue") : esc(f.run || "")) + (whenOf(f.run_completed) ? ", completed " + whenOf(f.run_completed) : "") +
       ", by the " + esc(f.by || "NASA Moon to Mars Space Weather Analysis Office") + "." +
       (earlier.length ? " " + (earlier.length === 1 ? "An earlier run" : earlier.length + " earlier runs") + " of the same CME gave " + earlier.map(function (r) {

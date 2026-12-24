@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=cb60f3b5bb">
+<link rel="stylesheet" href="/style.css?v=9dc4c621dc">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -27,12 +27,12 @@
 <link rel="stylesheet" href="/tic-fold.css?v=9125ae73fa">
 <link rel="stylesheet" href="/tic-shell.css?v=ab2084a6ce">
 <script defer src="/tic-fold.js?v=af693a02c1"></script>
-<script defer src="/site.js?v=4bda1e2964"></script>
+<script defer src="/site.js?v=3aae9b97f1"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<script defer src="/space.js?v=d95caa219d"></script><script defer src="/space-parts.js?v=a2e2c54a9f"></script><script defer src="/space-radiation.js?v=4fd3ca1003"></script>
+<script defer src="/space.js?v=d0ecf8d40b"></script><script defer src="/space-parts.js?v=a2e2c54a9f"></script><script defer src="/space-radiation.js?v=4fd3ca1003"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -43,7 +43,7 @@
 <div class="brand-row"><a class="brand" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect class="mark-bg" x=".5" y=".5" width="27" height="27" rx="6"/><path class="mark-line" d="M5 17H9L10.6 10L12.4 20L14.2 12.5L15.8 17H23" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>Noisefloor</b><small>The Intelligence Company</small></span></a><a class="tic-layer" href="https://theintelligence.company/#layers">Spectrum layer</a></div>
 <div class="site-tools"><span class="clock" id="clock" aria-hidden="true"></span><span id="time-settings"></span></div>
 </div>
-<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space" aria-current="page">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/balloons"><b>Weather balloons</b><span>What weather balloons can and can&#x27;t show about GPS interference</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>What was tested, including what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/lanes"><b>Roadmap</b><span>What is built, being tested or planned</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav><p data-tic-swx hidden></p></div>
+<div class="wrap"><nav class="tabs" aria-label="Main"><div class="tabs-scroll"><a href="/">Today</a><a href="/map">Map</a><a href="/charts">Trends</a><a href="/sea">Sea</a><a href="/space" aria-current="page">Space</a></div><details class="menu"><summary>About<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="menu-pop"><a href="/guide"><b>Plain-language guide</b><span>What the site shows, in everyday words</span></a><a href="/balloons"><b>Weather balloons</b><span>What weather balloons can and can&#x27;t show about GPS interference</span></a><a href="/methods"><b>Methods</b><span>How each measure works and what it can&#x27;t see</span></a><a href="/validation"><b>Validation</b><span>Every measurement, its latest test and what failed</span></a><a href="/data"><b>Data and downloads</b><span>Daily files, their columns and licences</span></a><a href="/sources"><b>Sources and licences</b><span>Every source, and what it may be used for</span></a><a href="/terms"><b>Terms</b><span>Use, reuse and limits</span></a></div></details></nav><p data-tic-swx hidden></p></div>
 <nav class="subnav" aria-label="Space"><div class="wrap"><a href="/space" aria-current="page">Space weather</a><a href="/sun">Sun outages</a><a href="https://orbit.theintelligence.company/geo">GEO belt (Orbit)</a></div></nav>
 </header>
 <main id="main">
@@ -65,7 +65,7 @@
 <details class="swx-terms">
 <summary>What G, R, S, Kp and pfu mean</summary>
 <p>G (geomagnetic storms), R (radio blackouts) and S (solar radiation storms) are <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's Space Weather Scales</a>, each from 1 (minor) to 5 (extreme). Below level 1 the page writes "G0, below G1".</p>
-<p>Kp is an index of how disturbed Earth's magnetic field is, from 0 to 9, given for each 3-hour window. G1 begins at Kp 5.</p>
+<p>Kp is an index of how disturbed Earth's magnetic field is, from 0 to 9, given for each 3-hour window. G1 begins at Kp 5−, written 4.67.</p>
 <p>A solar flare is a burst of X-rays from the sun. Flares are classed A, B, C, M and X by their peak X-ray brightness, each letter ten times the one before. R1 begins at an M1 flare.</p>
 <p>pfu is particle flux units: particles per square centimetre per second per steradian. S1 begins when protons with energies of 10 MeV and above reach 10 pfu.</p>
 </details>
@@ -86,7 +86,7 @@
 
 <section id="geomagnetic" data-part-group="storms" aria-labelledby="geo-h" data-part-summary="Kp by 3-hour window, the usual level, NOAA's 3-day forecast and 27-day outlook, and the solar wind.">
 <h2 id="geo-h">Geomagnetic activity</h2>
-<p class="swx-what">How disturbed Earth's magnetic field is. Kp is an index of that disturbance from 0 to 9, given for each 3-hour window. NOAA's G scale for geomagnetic storms runs from G1 (minor) to G5 (extreme) and begins at Kp 5.</p>
+<p class="swx-what">How disturbed Earth's magnetic field is. Kp is an index of that disturbance from 0 to 9, given for each 3-hour window. NOAA's G scale for geomagnetic storms runs from G1 (minor) to G5 (extreme) and begins at Kp 5−, written 4.67.</p>
 <dl class="swx-now" id="geo-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
 <div id="geo-more"></div>
 <div id="geo-charts"></div>
@@ -96,7 +96,7 @@
 <h2 id="reg-h">Geomagnetic activity by region</h2>
 <p class="swx-what">Kp is one number for the whole planet every three hours, and a disturbance can be strong in one region and weak in another. These are measured values from five other institutes: some come faster than Kp, some cover one region or one station. None of them is NOAA's G scale, and they do not compare with each other.</p>
 <div id="reg-body"><p class="small">Loading…</p></div>
-<script defer src="/space-more.js?v=d284423393"></script>
+<script defer src="/space-more.js?v=9f712d8bc4"></script>
 </section>
 
 <section id="aurora" data-part-group="storms" aria-labelledby="aur-h" data-part-summary="Two NOAA models: where aurora should be, and the electric field at the ground in the US and southern Canada.">
@@ -127,7 +127,7 @@
 <h3 id="hf-beacons-h">Observed: beacon transmissions heard, the day before</h3>
 <p class="swx-what">The NCDXF/IARU beacons are 18 fixed transmitters around the world. Each sends for ten seconds on five bands, 20 to 10 m, once every three minutes on a published schedule, so each makes 20 transmissions an hour on each band. Automatic receivers of the Reverse Beacon Network report each one they decode. The table counts, for the last whole UTC day, how many of one region's beacon transmissions were decoded in another region, in the hours when that path is usually heard.</p>
 <div id="hf-beacons"><p class="small">Loading…</p></div>
-<script defer src="/space-hf.js?v=046a6d8c7e"></script>
+<script defer src="/space-hf.js?v=d65bc11f0f"></script>
 </section>
 
 <section id="solar-radio" data-part-group="hf" aria-labelledby="radio-h" data-part-summary="The flare class now, F10.7 over 30 days and NOAA's forecast of radio blackouts.">
@@ -172,11 +172,11 @@
 <script defer src="/space-notices.js?v=4219a61206"></script>
 </section>
 
-<section id="cme-forecasts" data-part-group="forecasts" aria-labelledby="cme-h" data-part-summary="NASA's research model runs of when a CME's shock will reach Earth, beside what was observed.">
+<section id="cme-forecasts" data-part-group="forecasts" aria-labelledby="cme-h" data-part-summary="NASA's research model runs of when the shock of a coronal mass ejection (CME) will reach Earth, beside what was observed.">
 <h2 id="cme-h">Forecast CME arrivals</h2>
 <p class="swx-what">A coronal mass ejection (CME) is a cloud of charged gas and magnetic field thrown off the sun. One aimed at Earth takes about one to four days to cross, and the shock at its front can start a geomagnetic storm when it arrives. This part lists model forecasts of when that shock will reach Earth. Every arrival time here is a forecast from a NASA research model. It is not a measurement and it is not an official forecast: NOAA's official forecast is in its watches, under <a href="#notices">Alerts and advisories</a>.</p>
 <div id="cme-body"><p class="small">Loading…</p></div>
-<script defer src="/space-cme.js?v=ae562a6c83"></script>
+<script defer src="/space-cme.js?v=bd8898ded7"></script>
 </section>
 
 <section id="howto" data-part-group="reading" class="howto" aria-labelledby="howto-h" data-part-summary="Where the values come from, what observed, estimated, modelled and forecast mean here, and the limits.">
@@ -197,13 +197,13 @@
   <li><strong>Other geomagnetic indices.</strong> Hp30, Dst, the polar cap index, Canada's zone levels, Finland's R-index and the USGS observatories come from their own institutes. They are provisional, and each has its own scale. USGS publishes Dst in two versions. When one of them jumps and the other does not, the page reads the other and says so. <a href="/methods#space-weather-regional">How that part is produced</a>.</li>
   <li><strong>Aurora and the electric field at the ground.</strong> Both are outputs of NOAA models. The first is not a sighting of aurora. The second is not a measured field and not a current in any power line. <a href="/methods#aurora-geoelectric">What is published from each</a>.</li>
   <li><strong>Geostationary orbit and satellite drag.</strong> These parts describe the surroundings satellites fly through: what was measured and, apart from it, what is forecast or modelled. Neither says that anything happened to a satellite.</li>
-  <li><strong>Charts.</strong> A named dashed line is one of NOAA's own thresholds: Kp 5 for G1, 10 pfu of protons for S1, and NOAA's electron alert level. Shading and bar colours only tell observed, estimated and forecast values apart; they are not alert levels. Each chart has its values in a table beneath it.</li>
+  <li><strong>Charts.</strong> A named dashed line is one of NOAA's own thresholds: Kp 5 for G1 (which begins at Kp 5−, written 4.67), 10 pfu of protons for S1, and NOAA's electron alert level. Shading and bar colours only tell observed, estimated and forecast values apart; they are not alert levels. Each chart has its values in a table beneath it.</li>
   <li><strong>Limits.</strong> NOAA's scale descriptions say what a level can do in general. This page does not say what space weather did to any particular satellite, receiver or flight.</li>
   <li><strong>Credits.</strong> NOAA Space Weather Prediction Center data is a US Government work in the public domain. The scintillation nowcast carries the European Space Agency's credit beside it. The file behind this page is open for other sites to read: <a href="/data/swx/current.json">current.json</a>.</li>
 </ul>
 </section>
 
-<p class="small terms-caveat">Everything here is measured from public data and is a reading, not a verdict; each place is compared with its own usual level. <a href="/methods">How it works</a></p>
+<p class="small terms-caveat">Values here are measured, modelled or forecast, and each is labelled. <a href="/methods">How it works</a></p>
 <details class="more-detail terms-block" id="terms">
   <summary>Terms on this page</summary>
   <ul class="small">
@@ -225,7 +225,7 @@
 <p>A daily, open picture of interference with satellite navigation and communications, from licence-clean sources. It measures effects, not causes, and no grade names a perpetrator.</p>
 <p class="small">Aircraft data: <a href="https://www.adsb.lol/">adsb.lol</a> contributors (ODbL 1.0); derived data is published under ODbL. NISAR data: NASA/JPL-ISRO via ASF DAAC. Every source and its licence: <a href="/sources">Sources and licences</a>.</p>
 </div>
-<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="/lanes">Roadmap</a><a href="https://theintelligence.company/tradecraft/">Tradecraft</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
+<nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="https://theintelligence.company/tradecraft/">Tradecraft</a><a href="/terms">Terms</a><a href="https://github.com/metacog-osint/noise-floor">Source code (AGPL-3.0)</a></nav>
 </div></footer>
 </body>
 </html>

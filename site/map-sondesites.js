@@ -48,7 +48,7 @@
   }
   // tip rows ([label, value]) for map.js renderTip
   function describe(s, fc) {
-    var p = s.p, out = [["", "Weather balloon launch site " + p.name + (p.country ? " (" + p.country + ")" : "") + (p.wmo ? " · WMO " + p.wmo : "")]];
+    var p = s.p, out = [["", "Weather balloon launch site " + p.name + (p.country_name || p.country ? " (" + (p.country_name || p.country) + ")" : "") + (p.wmo ? " · WMO " + p.wmo : "")]];
     out.push(["Value", (p.value == null ? "–" : p.value.toFixed(0)) + " of 100" + (p.rank ? ", rank " + p.rank : "")]);
     out.push(["Aircraft see", pct(p.aircraft_cover) + " of the ground within 300 km"]);
     var near = p.measured > 0 && p.measured >= (p.suspected || 0) && p.measured_km != null ? "measured " + p.measured_km.toLocaleString() + " km away"

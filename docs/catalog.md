@@ -58,7 +58,9 @@ It is checked twice by `tools/contracts.py`:
   `unseen`. `tests/test_contracts.py` fails when a contract has no such call.
 - **At every site update, before the upload**, on the newest three files of each dataset. A site file that lost a field
   stops the update, and the site keeps its last good copy. A release file is already published, so the run only names it. A
-  file whose builder failed is missing, not broken: it is named too, and the update goes on.
+  file whose builder failed is missing, not broken: it is named too, and the update goes on. The item feed is the exception:
+  when it is missing, breaks its contract or fails the linter, `tools/feed_guard.py` keeps the last published feed, names the
+  fault in `board.json`, and the rest of the site goes out.
 
 A source that is down must not break a contract, or an outage would stop the site. `tests/test_swx_now.py` builds the space
 weather file with each NOAA file missing in turn, and with all of them missing.

@@ -41,6 +41,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /map-hot.js
   Cache-Control: public, max-age=31536000, immutable
+/map-notams.js
+  Cache-Control: public, max-age=31536000, immutable
 /map-sondesites.js
   Cache-Control: public, max-age=31536000, immutable
 /map-card.js
