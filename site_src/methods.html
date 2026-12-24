@@ -1,14 +1,18 @@
-<!--{"title": "Methods · Noisefloor", "description": "How Noisefloor measures GNSS degradation from ADS-B, finds L-band emitters in NISAR radar data, predicts sun outages, and reports NOAA's space weather levels and their effects.", "nav": "methods"}-->
+<!--{"title": "Methods · Noisefloor", "description": "How each Noisefloor measurement is made, what it leaves out and what it can't show.", "nav": "methods"}-->
 <h1>How it works</h1>
-<p class="lede">Three methods are built and tested. Each has a fuller write-up in the repository; this page is the short version.</p>
+<p class="lede">This page says how each measurement is made and what it can't show. Open a row to read about it. <a href="/validation">Validation</a> says how well each one did when it was tested.</p>
 
-<h2 id="adsb">GNSS degradation from aircraft (ADS-B)</h2>
-<p>Aircraft broadcast their own position quality: NACp (accuracy) and NIC (integrity). When GNSS is jammed, spoofed or degraded by space weather, those numbers drop. The processor reads a full day of worldwide ADS-B and works out, for each H3 cell (resolution 4, about 1,770 km²), the share of aircraft whose accuracy degraded.</p>
+<h2>Aircraft</h2>
+<div class="checks">
+<details class="check" id="adsb" open>
+<summary class="check-row check-two"><span class="check-name">Aircraft with severe GPS error</span><span>The share of aircraft in each area that report poor GPS accuracy themselves.</span></summary>
+<div class="check-body">
+<p>Aircraft broadcast their own position quality: NACp (accuracy) and NIC (integrity). When GNSS is jammed, spoofed or degraded by space weather, those numbers drop. Noisefloor reads a full day of worldwide aircraft broadcasts (ADS-B) and works out the share of aircraft whose accuracy degraded, for each map cell of about 1,770 km² (H3 resolution 4, about 40 km across).</p>
 <div class="tw"><table data-tic-fold>
   <thead><tr><th>Measure</th><th>Threshold</th><th>What it's for</th></tr></thead>
   <tbody>
-    <tr><td>Gross</td><td>NACp below 8: uncertainty of 93 m or worse</td><td>Severe GPS error; directly comparable with GPSJam</td></tr>
-    <tr><td>Accuracy</td><td>NACp below 10, counted only for aircraft that showed 10 m capability that day</td><td>Finer degradation, including space weather and SBAS problems</td></tr>
+    <tr><td>Severe GPS error</td><td>NACp below 8: the position could be off by 93 m or more</td><td>Interference. It is directly comparable with GPSJam</td></tr>
+    <tr><td>10 m accuracy</td><td>NACp below 10, counted only for aircraft that showed 10 m capability that day</td><td>Finer degradation, including space weather and correction-service problems</td></tr>
   </tbody>
 </table></div>
 <h3>What's kept, and what's filtered out</h3>
@@ -16,236 +20,151 @@
   <li><strong>Only the aircraft's own GNSS:</strong> version-2 reports of type <code>adsb_icao</code>. Multilateration, TIS-B and rebroadcast positions are dropped.</li>
   <li><strong>Airborne only</strong> (1,000 ft or more), sampled at most every 30 s per aircraft, so fast and slow reporters weigh alike.</li>
   <li><strong>Faulty avionics:</strong> an aircraft bad where its peers are fine is dropped for the day. A jammed flight is bad among bad neighbours and stays in.</li>
-  <li><strong>Post-exposure:</strong> after an aircraft's first genuinely jammed cell-hour, later degraded reports 300 km or more away, among healthy peers, are tagged as downstream effects rather than new interference.</li>
+  <li><strong>Post-exposure:</strong> after an aircraft's first genuinely jammed cell-hour, later degraded reports 300 km or more away, among healthy peers, are tagged as carried over rather than counted as new interference.</li>
   <li><strong>Small samples:</strong> the cell score subtracts one bad aircraft (the formula GPSJam publishes), and maps colour only cells with 5 or more aircraft.</li>
-</ul>
-<h3>Derived signals</h3>
-<ul>
-  <li><strong>SBAS flag:</strong> hours when 60% of 10 m-capable aircraft across an SBAS service area fall below 10 m. Kp labels them storm or probable service problem. Flagged hours drop out of the 10 m anomaly search for that area; the 93 m measure is unaffected. Over India (GAGAN) and Australia/New Zealand (SouthPAN) the flag fires on most days (162 and 229 of the first 344 days), because most aircraft there don't use those services. The map lists those two apart as routine.</li>
-  <li><strong>Anomalies:</strong> each region-hour against the median of the same hour over up to 14 earlier days.</li>
-  <li id="standing"><strong>Standing interference:</strong> each area is compared with its own last 30 days, so an area with GPS interference every day reads "near its usual level" and never shows as a change. A separate check lists an area (an H3 resolution-2 cell, about 300 km across) when, over the last 30 days, the median daily share of aircraft with severe GPS error is 10% or more, from a median of 50 or more aircraft-cells a day and at least 20 days with 50 or more. It stays listed until that share drops below 8%, or the median below 40 aircraft-cells a day, so an area near the mark doesn't come and go every day. The fixed reference is 1%, the background level used for "ended". Each listing says how many aircraft-cells a day it rests on, so thin areas show as thin, on how many of the last 30 days 10% or more of aircraft had severe GPS error, and since when it has been listed. The check is replayed day by day over every day map since 1 Oct 2025; the first day it can judge is 30 Oct 2025, so a listing that reaches that day reads "30 Oct 2025 or earlier". A break in the run starts a new date. It never says interference rose. Every day's list, and monthly totals for each area listed now, are in <a href="/data/standing.json"><code>/data/standing.json</code></a> (ODbL, derived from adsb.lol); the map draws the listed areas as dashed outlines. Code: <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/standing.py">standing.py</a>. The marks come from the published day maps of 1 Oct 2025 to 14 Dec 2026: of 820 areas with 50 or more aircraft-cells a day, the median area's share was 0.0%, the 90th percentile 1.2% and the 95th 3.3%; on 15 Dec 2026, 14 areas were listed.</li>
-  <li><strong>Minute bursts:</strong> aircraft counts per minute, to time short events.</li>
-  <li><strong>Announced tests:</strong> US GPS interference tests from the FAA's public flight advisories (window, centre and radius by altitude), read every morning. An anomaly or burst inside a test's window and widest radius is tagged as consistent with that test instead of counted as an incident. It matched the White Sands test of October 2025 day by day, and the Point Mugu test behind the 22 Sep 2026 Bay Area GPS loss.</li>
 </ul>
 <h3>Known biases</h3>
 <ul>
-  <li><strong>Aircraft that go dark drop out.</strong> In strong jamming many aircraft stop sending positions at all, so the degraded share understates how bad it is. The map's "Fewer aircraft than usual" view shows the gap.</li>
-  <li><strong>A350s and A380s over-report.</strong> They keep sending positions flagged as poor where other types go dark, and their degraded spells last 4–8 times longer. Australia reported to ICAO in 2025 that these types flag their accuracy as zero when a single satellite is marked degraded. Their reports can dominate shares and minute bursts far from any jammer, especially in the overnight long-haul wave. They also carry many real detections inside jammed areas, where they keep reporting while other types go dark, so they aren't removed. Instead, from 25 Oct 2026 every burst and anomaly event on the map shows the share of its degraded aircraft that were A350s or A380s; an event resting mostly on them is weaker evidence on its own. The aircraft-type chart on <a href="/validation#types">Validation</a> shows them apart.</li>
+  <li><strong>Aircraft that go dark drop out.</strong> In strong jamming many aircraft stop sending positions at all, so the share understates how bad it is. See <a href="#position-loss">aircraft that send no GPS position</a>.</li>
+  <li><strong>A350s and A380s report poor accuracy more readily.</strong> They keep sending positions where other types go dark, and their degraded spells last 4–8 times longer. They also carry many real detections, so they are not removed. Every event shows the share of its degraded aircraft that were A350s or A380s, and an event resting mostly on them is weaker evidence. <a href="/reports/case-studies#types">Why this happens</a>.</li>
 </ul>
-<p><a href="/map">See it on the map</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/method-card.md">Full method card</a>: every parameter, and what the numbers can't tell you.</p>
-
-<h2 id="nisar">L-band emitters from NISAR radar</h2>
-<p>NASA-ISRO's NISAR radar listens at L-band. Over most land it uses two slices: 1219–1239 MHz, which contains GPS L2, and 1291–1296 MHz. Anything transmitting there leaks into its data. Since June 2026, NASA's processor filters that interference out of the images, but first it records what it found in tables inside each product.</p>
-<div class="flow">
-  <div><b>Score</b>Every pass: the processor's own interference score, from a 0.1 MB file. Kept for reference only: it barely predicts emitters.</div>
-  <div><b>Tables</b>Every pass: per-block interference tables and the orbit, about 90 MB instead of a multi-GB image.</div>
-  <div><b>Tones</b>Frequencies hit in most pulses, excluding the radar's own two tones.</div>
-  <div><b>Broadband</b>The cross-polarized channel far above what the ground produces: the signature of a noise jammer.</div>
-  <div><b>Position</b>Block time and slant range turned into latitude and longitude from the orbit.</div>
+<p><a href="/map">See it on the map</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/method-card.md">Method card with every parameter</a></p>
 </div>
+</details>
+<details class="check" id="position-loss">
+<summary class="check-row check-two"><span class="check-name">Aircraft that send no GPS position</span><span>The share of aircraft that ground receivers hear but that send no GNSS position.</span></summary>
+<div class="check-body">
+<p>Where enough ground receivers hear an aircraft, they can place it from the timing of its signals (multilateration, or MLAT). An aircraft with an MLAT position in a cell and hour, and no ADS-B position there, is being heard but is sending no GNSS position. Position loss is the number of those aircraft divided by all aircraft heard, at 10,000 ft or above.</p>
 <ul>
-  <li><strong>Why one pass gives a position:</strong> the radar's receive beam limits interference to part of the swath, and its azimuth beam to a few seconds along track.</li>
-  <li><strong>Why broadband needs its own detector:</strong> the processor's tone detector flags loud narrowband lines. A noise jammer raises the whole spectrum instead, which shows up as extra power, most clearly in the channel where ground echo is weak.</li>
-  <li><strong>Limits:</strong> GPS L1 is out of band. Positions are block-scale (a few km). Horizontally polarized sources are under-detected. Radars that hop frequency are seen only part of the time.</li>
-  <li><strong>Why every pass is read:</strong> until 28 Oct 2026 a pass was read only if the processor's score was high. Passes with a low score that were read anyway had a solid detection 40% of the time, against 48% for high scores, so the score was hiding emitters.</li>
+  <li><strong>It is a lower bound.</strong> An aircraft with neither kind of position can't be placed at all.</li>
+  <li><strong>It depends on receivers.</strong> It works only where MLAT reaches, and a rise can also mean that receivers were added.</li>
+  <li><strong>It has a background.</strong> Some aircraft never send a position. They make up about 1–2% across central Europe and 4–18% in central Poland.</li>
 </ul>
-<h3 id="nisar-map">On the map</h3>
-<p>The <a href="/map#ni=1">map</a>'s "L-band emitters (NISAR radar)" layer shows <strong>repeat sites</strong>: places with solid (medium or high confidence) detections on at least two different passes. Frame-wide detections, which have no usable position, never count. Each dot is a lead, not attribution: something transmitted there inside NISAR's receive slices. Many will be air-surveillance radars, which share the band.</p>
+<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/position-loss.md">Method and results</a></p>
+</div>
+</details>
+<details class="check" id="anomalies">
+<summary class="check-row check-two"><span class="check-name">Anomalies, bursts and correction-service flags</span><span>Hours and minutes in which an area departs from its own usual level.</span></summary>
+<div class="check-body">
 <ul>
-  <li><strong>Dots and rings:</strong> a filled dot has a GPS L2 signature: a signal at the L2 centre (1227.6 MHz, within 1 MHz), or raised power across 1219–1239 MHz with no single tone, the pattern of a noise jammer. An open dot is any other L-band signal. Most of those are probably air-surveillance radars: the same 1221 MHz tone recurs at US radar sites. The ring shows how far the site's detections spread (at least 10 km), and a tooltip's row of boxes shows which passes saw the site.</li>
-  <li><strong>Aircraft cross-check:</strong> for each day NISAR passed over a site, the tooltip asks the aircraft data whether any cell within 150 km (with 5 or more aircraft) had GPS errors at jamming scale, the same 10% mark as the map. It compares days NISAR saw the site with days it passed over without seeing it. Aircraft measure GPS L1 and NISAR sees L2, so agreement is two sensors on two signals, not proof of one emitter. Few aircraft fly over some areas (Novaya Zemlya), so there it says nothing.</li>
-  <li><strong>Declared activity:</strong> a tooltip lists navigational warnings for missile, rocket, firing or GNSS activity with an area corner within 400 km of the site, issued while the site was active (a week either side). They come from NGA's HYDROARC and HYDROLANT broadcasts (US government, public domain), archived daily from 28 Oct 2026; NGA's own archive is reliable only from late July 2026. These are NGA's relays of national warnings, so a closure can exist without appearing here.</li>
-  <li><strong>Seen counts:</strong> a site's "seen" count includes only passes that could pick up its signal. Over the Arctic NISAR often records in a 5 MHz mode that listens at 1218.5–1224.5 MHz in one polarization (read from the processor's own frequency axis, 29 Oct 2026). Those passes can't hear a signal at the GPS L2 centre or raised broadband power, so for such sites they are listed apart rather than counted as passes that missed it.</li>
-  <li><strong>Time:</strong> the layer shows sites with a detection in the 30 days up to the selected day. NISAR revisits each spot every few days. NASA usually posts its data about two days after it's taken (a median of 1.9 days for passes on 18–23 Oct 2026), but postings can pause: on 29 Oct 2026 the newest posted pass was from 23 Oct.</li>
-  <li><strong>Coverage:</strong> NISAR is processed over eleven areas, drawn as dashed boxes: the Baltic and Nordic region and the Novaya Zemlya test sites (from June and September 2026), and from 28 Oct 2026 the Kola Peninsula and Barents coast, the Ukraine front and western Russia, the Black Sea and Crimea, the Caucasus, the Eastern Mediterranean, the Persian Gulf and Strait of Hormuz, the Red Sea and Bab el-Mandeb, the Korean peninsula and the Taiwan Strait (with 30 days of history). The layer note lists each area's start date. An empty map elsewhere means nobody looked.</li>
-  <li><strong>Data:</strong> the daily file is in the <a href="https://github.com/metacog-osint/noise-floor/releases/tag/nisar-data">nisar-data release</a>, with every detection's NISAR granule so anyone can check it against NASA's archive.</li>
+  <li><strong>Anomaly:</strong> a region of about 87,000 km² (H3 resolution 2, about 300 km across) in one UTC hour, where the share of degraded aircraft is well above the median of the same hour on up to 14 earlier days. It needs 50 or more aircraft-cell-hours, a binomial z of 4 or more, and an excess of at least 2 percentage points for severe error or 10 points for 10 m accuracy, and 4 times the usual spread. Neighbouring regions and hours join into one event.</li>
+  <li><strong>Level:</strong> the largest excess in the event. Major is 25 points or more, notable is 10 to 25, and minor is under 10.</li>
+  <li><strong>Burst:</strong> 3 or more minutes in which the number of aircraft with a severe-error report in a region is above its usual number for that 15-minute slot, by at least 5 aircraft and 5 times the usual spread.</li>
+  <li><strong>Correction-service flag (SBAS):</strong> hours when 60% of the aircraft able to report 10 m accuracy fall below it across the service area of a satellite correction service. The flag is labelled a storm or a probable service problem from Kp. Flagged hours drop out of the 10 m anomaly search for that area. Over India and over Australia and New Zealand the flag fires on most days, because most aircraft there don't use those services, so the map lists those two apart as routine.</li>
 </ul>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/nisar/README.md">Lane README</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/nisar.md">Validation</a></p>
-<p>Detection maps from the NISAR work stay private until the method is validated. What can be shown is what the method reads, measured over a 30-day regional run.</p>
-<div class="tiles">
-  <div class="tile"><div class="label">Radar image files</div><div class="value">~24 GB/day</div><div class="note">what an image-based watch would stream</div></div>
-  <div class="tile"><div class="label">Processor RFI tables</div><div class="value">~0.85 GB/day</div><div class="note">what the table method reads (measured)</div></div>
-  <div class="tile"><div class="label">First-pass screen</div><div class="value">~1.4 MB/day</div><div class="note">one small QA file per pass</div></div>
+<p>Events are found automatically and are not reviewed by a person. Storms, correction-service problems and avionics faults can cause them too. <a href="https://github.com/metacog-osint/noise-floor/blob/main/pipeline/pnt_analysis.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="standing">
+<summary class="check-row check-two"><span class="check-name">Standing interference</span><span>Areas where severe GPS error is normal, which a comparison with their own past would hide.</span></summary>
+<div class="check-body">
+<p>Each area is compared with its own last 30 days, so an area with interference every day reads "near its usual level". This separate list names those areas.</p>
+<ul>
+  <li><strong>Listed when</strong> the median daily share of aircraft with severe GPS error over the last 30 days is 10% or more, from a median of 50 or more aircraft-cells a day and at least 20 such days.</li>
+  <li><strong>Taken off when</strong> that share drops below 8%, or the median drops below 40 aircraft-cells a day. The gap keeps an area near the mark from coming and going.</li>
+  <li><strong>Start date.</strong> The check is replayed over every day map since 1 Oct 2025. The first day it can judge is 30 Oct 2025, so a listing that reaches that day reads "30 Oct 2025 or earlier".</li>
+</ul>
+<p>A listing never says that interference rose. Every day's list is in <a href="/data/standing.json"><code>/data/standing.json</code></a> (ODbL, derived from adsb.lol). <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/standing.py">Code</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#standing-interference">How the marks were chosen</a></p>
+</div>
+</details>
+<details class="check" id="notable-places">
+<summary class="check-row check-two"><span class="check-name">Notable places</span><span>A daily ranking of the areas that moved furthest from their own usual level.</span></summary>
+<div class="check-body">
+<p>Each area about 300 km across is compared with its own previous 30 days and earns points. Places with 3 points or more are listed, at most 12.</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>What was measured</th><th>Points</th></tr></thead>
+  <tbody>
+    <tr><td>GPS interference in an area that had none in the previous 30 days</td><td>4</td></tr>
+    <tr><td>Severe GPS error at least twice its usual share, and 5, 10 or 25 points above it</td><td>1, 2 or 3</td></tr>
+    <tr><td>More cells at jamming scale than on any of the previous 7 days</td><td>1</td></tr>
+    <tr><td>At jamming scale today but not yesterday, beside an area that was yesterday</td><td>1</td></tr>
+    <tr><td>Spoofing above its usual level, or at three times its usual level</td><td>2 or 3</td></tr>
+    <tr><td>Interference that ended</td><td>3</td></tr>
+    <tr><td>Each other measurement that agrees: an hourly anomaly, COSMIC-2 or Sentinel-6A, a GNSS notice, or a weather balloon</td><td>1, at most 2</td></tr>
+    <tr><td>Three or more neighbouring areas in one place</td><td>1</td></tr>
+  </tbody>
+</table></div>
+<p>It is a ranked list of measurements, and it is not a warning or a prediction. A place that is always jammed is listed only when it changes. <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/hotspots.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="coverage">
+<summary class="check-row check-two"><span class="check-name">Where aircraft can't show anything</span><span>How the site tells a quiet area from one it can't see.</span></summary>
+<div class="check-body">
+<p>Noisefloor sees only where adsb.lol's volunteer receivers hear aircraft. Each day every area about 300 km across, which holds 49 cells, gets one of three classes:</p>
+<ul>
+  <li><strong>Not covered:</strong> fewer than 3 of its cells had 5 or more aircraft. The test for jamming scale can't fire there, so a quiet reading means "not seen".</li>
+  <li><strong>Thin:</strong> fewer than 10 of its cells had 3 or more aircraft.</li>
+  <li><strong>Covered:</strong> the rest.</li>
+</ul>
+<p>The day's files also say where a measure is known to read high or low. The severe-error share reads low where 25% or more of the aircraft heard sent no position. The 10 m measure reads high in hours a correction service was flagged. <a href="/validation#coverage">Rule and test</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/feeder_coverage.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="spoofing">
+<summary class="check-row check-two"><span class="check-name">Aircraft shown at false positions (spoofing)</span><span>Positions that an aircraft can't have flown.</span></summary>
+<div class="check-body">
+<p>A spoofed receiver can keep reporting good accuracy while its position is false. The detector therefore tests movement and does not use the accuracy codes. It looks at fast aircraft only and leaves out light aircraft, helicopters, gliders and balloons.</p>
+<ul>
+  <li><strong>Very slow at height:</strong> a ground speed under 100 kt at 10,000 ft or above (18,000 ft for smaller aircraft, category A2), or under 150 kt at 25,000 ft or above (36,000 ft for that group). An aircraft also counts as fast enough to test when its indicated airspeed says so.</li>
+  <li><strong>Staying in one spot:</strong> within 3 km of one point for 3 minutes or more.</li>
+  <li><strong>A jump away and back:</strong> a separate track, reached by a jump of 20 km or more at an impossible speed, with the true track on both sides.</li>
+  <li><strong>Two speeds that disagree:</strong> above 25,000 ft, the aircraft reports under 150 kt while multilateration shows 300 kt or more.</li>
+</ul>
+<p>A run of such positions is an episode. It is placed where the aircraft really was, from its last trusted position before and its first one after. An episode is <strong>active</strong> when another aircraft was spoofed in the same area, about 300 km across, within an hour. An episode carried over from an earlier area is <strong>post-exposure</strong>, and one with no such company is <strong>isolated</strong>. The map and Trends count active episodes. Since the 14 Dec 2026 data day, version 0.6.2 also leaves out what looks like the leftover of the same aircraft's recent episode.</p>
+<p><strong>Limits.</strong> A false track that starts without a jump is missed. About a quarter of the episodes in the first test could not be placed. Iraq has no receivers in this data, and Iran almost none. <a href="/validation#spoofing">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing.md">Full method</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/spoof_day.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="event-grades">
+<summary class="check-row check-two"><span class="check-name">Graded events</span><span>How observations of one place and time are joined and graded.</span></summary>
+<div class="check-body">
+<p>What the measurements observe in one place and time window is joined into an event. Every event is graded on five fields: signal type, support, localization, attribution and verdict. The rules are stated choices and have not been tested against held-out cases.</p>
+<ul>
+  <li><strong>Support.</strong> "Multiple sources" needs two independent kinds of sensor agreeing in place and time (aircraft and CYGNSS). "Partially corroborated" is one kind of sensor plus an official notice consistent with it. Support says how well an event is evidenced. It does not say what caused it.</li>
+  <li><strong>Verdict: planned.</strong> Every effect lies inside an announced FAA test window and its radius at 25,000 ft.</li>
+  <li><strong>Verdict: benign natural.</strong> Only 10 m accuracy was lost, during a geomagnetic storm or with moderate ionospheric scintillation in ESA's nowcast. Severe GPS error is never excused this way.</li>
+  <li><strong>Verdict: deliberate suspected.</strong> An official notice reporting jamming or spoofing covers the event, or EASA's weekly table lists spoofing in that flight information region (FIR) that week. The listing is the evidence of intent, at the scale of a FIR and a week. EASA's table may itself draw on aircraft data. Tables exist for only some weeks, so months without one show zero.</li>
+  <li><strong>Verdict: open.</strong> None of these applies.</li>
+</ul>
+<p>No grade names a perpetrator, and no event has a position fix yet. The register of events stays private, and only <a href="/validation#events">monthly counts</a> are published. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">Full rules</a></p>
+</div>
+</details>
+<details class="check" id="announced-tests">
+<summary class="check-row check-two"><span class="check-name">Announced tests and official notices</span><span>What authorities said in advance, shown beside what was measured.</span></summary>
+<div class="check-body">
+<ul>
+  <li><strong>US GPS tests</strong> come from the FAA's public flight advisories, read every morning: the window, the centre and the radius by altitude. An event inside a test's window and widest radius is tagged as consistent with that test. The tag does not say that the test caused it.</li>
+  <li><strong>GNSS notices to airmen (NOTAMs)</strong> are drawn from the area each notice states in its coded line. They are not authoritative outside the United States.</li>
+</ul>
+<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/pipeline/faa_gps_tests.py">FAA test code</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/pipeline/gnss_notams.py">NOTAM code</a></p>
+</div>
+</details>
+<details class="check" id="milair">
+<summary class="check-row check-two"><span class="check-name">Military aircraft</span><span>Counts by region and role, against the same hours over the 28 days before.</span></summary>
+<div class="check-body">
+<p>An aircraft counts as military when adsb.lol's database flags it, or when its address is on the public plane-alert list. Its role comes from its type. The count for a region is aircraft-hours in a UTC day. It is set against the median of the same kind of day, workday or weekend, in the 28 days before.</p>
+<p><strong>Limits.</strong> Every count is a lower bound. Many military aircraft fly without sending a position, and receivers are uneven. A higher count can mean more aircraft, or the same aircraft transmitting more. It is a measurement and never an alert. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/milair.md">Method and results</a></p>
+</div>
+</details>
 </div>
 
-<h2 id="sun">Sun-outage windows</h2>
-<p>Twice a year the sun passes behind each geostationary satellite as seen from a given receiver, and dishes lose the signal for a few minutes a day at times that can be predicted to the minute. The calculator uses a solar ephemeris accurate to about 0.01°. It counts an outage when the sun is within 1.2° of the satellite, which suits a 0.9 m Ku-band dish. A reported loss inside a window is natural; one outside it, much longer, or hitting only some channels deserves a second look.</p>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sun_transit.py">Code</a></p>
-
-<h2 id="space-weather-effects">Space weather: levels and effect lines</h2>
-<p>The <a href="/space">Space weather</a> page and the file behind it (<a href="/data/swx/current.json">current.json</a>) give NOAA's levels and one line per user group saying what NOAA says those levels do. Nothing here is Noisefloor's own forecast or its own scale.</p>
+<h2>Ships and balloons</h2>
+<div class="checks">
+<details class="check" id="sea">
+<summary class="check-row check-two"><span class="check-name">Ships with false positions</span><span>Ships whose own receivers report positions or speeds they can't have made.</span></summary>
+<div class="check-body">
+<p>Ships broadcast positions from their own GNSS receivers (AIS). Every hour Noisefloor reads ten minutes from each of five open feeds, which are listed on the <a href="/sea">Sea page</a>. It tests each ship's reports for:</p>
 <ul>
-  <li><strong>Levels.</strong> G (geomagnetic storms), R (radio blackouts) and S (solar radiation storms) are read from the scales file NOAA's Space Weather Prediction Center publishes: the level now, the highest in the last 24 hours, and NOAA's forecast for three days. If that file can't be read, the level is worked out from NOAA's own thresholds: G1 to G5 from Kp 4.67, 5.67, 6.67, 7.67 and 9; R1 to R5 from flare classes M1, M5, X1, X10 and X20; S1 to S5 from 10, 100, 1,000, 10,000 and 100,000 pfu of protons at 10 MeV and above.</li>
-  <li><strong>Estimated Kp.</strong> An observed Kp is the value NOAA lists for a 3-hour window that has closed. For a window that has started but has no observed value yet, NOAA publishes a preliminary value marked "estimated", and the charts show it under that name. Windows that have not started carry NOAA's forecast and are always drawn as a forecast.</li>
-  <li><strong>Effect lines.</strong> There are four: satellite navigation, HF radio, satellite links and satellite operations. Each comes from a fixed table in <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_now.py">tools/swx_now.py</a> that shortens <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's descriptions of its scales</a>. For each scale the rule takes the higher of the level now and the highest in the last 24 hours, and adds "reached in the last 24 hours" when the level is no longer in force.
-    <ul>
-      <li>Satellite navigation: G3 to G5, S2 to S5 and R4 to R5.</li>
-      <li>HF radio: R1 to R5, S1 to S5 and G2 to G5.</li>
-      <li>Satellite links: G5 only.</li>
-      <li>Satellite operations: G1 to G5 and S2 to S5, and electron flux at 2 MeV and above at or over NOAA's alert level of 1,000 pfu.</li>
-    </ul>
-    NOAA's descriptions name nothing for a group at the other levels, so the tables have no entry there. When no level reaches a group's table, its line says NOAA's scales are below the levels at which NOAA names effects, and gives those levels. When NOAA forecasts a higher G level than that, and its description names an effect for the group at the forecast level, the line ends with that forecast, marked as NOAA's.</li>
-  <li><strong>When a reading is old.</strong> If NOAA's scales, Kp, flare or proton feed fails or is out of date, the file says "No current reading" in place of the lines. The file is rebuilt when the site is updated and counts as current for three hours. The Space page also reads NOAA directly from the browser; if NOAA's level then differs from the one a line was written at, the page shows NOAA's own description of the new level, or the older line with its time.</li>
-  <li><strong>Scintillation.</strong> The S4 nowcast is the output of the European Space Agency's ionospheric scintillation model, captured each hour, not a measurement. Noisefloor publishes values derived from it: the highest S4 anywhere, the highest in each of 18 sectors, and counts of model cells at or above 0.5 and 0.8, ICAO's moderate and severe thresholds for amplitude scintillation. A model hour more than five hours old is not a current reading. Limb S4 from COSMIC-2 and ROTI from ground stations are measurements of other quantities and are never compared with S4 alert levels. S4 measured by single ground receivers is described under <a href="#ground-s4">Measured S4 at ground stations</a>, and the nowcast as a map layer under <a href="#space-weather-map">Space weather on the Map</a>.</li>
-  <li id="space-weather-geostationary"><strong>At geostationary orbit.</strong> The <code>geo</code> part of the file (<a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_geo.py">tools/swx_geo.py</a>) describes conditions at the orbit 35,786 km above the equator, 6.6 Earth radii from Earth's centre, and keeps three kinds of value apart. Measured: NOAA's two GOES satellites carry magnetometers, and Hp is the part of the field along Earth's spin axis. Inside Earth's magnetic field Hp is positive at that orbit. A stretch of 1-minute Hp below zero while the satellite's local time is between 06 and 18 is listed as a magnetopause crossing, following <a href="https://www.spaceweather.gov/products/goes-magnetometer">NOAA's reading</a> that a drop to near zero or less on the dayside "may be due to a compression of the Earth's magnetopause into the geosynchronous orbit boundaries". The list is a lower bound: each satellite measures only at its own longitude and local time, and a crossing while the field outside points north leaves Hp positive. Hp below zero on the night side is the stretching of the magnetic tail and is counted apart. Electrons at 2 MeV and above are given at each satellite against the 1,000 pfu at which NOAA issues an electron alert, with the daily fluence (the day's total). NOAA notes that this flux is normally highest near local noon and lowest near local midnight, so the two satellites differ and a daily wave is not a storm, and that the channel is not valid during significant proton events. Forecast: NOAA's Relativistic Electron Forecast Model gives the fluence for the next three days from the solar wind speed. It is always under a key named <code>forecast</code>, as issued, with NOAA's own statistics, which for the year to 10 Dec 2026 score it below persistence (assuming each day equals the last observed day) at all three leads. Modelled: the magnetopause standoff distance from the Space Weather Modeling Framework real-time run at NASA's Community Coordinated Modeling Center, under <code>modelled</code>, which CCMC calls prototyping quality for research context. It never feeds the list of measured crossings. These fields describe the environment. They do not say what happened to any satellite.</li>
-  <li><strong>Limits.</strong> NOAA's scales describe the whole planet, while the effects differ with latitude, time of day and equipment. A line says what NOAA says a level can do. It does not say that space weather caused anything measured elsewhere on this site, and it says nothing about any particular satellite, receiver or flight.</li>
+  <li><strong>An impossible move:</strong> an implied speed above 1.5 times the top speed for that kind of ship, and at least 10 kn more.</li>
+  <li><strong>An impossible reported speed,</strong> above the same limit.</li>
+  <li><strong>A position 20 km or more inland,</strong> for a ship that was also at sea.</li>
 </ul>
-<p>Sources: NOAA Space Weather Prediction Center (US Government work, public domain); European Space Agency Space Weather Service, with its credit shown beside the nowcast; NASA Community Coordinated Modeling Center (iSWA) for the modelled standoff distance, with its acknowledgement in the file.</p>
-
-<h2 id="hf-observed">HF radio: modelled absorption and observed reception</h2>
-<p>The <a href="/space#hf-radio">HF radio</a> part of the Space weather page, and the key <code>hf</code> of <a href="/data/swx/current.json">current.json</a>, show HF two ways. They are different kinds of thing and are kept in separate blocks and separate fields.</p>
-<ul>
-  <li><strong>Modelled (<code>hf.modelled.drap</code>).</strong> NOAA's D-Region Absorption Prediction (D-RAP) is a model. Its only inputs are the X-ray flux and the proton flux that the GOES satellites measure; no radio receiver is in it. For each cell of a grid, 2 degrees of latitude by 4 of longitude, it gives the highest frequency it computes to lose 1 dB to absorption on a vertical one-way path. Noisefloor reads that grid at each update and gives, for each of eight regions and the two polar caps, the highest and the median cell value and the amateur bands at or below the highest. The model covers absorption after a flare on the sunlit side and during a proton storm at the polar caps. It does not cover absorption under the aurora or the loss of the higher bands in a geomagnetic storm. A grid more than 30 minutes old is not shown as current.</li>
-  <li><strong>Observed (<code>hf.observed.wspr</code>).</strong> WSPR is a low-power beacon mode on the amateur bands. Stations transmit a coded signal on a schedule and receivers report each one they decode to WSPRnet.org. A pair is one transmitter at one fixed location heard by one receiver at one fixed location on one band. A pair is usually heard in an hour of the day when it was heard in that hour on at least 10 of the 14 days before. The reading is the share of usually-heard pairs heard at least once in the newest complete hour, given beside the lowest, median and highest of the same share for that hour on each of the 14 days before. It reads "below its usual range" when it is under all 14 earlier values and at least 10 points under their median. Pairs not heard are split into those whose two ends were both heard elsewhere that hour, and those with one end silent. Rows are by band and region pair, and a row needs at least 20 usually-heard pairs.</li>
-  <li id="hf-beacons"><strong>Observed (<code>hf.observed.beacons</code>).</strong> The NCDXF/IARU International Beacon Project runs 18 beacons around the world. Each sends for ten seconds on 14.100, 18.110, 21.150, 24.930 and 28.200 MHz once every three minutes on a published schedule, so each makes 20 transmissions an hour on each band at known times. The Reverse Beacon Network's automatic receivers report every signal they decode, and the network posts one file for each UTC day after the day ends. Noisefloor ties each beacon decode to the transmission it belongs to by the schedule, and counts a transmission as heard on a region pair when at least one receiver in the receiving region decoded it. The reading is the number of a region's beacon transmissions heard in each UTC hour, given beside the lowest, median and highest of the same count for that hour on the 14 days before. An hour is read only when at least 10 of those days are held and the median is at least 10 transmissions. It reads "below its usual range" when it is under every earlier value and at or under three quarters of the median. Beacons are placed by the locator NCDXF lists and receivers by their country, in the same eight regions. The reading is for the last whole UTC day, so it is a day old and does not describe conditions now.</li>
-  <li><strong>No station is named.</strong> For WSPR, one query per update is worked out on wspr.live's server and returns counts by band and region pair; Noisefloor does not fetch, store or publish callsigns or locators. For the beacons, the network's day file names each receiver; Noisefloor reads it to count and keeps and publishes counts by band, hour and region pair only.</li>
-  <li><strong>How the count did on known flares.</strong> The rule was fixed and run on three X-class flares of 2024 and on a quiet day before it was shown. A flare that filled one hour (X9.0, 3 Oct 2024) put 11 of 34 rows below range, all with Europe at one end, on the sunlit side. A flare that straddled two hours (X8.7, 14 May 2024) did not stand out. On a quiet day, 8 Dec 2026, 7.8% of rows still read below range, and they came in runs. A row below range is therefore not evidence of a flare or of absorption: a band that closed for another reason, stations off the air and a failed upload look the same. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/hf-observed.md">The rule and the full results</a>.</li>
-  <li><strong>How the beacon count did on the same flares.</strong> The rule was fixed and run on the same three flares and the same quiet day before it was shown. Rows below range did not pick out any of the three: 1 of 13 read rows in the X9.0 hour, 0 and 1 of 10 in the two X8.7 hours, 0 of 10 in the X6.3 hour. The count summed over the read rows fell to 0.72 of its usual value in the X9.0 hour and did not stand out in the others. On the quiet day 5.3% of read hours were below range. A region has one to three beacons and some are off the air for long spells, so a below-range hour can also be a beacon or a receiver switched off. The count is therefore shown as a count, with these limits. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/hf-observed.md">The rule and the full results</a>.</li>
-  <li><strong>The two are not scored against each other.</strong> The page shows the model and the count side by side. It does not grade the model with the count, and the count's rule takes nothing from the model. A comparison would need its own rule written down before any result is looked at.</li>
-  <li><strong>Sources and terms.</strong> D-RAP is a US Government work in the public domain. The WSPR counts come through wspr.live, a volunteer-run service whose terms allow projects whose results are free of charge for everyone and bar commercial use; credit: WSPR spots reported to WSPRnet.org by their operators, queried through wspr.live. The beacon count comes from the Reverse Beacon Network's daily files, which the network makes freely available for study and analysis, asking that ideas and results be shared with its community; credit: Reverse Beacon Network; NCDXF/IARU International Beacon Project.</li>
-</ul>
-
-<h2 id="cme-forecasts">Space weather: forecast CME arrivals</h2>
-<p>The <a href="/space#cme-forecasts">Forecast CME arrivals</a> part of the Space weather page, and the key <code>cme_forecasts</code> of <a href="/data/swx/current.json">current.json</a>, carry model forecasts of when the shock at the front of a coronal mass ejection (CME) reaches Earth. They are forecasts and are labelled as forecasts in every field and on every row.</p>
-<ul>
-  <li><strong>Where the forecasts come from.</strong> NASA's Moon to Mars Space Weather Analysis Office runs the WSA-ENLIL+Cone model at the Community Coordinated Modeling Center (CCMC) for CMEs its analysts measure in coronagraph images, and enters each run in NASA's DONKI catalogue. Noisefloor reads the runs of the last 30 days at each update. A run that sends no CME to Earth is not listed. When a CME is run more than once, the newest run is the forecast and the earlier runs are kept beside it; they are revisions, not an ensemble.</li>
-  <li><strong>Research grade.</strong> NASA calls these experimental research products. NOAA's Space Weather Prediction Center is the United States Government's official source for space weather forecasts, and its watches are on the same page under Alerts and advisories.</li>
-  <li><strong>The spread of 7 hours.</strong> The run record carries no uncertainty. NASA's office states "plus minus 7 hours" with each predicted arrival in the notifications it sends, and the file's <code>spread_h</code>, <code>earliest</code> and <code>latest</code> repeat that figure. It is the office's stated figure, not a spread Noisefloor measured.</li>
-  <li><strong>The Kp range.</strong> A storm's strength depends on the direction of the magnetic field inside the CME, which the model does not carry. NASA therefore gives the highest Kp the run would produce for three assumed directions of that field: clock angles of 90, 135 and 180 degrees, where 180 is due south (Mays et al. 2015, Solar Physics 290, 1775). <code>kp_range</code> is the lowest and highest of the three. The page adds NOAA's G level for the top of the range from NOAA's own threshold (G1 at Kp 5).</li>
-  <li><strong>What was observed.</strong> DONKI also holds records of interplanetary shocks at Earth, entered by NASA's analysts from solar wind measurements at the L1 point, often a day or more after the shock, and linked by them to a CME. When a forecast's CME has such a record, it is shown beside the forecast with the difference in hours. "No arrival listed" means the catalogue has no linked shock record. It is not proof that nothing arrived, and a record can be added later. A run whose record names no CME cannot be linked to a shock record; it is listed as not matched, and Noisefloor does not pair it with a shock by time.</li>
-  <li><strong>The kept record.</strong> From 11 Dec 2026 every forecast is kept in <a href="/data/swx/cme-forecasts.json">cme-forecasts.json</a>: the first run Noisefloor read, each later run, and the observed shock when the catalogue lists one. Entries are added and completed, never removed, so a forecast stays beside its outcome after it leaves the catalogue's 30-day read. The record is a list. Noisefloor computes no hit rate, average error or other score from it; CCMC asks that validation studies of data in DONKI be done with the knowledge of the forecasters.</li>
-  <li><strong>How often forecast arrivals are observed.</strong> The page quotes one published check of this model, Wold et al. 2018 (J. Space Weather Space Clim. 8, A17), which covers runs completed from March 2010 to December 2016. At Earth it counts 121 predicted arrivals matched to an observed arrival within 30 hours and 180 predicted arrivals that were not observed, with a mean absolute error of 10.4 hours for the 121 and forecasts 4.1 hours early on average. The authors note that runs holding several CMEs add some false alarms that are not real. These figures were read from the authors' preprint (<a href="https://arxiv.org/abs/1801.07818v1">arXiv:1801.07818, version 1</a>), because the journal's own page could not be read. The journal's abstract, as NASA's report server carries it, gives the same 10.4 hours for the three places the paper checks taken together; the Earth counts have not been compared with the printed text.</li>
-  <li><strong>NOAA's model run.</strong> NOAA publishes the output of its own operational WSA-Enlil run at Earth. Noisefloor gives derived values only: the days the run covers, the highest modelled solar wind speed and density by day, and whether the run file carries values for the model's CME marker. Every run file read so far has had no marker values, so how the marker reads when a CME is in the run has not been checked, and the page says so. The run has no southward magnetic field in it and says nothing about storm strength.</li>
-  <li><strong>What is not shown.</strong> The CME Scoreboard at CCMC collects arrival forecasts from many research teams. Noisefloor links to it and shows none of its forecasts.</li>
-  <li><strong>Sources and terms.</strong> DONKI is a NASA service hosted by CCMC; no licence is stated, and CCMC asks for this acknowledgement: "We acknowledge the Community Coordinated Modeling Center (CCMC) at Goddard Space Flight Center for the use of the DONKI, https://ccmc.gsfc.nasa.gov/tools/DONKI/." NOAA's run is a US Government work in the public domain. A source that cannot be read is marked stale in the file, and the page then says it has no current reading.</li>
-</ul>
-
-<h2 id="space-weather-regional">Space weather: geomagnetic activity by region</h2>
-<p>The <a href="/space#regional-geomagnetic">Geomagnetic activity by region</a> part of the Space weather page shows the key <code>geomag</code> of <a href="/data/swx/current.json">current.json</a>, which <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_geomag.py">tools/swx_geomag.py</a> fills. Every value is measured, provisional and published by its own institute. NOAA's G scale is defined on the 3-hour Kp only, so none of these values is given a G level.</p>
-<ul>
-  <li><strong>Hp30 and Hp60.</strong> GFZ Potsdam derives them from the same 13 observatories as Kp, for each half hour and each hour. They read on Kp's scale up to 9 and have no upper limit.</li>
-  <li><strong>Dst, and when it is not shown.</strong> Dst is the average disturbance of the magnetic field at low-latitude observatories. The U.S. Geological Survey publishes it every minute in two versions: from four stations (Honolulu, San Juan, Hermanus and Kakioka) and from three (Honolulu, San Juan and Guam). The first is the reading. <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_dst.py">tools/swx_dst.py</a> compares the two minute by minute, because faults show in one version only while a real disturbance moves both. Three things can follow. A minute in which one version alone jumps 15 nT or more and comes straight back is left out. When one version alone jumps 15 nT or more and stays there, that version is at fault and the other is the reading until the gap closes; the file names it under <code>fault</code>, and <code>version</code> says which version was read. When the two have been 15 nT or more apart for 12 hours and no jump shows which one moved, there is no reading. A gap on its own is not a fault: the two can drift apart for a few hours in a disturbance. The rule was set on every minute from 19 Jul to 14 Dec 2026. The largest jump both versions shared was 46 nT, at 15:14 UTC on 10 Oct. Nine times the four-station version read about -3,280 nT for a minute or two while the other did not move. On 10 Dec it dropped 39 nT in the two minutes to 13:22 UTC and stayed there, while the three-station version did not move and Hp60 stayed at or below 2.67 that day. A fault at Honolulu or San Juan, which both versions use, moves both and is not found this way.</li>
-  <li><strong>Polar cap and northern Europe.</strong> PCN is DTU Space's index from one station, Qaanaaq in Greenland. IU and IL are the largest and the smallest disturbance of the northward field among the Finnish Meteorological Institute's stations, which stand for the eastward and westward currents that flow with the aurora over Fennoscandia.</li>
-  <li><strong>Canada and Finland.</strong> The zone levels are Natural Resources Canada's and the station words are the Finnish Meteorological Institute's, as issued. Each is read only against its own zone's or station's limits. Natural Resources Canada's forecast is shown under its own sentence and is never mixed with the measured levels.</li>
-  <li><strong>USGS observatories.</strong> For each of 14 observatories, the range of the horizontal field over the newest 60 minutes and its largest change between two minutes, worked out by Noisefloor from raw one-minute data.</li>
-</ul>
-<p>Sources and licences: GFZ Potsdam (CC BY 4.0), U.S. Geological Survey (public domain), Natural Resources Canada (non-commercial reproduction with title, author and link), Finnish Meteorological Institute (CC BY 4.0), DTU Space (CC BY 4.0).</p>
-
-<h2 id="space-weather-drag">Space weather: what drives satellite drag</h2>
-<p>The <a href="/space#drag">satellite drag</a> part shows the key <code>drag</code> (<a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_drag.py">tools/swx_drag.py</a>) beside NOAA's daily Ap.</p>
-<ul>
-  <li><strong>F10.7.</strong> Measured three times a day at the Dominion Radio Astrophysical Observatory in Penticton, Canada. The local-noon reading is the day's value. The page gives the flux as received at Earth, which is what heats the upper atmosphere, and beside it the value LASP works out with radio bursts removed.</li>
-  <li><strong>Ap.</strong> NOAA's estimated planetary value for each whole UTC day. The day under way is left out, because NOAA's row for it covers only the hours so far. The final Ap is GFZ Potsdam's, in <a href="/data/swx/history.json">history.json</a>.</li>
-  <li><strong>Forecast.</strong> NOAA's 45-day forecast of Ap and F10.7, issued once a day by an automated system. It is drawn in its own colour and never joined to the observed days. Noisefloor makes no forecast of its own.</li>
-  <li><strong>Limits.</strong> These are the inputs to drag. They give no air density and no effect on any one object.</li>
-</ul>
-<p>Sources: National Research Council Canada and Natural Resources Canada (F10.7), LASP, University of Colorado (CC BY 4.0), NOAA Space Weather Prediction Center (US Government work, public domain).</p>
-
-<h2 id="aurora-geoelectric">Space weather: the aurora model and the modelled geoelectric field</h2>
-<p>The <a href="/space#aurora">Aurora and the electric field at the ground</a> part of the Space weather page reads the space weather file (<a href="/data/swx/current.json">current.json</a>), which carries two NOAA model products under the keys <code>aurora</code> and <code>geoelectric</code>, with day files under <a href="/data/swx/aurora-geoelectric/index.json">/data/swx/aurora-geoelectric/</a>. Both are model outputs. Neither is an observation, and Noisefloor publishes each only in reduced form, never NOAA's grids.</p>
-<ul>
-  <li><strong>Aurora model.</strong> NOAA's OVATION Prime model estimates where charged particles from space reach the upper atmosphere, from the solar wind and its magnetic field measured at L1, a point about 1.5 million km from Earth towards the Sun. It gives the place where aurora should be for that solar wind, usually 30 to 90 minutes ahead (the time the solar wind takes to reach Earth). It is not a record of aurora that anyone saw, and it does not include cloud, daylight or moonlight.</li>
-  <li><strong>What is published from it.</strong> Hemispheric power, the model's total power carried into each hemisphere's upper atmosphere, in gigawatts. For each hemisphere, the highest cell of NOAA's map, and the edge of the model's oval nearest the equator and nearest the pole for every 5 degrees of longitude. The edges are drawn at values 10 and 50 on NOAA's 0 to 100 scale, two of the three steps NOAA marks on its own map. They are display steps, not alert levels. NOAA states no levels for hemispheric power, and none are applied.</li>
-  <li><strong>When the solar wind input fails.</strong> NOAA then drives the model with the Kp index, and the result has no lead time. NOAA's file carries no flag for this. Noisefloor reads it from the file's two times: when the forecast time is less than 10 minutes after the observation time, <code>kp_fallback</code> is true. This rule has not yet been checked against a live case.</li>
-  <li><strong>Modelled geoelectric field.</strong> During a geomagnetic storm the changing magnetic field sets up an electric field in the ground, which drives currents in long conductors such as power lines. NOAA calculates that field each minute, in millivolts per kilometre, from the magnetic field measured at United States and Canadian observatories and a model of how well the ground conducts. It is a calculated field, not a measured one, and it is not a current in any line: the current also depends on the line and the grid. No open live measurement of such currents was found.</li>
-  <li><strong>Where it covers.</strong> NOAA publishes two models: one for the lower 48 United States and Canada up to 60 degrees north, and a more detailed one for the contiguous United States where ground surveys exist. There is no value for Alaska, northern Canada or anywhere else in the world, and the file states none.</li>
-  <li><strong>What is published from it.</strong> For each map read: the highest cell with its place (the nearest listed town and its country, by the rule Noisefloor uses for interference areas), the 99th percentile of the model's cells, and the highest value in each 5-degree block. The highest cell can be an artefact of one observatory's data, which NOAA does not correct in real time, so it is always given beside the 99th percentile. Every update reads the newest map. Around 3-hour windows with Kp 5- or more, every 1-minute map NOAA still lists is read, as far as a fixed time budget allows; the file says how many maps a highest value rests on.</li>
-  <li><strong>Limits.</strong> NOAA advises "caution in the utilization of the Geoelectric Field Maps for operational mitigation of geomagnetic hazards without prior investment in a validation study". Neither product says anything about a power grid's state, and neither is a warning.</li>
-</ul>
-<p>Sources: NOAA Space Weather Prediction Center (US Government work, public domain). The geoelectric maps are a joint product of NOAA and Natural Resources Canada with the U.S. Geological Survey and NASA's Community Coordinated Modeling Center; the observatories are run by the U.S. Geological Survey and Natural Resources Canada.</p>
-
-<h2 id="space-weather-radiation">Space weather: radiation at the ground and at flight altitudes</h2>
-<p>The Radiation part of the <a href="/space">Space weather</a> page, and the <code>radiation</code> key of <a href="/data/swx/current.json">current.json</a>, hold two things that are never mixed: count rates that ground stations measure, and a dose rate that a model computes. Neither is health advice or flight advice.</p>
-<ul>
-  <li><strong>What a neutron monitor measures.</strong> Cosmic rays are fast charged particles, mostly protons, from outside the solar system and at times from the sun. When one strikes the atmosphere it makes a shower of secondary particles. A neutron monitor on the ground counts the neutrons and protons of those showers, so its count rate follows the number of primary particles with enough energy to make a shower that reaches the ground, roughly 0.5 GeV and more. It does not measure a dose, and it is not NOAA's S scale, which counts protons from 10 MeV at a satellite.</li>
-  <li><strong>The two stations.</strong> Oulu, Finland (65.05° N, 15 m above sea level), with a value each minute, a few minutes behind. Dome C at Concordia Station, Antarctica (about 3,230 m), whose values arrive about a day late. Both come from the Oulu Cosmic Ray Station's own data service, which corrects the counts for air pressure and detector efficiency and allows public non-commercial services with acknowledgement. Its values for the current month are not yet verified by the station. Stations of the wider NMDB network are added only after each station's own conditions of use have been read.</li>
-  <li><strong>Percent of the usual level.</strong> Stations differ in size, altitude and latitude, so raw counts are never compared between them. Each value is a percent of that station's own usual level: the median of its hourly count rates over the 27 days (one rotation of the sun) before its newest 24 hours.</li>
-  <li><strong>Possible ground level enhancement.</strong> A ground level enhancement (GLE) is a rise in neutron monitor counts caused by solar protons energetic enough to reach the ground. They are rare: fewer than a hundred have been recorded since the 1940s. The file labels a possible one by a fixed rule that follows the formal definition used by the <a href="https://gle.oulu.fi/">international GLE database</a>: a station shows a rise when six consecutive 5-minute means are each at least 1.5 times the scatter above its level of the 3 hours before, and average at least 1.5% above it; the label needs a rise at two stations at different sites that begins within 60 minutes, one of them near sea level, and GOES protons at 10 MeV and above at 10 pfu or more (NOAA's S1 level) between 1 hour before and 6 hours after. A rise at one station alone is listed and never labelled, because unchecked real-time counts carry instrument spikes and steps. The label is Noisefloor's own, from two stations. It is not a confirmed event; the database lists those.</li>
-  <li><strong>Forbush decrease.</strong> A Forbush decrease is a drop in cosmic rays at the ground, by a few percent and at times by more than 10%, that begins within hours and recovers over days, usually after a coronal mass ejection has passed Earth. It says something passed; it does not say radiation rose. The file labels one when the mean of the newest 24 hours is 3% or more below the usual level at both stations and the drop has lasted 2 days or more. A shorter one reads "a decrease under way".</li>
-  <li><strong>How the rules did on past events.</strong> Replayed on the two stations' archived records: the rise rule labelled the GLEs of 10 Sep 2017, 11 May 2024 and 11 Nov 2025, and did not label the weak one of 28 Oct 2021, where Oulu rose by about 2%. It labelled nothing in 30 quiet days or in three storm periods. The decrease rule labelled the decreases of June, September and November 2025 and of January, April and July 2026. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiation-labels.md">Full check</a>.</li>
-  <li><strong>The modelled dose rate.</strong> NAIRAS is a model from NASA's Langley Research Center, run each hour at NASA's Community Coordinated Modeling Center. It computes the effective dose rate from galactic cosmic rays and solar particles for every point of the globe at several altitudes. The file carries only the model's highest value anywhere on the globe at 5, 11, 15, 20 and 40 km, always labelled a model output. NASA describes its real-time products as "prototyping quality and in research context". The file's values carry no unit of their own; NAIRAS's maps label effective dose rate in microsieverts per hour. A model hour more than five hours old is not a current reading.</li>
-  <li><strong>Beside ICAO's advisories.</strong> ICAO's space weather centres issue a radiation advisory at a moderate level from 30 microsieverts per hour, for flight levels 250 to 460, and at a severe level from 80. These values are as given in US National Weather Service Instruction 10-1102, section 5.3; ICAO's own manual was not read. An advisory is the centre's own statement and is listed with the other advisories. A model value near those numbers is not an advisory, and the model's higher values at 20 and 40 km, above airliners, are not read against them.</li>
-  <li><strong>When a reading is old.</strong> A station whose newest value is too old (90 minutes for Oulu, 60 hours for Dome C), a model file that could not be read, or a file past its three hours reads "No current reading". An old value is never shown as a calm one.</li>
-</ul>
-<p>Sources: Oulu Cosmic Ray Station, Sodankyla Geophysical Observatory, University of Oulu (cosmicrays.oulu.fi); Dome C data obtained due to support of the French-Italian Concordia Station (IPEV program n903 and PNRA Project LTCPAA PNRA14_00091). NAIRAS: simulation results provided by the Community Coordinated Modeling Center at Goddard Space Flight Center through their publicly available simulation services (<a href="https://ccmc.gsfc.nasa.gov">ccmc.gsfc.nasa.gov</a>); the NAIRAS model was developed by the NAIRAS team at NASA Langley Research Center. <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_radiation.py">Code</a></p>
-
-<h2 id="space-weather-same-hours">Space weather measured in the same hours</h2>
-<p>Beside an interference event, a count or a day, some pages give one line that begins "Space weather measured in the same hours" or "on the same UTC day". It is on the <a href="/">Today</a> page under each of the strongest events, on the <a href="/sea">Sea</a> page under the count of ships that lost position, on the <a href="/map">Map</a> under each event's time and beside the spoofing table, and on <a href="/charts#spoof">Trends</a> under each day of the spoofing table. One script, <a href="https://github.com/metacog-osint/noise-floor/blob/main/site_src/swx-hours.js">swx-hours.js</a>, writes all of them from Noisefloor's own space weather files. The line states what was measured in those hours. It is never given as the reason for the event beside it.</p>
-<ul>
-  <li><strong>What the line names.</strong> Kp is the planetary index of geomagnetic activity, from 0 to 9, with one value for each 3-hour window of the UTC day. G, R and S are the levels of NOAA's Space Weather Scales for geomagnetic storms, radio blackouts and solar radiation storms. Each runs from 1 to 5 with NOAA's own word (minor, moderate, strong, severe, extreme), and 0 means below the scale. G follows from Kp by NOAA's thresholds, G1 beginning at Kp 4.67. An ICAO advisory is a space weather advisory that one of ICAO's centres issues for aviation; the line counts only those whose stated effect is on GNSS. NOAA's words are the only adjectives in the line: it has no word of its own for the space weather. <a href="/space#geomagnetic">The levels now, on the Space page</a>.</li>
-  <li><strong>How a span of hours is read.</strong> Kp, R and S are kept by 3-hour UTC window (00:00, 03:00 and so on to 21:00). A span is read from every window that holds one of its hours, so an event from 05:00 to 05:59 UTC reads the window from 03:00 to 06:00, and an event from 05:00 to 16:59 UTC reads the five windows from 03:00 to 18:00. The line gives the largest Kp and the highest R and S level among those windows. Each line's tooltip names the windows it was read from. A span longer than 62 days is not read.</li>
-  <li><strong>Which file each form reads.</strong> Kp for a window comes from the first of three files that holds it. <a href="/data/swx/current.json">current.json</a> covers about the last 7 days; each value there is observed, or is NOAA's estimate for a window that has no observed value yet, and the line says when a value is an estimate. The UTC day's own file, <code>/data/swx/days/&lt;day&gt;.json</code>, exists from 5 Dec 2026. <a href="/data/swx/history.json">history.json</a> holds GFZ Potsdam's Kp for every day from 1 Jan 2020, and the line marks such a value "GFZ Potsdam". R and S come by window from <code>current.json</code>. A day file holds only the day's highest R and S level, so for part of such a day the level is placed by the day's listed episodes (each stretch at or above level 1 of a scale, with its start, peak and end). When an episode was under way in the hours but peaked outside them, the line reads "S1 or higher"; when no episode places the level, it reads "at some time on that UTC day". The history has no R or S, so an older day reads "no R or S level on file". The one-day form reads the day's eight windows the same way.</li>
-  <li><strong>When "none on file" may be said for ICAO advisories.</strong> <code>current.json</code> lists the ICAO advisories in force and those of its last 7 days, complete from the day named in <code>advisories_meta.complete_from</code>. The line says "no ICAO GNSS advisory on file for these hours" from that list only when the hours begin on or after that day and within the 7 days before the file was written, and the list was read without a fault at the last update. For other hours it uses the day index (<a href="/data/swx/index.json">index.json</a>), which records for each UTC day from 11 Dec 2026 whether an advisory for GNSS was in force. If any day of the span has no such record, the line reads "ICAO advisories are not on file for these hours". That is not a statement that there were none. "On file" is the limit of every form: the list is read from the centres' bulletins at each update, and an advisory replaced between two updates can be missing.</li>
-  <li><strong>An open window.</strong> The window in progress when a file was written holds a reading only up to the file's time. It stands for the time since then only while the file is current (not older than its <code>valid_for_s</code>, three hours, and with its NOAA source not marked stale), and never past the present time. Hours after that are not covered. The line then says which part it covers, for example "in part of the same hours (readings on file for 6 of 9 3-hour windows, from … to …)", or it reads "No space weather reading is on file for these hours", with the reason when it is known. Hours without a reading are never written as a low reading.</li>
-  <li><strong>Never a reason for an event.</strong> The line sets two measurements side by side. Space weather can degrade satellite navigation, and so can interference, equipment faults and outages of correction services; the line does not choose between them. It is shown only: no event's level, rank or grade is computed from it. The one test of whether the daily aircraft series differ on storm days is the <a href="#storm-day-check">storm-day check</a> below.</li>
-  <li><strong>Checked.</strong> <a href="https://github.com/metacog-osint/noise-floor/blob/main/tests/test_swx_hours.mjs">The test</a> builds every form of the sentence from sample files and fails if one gives a reason or describes the space weather in words that are not NOAA's.</li>
-</ul>
-<p>Sources: NOAA Space Weather Prediction Center (US Government work, public domain); GFZ Potsdam's Kp (Matzka et al. 2021, doi:10.1029/2020SW002641; CC BY 4.0); the ICAO space weather centres, each named with its advisory.</p>
-
-<h2 id="space-weather-trends">Space weather on the Trends page: Kp and F10.7 by day</h2>
-<p>Under the daily panels of the share of aircraft with severe GPS error (worse than 93 m), the <a href="/charts#trend-swx">Trends</a> page draws two panels of space weather measured on the same UTC days, on the same date axis. They let a reader tell a disturbed day from an ordinary one. They are not given as the reason for any change in the share.</p>
-<ul>
-  <li><strong>The Kp panel.</strong> Kp is the planetary index of geomagnetic activity, from 0 to 9, with eight 3-hour values in a UTC day. A bar is one UTC day, as tall as the highest of that day's eight values, on a fixed axis from 0 to 9. The dashed line is at Kp 5, where NOAA's G1 (minor) level begins. A day whose highest Kp is 4.67, also written 5−, already counts as G1 in NOAA's tables, so its bar ends just under the line. The level in the tooltip and the table is the one the file states; the page works none out. A lighter bar is a preliminary value. The shade tells settled values from preliminary ones and is not a level.</li>
-  <li><strong>The F10.7 panel.</strong> F10.7 is the sun's radio output at a wavelength of 10.7 cm, in solar flux units (sfu), a common gauge of solar activity. The panel is a line of the daily observed value.</li>
-  <li><strong>Source.</strong> Both come from GFZ Potsdam's index file (CC BY 4.0), which Noisefloor republishes as <a href="/data/swx/history.json">history.json</a>, one row per UTC day from 1 Jan 2020. Kp credit: Matzka et al. 2021, doi:10.1029/2020SW002641. F10.7 is measured at the Dominion Radio Astrophysical Observatory (Natural Resources Canada) and is used as distributed in GFZ's file.</li>
-  <li><strong>Preliminary values.</strong> GFZ's newest Kp values are preliminary until GFZ replaces them with definitive ones; the file marks them <code>definitive: false</code>. On 11 Dec 2026 these were the 40 days from 1 Nov 2026. The credit line under the panels names the span.</li>
-  <li><strong>The newest days.</strong> A value in GFZ's file is used whenever it is there. Only for a day and measure that file does not hold yet is the value taken from NOAA's series in <a href="/data/swx/index.json">index.json</a>, and it is then marked "NOAA" in the tooltip and the table. For a UTC day that has not ended, that Kp is the highest so far and is marked "day not complete". A value neither file holds is left empty: a gap in the chart and a dash in the table, never a zero.</li>
-  <li><strong>One control.</strong> "Days shown" changes the share panels, the Kp panel, the F10.7 panel and their tables together, so a day sits at the same place in every panel of a column.</li>
-</ul>
-
-<h2 id="space-weather-map">Space weather on the Map: three layers</h2>
-<p>Map options → Space weather on the <a href="/map">Map</a> holds three layers that are off until chosen: a modelled S4 nowcast, ICAO advisory areas and a day-night line. The first two read <a href="/data/swx/current.json">current.json</a>; the line is computed on the page and reads no file. A model output, a centre's statement and a piece of geometry are three different kinds of thing, and each layer says which it is in its legend, its note under the map and its tooltip. A file older than its <code>valid_for_s</code> (three hours), or a source marked stale, reads "no current reading" or "no current list" and nothing is drawn.</p>
-<ul>
-  <li id="map-s4-nowcast"><strong>Modelled S4 nowcast.</strong> S4 is an index of how strongly a satellite signal's strength flickers after it crosses the ionosphere, from 0 for a steady signal to about 1. The layer shows the output of the European Space Agency's ionospheric scintillation model for the stated hour: one box per sector (three longitude sectors in each 30° band of latitude), shaded by the highest value on the model's 2.5° grid inside the sector, with a dashed outline and a label such as "S4 model 0.13". It is a model output, not a measurement. It is drawn on the newest day only: a nowcast is the model's output for the present time, and Noisefloor keeps no sector values per day, so on an earlier day the layer draws nothing and its note says so. The shading deepens at 0.1, 0.2, 0.3, 0.4 and 0.6. These are display steps, not alert levels. The note also quotes the file's counts of model cells at or above 0.5 and 0.8, ICAO's moderate and severe thresholds for amplitude scintillation; they count model cells and are not a measured effect. Credit: data provided by the European Space Agency as part of its Space Safety Programme, shown with the layer.</li>
-  <li id="map-icao-areas"><strong>ICAO advisory areas.</strong> The layer draws the area each ICAO space weather centre stated in an advisory whose validity overlaps the UTC day shown, and on the newest day also those in force now. Each area is hatched and labelled in the centre's own codes: the centre, the effect (GNSS, HF COM, SATCOM or RADIATION) and the level (MOD for moderate, SEV for severe), for example "ACFJ HF COM MOD". A level given only as a forecast is labelled a forecast. The tooltip gives the area as issued, the valid times and the advisory numbers.
-    <ul>
-      <li>Area shapes: a polygon when the advisory lists points; ICAO's latitude bands (HNH 60 to 90° N, MNH 30 to 60° N, EQN 0 to 30° N, EQS 0 to 30° S, MSH 30 to 60° S, HSH 60 to 90° S) with the stated longitudes, neighbouring bands joined; and DAYSIDE or NIGHTSIDE, or the older wording DAYLIGHT SIDE, as the sunlit or the dark half of the Earth, drawn with the same sun formulas as the day-night line: at the present time for an advisory in force on the newest day, otherwise at the start of its validity. An advisory that states no area is listed in the note and not drawn.</li>
-      <li>The 7-day list: the file keeps the advisories in force and those that ended in its last 7 days. For an older day the note says the file does not reach back that far, which is not the same as none issued that day. When the list could not be read at the last update, the note says so and never says "none".</li>
-    </ul>
-  </li>
-  <li id="map-day-night"><strong>Day-night line.</strong> The line is where the centre of the sun is on the horizon at ground level, with the night side lightly shaded and a marker where the sun is overhead. On the newest day it is drawn for the present time and redrawn every 5 minutes; on an earlier day it is drawn for 12:00 UTC of that day, and the legend says which. It uses the low-precision formulas of the Astronomical Almanac, with n the days from 12:00 UTC on 1 Jan 2000:
-    <ul>
-      <li>mean anomaly g = 357.528° + 0.9856003° n; ecliptic longitude L = 280.460° + 0.9856474° n + 1.915° sin g + 0.020° sin 2g; obliquity e = 23.439° − 0.0000004° n;</li>
-      <li>declination d = asin(sin e sin L); right ascension a = atan2(cos e sin L, cos L); Greenwich sidereal angle G = 280.46061837° + 360.98564736629° n; the sun is overhead at latitude d and longitude a − G;</li>
-      <li>the line: at a longitude whose hour angle from the overhead longitude is H, tan(latitude) = −cos H / tan d, with d held at least 0.05° from zero so the line stays defined at an equinox;</li>
-      <li>the sun's height at a place: asin(sin latitude sin d + cos latitude cos d cos H).</li>
-    </ul>
-    Accuracy: the formulas are good to about 0.01° from 1950 to 2050, and the site's test holds them within 0.01° of the site's other sun routine (the sun-outage calculator's) across 2020 to 2030. The line is geometric: the sun's centre at 0°, with no refraction and no allowance for the sun's radius, so printed sunrise and sunset times, which use 0.833° below the horizon, differ from it by a few minutes. The ionosphere, far above the ground, stays sunlit for longer after sunset at the ground. Why it is on the map: NOAA's Space Weather Prediction Center describes the ionospheric instabilities near the magnetic equator that disturb GPS signals as most severe just after sunset, and HF radio absorption from solar flares as an effect on the sunlit side of Earth. That is general background, not the reason for anything the map shows.</li>
-</ul>
-
-<h2 id="ground-s4">Measured S4 at ground stations (INGV eSWua)</h2>
-<p>The <a href="/space#scintillation">Scintillation</a> part of the Space weather page, and the key <code>scintillation.ground_s4</code> of <a href="/data/swx/current.json">current.json</a>, carry S4 measured by ground receivers of the eSWua network of Italy's Istituto Nazionale di Geofisica e Vulcanologia (INGV). S4 is the amplitude scintillation index: how much a satellite signal's strength flickered over one minute (the standard deviation of its received power divided by the mean), from 0 for a steady signal to about 1. Every value is labelled "Measured S4 at" the station's name, "one receiver". It is that receiver's own reading and is never a value for a region.</p>
-<ul>
-  <li><strong>One receiver each.</strong> Ten low-latitude receivers are read: Lagos (Nigeria), Nairobi (Kenya), Malindi (Kenya), Tucumán (Argentina), São Paulo (Brazil), Saba (Caribbean Netherlands), KL University (Andhra Pradesh, India), Dhaka (Bangladesh), Hanoi (Vietnam) and Kenting (Taiwan). A receiver sees only its own lines of sight, which cross the ionosphere within about 550 km of the station, and scintillation comes in patches tens to hundreds of kilometres across. A reading therefore says nothing about a place without a receiver. The values are never drawn as an area.</li>
-  <li><strong>The quantity.</strong> The source's field <code>s4_l1_slant</code>: S4 on each constellation's first frequency (GPS and GLONASS L1 C/A, Galileo E1, BeiDou B1), with the receiver's own thermal-noise part removed, along the slant line of sight to the satellite. It is not converted to vertical.</li>
-  <li><strong>The 30° limit.</strong> Only satellites at 30° elevation or more are read. The source applies no limit; 30° is this site's choice, made because signals from low satellites pick up reflections from the ground (multipath), which read as S4.</li>
-  <li><strong>Satellites kept.</strong> GPS, GLONASS, Galileo, BeiDou from C06 and QZSS J01 to J06. Left out: SBAS and the other geostationary or geosynchronous satellites (BeiDou C01 to C05, QZSS Q07, NavIC), whose lines of sight hardly move, so a steady reflection near the antenna reads as S4 hour after hour; and records with no satellite name.</li>
-  <li><strong>The newest reading.</strong> The highest one-minute S4 on any one satellite among the newest 15 one-minute records the receiver reported, with that satellite, its elevation and the record's own time, and beside it the median over every satellite-minute of the same 15 records. The highest is the worst single link; the median is what most links saw.</li>
-  <li><strong>The highest of the 24 hours before the update.</strong> The highest such value in the 24 hours before the file was built, among the minutes the receiver reported. Hours with no report are not marked, so a low highest value does not show what those hours held.</li>
-  <li><strong>0.5 and 0.8.</strong> These are ICAO's moderate and severe thresholds for amplitude scintillation. They appear only as counts of satellite-minutes at or above them at one receiver in its own 24 hours, as context for that receiver's own reading. A single such minute can be a reflection near the antenna, most often on a satellite near 30° elevation. The counts are not an ICAO advisory, are not a Noisefloor alert level and say nothing about any other place.</li>
-  <li><strong>A silent station.</strong> A station with no record in the last 45 minutes has no current reading: its entry is marked stale and carries no value, never 0. It can still carry the highest of the 24 hours before when it reported earlier in them. The same goes for a file past its three hours.</li>
-  <li><strong>Kept apart.</strong> The page's other S4 values are other kinds of thing, each under its own heading: the modelled nowcast is a model output, and the COSMIC-2 value is limb S4 measured along radio-occultation paths, which reads higher than a ground receiver's S4. The ground readings are not set against either, ranked with them or blended into them.</li>
-  <li><strong>Positions.</strong> Each station's position is the one the service's own station table lists. An entry carries a <code>position_note</code> where that position is in doubt. One has it: the table puts Tucumán at 23.727° S, 65.23° W and names its host institution as the Universidad Nacional de Tucumán, whose city, San Miguel de Tucumán, is about 340 km to the south. Which position is right is unverified.</li>
-  <li><strong>Read over http.</strong> The service answers on plain http only and offers nothing else. It needs no login or key. Its guide asks for requests of 12 hours or less, so the 24 hours are read as two requests per station.</li>
-  <li><strong>Source and terms.</strong> INGV distributes the data under CC BY 4.0 and asks for its citation: Upper atmosphere physics and radiopropagation Working Group; Cesaroni, C.; De Franceschi, G.; Marcocci, C.; Pica, E.; Romano, V.; Spogli, L. Electronic Space Weather Upper Atmosphere Database (eSWua) - GNSS Scintillation Data, Version 1.0. Istituto Nazionale di Geofisica e Vulcanologia (INGV), 1 August 2020. <a href="https://doi.org/10.13127/ESWUA/GNSS">doi:10.13127/ESWUA/GNSS</a>. INGV also asks that the owner of each receiver be acknowledged: INGV (Lagos, Tucumán, São Paulo, Dhaka); INGV and the Italian Space Agency (Malindi); Kenya Space Agency (Nairobi); KNMI, Netherlands (Saba); KL University, India; NAVIS Centre, Hanoi University of Science and Technology (Hanoi); Institute of Atmospheric Physics of the Czech Academy of Sciences and INGV (Kenting). <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_eswua.py">Code</a></li>
-</ul>
-
-<h2 id="storm-day-check">Space weather: the storm-day check</h2>
-<p>One check asked whether Noisefloor's daily aircraft series were different on geomagnetic storm days, with its rule committed before the result was looked at. Its result, in the words it was published in, is on the Validation page: <a href="/validation#storm-days">Geomagnetic storm days and the share of aircraft with severe GPS error</a>. It sets two things measured on the same days side by side and does not say that storms cause, or do not cause, GPS errors in aircraft. The same-hours line and the Trends panels above rest on no finding from it: they state what was measured and leave the comparison to that entry.</p>
-
-<h2 id="space-weather-feed">Space weather status items in the feed</h2>
-<p>Noisefloor's item feed, <a href="/data/feed.geojson">/data/feed.geojson</a>, is what other programs of The Intelligence Company read. Beside its interference items it carries space weather status items, written from the same space weather file as the pages. Their ids begin <code>noisefloor-swx-</code>.</p>
-<ul>
-  <li><strong>One item per finished UTC day.</strong> The day's highest levels on NOAA's G, R and S scales, the largest 3-hour Kp, F10.7 and NOAA's estimated Ap, the ICAO space weather advisories on file for the day, and whether ESA's modelled S4 nowcast had cells at or above 0.5 (named as a model output). A day is finished six hours after it ends, once all eight of its Kp windows are on file. The feed holds the two finished days before the day in progress.</li>
-  <li><strong>One item per spell on a NOAA scale.</strong> A spell at level 1 or above on the G, R or S scale, once it has ended: its start, peak and end, and NOAA's description of the level in NOAA's words. The level is NOAA's classification of NOAA's own series. The item says that the effects NOAA lists for the level were not measured here.</li>
-  <li><strong>One item per ICAO advisory series.</strong> Once the series has ended, or its next advisory was due and is not on file: the effect, level, area and times in the issuing centre's own codes and words, named as that centre's classification. A level the centre only forecast is called a forecast.</li>
-  <li><strong>Always routine.</strong> Every one is a routine observation with no position. None is graded as unusual, because no usual level is stated for them, and none says that space weather is the reason for any other item in the feed.</li>
-  <li><strong>Nothing from the day in progress.</strong> The feed's aircraft items are of whole UTC days, a day or two behind the clock, and a reader may take the newest time in the feed as its freshness. So no space weather item carries a time later than 00:00 UTC of the day the feed is written in: the day in progress, a spell still open and an advisory series in force have no item. What is under way now is on the <a href="/space">Space page</a> and in <a href="/data/swx/current.json">current.json</a>.</li>
-  <li><strong>No file, no items.</strong> When the space weather file is missing, older than its three hours, or NOAA's part of it is marked stale, the feed carries no space weather item, and its header says the two sources (<code>noaa-swpc</code>, <code>icao-swx-advisories</code>) were not read. A missing reading is never written as a quiet day.</li>
-</ul>
-<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_feed.py">Code</a> and <a href="https://github.com/metacog-osint/noise-floor/blob/main/tests/test_swx_feed.py">its test</a>.</p>
-
-<h2 id="sonde">Weather balloons (radiosondes)</h2>
+<p>A ship is counted when most of its failed reports point to GNSS interference. Two ships sharing one identity number are not counted, and neither is a ship with one bad speed report alone. Ships whose receivers are moved to the same place together are grouped, which is stronger evidence.</p>
+<p>Ships that report "position not available" are counted apart as position lost, a sign of jamming or of a receiver fault. A group of ships falling silent is not evidence of jamming on its own, because poor radio coverage looks the same.</p>
+<p><strong>Limits.</strong> The tests find impossible positions, so an affected ship with a plausible track is missed. No vessel is named here. <a href="/validation#sea">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sea_ais.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="sonde">
+<summary class="check-row check-two"><span class="check-name">Weather balloons (radiosondes)</span><span>Balloons that lose their GPS fix, or report a place they can't be.</span></summary>
+<div class="check-body">
 <p>Each day, <code>tools/sonde_daily.py</code> reads SondeHub's flight summaries (launch, highest and last frame) for the launch sites in <code>registry/sonde_sites.json</code>, and the full track only for flights whose summary trips a test. Every receiver field is dropped on reading. In plain words: <a href="/balloons">Weather balloons and GPS interference</a>.</p>
 <ul>
   <li><strong>Day.</strong> A flight belongs to the sounding its launch time plus 75 minutes rounds down to (00, 06, 12 or 18Z), so the 23:15Z launch is the next day's 00Z.</li>
@@ -257,11 +176,236 @@
   <li><strong>Same day.</strong> From 13:30 UTC a partial file for today holds the flights that have landed; the next morning's run replaces it with the whole day.</li>
 </ul>
 <p>Release <code>sonde-data</code>, CC BY-SA 2.0 as SondeHub's data. <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sonde_daily.py">Code</a>, <a href="https://github.com/metacog-osint/noise-floor/blob/main/tests/test_sonde_daily.py">its test</a> and <a href="/validation#sonde">validation</a>.</p>
+</div>
+</details>
+</div>
+
+<h2>Satellites</h2>
+<div class="checks">
+<details class="check" id="nisar">
+<summary class="check-row check-two"><span class="check-name">L-band emitters (NISAR)</span><span>Transmitters that leak into a radar satellite's receiver, one part of which contains GPS L2.</span></summary>
+<div class="check-body">
+<p>The NASA-ISRO radar satellite NISAR listens at L-band. Over most land it uses two slices: 1219–1239 MHz, which contains GPS L2, and 1291–1296 MHz. Anything transmitting there leaks into its data. NASA's processor filters that interference out of the images, but first it records what it found in tables, and Noisefloor reads those tables for every pass.</p>
+<ul>
+  <li><strong>Tones</strong> are frequencies hit in most pulses, leaving out the radar's own two tones.</li>
+  <li><strong>Raised broadband power</strong> is the pattern of a noise jammer. It is read in the channel where the ground echo is weak.</li>
+  <li><strong>Position</strong> comes from the time and distance of the block and the orbit. It is good to a few kilometres.</li>
+</ul>
+<h3 id="nisar-map">On the map</h3>
+<p>The <a href="/map#ni=1">map layer</a> shows <strong>repeat sites</strong>: places with solid detections on at least two different passes. Each dot is a lead. Many will be air-surveillance radars, which share the band.</p>
+<ul>
+  <li><strong>Filled dot:</strong> a signal at the GPS L2 centre (1227.6 MHz, within 1 MHz), or raised power across 1219–1239 MHz with no single tone. An <strong>open dot</strong> is any other L-band signal.</li>
+  <li><strong>Ring:</strong> how far the site's detections spread, at least 10 km.</li>
+  <li><strong>Aircraft cross-check:</strong> whether any cell within 150 km was at jamming scale on the days NISAR saw the site, and on the days it did not. Aircraft measure GPS L1 and NISAR sees L2, so agreement does not prove one emitter.</li>
+  <li><strong>Declared activity:</strong> navigational warnings for missile, rocket, firing or GNSS activity within 400 km, from NGA's broadcasts.</li>
+  <li><strong>Seen counts</strong> include only passes that could pick up the site's signal. Some Arctic passes listen in a narrower band and are listed apart.</li>
+  <li><strong>Time:</strong> sites with a detection in the 30 days up to the day shown. NASA usually posts its data about two days after it is taken.</li>
+  <li><strong>Coverage:</strong> eleven areas, drawn as dashed boxes. An empty map elsewhere means nobody looked.</li>
+</ul>
+<p><strong>Limits.</strong> GPS L1 is out of band. Horizontally polarized sources are under-detected, and radars that hop frequency are seen only part of the time. The daily file is in the <a href="https://github.com/metacog-osint/noise-floor/releases/tag/nisar-data">nisar-data release</a>. A post by @auonsson prompted the idea. <a href="/validation#nisar">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/nisar/README.md">Notes on the method</a></p>
+</div>
+</details>
+<details class="check" id="cygnss">
+<summary class="check-row check-two"><span class="check-name">GPS noise from orbit (CYGNSS)</span><span>Extra noise that NASA's satellites hear at the GPS L1 frequency.</span></summary>
+<div class="check-body">
+<p>CYGNSS satellites listen to GPS signals reflected from the sea. Each measurement includes a stretch before any reflection can arrive, so whatever is heard there is noise. A jammer in the antenna beam raises it. Noisefloor compares that noise with the same satellite and antenna's median for the day over a similar mix of land and sea, and gives the excess in decibels for each cell.</p>
+<p><strong>Limits.</strong> The satellites cover about 38°S to 38°N. The beam is a few hundred kilometres wide, so the map shows where satellites were exposed and does not place a transmitter. In the strongest interference the data can stop for minutes at a time. The files run about six days behind. <a href="/validation#cygnss">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/cygnss_rfi.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="sentinel6">
+<summary class="check-row check-two"><span class="check-name">GPS interference from orbit (Sentinel-6A)</span><span>How often the satellite's own GPS receiver lost signal strength while it could see an area.</span></summary>
+<div class="check-body">
+<p>Sentinel-6A flies about 1,340 km up and tracks GPS to know its own position. When a jammer is in view, every link it tracks weakens at once. Each second, Noisefloor compares each link's strength with what the receiver usually logs at that elevation, and takes the median across links. A cell about 300 km across is scored by how often strength was lost while the satellite was within 3,800 km.</p>
+<p><strong>Limits.</strong> A score draws on everything within 3,800 km, so it shows regions. It covers 66°S to 66°N. It places jamming regions, but adds little about which days are worse. <a href="/validation#sentinel6">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/s6_rfi.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="cosmic2">
+<summary class="check-row check-two"><span class="check-name">GPS interference from orbit (COSMIC-2)</span><span>How often six satellites' antennas logged interference while they could see an area.</span></summary>
+<div class="check-body">
+<p>The six COSMIC-2 satellites fly about 550 km up and track GPS on two navigation antennas each. UCAR, which runs the data centre, computes an interference index for each antenna every second. A cell about 300 km across is scored by how often that index was raised while a satellite was within 2,500 km, and each antenna counts only its own side.</p>
+<p><strong>Limits.</strong> It covers about 45°S to 45°N. It shows regions, and in testing it did not follow which days were worse. <a href="/validation#cosmic2">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/cosmic2_rfi.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="smap">
+<summary class="check-row check-two"><span class="check-name">L-band radars (SMAP)</span><span>Interference flagged in the protected band at 1400–1427 MHz.</span></summary>
+<div class="check-body">
+<p>NASA's SMAP satellite measures soil moisture in a band where nobody may transmit, and flags each look that carries interference. Long-range air-surveillance radars transmit just below the band and can spill into it. For each 36 km cell, Noisefloor counts the share of looks flagged over 7 days, and how far it stands above the cells 100–300 km around.</p>
+<p><strong>Limits.</strong> It does not show GPS jammers. Most looks are flagged across Europe, western Russia, East Asia and much of the Middle East, so single emitters can't be told apart there. <a href="/validation#smap">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/smap_rfi.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="s1rfi">
+<summary class="check-row check-two"><span class="check-name">C-band radar activity (Sentinel-1)</span><span>The share of radar satellite passes that carried interference, by region.</span></summary>
+<div class="check-body">
+<p>Sentinel-1 radar products carry the processor's own reports of radio interference in each burst. Noisefloor reads those reports without the imagery. The map shows the share of passes with interference over 28 days, in cells about 110 km across.</p>
+<p><strong>Limits.</strong> The band is near 5.4 GHz, far from GPS, so this shows radars and other C-band transmitters by region. A report places an emitter only to tens of kilometres, so no sites are shown. <a href="/validation#s1rfi">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/s1_rfi.py">Code</a></p>
+</div>
+</details>
+</div>
+
+<h2>Space weather and the sun</h2>
+<p>These entries cover the <a href="/space">Space</a> and <a href="/sun">Sun outages</a> pages, and the space weather shown elsewhere. The <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md">full notes</a> give every field, rule and source. Most values are in the file <a href="/data/swx/current.json">current.json</a>, which is rebuilt when the site is updated and counts as current for three hours. A reading that is too old shows as "No current reading" and never as a calm one.</p>
+<div class="checks">
+<details class="check" id="space-weather-effects">
+<summary class="check-row check-two"><span class="check-name">NOAA's levels and what they affect</span><span>Where the G, R and S levels come from, and how the effect lines are written.</span></summary>
+<div class="check-body">
+<ul>
+  <li><strong>Levels.</strong> G (geomagnetic storms), R (radio blackouts) and S (solar radiation storms) are read from NOAA's own scales file: the level now, the highest in the last 24 hours, and NOAA's forecast for three days. If that file can't be read, the level is worked out from NOAA's thresholds: G1 to G5 from Kp 4.67, 5.67, 6.67, 7.67 and 9; R1 to R5 from flare classes M1, M5, X1, X10 and X20; S1 to S5 from 10, 100, 1,000, 10,000 and 100,000 pfu of protons at 10 MeV and above.</li>
+  <li><strong>Estimated Kp.</strong> A 3-hour window that has closed has an observed Kp. For one that has started, NOAA publishes a preliminary value, which the charts call estimated. Later windows are always drawn as a forecast.</li>
+</ul>
+<p>Each effect line comes from a fixed table that shortens <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's descriptions of its scales</a>. It uses the higher of the level now and the highest in the last 24 hours.</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>Effect line</th><th>Levels at which NOAA names an effect</th></tr></thead>
+  <tbody>
+    <tr><td>Satellite navigation</td><td>G3 to G5, S2 to S5, R4 to R5</td></tr>
+    <tr><td>HF radio</td><td>R1 to R5, S1 to S5, G2 to G5</td></tr>
+    <tr><td>Satellite links</td><td>G5</td></tr>
+    <tr><td>Satellite operations</td><td>G1 to G5, S2 to S5, and electron flux at 2 MeV and above of 1,000 pfu or more</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Limits.</strong> NOAA's scales describe the whole planet, while effects differ with latitude, time of day and equipment. A line says what NOAA says a level can do. It does not say that space weather caused anything measured on this site. Source: NOAA Space Weather Prediction Center (public domain). <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_now.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="space-weather-same-hours">
+<summary class="check-row check-two"><span class="check-name">Space weather beside an event or a day</span><span>What the line under an event says, and why it is never given as the reason.</span></summary>
+<div class="check-body">
+<p>Today, Map, Sea and Trends show one line that begins "Space weather measured in the same hours" or "on the same UTC day". It sets two measurements side by side. It is never the reason for the event, and no level or grade is computed from it.</p>
+<ul>
+  <li><strong>What it names.</strong> Kp is the planetary index of geomagnetic activity, from 0 to 9. G, R and S are NOAA's levels, from 1 to 5, and 0 means below the scale. ICAO advisories are space weather advisories for aviation, and the line counts only those about GNSS. NOAA's words are the only adjectives used.</li>
+  <li><strong>Which hours it reads.</strong> Values are kept in 3-hour UTC windows. The line gives the highest value among the windows that hold any of the event's hours, so an event from 05:00 to 05:59 UTC reads the window from 03:00 to 06:00. The tooltip names the windows.</li>
+  <li><strong>"On file".</strong> "No ICAO GNSS advisory on file" is said only for hours the list covers without a gap. Otherwise the line reads "ICAO advisories are not on file for these hours", which does not mean there were none. Hours without a reading are never written as a low reading.</li>
+</ul>
+<p id="space-weather-trends"><strong>On Trends.</strong> Two panels show the same UTC days as the aircraft charts. A Kp bar is the highest of the day's eight values, and a lighter bar is preliminary. The dashed line is at Kp 5, and a day that reaches 4.67 (written 5−) already counts as G1. F10.7 is the sun's radio output at 10.7 cm. Both come from GFZ Potsdam's file, and the newest days come from NOAA and are marked so. A missing value is a gap and never a zero.</p>
+<p id="storm-day-check"><strong>The one test.</strong> One check asked whether the daily aircraft series differ on geomagnetic storm days. <a href="/validation#storm-days">Its result is on Validation</a>.</p>
+<p>Sources: NOAA Space Weather Prediction Center (public domain); GFZ Potsdam's Kp (Matzka et al. 2021, doi:10.1029/2020SW002641; CC BY 4.0), with F10.7 measured by Natural Resources Canada; the ICAO space weather centres, each named with its advisory. <a href="https://github.com/metacog-osint/noise-floor/blob/main/site_src/swx-hours.js">Code</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#space-weather-measured-in-the-same-hours">Full notes</a></p>
+</div>
+</details>
+<details class="check" id="space-weather-regional">
+<summary class="check-row check-two"><span class="check-name">Geomagnetic activity by region</span><span>Measured indices from several institutes, each in its own terms.</span></summary>
+<div class="check-body">
+<ul>
+  <li><strong>Hp30 and Hp60.</strong> GFZ Potsdam's half-hourly and hourly versions of Kp, with no upper limit.</li>
+  <li><strong>Dst.</strong> The average disturbance of the magnetic field at low-latitude observatories, from the U.S. Geological Survey each minute. It comes in a four-station and a three-station version. When one version alone jumps 15 nT or more and stays there, that version is at fault and the other is read. When the two have been 15 nT or more apart for 12 hours and no jump shows which one moved, there is no reading.</li>
+  <li><strong>PCN, IU and IL.</strong> DTU Space's polar cap index from one station in Greenland, and the Finnish Meteorological Institute's measures of the currents that flow with the aurora over northern Europe.</li>
+  <li><strong>Canada and Finland.</strong> The zone levels and station words are the institutes' own, each read only against its own limits.</li>
+  <li><strong>USGS observatories.</strong> The range of the field over the newest 60 minutes at 14 observatories, worked out by Noisefloor.</li>
+</ul>
+<p>NOAA's G scale is defined on the 3-hour Kp only, so none of these values is given a G level. Sources: GFZ Potsdam (CC BY 4.0), U.S. Geological Survey (public domain), Natural Resources Canada (non-commercial reproduction with title, author and link), Finnish Meteorological Institute (CC BY 4.0), DTU Space (CC BY 4.0). <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_geomag.py">Code</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#geomagnetic-activity-by-region">Full notes and the Dst test</a></p>
+</div>
+</details>
+<details class="check" id="scintillation">
+<summary class="check-row check-two"><span class="check-name">Ionospheric scintillation</span><span>Signal flicker: one model, and three kinds of measurement that are kept apart.</span></summary>
+<div class="check-body">
+<p>S4 says how strongly a satellite signal's strength flickers after it crosses the ionosphere, from 0 for a steady signal to about 1. ICAO's thresholds are 0.5 for moderate and 0.8 for severe. These four readings are different quantities and are never blended or ranked together.</p>
+<ul>
+  <li><strong>Modelled S4 nowcast.</strong> The output of the European Space Agency's model, captured each hour. The site gives the highest value anywhere and in each of 18 sectors, and counts of model cells at or above 0.5 and 0.8. The hours from 18:00 to 23:00 UTC are missing from the captures now on file, so the highest of the last 24 hours rests on fewer. Credit: data provided by the European Space Agency as part of its Space Safety Programme.</li>
+  <li id="ground-s4"><strong>Measured S4 at ground stations.</strong> Ten low-latitude receivers of Italy's INGV network. Each value belongs to one receiver, which sees the ionosphere only within about 550 km, and is never a value for a region. Only satellites at 30° elevation or more are read, because low signals pick up reflections from the ground. Satellites that hardly move in the sky are left out for the same reason. The newest reading is the highest one-minute value on any one satellite in the newest 15 records, beside the median. A station silent for 45 minutes has no reading.</li>
+  <li><strong>Limb S4 from orbit (COSMIC-2).</strong> Limb S4 measured along radio-occultation paths, which reads higher than a ground receiver's S4. It is never compared with the ground thresholds. <a href="/validation#limb-s4">Test</a></li>
+  <li><strong>ROTI.</strong> ROTI, a measured TEC fluctuation index at fixed stations. It stands in for scintillation and is never an S4 value. <a href="/validation#roti">Test</a></li>
+</ul>
+<p>INGV data (CC BY 4.0): Upper atmosphere physics and radiopropagation Working Group; Cesaroni, C.; De Franceschi, G.; Marcocci, C.; Pica, E.; Romano, V.; Spogli, L. Electronic Space Weather Upper Atmosphere Database (eSWua) - GNSS Scintillation Data, Version 1.0. INGV, 1 August 2020. <a href="https://doi.org/10.13127/ESWUA/GNSS">doi:10.13127/ESWUA/GNSS</a>. Receiver owners: INGV (Lagos, Tucumán, São Paulo, Dhaka); INGV and the Italian Space Agency (Malindi); Kenya Space Agency (Nairobi); KNMI, Netherlands (Saba); KL University, India; NAVIS Centre, Hanoi University of Science and Technology (Hanoi); Institute of Atmospheric Physics of the Czech Academy of Sciences and INGV (Kenting). <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_eswua.py">Code</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#measured-s4-at-ground-stations-ingv-eswua">Full notes</a></p>
+</div>
+</details>
+<details class="check" id="hf-observed">
+<summary class="check-row check-two"><span class="check-name">HF radio</span><span>A model of absorption, and counts of stations actually heard.</span></summary>
+<div class="check-body">
+<ul>
+  <li><strong>Modelled absorption (D-RAP).</strong> NOAA's model works out from satellite X-ray and proton readings how much HF radio is absorbed. The site gives the highest and the median frequency affected in eight regions and at the two poles. It does not cover absorption under the aurora, or the loss of the higher bands in a geomagnetic storm.</li>
+  <li><strong>Heard: WSPR.</strong> WSPR is a low-power beacon mode used by radio amateurs. A pair of fixed stations is "usually heard" when it was heard in the same hour on at least 10 of the 14 days before. The reading is the share of those pairs heard in the newest complete hour. It is below its usual range when it is under all 14 earlier values and at least 10 points under their median.</li>
+  <li id="hf-beacons"><strong>Heard: beacons.</strong> Eighteen beacons send on a fixed schedule on five bands. The reading is the number of transmissions heard in each hour of the last whole UTC day, so it is a day old. An hour is below its usual range when it is under every earlier value and at or under three quarters of the median.</li>
+</ul>
+<p>A low count is not evidence of a flare or of absorption. A band that closed for another reason, or stations off the air, look the same. In testing, a flare that filled an hour lowered 11 of 34 WSPR rows, and 7.8% of rows read low on a quiet day. The beacon count did not pick out any of three flares. The model and the counts are not scored against each other, and no station is named.</p>
+<p>Sources: NOAA (public domain). WSPR spots reported to WSPRnet.org by their operators, queried through wspr.live, whose terms bar commercial use. Reverse Beacon Network; NCDXF/IARU International Beacon Project. <a href="/validation#hf-observed">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#hf-radio-modelled-absorption-and-observed-reception">Full notes</a></p>
+</div>
+</details>
+<details class="check" id="cme-forecasts">
+<summary class="check-row check-two"><span class="check-name">Forecast CME arrivals</span><span>NASA's model forecasts of when a coronal mass ejection reaches Earth.</span></summary>
+<div class="check-body">
+<p>A coronal mass ejection (CME) is a cloud of material thrown out by the sun. NASA's Moon to Mars Space Weather Analysis Office runs a model for the ones its analysts measure and lists each run in its DONKI catalogue. Noisefloor shows the newest run for each CME sent towards Earth and keeps the earlier ones beside it.</p>
+<ul>
+  <li><strong>Research grade.</strong> NASA calls these experimental research products. NOAA is the official US source, and its watches are on the same page.</li>
+  <li><strong>The spread of 7 hours</strong> is the figure NASA's office states with each forecast. Noisefloor did not measure it.</li>
+  <li><strong>The Kp range</strong> covers three assumed directions of the magnetic field inside the CME, which the model does not carry. NOAA's G scale begins at Kp 4.67.</li>
+  <li><strong>What was observed.</strong> When NASA's analysts link a shock at Earth to the CME, it is shown with the difference in hours. "No arrival listed" is not proof that nothing arrived.</li>
+  <li><strong>How often forecast arrivals happen.</strong> One published check of this model, Wold et al. 2018, counts 121 predicted arrivals at Earth that were observed within 30 hours and 180 that were not, with a mean error of 10.4 hours for the 121. These figures were read from the <a href="https://arxiv.org/abs/1801.07818v1">authors' preprint</a>, and the Earth counts have not been compared with the printed paper.</li>
+</ul>
+<p>Every forecast since 11 Dec 2026 is kept beside its outcome in <a href="/data/swx/cme-forecasts.json">cme-forecasts.json</a>. Noisefloor computes no score from it. "We acknowledge the Community Coordinated Modeling Center (CCMC) at Goddard Space Flight Center for the use of the DONKI, https://ccmc.gsfc.nasa.gov/tools/DONKI/." <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#forecast-cme-arrivals">Full notes</a></p>
+</div>
+</details>
+<details class="check" id="aurora-geoelectric">
+<summary class="check-row check-two"><span class="check-name">Aurora and the electric field at the ground</span><span>Two NOAA models, published here in reduced form.</span></summary>
+<div class="check-body">
+<ul>
+  <li><strong>Aurora.</strong> NOAA's OVATION Prime model estimates where aurora should be from the solar wind, usually 30 to 90 minutes ahead. It is not a record of aurora that anyone saw. The site gives the total power in each hemisphere, the highest cell, and the edges of the oval at 10 and 50 on NOAA's 0 to 100 scale. When the solar wind input fails, NOAA drives the model with Kp and it has no lead time. The site infers this from the file's times, a rule not yet checked against a live case.</li>
+  <li><strong>Electric field at the ground.</strong> During a storm the changing magnetic field sets up an electric field in the ground, which drives currents in long conductors such as power lines. NOAA calculates it each minute for the lower 48 United States and for Canada up to 60° N. The site gives the highest cell beside the 99th percentile, because one observatory's faulty data can produce a false peak.</li>
+</ul>
+<p><strong>Limits.</strong> Both are model outputs. Neither says anything about the state of a power grid, and neither is a warning. Sources: NOAA Space Weather Prediction Center (public domain). The geoelectric maps are a joint product of NOAA and Natural Resources Canada with the U.S. Geological Survey and NASA's Community Coordinated Modeling Center. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/swx-aurora-geoelectric.md">Full account</a></p>
+</div>
+</details>
+<details class="check" id="space-weather-radiation">
+<summary class="check-row check-two"><span class="check-name">Radiation at the ground and at flight altitudes</span><span>What two ground stations count, and what a NASA model computes.</span></summary>
+<div class="check-body">
+<p>Neither reading is health advice or flight advice.</p>
+<ul>
+  <li><strong>Neutron monitors.</strong> They count particles from the showers that cosmic rays make in the atmosphere. Oulu in Finland reports each minute, and Dome C in Antarctica reports about a day late. Each value is a percent of the station's own median over 27 days. It is not a dose.</li>
+  <li><strong>"Possible ground level enhancement"</strong> means solar particles strong enough to reach the ground. The label needs a rise at both stations within 60 minutes: six consecutive 5-minute means, each at least 1.5 times the usual scatter above the level before, and averaging 1.5% above it. It also needs satellite protons at NOAA's S1 level. It is Noisefloor's own label and not a confirmed event.</li>
+  <li><strong>"Forbush decrease"</strong> means a drop in cosmic rays, usually after a CME has passed. The label needs both stations 3% or more below their usual level over 24 hours, for 2 days or more.</li>
+  <li><strong>Modelled dose rate.</strong> NASA's NAIRAS model computes it each hour. The site gives the highest value anywhere at five altitudes. ICAO's centres issue a moderate advisory from 30 microsieverts per hour and a severe one from 80, between flight levels 250 and 460. A model value near those numbers is not an advisory.</li>
+</ul>
+<p>The rise rule missed the weak event of 28 Oct 2021 (<a href="/validation#radiation">test results</a>). Sources: Oulu Cosmic Ray Station, Sodankyla Geophysical Observatory, University of Oulu (cosmicrays.oulu.fi); Dome C data obtained due to support of the French-Italian Concordia Station (IPEV program n903 and PNRA Project LTCPAA PNRA14_00091). NAIRAS: simulation results provided by the Community Coordinated Modeling Center at Goddard Space Flight Center through their publicly available simulation services (<a href="https://ccmc.gsfc.nasa.gov">ccmc.gsfc.nasa.gov</a>); the NAIRAS model was developed by the NAIRAS team at NASA Langley Research Center. <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_radiation.py">Code</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#radiation-at-the-ground-and-at-flight-altitudes">Full notes</a></p>
+</div>
+</details>
+<details class="check" id="space-weather-geostationary">
+<summary class="check-row check-two"><span class="check-name">Conditions at geostationary orbit</span><span>What two NOAA satellites measure 35,786 km up, beside a forecast and a model.</span></summary>
+<div class="check-body">
+<ul>
+  <li><strong>Measured field.</strong> Inside Earth's magnetic field the northward part is positive at this orbit. When it drops below zero on the day side, the edge of Earth's field has been pushed inside the orbit, and the site lists a crossing. The list is a lower bound, because each satellite sees only its own place.</li>
+  <li><strong>Measured electrons.</strong> The flux at 2 MeV and above, against the 1,000 pfu at which NOAA issues an alert, with the day's total. The flux is normally highest near local noon, so a daily wave is not a storm. The channel is not valid during large proton events.</li>
+  <li><strong>Forecast.</strong> NOAA's forecast of the electron total for the next three days, as issued. Over the past year it did worse than assuming that each day equals the last one, by NOAA's own figures. The page gives the dates.</li>
+  <li><strong>Modelled.</strong> The distance to the edge of Earth's field, from a model run at NASA's CCMC for research. It never feeds the list of crossings.</li>
+</ul>
+<p>These readings describe the environment and do not say what happened to any satellite. <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_geo.py">Code</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#at-geostationary-orbit">Full notes</a></p>
+</div>
+</details>
+<details class="check" id="space-weather-drag">
+<summary class="check-row check-two"><span class="check-name">What drives satellite drag</span><span>The sun's radio output and geomagnetic activity, which heat the upper atmosphere.</span></summary>
+<div class="check-body">
+<p>The satellite drag part shows the sun's radio output (F10.7) and the daily index of geomagnetic activity (Ap).</p>
+<ul>
+  <li><strong>F10.7</strong> is measured three times a day at Penticton, Canada, and the local-noon reading is the day's value.</li>
+  <li><strong>Ap</strong> is NOAA's estimate for each whole UTC day. The day under way is left out.</li>
+  <li><strong>Forecast</strong> is NOAA's 45-day forecast, drawn in its own colour.</li>
+</ul>
+<p>These are the inputs to drag. They give no air density and no effect on any one object. Sources: National Research Council Canada and Natural Resources Canada (F10.7), LASP, University of Colorado (CC BY 4.0), NOAA Space Weather Prediction Center (public domain). <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_drag.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="space-weather-map">
+<summary class="check-row check-two"><span class="check-name">Space weather layers on the map</span><span>A modelled nowcast, advisory areas and a day-night line.</span></summary>
+<div class="check-body">
+<ul>
+  <li id="map-s4-nowcast"><strong>Modelled S4 nowcast.</strong> One box for each of 18 sectors, shaded by the highest value ESA's model gives inside it. It is drawn on the newest day only, because the site keeps no sector values for earlier days. The shading steps (0.1, 0.2, 0.3, 0.4 and 0.6) are display steps and not alert levels.</li>
+  <li id="map-icao-areas"><strong>ICAO advisory areas.</strong> The area each centre stated, for advisories valid on the day shown, labelled with the centre's own codes. Codes for areas: HNH 60 to 90° N, MNH 30 to 60° N, EQN 0 to 30° N, EQS 0 to 30° S, MSH 30 to 60° S and HSH 60 to 90° S. DAYSIDE and NIGHTSIDE are the sunlit and the dark half of the Earth. The list reaches back 7 days, and an older day says so.</li>
+  <li id="map-day-night"><strong>Day-night line.</strong> Where the centre of the sun is on the horizon at ground level. It is drawn for the present time on the newest day and for 12:00 UTC on an earlier one. It leaves out refraction, so printed sunrise times differ by a few minutes.</li>
+</ul>
+<p>Credit: data provided by the European Space Agency as part of its Space Safety Programme. <a href="https://github.com/metacog-osint/noise-floor/blob/main/site_src/map-swx.js">Code</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#space-weather-on-the-map-three-layers">Full notes, with the sun formulas</a></p>
+</div>
+</details>
+<details class="check" id="space-weather-feed">
+<summary class="check-row check-two"><span class="check-name">Space weather items in the feed</span><span>For programs that read Noisefloor's item feed.</span></summary>
+<div class="check-body">
+<p>The <a href="/data/feed.geojson">item feed</a> carries space weather items whose ids begin <code>noisefloor-swx-</code>. There is one for each finished UTC day, one for each finished spell on a NOAA scale, and one for each finished series of ICAO advisories. All are routine observations with no position. None says that space weather is the reason for another item. No item carries a time later than 00:00 UTC of the day the feed is written in, and when the space weather file is out of date the feed carries none and says so. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/methods-notes.md#space-weather-status-items-in-the-feed">Full notes</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_feed.py">Code</a></p>
+</div>
+</details>
+<details class="check" id="sun">
+<summary class="check-row check-two"><span class="check-name">Sun outages</span><span>When the sun passes behind a satellite as seen from a dish.</span></summary>
+<div class="check-body">
+<p>Twice a year the sun passes behind each geostationary satellite as seen from a given receiver, and dishes lose the signal for a few minutes a day. The calculator counts an outage when the sun is within 1.2° of the satellite, which suits a 0.9 m Ku-band dish. The <a href="/sun">Sun outages page</a> explains the rest. <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sun_transit.py">Code</a></p>
+</div>
+</details>
+</div>
 
 <h2 id="data">How data is handled</h2>
 <ul>
-  <li><strong>Licence registry:</strong> {{SOURCE_COUNT}} sources, each with its licence, whether commercial use is allowed, and how it may be used. A source can't feed a public layer without a recorded licence. <a href="/sources">Browse it</a>.</li>
-  <li><strong>Raw data stays where it is:</strong> adsb.lol keeps the aircraft archive, and NASA keeps NISAR. Noisefloor keeps megabytes of derived output, not terabytes.</li>
-  <li><strong>Times:</strong> stored in UTC; shown in UTC with each visitor's own time zone alongside, always named.</li>
-  <li><strong>Public and private:</strong> a check on every commit blocks private terms from the public repository.</li>
+  <li><strong>Licences:</strong> {{SOURCE_COUNT}} sources are on record, each with its licence and how it may be used. A source can't feed a public layer without a recorded licence. <a href="/sources">Browse them</a>.</li>
+  <li><strong>Raw data stays where it is.</strong> adsb.lol keeps the aircraft archive, and NASA keeps NISAR. Noisefloor keeps only what it derives from them.</li>
+  <li><strong>Times</strong> are stored in UTC. They are shown in UTC with your own time zone beside it, always named.</li>
 </ul>

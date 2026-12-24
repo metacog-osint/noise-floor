@@ -827,6 +827,7 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
 .check-row { display: grid; grid-template-columns: 1.25fr 1.1fr 2.1fr 9.5rem; gap: 1rem; padding: .625rem 1rem; align-items: start; line-height: 1.4; }
 .check-row > span { min-width: 0; }
 .check-one, .check-one > span { display: block; }
+.check-two { grid-template-columns: 1fr 1.6fr; }
 .check-head { font-size: var(--fs-sm); font-weight: 600; color: var(--mut); border-bottom: 1px solid var(--line); }
 .check { border-bottom: 1px solid var(--line-2); scroll-margin-top: 5rem; }
 .check:last-child { border-bottom: 0; }
@@ -839,7 +840,7 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
 .check-body { padding: .25rem 1rem 1rem; border-top: 1px solid var(--line-2); }
 @media (max-width: 44rem) {
   .check-head { display: none; }
-  .check-row { grid-template-columns: 1fr; gap: .2rem; }
+  .check-row, .check-two { grid-template-columns: 1fr; gap: .2rem; }
   .check-row > span:not(.check-name) { padding-left: 1em; }
 }
 
