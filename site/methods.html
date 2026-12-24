@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=cb3d2feead">
+<link rel="stylesheet" href="/style.css?v=a2a5b3d27b">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -97,8 +97,9 @@
 <div class="check-body">
 <ul>
   <li><strong>Anomaly:</strong> a region of about 87,000 km² (H3 resolution 2, about 300 km across) in one UTC hour, where the share of degraded aircraft is well above the median of the same hour on up to 14 earlier days. It needs 50 or more aircraft-cell-hours, a binomial z of 4 or more, and an excess of at least 2 percentage points for severe error or 10 points for 10 m accuracy, and 4 times the usual spread. Neighbouring regions and hours join into one event.</li>
-  <li><strong>Level:</strong> the largest excess in the event. Major is 25 points or more, notable is 10 to 25, and minor is under 10.</li>
+  <li><strong>Level:</strong> the largest excess in the event. Major is 25 points or more, notable is 10 to 25, and minor is under 10. The peak share is the highest in any one region and hour of the event.</li>
   <li><strong>Burst:</strong> 3 or more minutes in which the number of aircraft with a severe-error report in a region is above its usual number for that 15-minute slot, by at least 5 aircraft and 5 times the usual spread.</li>
+  <li><strong>What is left out:</strong> aircraft still degraded after they left interference elsewhere. With fewer than 5 earlier days there are no anomalies, and bursts are judged against the day's own level.</li>
   <li><strong>Correction-service flag (SBAS):</strong> hours when 60% of the aircraft able to report 10 m accuracy fall below it across the service area of a satellite correction service. The flag is labelled a storm or a probable service problem from Kp. Flagged hours drop out of the 10 m anomaly search for that area. Over India and over Australia and New Zealand the flag fires on most days, because most aircraft there don't use those services, so the map lists those two apart as routine.</li>
 </ul>
 <p>Events are found automatically and are not reviewed by a person. Storms, correction-service problems and avionics faults can cause them too. <a href="https://github.com/metacog-osint/noise-floor/blob/main/pipeline/pnt_analysis.py">Code</a></p>
@@ -133,6 +134,17 @@
     <tr><td>Three or more neighbouring areas in one place</td><td>1</td></tr>
   </tbody>
 </table></div>
+<p>A weather balloon agrees when it was within 300 km and was spoofed onto one of the same days' aircraft spoofing clusters. It also agrees when it lost its GPS fix at a site that lost it on under half of its earlier days, with at least 7 of them on file.</p>
+<p><strong>By the hour.</strong> On days with an hour file, choosing an hour ranks that hour's own places against the same hour of the previous 30 days. At least 7 of those days must have 10 or more aircraft in that hour.</p>
+<div class="tw"><table data-tic-fold>
+  <thead><tr><th>What was measured in the hour</th><th>Points</th></tr></thead>
+  <tbody>
+    <tr><td>10% or more of the aircraft, and at least 3, had severe GPS error, and no hour there reached 10% in the previous 30 days</td><td>4</td></tr>
+    <tr><td>Severe GPS error at least twice that hour's usual share, and 5, 10 or 25 points above it</td><td>1, 2 or 3</td></tr>
+    <tr><td>Three or more neighbouring areas in one place</td><td>1</td></tr>
+  </tbody>
+</table></div>
+<p>The other measurements are daily, so they add no points by the hour. The files are <code>/data/hotspots/&lt;day&gt;.json</code> and <code>/data/hotspots/hours/&lt;day&gt;.json</code> (ODbL, derived from adsb.lol). Their weather balloon sentences come from SondeHub and its receiver operators (CC BY-SA 2.0).</p>
 <p>It is a ranked list of measurements, and it is not a warning or a prediction. A place that is always jammed is listed only when it changes. <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/hotspots.py">Code</a></p>
 </div>
 </details>
@@ -159,6 +171,7 @@
   <li><strong>Two speeds that disagree:</strong> above 25,000 ft, the aircraft reports under 150 kt while multilateration shows 300 kt or more.</li>
 </ul>
 <p>A run of such positions is an episode. It is placed where the aircraft really was, from its last trusted position before and its first one after. An episode is <strong>active</strong> when another aircraft was spoofed in the same area, about 300 km across, within an hour. An episode carried over from an earlier area is <strong>post-exposure</strong>, and one with no such company is <strong>isolated</strong>. The map and Trends count active episodes. Since the 14 Dec 2026 data day, version 0.6.2 also leaves out what looks like the leftover of the same aircraft's recent episode.</p>
+<p><strong>Above its usual level.</strong> The map outlines a region, about 300 km across, whose spoofed aircraft-hours are at least twice its median over up to 30 earlier days and at least 5 aircraft-hours over it. That compares the region with itself, and it is not a warning.</p>
 <p><strong>Limits.</strong> A false track that starts without a jump is missed. About a quarter of the episodes in the first test could not be placed. Iraq has no receivers in this data, and Iran almost none. <a href="/validation#spoofing">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing.md">Full method</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/spoof_day.py">Code</a></p>
 </div>
 </details>
@@ -180,7 +193,7 @@
 <summary class="check-row check-two"><span class="check-name">Announced tests and official notices</span><span>What authorities said in advance, shown beside what was measured.</span></summary>
 <div class="check-body">
 <ul>
-  <li><strong>US GPS tests</strong> come from the FAA's public flight advisories, read every morning: the window, the centre and the radius by altitude. An event inside a test's window and widest radius is tagged as consistent with that test. The tag does not say that the test caused it.</li>
+  <li><strong>US GPS tests</strong> come from the FAA's public flight advisories, read every morning: the window, the centre and the radius by altitude. An event inside a test's window and widest radius is tagged as consistent with that test. The widest radius is the one for aircraft at 40,000 ft, and the map draws the one at 25,000 ft. The tag does not say that the test caused it.</li>
   <li><strong>GNSS notices to airmen (NOTAMs)</strong> are drawn from the area each notice states in its coded line. They are not authoritative outside the United States.</li>
 </ul>
 <p><a href="https://github.com/metacog-osint/noise-floor/blob/main/pipeline/faa_gps_tests.py">FAA test code</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/pipeline/gnss_notams.py">NOTAM code</a></p>

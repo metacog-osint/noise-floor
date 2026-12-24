@@ -28,5 +28,26 @@ ok(s.source_note === "kept" && s.day === "2026-12-23", "the rest of the file is 
 ok(day.n === 7 && day.notices.length === 4, "the file as read is not changed");
 ok(N.shown(null) === null, "no file");
 
+// The plain phrase of each notice, from its own words
+[["satellite", "GPS NAV PRN 03 U/S", "GPS satellite PRN 3 out of service"],
+ ["satellite", "GPS NAV GLOBAL POSITION SYSTEM PSEUDO RANDOM NOISE 20 U/S", "GPS satellite PRN 20 out of service"],
+ ["satellite", "NANU 2026041 SUBJ: SVN66 (PRN27) FORECAST OUTAGE JDAY 128/1800", "GPS satellite PRN 27: forecast outage"],
+ ["satellite", "SUBJ: SVN78 (PRN11) UNUSABLE JDAY 177/1612", "GPS satellite PRN 11 unusable"],
+ ["interference", "GNSS INTERRUPTIONS POSS WI AD AREA DUE TO JAMMING.", "Jamming"],
+ ["interference", "GNSS JAMMING AND SPOOFING OCCURRENCES CAN BE EXPECTED", "Jamming and spoofing"],
+ ["interference", "POTENTIAL GPS SIGNAL INTERFERENCE WITHIN DOHA FIR.", "GNSS interference"],
+ ["interference", "GNSS FAILURE POSS WI AD AREA.", "GNSS interruptions or loss of signal"],
+ ["interference", "GNSS UNRELIABLE WI AD AREA.", "GNSS unreliable"],
+ ["interference", "GPS RAIM PREDICTION FOR: TSO-146A FDE 01 GPS RAIM OUTAGES PREDICTED", "Predicted outage of RAIM, GPS's integrity check"],
+ ["interference", "UNSTABLE GBAS OPERATION DUE TO UNIDENTIFIED INTERFERENCE SOURCE.", "Interference with a GBAS landing aid"],
+ ["interference", "SECURITY..UNITED STATES OF AMERICA ADVISORY DUE TO GNSS INTERFERENCE", "Safety or security advisory that mentions GNSS"],
+ ["equipment", "GBAS CH 22237 U/S, GLS PROC NOT PROVIDED.", "GBAS landing aid out of service"],
+ ["equipment", "GBAS CH 20731/21142: GLS 16/34 PROC NOT PROVIDED.", "Procedures that use GBAS not available"],
+ ["equipment", "IAC RNP RWY 34: - APV SBAS APPROACHES ARE SUSPENDED", "SBAS approaches suspended"],
+ ["equipment", "AYKV RNAV (GNSS) RWY 30 WITHDRAWN", "Change to a GNSS procedure or chart"],
+ ["other", "SOMETHING ELSE", "Other notice that names GNSS"],
+].forEach((c) => ok(N.phrase({ kind: c[0], text: c[1] }) === c[2], "phrase: " + c[1], N.phrase({ kind: c[0], text: c[1] })));
+ok(N.phrase({ kind: "interference", text: null }) === "Notice about GNSS reception", "a notice with no text");
+
 console.log(`${n - bad}/${n} map-notams checks passed`);
 process.exit(bad ? 1 : 0);

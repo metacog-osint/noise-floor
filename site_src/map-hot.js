@@ -57,21 +57,28 @@
       (file.baseline_days < 30 ? " (only " + file.baseline_days + " earlier days to compare with)." : ".");
     return "";
   }
-  // the list under the map: one row per place, a button that shows it on the map
-  function list(el, doc, file, onShow) {
+  // the file's "unusual" line is about the first of these that the place has (tools/hotspots.py); when that is also the
+  // reason shown, the line would say it twice
+  var ORDER = ["new", "above", "spoofing", "spread", "growing", "ended"];
+  function repeats(p) {
+    var ks = p.kinds || [], lead = ORDER.filter(function (k) { return ks.indexOf(k) >= 0; })[0];
+    return !!(p.reasons || []).length && lead === ks[0];
+  }
+  // the list under the map: one row per place, a button that shows it on the map. max: how many to draw (0 for all)
+  function list(el, doc, file, onShow, max) {
     el.textContent = "";
     var places = (file && file.places) || [];
-    places.forEach(function (p) {
+    (max ? places.slice(0, max) : places).forEach(function (p) {
       var li = doc.createElement("li"), b = doc.createElement("button");
       b.type = "button"; b.className = "hot-n"; b.textContent = String(p.rank);
       b.setAttribute("aria-label", "Show place " + p.rank + ", " + name(p) + ", on the map");
       b.addEventListener("click", function () { onShow(p); });
       var t = doc.createElement("div"), h = doc.createElement("button");
-      h.type = "button"; h.className = "linkish hot-name"; h.textContent = name(p);
+      h.type = "button"; h.className = "linkish hot-name"; h.textContent = cap(name(p));
       h.addEventListener("click", function () { onShow(p); });
       var k = doc.createElement("span"); k.className = "hot-kinds"; k.textContent = kinds(p);
       var u = doc.createElement("p"); u.className = "hot-why"; u.textContent = (p.reasons || [])[0] || "";
-      var m = doc.createElement("p"); m.className = "hot-meta"; m.textContent = (p.unusual ? p.unusual + " " : "") + "Measured by: " + (p.lanes || []).join("; ") + ".";
+      var m = doc.createElement("p"); m.className = "hot-meta"; m.textContent = (p.unusual && !repeats(p) ? p.unusual + " " : "") + "Measured by: " + (p.lanes || []).join("; ") + ".";
       t.appendChild(h); t.appendChild(doc.createTextNode(" ")); t.appendChild(k); t.appendChild(u); t.appendChild(m);
       var notes = (COVER[p.coverage] ? [cap(COVER[p.coverage]) + "."] : []).concat((p.calibration || []).map(function (c) { return "Calibration: " + calText(c); }));
       if (notes.length) { var w = doc.createElement("p"); w.className = "hot-meta hot-cal"; w.textContent = notes.join(" "); t.appendChild(w); }
@@ -80,7 +87,7 @@
     return places.length;
   }
 
-  var api = { R: R, marks: marks, at: at, draw: draw, describe: describe, list: list, empty: empty, name: name, kinds: kinds };
+  var api = { R: R, marks: marks, at: at, draw: draw, describe: describe, list: list, empty: empty, name: name, kinds: kinds, repeats: repeats };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.NFHot = api;
 })(this);
