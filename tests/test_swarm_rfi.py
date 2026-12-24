@@ -76,4 +76,9 @@ top = max(rows, key=lambda r: r["score"])
 d = np.degrees(np.arccos(np.clip(C2.unit_ll(top["lat"], top["lon"]) @ src, -1, 1))) * 111.2
 assert nb == n // 2 and 0.005 < share < 0.05 and top["score"] > 0.4 and d < 1000, (nb, share, top, d)
 assert max(r["score"] for r in rows if r["lat"] < -20) < 0.05, "nothing in the other hemisphere"
+# the added intermediate certificate leaves the certificate and host name checks on
+c = S.tls()
+assert c.verify_mode.name == "CERT_REQUIRED" and c.check_hostname
+assert any("OV R36" in v for x in c.get_ca_certs() for part in x["subject"] for _, v in part)
+
 print("test_swarm_rfi: OK")
