@@ -555,6 +555,7 @@ def report(out_dir):
         o, w = r["published"], r["new"]
         e = by_day.get(r["day"], {}).get("events", [{}, {}])
         table.append({"day": r["day"], "control": r["control_same_as_published"], "same_raw": r["same_raw_files"],
+                      "aircraft_old": r["aircraft"][0], "aircraft_new": r["aircraft"][1],
                       "cells_old": o["hexes_3plus"], "cells_new": w["hexes_3plus"], "jam_cells_old": o["jamming_hexes"], "jam_cells_new": w["jamming_hexes"],
                       "leave": r["jamming_hexes_leave"], "join": r["jamming_hexes_join"],
                       "jam_areas_old": o["jamming_regions"], "jam_areas_new": w["jamming_regions"],
@@ -567,7 +568,7 @@ def report(out_dir):
                 t[f"{col}_usual30_{side}"] = usual(v, i)
     for t in table:
         change = abs(t["severe_pct_new"] - t["severe_pct_old"]) / t["severe_pct_old"] if t["severe_pct_old"] else 0
-        t["review"] = "; ".join(x for x in ("unknown over 2%" if t["unknown_pct"] > REVIEW_UNKNOWN_PCT else "",
+        t["review"] = "; ".join(x for x in ("unknown over 2%" if (t["unknown_pct"] or 0) > REVIEW_UNKNOWN_PCT else "",
                                             "severe share moved over 10%" if change > REVIEW_SHARE_CHANGE else "",
                                             "" if t["control"] else "control differs", "" if t["same_raw"] else "raw files differ") if x)
     os.makedirs(out_dir, exist_ok=True)
@@ -587,7 +588,7 @@ def report(out_dir):
            "control_differs": [t["day"] for t in table if not t["control"]], "raw_differs": [t["day"] for t in table if not t["same_raw"]],
            "analysis_control": ctrl, "review": [[t["day"], t["review"]] for t in table if t["review"]],
            "checks_passed": [sum(c["passed"] for c in checks), len(checks)],
-           "totals": {c: [sum(t[f"{c}_{s}"] for t in table) for s in ("old", "new")] for c in ("cells", "jam_cells", "jam_areas")},
+           "totals": {c: [sum(t[f"{c}_{s}"] or 0 for t in table) for s in ("old", "new")] for c in ("cells", "jam_cells", "jam_areas")},
            "events": {c: [sum(t[f"{c}_{s}"] or 0 for t in table) for s in ("old", "new")] for c in ("major", "notable")},
            "areas": {k: {"days": len(v), "median_old": round(statistics.median(x[1] for x in v), 1), "median_new": round(statistics.median(x[2] for x in v), 1),
                          "largest_move": max(v, key=lambda x: abs(x[2] - x[1])), "median_unknown_pct": round(statistics.median(x[3] for x in v if x[3] is not None), 1),
