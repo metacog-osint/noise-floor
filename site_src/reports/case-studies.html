@@ -1,0 +1,56 @@
+<!--{"title": "Case studies · Noisefloor", "description": "Charts and tables from Noisefloor's first validation cases: an EGNOS outage, a geomagnetic storm, a GPS test over California and aircraft types.", "nav": "validation", "head": "<script defer src=\"/swx-hours.js\"></script><script defer src=\"/charts.js\"></script>"}-->
+<h1>Case studies, October 2025 to September 2026</h1>
+<p class="lede">These cases were used to test the aircraft measurements. The figures are fixed and are not updated.</p>
+<p class="small"><a href="/validation">Current results are on Validation</a>.</p>
+<p class="small">Hover or use the arrow keys for values. Every chart also has a table.</p>
+
+<h2 class="case-h" id="egnos">An SBAS outage, from aircraft alone</h2>
+<div class="chart-card">
+  <h4>EGNOS area: 10 m-capable aircraft below 10 m, hourly</h4>
+  <p class="sub">9–25 Oct 2025. The European SBAS service had an outage on 13–17 Oct; aircraft relying on it lost 10 m accuracy. An hour is flagged at 60% or more of capable aircraft across the service area. The baseline starts once five earlier days exist.</p>
+  <div class="chart" data-chart="egnos"></div>
+  <div class="chart-legend"><span><i style="background:var(--series-1)"></i>EGNOS area</span><span><i style="background:var(--series-base)"></i>Baseline (median of earlier days)</span><span><i class="box" style="background:var(--band)"></i>Flagged outage hours</span></div>
+  <details class="table-view"><summary>Table</summary>{{TABLE:egnos}}</details>
+</div>
+
+<h2 class="case-h" id="storm">A storm moves accuracy, not severe GPS error</h2>
+<div class="chart-card">
+  <h4>Northern US and southern Canada (43–55°N): 10 m-capable aircraft below 10 m</h4>
+  <p class="sub">Hourly, 11–12 Nov 2025, against the same hours on two quiet days. The G4 storm peaked around 00–06Z on 12 Nov (Kp 8.7).</p>
+  <div class="chart" data-chart="storm10"></div>
+  <div class="chart-legend"><span><i style="background:var(--series-1)"></i>11–12 Nov 2025</span><span><i style="background:var(--series-base)"></i>Quiet days (16 and 22 Oct)</span><span><i class="box" style="background:var(--band)"></i>Storm peak</span></div>
+</div>
+<div class="chart-card">
+  <h4>Same area: aircraft worse than 93 m</h4>
+  <p class="sub">The severe-error measure on a 0–10% scale. It stays near zero through the storm: space weather degrades accuracy to tens of metres, rarely past 93 m.</p>
+  <div class="chart" data-chart="storm93"></div>
+  <div class="chart-legend"><span><i style="background:var(--series-1)"></i>11–12 Nov 2025</span><span><i style="background:var(--series-base)"></i>Quiet days (16 and 22 Oct)</span></div>
+  <details class="table-view"><summary>Table (both charts)</summary>{{TABLE:storm}}</details>
+</div>
+
+<h2 class="case-h" id="bay">Minute-level timing</h2>
+<div class="chart-card">
+  <h4>Bay Area and Central Valley: aircraft with a 93 m-or-worse report, per minute</h4>
+  <p class="sub">22 Sep 2026, 17:30–20:45 UTC, 35.5–38.5°N 123.5–119.5°W. Two bursts: about 18:00Z and 19:52–20:12Z. An FAA flight advisory (<a href="https://www.faasafety.gov/files/notices/2026/Sep/PMSRCA_26-03_GPS_Flight_Advisory_(Revision_2).pdf">PMSRCA GPS 26-03</a>) scheduled a Point Mugu Sea Range GPS test that day, 18:30–20:29Z, reaching well past the Bay Area: the second burst falls inside it, the first starts 22 minutes before it. Kp stayed at or below 1.7 all day.</p>
+  <div class="chart" data-chart="bay"></div>
+  <details class="table-view"><summary>Table (minutes with any report)</summary>{{TABLE:bay}}</details>
+</div>
+
+<h2 class="case-h" id="hotspots">Hotspots in the validation period</h2>
+<div class="chart-card">
+  <h4>Share of aircraft with severe GPS error (worse than 93 m), daily, 9–25 Oct 2025</h4>
+  <p class="sub">Aircraft still degraded after leaving interference elsewhere are left out. Five known interference areas and one quiet high-latitude control; all panels share a 0–60% scale.</p>
+  <div class="multiples" id="hotspot-grid"></div>
+  <details class="table-view"><summary>Table</summary>{{TABLE:hotspots}}</details>
+</div>
+
+<h2 class="case-h" id="types">Which aircraft stay degraded after leaving interference</h2>
+<p>Over 17 days, A350-900s were 24.9% of aircraft-days still degraded after leaving interference, against 1.3% of traffic (19.4×). A380s were 19.2× and 777-300ERs 4.7×; most narrowbodies were near 1×.</p>
+<p><strong>Tested on 23 Oct 2026, this looks like a reporting effect.</strong> In 19 days of raw traces over the southern Baltic, A350s at cruise altitude stayed visible on 89% of their crossings on jammed days, while narrowbodies went dark on half of theirs; 74% of the positions the A350s kept sending were flagged as degraded. On quiet days every type was seen about equally, yet A350 degraded episodes lasted a median of 8 minutes against 2 for other types. A documented behaviour fits: Australia reported to an ICAO regional meeting in June 2025 that on A350s and A380s the ADS-B accuracy value is set to zero when the inertial reference unit flags a single satellite as degraded, even when the position is valid (<a href="https://www.icao.int/sites/default/files/APAC/Meetings/2025/2025%20CNS%20SG29/4-Information%20Papers/IP05_AUS-AI.8.2-ADS-B-GNSS-Performance-Issues-in-Australia.pdf">CNS SG/29 IP/05</a>). So the type pattern most likely shows how these aircraft report accuracy, not lasting harm.</p>
+<p>Since 25 Oct 2026 every event shows how much of it rests on A350s and A380s. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/phase1.md">Full validation report</a></p>
+<div class="chart-card">
+  <h4>Over-representation among aircraft still degraded after leaving interference</h4>
+  <p class="sub">9–25 Oct 2025, {{TYPES_TOTAL}} aircraft-days on which an aircraft was still degraded after leaving interference. Ratio = a type's share of those days ÷ its share of all aircraft-days; 1× means in line with traffic. Types with at least 40 such days. <strong>A350s and A380s are shown apart, in grey:</strong> their high ratios most likely reflect how they report accuracy (they flag it as poor when a single satellite is marked degraded, and stay degraded longer; as described above), not lasting harm. Among the other types, long-haul widebodies stand out, which points to route exposure on the Gulf and Asia corridors.</p>
+  <div class="chart" data-chart="types"></div>
+  <details class="table-view"><summary>Table</summary>{{TABLE:types}}</details>
+</div>

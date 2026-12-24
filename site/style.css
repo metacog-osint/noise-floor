@@ -178,15 +178,6 @@ main.home { padding-top: 0; }
 .count { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: .625rem 1rem; min-width: 8.5rem; }
 .count b { display: block; font-size: var(--fs-xl); line-height: 1.2; font-weight: 600; }
 .count span { font-size: var(--fs-sm); color: var(--mut); }
-.lane { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1.125rem 1.25rem; margin: 1rem 0; scroll-margin-top: 1rem; }
-.lane header { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin-bottom: .4rem; }
-.lane h3 { margin: 0; font-size: var(--fs-lg); }
-.lane .phase { font-size: var(--fs-sm); color: var(--mut); }
-.lane dl { display: grid; grid-template-columns: 6.5rem 1fr; gap: .35rem 1rem; margin: .6rem 0 0; }
-.lane dt { color: var(--mut); font-size: var(--fs-sm); padding-top: .1rem; }
-.lane dd { margin: 0; }
-.lane dd p { margin: 0 0 .4rem; }
-@media (max-width: 34rem) { .lane dl { grid-template-columns: 1fr; } .lane dt { padding-top: .5rem; } }
 .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); margin: .75rem 0 1.5rem; }
 table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
 th, td { text-align: left; padding: .55rem .75rem; border-bottom: 1px solid var(--line-2); vertical-align: top; }
@@ -830,3 +821,24 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
 .ds-day b { color: var(--fg); }
 .ds > p, .ds-live > p { margin: .25rem 0 .625rem; max-width: 52rem; }
 .ds code { overflow-wrap: anywhere; }
+
+/* Validation and Methods: one closed row per entry, opened for its detail */
+.checks { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; margin: .5rem 0 1.5rem; }
+.check-row { display: grid; grid-template-columns: 1.25fr 1.1fr 2.1fr 9.5rem; gap: 1rem; padding: .625rem 1rem; align-items: start; line-height: 1.4; }
+.check-row > span { min-width: 0; }
+.check-one, .check-one > span { display: block; }
+.check-head { font-size: var(--fs-sm); font-weight: 600; color: var(--mut); border-bottom: 1px solid var(--line); }
+.check { border-bottom: 1px solid var(--line-2); scroll-margin-top: 5rem; }
+.check:last-child { border-bottom: 0; }
+.check > summary { cursor: pointer; list-style: none; }
+.check > summary::-webkit-details-marker { display: none; }
+.check > summary:hover .check-name { color: var(--acc); }
+.check-name { font-weight: 600; padding-left: 1em; text-indent: -1em; }
+.check-name::before { content: "▸"; display: inline-block; width: 1em; text-indent: 0; color: var(--mut); }
+.check[open] > summary .check-name::before { content: "▾"; }
+.check-body { padding: .25rem 1rem 1rem; border-top: 1px solid var(--line-2); }
+@media (max-width: 44rem) {
+  .check-head { display: none; }
+  .check-row { grid-template-columns: 1fr; gap: .2rem; }
+  .check-row > span:not(.check-name) { padding-left: 1em; }
+}
