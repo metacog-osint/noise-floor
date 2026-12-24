@@ -143,7 +143,7 @@ def read_page(name):
     return json.loads(m.group(1)), raw[m.end():]
 
 
-ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "tic-swx.js", "tic-swx.css", "balloons.js", "balloons-history.js", "blind-spots.js")
+ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-notams.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "tic-swx.js", "tic-swx.css", "balloons.js", "balloons-history.js", "blind-spots.js")
 REPORTS = ("reports/case-studies.html", "reports/first-year.html")   # dated reports; Validation links to them
 REDIRECTS = (("/lanes", "/validation"), ("/reports", "/validation#cases"))   # moved pages (Cloudflare Pages _redirects)
 FONTS = os.path.join(SRC, "fonts")     # IBM Plex (SIL OFL 1.1, fonts/OFL.txt), served from this site so no visit contacts a font service
@@ -276,9 +276,11 @@ def sonde_sites_fills(top=30):
     def heard(p):
         h = p.get("heard")
         return "not checked" if h is None else (f"heard: {h} flights" if h else "not heard")
-    rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+    def place(p):                                        # "Samara (Russia)": the name, never the FIPS code
+        return f'{p["name"]} ({p.get("country_name") or p["country"] or "–"})'
+    rows = [[p["rank"], place(p), p["value"], f'{round(100 * p["aircraft_cover"])}%',
              why(p), heard(p)] for p in ranked[:top]]
-    heard_rows = [[p["rank"], f'{p["name"]} ({p["country"] or "–"})', p["value"], f'{round(100 * p["aircraft_cover"])}%',
+    heard_rows = [[p["rank"], place(p), p["value"], f'{round(100 * p["aircraft_cover"])}%',
                    why(p), heard(p)] for p in ranked if p.get("heard")][:top]
     n_heard = sum(1 for p in ranked if p.get("heard"))
     head = ["Rank", "Launch site", "Value (0–100)", "Ground within 300 km with aircraft", "Interference", "SondeHub, 7 days"]

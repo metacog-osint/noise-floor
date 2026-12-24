@@ -75,9 +75,9 @@ OBSERVATORIES = (("BRW", "Barrow", 71.322, -156.622), ("DED", "Deadhorse", 70.35
                  ("BOU", "Boulder", 40.137, -105.237), ("FRD", "Fredericksburg", 38.205, -77.373), ("FRN", "Fresno", 37.091, -119.718),
                  ("TUC", "Tucson", 32.174, -110.733), ("BSL", "Stennis Space Center", 30.35, -89.635), ("HON", "Honolulu", 21.316, -158.0),
                  ("SJG", "San Juan", 18.113, -66.151), ("GUA", "Guam", 13.588, 144.867))
-# NRCan's level numbers: 1, 2 and 4 read against NRCan's page at the same minute, 3 from the page's legend. A number
+# NRCan's level numbers: 1, 2 and 4 read against NRCan's page at the same minute, 3 and 5 from the page's legend. A number
 # that is not here is carried with word null.
-ZONE_WORDS = {1: "quiet", 2: "unsettled", 3: "active", 4: "stormy"}
+ZONE_WORDS = {1: "quiet", 2: "unsettled", 3: "active", 4: "stormy", 5: "major storm"}
 ZONES = (("sub", "sub-auroral"), ("aur", "auroral"), ("pol", "polar"))
 
 READING = ("Measured geomagnetic indices from sources other than NOAA. Each member carries scope (planetary, regional or one "
@@ -140,7 +140,7 @@ MEMBERS = {
     "zones_canada": {"limit_min": 60, "needs": ("nrcan",), "base": {
         "name": NRCAN_TITLE + " (zonal)", "title": NRCAN_TITLE, "author": NRCAN_AUTHOR, "copy_of": NRCAN_COPY,
         "scope": "regional: Canada's sub-auroral, auroral and polar zones", "cadence_s": 900, "provisional": True,
-        "unit": "NRCan's activity level (1 quiet, 2 unsettled, 3 active, 4 stormy)",
+        "unit": "NRCan's activity level (1 quiet, 2 unsettled, 3 active, 4 stormy, 5 major storm)",
         "what": "Natural Resources Canada's activity level in each of three zones of Canada, from the measured hourly range "
                 "of the magnetic field in that zone: current is the level now, review_6h and review_24h the mean and the "
                 "highest level of the last 6 and 24 hours.",
@@ -148,7 +148,7 @@ MEMBERS = {
                "stands for a different range in nT in each zone. NRCan's forecast is under forecast and is not a measurement.",
         "source": "nrcan-zones",
         "levels": [{"level": n, "word": w} for n, w in sorted(ZONE_WORDS.items())],
-        "levels_note": "The words for levels 1, 2 and 4 were read against NRCan's page at the same minute and 3 is from the "
+        "levels_note": "The words for levels 1, 2 and 4 were read against NRCan's page at the same minute and 3 and 5 are from the "
                        "page's legend; a level outside this list is carried with word null."}},
     "fmi_r": {"limit_min": 60, "needs": ("fmi_r",), "base": {
         "name": "FMI R-index by station",

@@ -64,8 +64,10 @@
       rows += '<tr class="' + cls + '"><td>' + esc(s.name) + (s.country ? ' <span class="small">' + esc(s.country) + "</span>" : "") +
               "</td><td>" + s.today.flights + "</td><td>" + today(s.today) + "</td><td>" + usual(s.usual) + "</td></tr>";
     });
-    var probs = (d.problems || []).length
-      ? '<p class="small">Problems reading this day: ' + esc(d.problems.join("; ")) + ".</p>" : "";
+    var all = d.problems || [], clusters = all.filter(function (x) { return /^ADS-B spoofing clusters /.test(x); }).length;
+    var probs = (clusters ? "The comparison with aircraft for this day was not ready when this table was made. " : "") +
+      (all.length > clusters ? "Some flights or launch sites could not be read for this day. " : "");
+    if (probs) probs = '<p class="small">' + probs.trim() + "</p>";     // the raw text stays in the JSON
     el.innerHTML = head +
       '<div class="tw"><table class="sonde-table"><thead><tr><th scope="col">Launch site</th><th scope="col">Flights</th>' +
       '<th scope="col">On ' + esc(day(d.day)) + '</th><th scope="col">Its earlier days on file (up to 30)</th></tr></thead><tbody>' +

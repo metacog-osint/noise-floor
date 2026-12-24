@@ -122,8 +122,9 @@ assert aur == {"key": "aur", "zone": "auroral", "current": {"level": 2, "word": 
                "review_6h": {"mean": {"level": 1, "word": "quiet"}, "max": {"level": 2, "word": "unsettled"}},
                "review_24h": {"mean": {"level": 1, "word": "quiet"}, "max": {"level": 4, "word": "stormy"}}}
 assert z["forecast"]["zones"][1]["next_24h"]["max"] == {"level": 2, "word": "unsettled"} and z["forecast"]["warning_next_6h"] is False
-_, odd = G.zones_values(json.dumps({"datetime": "2026-12-11 04:02", "current": {"sub": 5, "aur": 3, "pol": 1}}))
-assert odd["zones"][0]["current"] == {"level": 5, "word": None} and odd["zones"][1]["current"]["word"] == "active" and odd["forecast"] is None
+_, odd = G.zones_values(json.dumps({"datetime": "2026-12-11 04:02", "current": {"sub": 6, "aur": 3, "pol": 5}}))
+assert odd["zones"][0]["current"] == {"level": 6, "word": None} and odd["zones"][1]["current"]["word"] == "active" and odd["forecast"] is None
+assert odd["zones"][2]["current"] == {"level": 5, "word": "major storm"}
 
 # FMI's R-index: each station with its own limits; predicted RX only under forecast
 f = block["fmi_r"]

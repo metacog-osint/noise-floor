@@ -410,6 +410,7 @@ dl.gloss dd { margin: .125rem 0 0; }
 #ev-tests:not(:empty) { margin: .2rem 0 .4rem; }
 details.ev-how { margin: .4rem 0 1.6rem; font-size: var(--fs-sm); }
 details.ev-how summary { cursor: pointer; color: var(--acc); }
+.ev-note { display: block; font-size: var(--fs-xs); color: var(--mut); }   /* second line of an event's row: A350/A380 share and announced test */
 button.linkish { font: inherit; font-size: var(--fs-sm); color: var(--acc); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .chart-card { background: var(--surface-chart); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.125rem .875rem; margin: 1.25rem 0; }
 .chart-card h2, .chart-card h3, .chart-card h4 { margin: 0 0 .15rem; font-size: var(--fs-md); font-weight: 600; }
@@ -783,7 +784,15 @@ details.more-detail th, details.more-detail td { padding: .3rem .4rem; }
   .wa th, .wa td { padding-left: .5rem; padding-right: .5rem; }
   .wa .val span { min-width: 0; }
   .evl .note { padding-left: 0; }
-  .evl .when { text-align: left; min-width: 0; }
+  .evl .when { flex: 1 1 100%; white-space: normal; text-align: left; min-width: 0; }
+  /* Sun outages: the result table drops two columns and the comparison table reads one row at a time */
+  #sun-table tr > :nth-child(6), #sun-table tr > :nth-child(7) { display: none; }
+  #sun-table th, #sun-table td { padding-left: .25rem; padding-right: .25rem; font-size: var(--fs-xs); white-space: normal; }
+  .sun-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sun-compare, .sun-compare tbody, .sun-compare tr, .sun-compare td { display: block; width: auto; }
+  .sun-compare tr { padding: .5rem 0; border-bottom: 1px solid var(--line-2); }
+  .sun-compare td { border: 0; padding: .15rem 0; }
+  .sun-compare td[data-label]::before { content: attr(data-label) ": "; color: var(--mut); }
 }
 
 /* Sea page: GNSS interference at sea (site_src/sea.js) */

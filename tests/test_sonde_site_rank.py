@@ -27,6 +27,11 @@ def test_box_km():
     assert R.box_km(0, -179, [-5, 170, 5, 179]) < 250
 
 
+def test_parse_countries():
+    c = R.parse_countries("RS Russia\nKS Korea South\nAE United Arab Emirates\n\n")
+    assert c == {"RS": "Russia", "KS": "South Korea", "AE": "United Arab Emirates"}   # RS is Russia here, not Serbia
+
+
 def test_parse_igra():
     st = R.parse_igra(IGRA)
     assert set(st) == {"41217", "63450", "43243"}            # SHARJAH has no WMO (network M) id
