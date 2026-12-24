@@ -39,6 +39,32 @@ url = spoofing["url_template"].replace("{day}", day).replace("{month}", day[:7])
 - `row_order` names the values of rows that are plain lists.
 - A dataset with `status` `ended` gets no new files; `fixed` changes only with the site's code.
 
+## Contracts: fields that stay
+
+`registry/contracts.json` lists, for 29 datasets, the fields other programs open. **A field in it is never renamed, removed
+or given another type.** To change one, add a new field beside it. No test guards the
+other fields.
+
+In a field name `[]` stands for every row of a list and `{}` for every value of an object, so `hours[].cells` is the
+`cells` of each hour. A type ending in `?` marks a field that may be missing. Null passes everywhere: it means not known.
+`columns` guards the names in a list that labels the values of rows, `rows` the fewest values in a plain row, and `equals` a
+value readers compare, such as a contract version.
+
+It is checked twice by `tools/contracts.py`:
+
+- **In the tests.** The test of each builder calls `contracts.check("<dataset id>", document)` on the document it makes.
+  The check wants a value for every field, so a renamed optional field fails too. Name what the test can't produce in
+  `unseen`. `tests/test_contracts.py` fails when a contract has no such call.
+- **At every site update, before the upload**, on the newest three files of each dataset. A site file that lost a field
+  stops the update, and the site keeps its last good copy. A release file is already published, so the run only names it. A
+  file whose builder failed is missing, not broken: it is named too, and the update goes on.
+
+A source that is down must not break a contract, or an outage would stop the site. `tests/test_swx_now.py` builds the space
+weather file with each NOAA file missing in turn, and with all of them missing.
+
+To add a contract, add the dataset id and its fields to `registry/contracts.json`, call `contracts.check` in the test of its
+builder, and run both tests.
+
 ## Adding a dataset
 
 1. Add one object to `datasets` in `registry/datasets.json`. Copy a similar entry. Give either `path` (a site file) or

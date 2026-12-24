@@ -16,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cosmic2_job as J  # noqa: E402
 import ground_roti as R  # noqa: E402
+import contracts  # noqa: E402
 import ground_roti_check as K  # noqa: E402
 import ground_roti_job as GJ  # noqa: E402
 
@@ -184,6 +185,7 @@ def test_build_day_file():
     assert len(doc["hours"]) == 24 and doc["hours"][5]["stations"][0][0] == "ACRG00GHA"
     assert doc["counts"] == {"stations": 1, "station_hours": 24, "with_p95": 0, "values": 288}
     assert doc["stations"][0]["posted"] == "2026-11-14 00:05 UTC"
+    contracts.check("ground-roti", doc)
     assert any("not posted" in p and "CPVG00CPV" in p for p in doc["problems"])
     assert any(p.startswith("NKLG00GAB") for p in doc["problems"]) and any("3.1" in p for p in doc["problems"])
 

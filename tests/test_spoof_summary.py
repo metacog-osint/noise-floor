@@ -11,6 +11,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import spoof_summary as SS  # noqa: E402
+import contracts  # noqa: E402
 
 
 def on_ring(lat, lon, r_km, brg):
@@ -104,6 +105,8 @@ def test_write_keeps_old_fields():
         assert os.path.basename(pt) == d["targets_file"]
         t = json.load(open(pt, encoding="utf-8"))
         assert t["clusters"][0]["episodes"] == 5 and t["version"] == "0.5"
+        contracts.check("spoofing-day", d)
+        contracts.check("spoofing-targets", t)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
