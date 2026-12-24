@@ -4,8 +4,7 @@ name: layers
 #   s6      tools/s6_daily.py     -> release s6-data       Sentinel-6A GPS receiver (PO.DAAC, Earthdata; orbit from Space-Track)
 #   smap    tools/smap_daily.py   -> release smap-data     SMAP 1400-1427 MHz RFI, 7-day windows (NSIDC, Earthdata)
 #   s1      tools/s1_daily.py     -> release s1-data       Sentinel-1 C-band RFI annotation, 28-day windows (Planetary Computer)
-#   swarm   tools/swarm_daily.py  -> release swarm-data    Swarm GPS receivers, 8-day averages (ESA, no key); only when
-#                                                          named in a manual run
+#   swarm   tools/swarm_daily.py  -> release swarm-data    Swarm GPS receivers, 8-day averages (ESA, no key)
 # COSMIC-2's map file is made by cosmic2.yml. The NISAR export stays on the PC: it is built from the area states of the
 # full NISAR run, which also makes products that are never published.
 #
@@ -29,7 +28,7 @@ on:
       layers:
         description: "Layers to run, space-separated (cygnss s6 smap s1 swarm)"
         required: false
-        default: "cygnss s6 smap s1"
+        default: "cygnss s6 smap s1 swarm"
       day:
         description: "Remake a day without uploading it (files kept as an artifact): YYYY-MM-DD for every layer, or per layer as cygnss=YYYY-MM-DD s1=YYYY-MM-DD ..."
         required: false
@@ -49,7 +48,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PYTHONUNBUFFERED: "1"
-      LAYERS: ${{ inputs.layers || 'cygnss s6 smap s1' }}
+      LAYERS: ${{ inputs.layers || 'cygnss s6 smap s1 swarm' }}
       DAY: ${{ inputs.day }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
