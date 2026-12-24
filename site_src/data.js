@@ -86,7 +86,7 @@
   }
   function openFromHash() {
     var t = location.hash.indexOf("#ds-") === 0 && document.getElementById(location.hash.slice(1));
-    if (t && t.classList.contains("ds")) { t.open = true; t.scrollIntoView(); }
+    if (t && t.classList.contains("ds")) { t.closest(".ds-group").open = true; t.open = true; t.scrollIntoView(); }
   }
 
   var q = document.getElementById("ds-q"), found = document.getElementById("ds-found");
@@ -98,7 +98,10 @@
       x.hidden = !words.every(function (w) { return text[i].indexOf(w) >= 0; });
       if (!x.hidden) n++;
     });
-    [].forEach.call(list.querySelectorAll(".ds-group"), function (g) { g.hidden = !g.querySelector(".ds:not([hidden])"); });
+    [].forEach.call(list.querySelectorAll(".ds-group"), function (g) {
+      g.hidden = !g.querySelector(".ds:not([hidden])");
+      g.open = words.length > 0 && !g.hidden;
+    });
     found.textContent = words.length ? n + " of " + items.length : "";
   });
   items.forEach(function (x) { x.addEventListener("toggle", function () { draw(x); }); });

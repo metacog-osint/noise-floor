@@ -818,7 +818,9 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
 }
 
 /* Data page: the list of datasets */
-.ds-group h3 { margin: 1.25rem 0 .375rem; }
+.ds-group { border-top: 1px solid var(--line); }
+.ds-group > summary { cursor: pointer; font-weight: 600; font-size: var(--fs-lg); padding: .625rem 0; }
+.ds { margin-left: 1rem; }
 .ds-n { font-size: var(--fs-sm); font-weight: 400; color: var(--mut); }
 .ds { border-top: 1px solid var(--line); padding: .125rem 0; }
 .ds > summary { cursor: pointer; padding: .5rem 0; min-height: 2.75rem; box-sizing: border-box; }

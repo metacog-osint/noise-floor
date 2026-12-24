@@ -425,7 +425,7 @@ def dataset_list(reg):
             sys.exit(f"dataset {d['id']}: group {d['group']} has no heading in build_site.py GROUPS")
     for g, name in GROUPS:
         rows = [d for d in reg["datasets"] if d["group"] == g]
-        out.append(f'<section class="ds-group" data-group="{g}"><h3 id="data-{g}">{e(name)} <span class="ds-n">{len(rows)}</span></h3>')
+        out.append(f'<details class="ds-group" id="data-{g}"><summary>{e(name)} <span class="ds-n">{len(rows)}</span></summary>')
         for d in rows:
             where = (f"<code>{e(d['path'])}</code>" if d.get("path") else
                      f"<code>{e(d['file'])}</code> in release <code>{e(d['release'])}</code>")
@@ -439,7 +439,7 @@ def dataset_list(reg):
                        f'<p class="ds-file"><b>File:</b> {where} ({e(d["format"])}).{method}</p><div class="ds-live"></div>'
                        f'<p class="small"><b>Licence:</b> {e(reg["licences"][d["licence"]])}. <b>Credit:</b> '
                        f'"{e(reg["credits"][d["credit"]])}"</p></details>')
-        out.append("</section>")
+        out.append("</details>")
     return "\n".join(out)
 
 
