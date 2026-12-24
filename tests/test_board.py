@@ -445,8 +445,49 @@ def test_started_needs_a_test():
         assert got("new") == {always: 30, just15: 15} and c["new_count"] == 2, c["new"]
         assert got("first_seen") == {only14: 14, thin: 0, unseen: 0} and c["first_seen_count"] == 3, c["first_seen"]
         assert "first seen" in c["rule"]
-        contracts.check("board", {"changes": c}, only=("changes",))
+        contracts.check("board", {"changes": c}, only=("changes",), unseen=("changes.short_day",))
     finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_short_day():
+    """A newest day under 60% of its usual aircraft-cells is named in the problems, the brief and the summary line, and no
+    count changes; a day at 60% is an ordinary one."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import area_series
+    assert B.SHORT_DAY == area_series.LOW_VOLUME
+    assert B.short_day("2026-06-11", [100] * 30 + [60]) is None and B.short_day("2026-06-11", [100] * 6 + [10]) is None
+    note = ("Far fewer aircraft than usual were heard on 11 Jun 2026, about 59% of the usual number, so the counts for that day are "
+            "likely to read low.")
+    assert B.short_day("2026-06-11", [100] * 30 + [59]) == {"day": "2026-06-11", "pct_of_usual": 59, "note": note}
+    tmp, old_fetch = tempfile.mkdtemp(), B.fetch
+
+    def no_net(url, timeout=60):
+        raise OSError("offline")
+    B.fetch = no_net
+    try:
+        _places(tmp, [])
+        os.makedirs(os.path.join(tmp, "data", "gnss"))
+        r = h3.latlng_to_cell(25.3, 51.5, 2)
+        days = [{"day": f"2026-11-{d:02d}", "note": "", "hexes": 9, "jam_hexes": 3, "daily": True} for d in range(1, 21)]
+        json.dump(days, open(os.path.join(tmp, "data", "gnss", "days.json"), "w"))
+        docs = []
+        for last in (6, 5):                                         # aircraft in each cell on the newest day; 10 before
+            for d in days:
+                n = last if d is days[-1] else 10
+                json.dump({"cols": COLS, "cells": [[c, n, 3, 3, n, 0, 0, 0] for c in hexes_in(r, 4)]},
+                          open(os.path.join(tmp, "data", "gnss", f"{d['day']}.json"), "w"))
+            docs.append(B.build(os.path.join(tmp, "none"), tmp, datetime(2026, 11, 21, tzinfo=timezone.utc)))
+        full, short = docs
+        assert full["changes"]["short_day"] is None and not any("short day" in p for p in full["problems"]), full["problems"]
+        assert "Far fewer" not in full["brief"] and "usual aircraft" not in full["summary"]
+        assert "short day: 2026-11-20 has 50% of its usual aircraft-cells, so its counts are likely to read low" in short["problems"]
+        assert short["brief"].startswith("Far fewer aircraft than usual were heard on 20 Nov 2026, about 50%"), short["brief"]
+        assert "1 areas with GPS interference on 20 Nov 2026 (when only 50% of the usual aircraft were heard)" in short["summary"]
+        assert short["changes"]["regions_today"] == full["changes"]["regions_today"] == 1
+        contracts.check("board", {"changes": short["changes"]}, only=("changes.short_day",))
+    finally:
+        B.fetch = old_fetch
         shutil.rmtree(tmp, ignore_errors=True)
 
 

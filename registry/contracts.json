@@ -103,7 +103,8 @@
     "freshness.board_built": "datetime", "freshness_layers": "list", "freshness_layers[].key": "string",
     "freshness_layers[].name": "string", "freshness_layers[].newest": "string", "freshness_layers[].age": "integer",
     "freshness_layers[].allowed": "integer", "freshness_layers[].unit": "string", "freshness_layers[].state": "string",
-    "changes.new": "list?", "changes.new_count": "integer?", "changes.first_seen": "list?", "changes.first_seen_count": "integer?"}
+    "changes.new": "list?", "changes.new_count": "integer?", "changes.first_seen": "list?", "changes.first_seen_count": "integer?",
+    "changes.short_day": "object?", "changes.short_day.pct_of_usual": "integer?", "changes.short_day.note": "string?"}
   },
   "feed": {
    "fields": {"contract": "string", "generated_at": "datetime", "data_as_of": "datetime", "features": "list",
