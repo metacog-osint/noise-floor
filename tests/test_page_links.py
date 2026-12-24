@@ -1,4 +1,4 @@
-"""Links between pages: every link to a section of Validation, Methods, the reports, the Guide or the Balloons page lands
+"""Links between pages: every link to a section of Validation, Methods, Trends, the reports, the Guide or the Balloons page lands
 on an id that page has, moved pages redirect, and Validation or Balloons links to every dated report. Run: python tests/test_page_links.py"""
 import os
 import re
@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_site as B  # noqa: E402
 
 SITE, SRC = os.path.join(ROOT, "site"), os.path.join(ROOT, "site_src")
-PAGES = ["validation", "methods", "guide", "balloons"] + [r[:-5] for r in B.REPORTS]
+PAGES = ["validation", "methods", "guide", "balloons", "charts"] + [r[:-5] for r in B.REPORTS]
 
 
 def read(*parts):
@@ -49,6 +49,16 @@ def test_links_within_a_page():
         text, have = read(SITE, page + ".html"), ids(page)
         bad = [h for h in re.findall(r'href="#([^"]+)"', text) if h not in have]
         assert not bad, (page, bad)
+
+
+def test_moved_sections():
+    """The event tables are on Trends and the list of places that can't be scored is on the Map. Validation keeps both
+    ids with a link. (Other links to the Map carry its day and layers after the #, so they are not checked above.)"""
+    text = read(SITE, "validation.html")
+    assert {"events", "blind-spots"} <= ids("validation")
+    assert 'href="/charts#events"' in text and 'href="/map#blind-spots"' in text
+    assert "blind-spots.js" not in text and "blind-spots.js" in read(SITE, "map.html")
+    assert "events" in ids("charts") and {"blind-spots", "blind-spots-table"} <= ids("map")
 
 
 def test_moved_pages():
