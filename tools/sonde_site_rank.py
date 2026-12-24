@@ -47,6 +47,11 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 REPO = "metacog-osint/noise-floor"
 API = "https://api.v2.sondehub.org"
 IGRA = "https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/doc/igra2-station-list.txt"
+# IGRA2 ids start with a FIPS 10-4 country code, which is not the ISO code (RS is Russia here, Serbia in ISO), so the
+# page shows the name from NOAA's own list of those codes.
+IGRA_COUNTRIES = "https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/doc/igra2-country-list.txt"
+PLAIN_NAMES = {"KN": "North Korea", "KS": "South Korea", "BF": "The Bahamas", "CF": "Republic of the Congo",
+               "CG": "Democratic Republic of the Congo", "FM": "Micronesia"}
 UA = "noisefloor/1.0 (+https://github.com/metacog-osint/noise-floor)"
 VERSION = "sonde-sites-1.1"   # 1.1 (16 Dec 2026): a spoofed-aircraft cell needs 3+ days too
 RADIUS_KM = 300          # aircraft coverage around a site
@@ -78,6 +83,13 @@ def box_km(lat, lon, box):
         dw, de = (w - lon) % 360, (lon - e) % 360
         co = w if dw < de else e
     return 0.0 if (cl == lat and co == lon) else km(lat, lon, cl, co)
+
+
+def parse_countries(text):
+    """NOAA's IGRA2 country list -> {FIPS code: country name as written on the page}."""
+    out = {ln[:2]: ln[3:].strip() for ln in text.splitlines() if len(ln) > 3 and ln[2] == " "}
+    out.update({k: v for k, v in PLAIN_NAMES.items() if k in out})
+    return out
 
 
 def parse_igra(text):
@@ -246,6 +258,9 @@ def main(argv=None):
     igra = parse_igra(cached(a.cache, "igra2-station-list.txt", IGRA, text=True))
     sh = cached(a.cache, "sondehub-sites.json", f"{API}/sites")
     st = merge_sites(igra, sh)
+    countries = parse_countries(cached(a.cache, "igra2-country-list.txt", IGRA_COUNTRIES, text=True))
+    for s in st.values():
+        s["country_name"] = countries.get(s["country"]) if s["country"] else None
     areas = json.load(open(os.path.join(ROOT, "registry", "interference_areas.json"), encoding="utf-8"))["areas"]
     days = aircraft_days(a.cache, end)
     if not days:
@@ -272,7 +287,7 @@ def main(argv=None):
     for r in sorted(rows, key=lambda r: -r["value"]):
         if r["value"] <= 0:
             continue
-        props = {k: r.get(k) for k in ("rank", "wmo", "name", "country", "value", "gap", "aircraft_cover", "interference",
+        props = {k: r.get(k) for k in ("rank", "wmo", "name", "country", "country_name", "value", "gap", "aircraft_cover", "interference",
                                        "measured", "measured_km", "suspected", "area", "area_km", "launching",
                                        "last_year", "heard")}
         props["heard_by_sondehub"] = None if r["heard"] is None else r["heard"] > 0
@@ -283,7 +298,8 @@ def main(argv=None):
            "heard_days": [(end - timedelta(days=HEARD_DAYS - 1)).isoformat(), end.isoformat()],
            "method": "tools/sonde_site_rank.py; docs/radiosonde-sites.md", "credit": CREDIT,
            "licence": "CC BY-SA 2.0 (it carries SondeHub-derived fields)",
-           "fields": {"value": "0-100: aircraft gap x interference", "gap": "1 - aircraft_cover",
+           "fields": {"value": "0-100: aircraft gap x interference", "country": "FIPS 10-4 code from the IGRA2 id",
+                      "country_name": "that code's name in NOAA's IGRA2 country list", "gap": "1 - aircraft_cover",
                       "aircraft_cover": "share of H3 res-4 cells within 300 km with 3+ aircraft, average day",
                       "interference": "max(measured, suspected)", "measured": "1 - km/700 to the nearest cell where "
                       "Noisefloor measured interference in the 30 days", "suspected": "0.7 x (1 - km/700) to the "
@@ -302,7 +318,7 @@ def main(argv=None):
             near = (f"measured {r['measured_km']} km" if r["measured"] >= r["suspected"] else
                     f"{r['area']} {r['area_km']} km")
             hd = "not queried" if r["heard"] is None else (f"{r['heard']} flights" if r["heard"] else "**not heard**")
-            lines.append(f"| {r['rank']} | {r['name']} ({r['country'] or ''}) | {r['wmo']} | {r['value']} | {r['gap']} | "
+            lines.append(f"| {r['rank']} | {r['name']} ({r['country_name'] or r['country'] or ''}) | {r['wmo']} | {r['value']} | {r['gap']} | "
                          f"{r['interference']} | {near} | {hd} |")
         open(a.md, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
 
