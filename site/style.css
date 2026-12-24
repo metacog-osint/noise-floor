@@ -842,3 +842,5 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
   .check-row { grid-template-columns: 1fr; gap: .2rem; }
   .check-row > span:not(.check-name) { padding-left: 1em; }
 }
+
+.ds td code { overflow-wrap: normal; }          /* a field name stays whole; the table scrolls in its own box */
