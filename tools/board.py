@@ -28,6 +28,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import layer_ages  # noqa: E402
+
 UA = {"User-Agent": "noise-floor board (github.com/metacog-osint/noise-floor)"}
 JAM_MIN_AIRCRAFT, JAM_SCORE, REGION_HEXES = 5, 10.0, 3        # the map's colouring rule and the events level check
 # "Ended" needs more than falling below jamming scale (suite review 15 Nov 2026, Mistake 2; decided 16 Nov):
@@ -995,7 +998,9 @@ def outside_check(site):
 # that many UTC days before today. Hours: stale when the newest time is more than that many hours old. The allowances
 # are the usual lag plus about one missed run: the daily job writes day D on D+1 (often hours late); CYGNSS comes
 # about 4-6 days late; Sentinel-6, SMAP and Sentinel-1 about 2; the graded events need the PC's daily task after the
-# daily job; EASA's table is weekly; ships and the scintillation nowcast are read every hour.
+# daily job; ships and the scintillation nowcast are read every hour. EASA dates its table weekly and puts it out 2 to 6
+# days later (daily copies since 26 Oct 2026), so 13 days at most in a normal week; it also skips weeks (up to 29 days
+# between tables), and then the row is late because of EASA. tools/layer_ages.py holds the rows of the other measurements.
 LAYERS = [
     ("aircraft", "Aircraft (ADS-B)", "aircraft_day", "days", 2),
     ("spoofing", "Spoofing", "spoofing_day", "days", 2),
@@ -1011,7 +1016,10 @@ LAYERS = [
     ("easa", "EASA's list of affected airspace", "easa_table", "days", 14),
     ("ships", "Ships at sea (AIS)", "ships_built", "hours", 6),
     ("scintillation", "ESA scintillation nowcast", "scintillation_valid", "hours", 12),
+    *layer_ages.ROWS,
 ]
+# Said beside a late row whose source was read at this very update: the source is behind, not this site.
+LATE_NOTES = {"easa": "EASA's page was read at this update and has no newer list"}
 
 
 def _newest_release_day(release, layer):
@@ -1045,6 +1053,8 @@ def layer_freshness(fresh, release, now):
         age = (now.date() - t.date()).days if unit == "days" else int((now - t).total_seconds() // 3600)
         rows.append({"key": key, "name": name, "newest": newest, "unit": unit, "allowed": allowed, "age": age,
                      "state": "stale" if age > allowed else "ok"})
+        if age > allowed and key in LATE_NOTES:
+            rows[-1]["note"] = LATE_NOTES[key]
     return rows
 
 
@@ -1130,10 +1140,19 @@ def build(release, site, now=None, skipped=None):
         "outside_check_day": (board.get("outside_check") or {}).get("last_day"),
         "board_built": board["built_utc"],
     }
+    try:
+        board["freshness"].update(layer_ages.values(release, site))
+    except Exception as e:  # noqa: BLE001
+        board["problems"].append(f"layer ages: {type(e).__name__}: {str(e)[:160]}")
     section("freshness_layers", layer_freshness, board["freshness"], release, now)
+    try:
+        board["freshness_layers"] += layer_ages.watch_rows(release, now, _when)
+    except Exception as e:  # noqa: BLE001
+        board["problems"].append(f"notice sources: {type(e).__name__}: {str(e)[:160]}")
     for r in board.get("freshness_layers") or []:
         if r["state"] != "ok":
-            board["problems"].append(f"late: {r['name']}, newest {r['newest'] or 'none'} (allowed {r['allowed']} {r['unit']})")
+            board["problems"].append(f"late: {r['name']}, newest {r['newest'] or 'none'} (allowed {r['allowed']} {r['unit']})"
+                                     + (f"; {r['note']}" if r.get("note") else ""))
     board["summary"] = summary_line(board)
     board["brief"] = brief(board)
     return board

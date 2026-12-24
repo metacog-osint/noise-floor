@@ -238,7 +238,7 @@
       (d.notams.counts && d.notams.counts.interference ? ", " + n(d.notams.counts.interference) + " about interference reported or expected" : ""));
     if (d.notices && d.notices.length) bits.push(n(d.notices.length) + " official warning" + (d.notices.length === 1 ? "" : "s") + " to ships and aircraft in force");
     var ea = b.easa && b.easa.tables && b.easa.tables[0];
-    if (ea) bits.push("The EU's aviation safety agency (EASA) lists spoofing in " + ea.firs.filter(function (r) { return r.spoofing; }).length + " airspace regions (" + dayShort(ea.date) + ")");
+    if (ea) bits.push("The EU's aviation safety agency (EASA) lists spoofing in " + ea.firs.filter(function (r) { return r.spoofing; }).length + " airspace regions (" + dayShort(ea.date) + ((b.freshness_layers || []).some(function (r) { return r.key === "easa" && r.state === "stale"; }) ? ", its newest list" : "") + ")");
     set("r-notices", bits.length ? esc(bits.join(". ")) + "." : "Not available in the last build.");
     var ev = b.events;
     if (ev) {
@@ -259,12 +259,18 @@
       ["Upper-atmosphere turbulence at ground stations (ROTI)", f.roti_day && dayShort(f.roti_day), "roti"], ["L-band radars from orbit (SMAP), 7 days to", f.smap_day && dayShort(f.smap_day), "smap"],
       ["C-band radars from orbit (Sentinel-1)", rd("s1"), "s1"], ["Radar interference sites (NISAR)", rd("nisar"), "nisar"],
       ["EASA's list of affected airspace", f.easa_table && dayShort(f.easa_table), "easa"], ["This page", stamp(f.board_built)]];
+    // the measurements without a line of their own are named only when they are late or missing
+    var shown = fr.map(function (r) { return r[2]; });
+    (b.freshness_layers || []).forEach(function (r) {
+      if (r.state === "ok" || shown.indexOf(r.key) >= 0) return;
+      fr.push([r.name, r.newest ? (r.unit === "hours" ? stamp(r.newest) : dayShort(r.newest)) : "no reading", r.key]);
+    });
     var stale = (b.stale || []).map(function (s) { return s.name; });     // deploy builders that failed (tools/board.py)
     if (stale.length) fr.push(["Not rebuilt at the last update", stale.join("; ")]);
     var late = function (k) {                                             // later than the layer usually runs
       var r = k && lay[k];
       if (!r || r.state !== "stale") return "";
-      return ' <span class="late" title="This layer usually runs within ' + r.allowed + " " + (r.unit === "hours" ? "hours" : "days") + '">late</span>';
+      return ' <span class="late" title="This layer usually runs within ' + r.allowed + " " + (r.unit === "hours" ? "hours" : "days") + (r.note ? ". " + esc(r.note) : "") + '">late</span>';
     };
     set("fresh", fr.map(function (r) { return "<div><span>" + esc(r[0]) + "</span><span>" + (r[1] ? esc(r[1]) : "not yet") + late(r[2]) + "</span></div>"; }).join(""));
   }

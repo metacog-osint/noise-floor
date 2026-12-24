@@ -781,6 +781,7 @@
    "credit": "sondehub",
    "sources": ["sondehub", "adsblol-archive"],
    "doc": "/balloons",
+   "freshness_key": "sonde",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
     {"name": "partial", "type": "boolean", "unit": null, "what": "true while the day is still running"},
@@ -812,6 +813,7 @@
    "credit": "dwd",
    "sources": ["dwd-radiosonde"],
    "doc": "/balloons",
+   "freshness_key": "wmo_sonde",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
     {"name": "counts", "type": "object", "unit": null, "what": "soundings, stations, eligible, wind_lost, wind_gap, jumps"},
@@ -843,6 +845,7 @@
    "credit": "igra",
    "sources": ["igra2", "dwd-radiosonde"],
    "doc": "/balloons",
+   "freshness_key": "igra",
    "fields": [
     {"name": "version", "type": "string", "unit": null, "what": "format version"},
     {"name": "made", "type": "datetime", "unit": null, "what": "when it was made"},
@@ -905,6 +908,7 @@
    "licence": "faa-spans",
    "credit": "faa-spans",
    "sources": ["faa-spans-gps-advisories"],
+   "freshness_key": "gps_tests",
    "fields": [
     {"name": "source", "type": "string", "unit": null, "what": "source line"},
     {"name": "updated", "type": "datetime", "unit": null, "what": "when it was read"},
@@ -951,6 +955,7 @@
    "licence": "notams",
    "credit": "notams",
    "sources": ["faa-notam"],
+   "freshness_key": "notams",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
     {"name": "source_note", "type": "string", "unit": null, "what": "keep this line with the data"},
@@ -980,6 +985,7 @@
    "licence": "notams",
    "credit": "notams",
    "sources": ["faa-notam"],
+   "freshness_key": "notams",
    "fields": [
     {"name": "days", "type": "object", "unit": null, "what": "one entry per day"},
     {"name": "days{}.n", "type": "integer", "unit": "notices", "what": "notices in the file"},
@@ -1002,6 +1008,7 @@
    "licence": "nf",
    "credit": "nf",
    "sources": ["noaa-swpc", "nga-msi", "navcen-gps-tests", "ukmto"],
+   "freshness_key": "watch",
    "fields": [
     {"name": "schema", "type": "string", "unit": null, "what": "noisefloor-watch-status/1"},
     {"name": "generated_at", "type": "datetime", "unit": null, "what": "last run"},
@@ -1030,6 +1037,7 @@
    "credit": "milair",
    "sources": ["adsblol-archive", "plane-alert-db"],
    "doc": "docs/validation/milair.md",
+   "freshness_key": "milair",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
     {"name": "method_version", "type": "string", "unit": null, "what": "method version"},
@@ -2334,6 +2342,7 @@
    "sources": ["sondehub", "adsblol-archive"],
    "copy_of": "sonde",
    "doc": "/balloons",
+   "freshness_key": "sonde",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
     {"name": "partial", "type": "boolean", "unit": null, "what": "true while the day is still running"},
@@ -2363,6 +2372,7 @@
    "licence": "sondehub",
    "credit": "sondehub",
    "sources": ["sondehub", "adsblol-archive"],
+   "freshness_key": "sonde",
    "fields": [
     {"name": "days", "type": "list", "unit": null, "what": "UTC days with a file, oldest first"},
     {"name": "licence", "type": "string", "unit": null, "what": "licence line"}
@@ -2474,6 +2484,7 @@
    "sources": ["sondehub", "adsblol-archive"],
    "copy_of": "sonde",
    "doc": "/balloons",
+   "freshness_key": "sonde",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
     {"name": "partial", "type": "boolean", "unit": null, "what": "true while the day is still running"},
@@ -2496,6 +2507,7 @@
    "sources": ["igra2", "dwd-radiosonde"],
    "copy_of": "igra-history",
    "doc": "/balloons",
+   "freshness_key": "igra",
    "fields": [
     {"name": "through", "type": "date", "unit": null, "what": "last day in the archive read"},
     {"name": "limits", "type": "list", "unit": null, "what": "what the data can't show"},
@@ -2596,6 +2608,7 @@
    "credit": "notams",
    "sources": ["faa-notam"],
    "copy_of": "gnss-notams",
+   "freshness_key": "notams",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
     {"name": "source_note", "type": "string", "unit": null, "what": "keep this line with the data"},
@@ -2619,6 +2632,7 @@
    "licence": "notams",
    "credit": "notams",
    "sources": ["faa-notam"],
+   "freshness_key": "notams",
    "fields": [
     {"name": "days", "type": "list", "unit": null, "what": "per day: day, n, groups, counts, written_at, revised_at"},
     {"name": "source_note", "type": "string", "unit": null, "what": "keep this line with the data"}
@@ -2639,6 +2653,7 @@
    "sources": ["adsblol-archive", "plane-alert-db"],
    "copy_of": "milair-day",
    "doc": "docs/validation/milair.md",
+   "freshness_key": "milair",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
     {"name": "baseline_days", "type": "integer", "unit": "days", "what": "days compared against"},
@@ -2665,6 +2680,7 @@
    "sources": ["adsblol-archive", "plane-alert-db"],
    "copy_of": "milair-day",
    "doc": "docs/validation/milair.md",
+   "freshness_key": "milair",
    "fields": [
     {"name": "days", "type": "list", "unit": null, "what": "UTC days, oldest first"},
     {"name": "regions", "type": "object", "unit": null, "what": "one entry per region, then per role (all: every role together)"},
@@ -2690,6 +2706,7 @@
    "credit": "swx",
    "sources": ["noaa-swpc", "gfz-kp", "gfz-hpo", "esa-swe-scint", "ingv-eswua-scint", "icao-swx-advisories", "usgs-dst", "swpc-ovation", "swpc-geoelectric", "oulu-nm", "rbn-ncdxf", "wspr-live", "swpc-drap"],
    "doc": "/methods#space-weather-feed",
+   "freshness_key": "swx",
    "fields": [
     {"name": "contract", "type": "string", "unit": null, "what": "nf-swx/1"},
     {"name": "generated", "type": "datetime", "unit": null, "what": "when it was made"},
@@ -3032,7 +3049,8 @@
     {"name": "freshness_layers[].unit", "type": "string", "unit": null, "what": "days or hours"},
     {"name": "freshness_layers[].allowed", "type": "integer", "unit": null, "what": "allowed age, in unit"},
     {"name": "freshness_layers[].age", "type": "integer", "unit": null, "what": "age now, in unit"},
-    {"name": "freshness_layers[].state", "type": "string", "unit": null, "what": "ok, stale or missing"}
+    {"name": "freshness_layers[].state", "type": "string", "unit": null, "what": "ok, stale or missing"},
+    {"name": "freshness_layers[].note", "type": "string", "unit": null, "what": "only on a late row: said when the source itself has nothing newer"}
    ]
   },
   {
