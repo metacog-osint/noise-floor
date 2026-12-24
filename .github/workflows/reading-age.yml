@@ -1,0 +1,62 @@
+name: reading-age
+# The pre-registered test of how old an accuracy reading may be (docs/validation/reading-age.md). Manual only.
+# Each day is reprocessed with both rules from one read. Nothing is uploaded to the data releases: the files are
+# workflow artifacts and hold counts only (no ICAO addresses).
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reading-age
+  cancel-in-progress: false
+jobs:
+  day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        day: ["2025-11-08", "2026-01-08", "2026-03-08", "2026-05-07", "2026-06-11", "2026-08-08", "2026-10-12", "2026-11-20", "2026-12-08", "2026-12-21"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Both rules from one read (no upload)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/reading_age_test.py day ${{ matrix.day }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: age-${{ matrix.day }}
+          path: data/reading_age/days/${{ matrix.day }}.json
+          retention-days: 90
+  score:
+    needs: day
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: age-*
+          merge-multiple: true
+          path: data/reading_age/days
+      - name: Score against the marks
+        run: |
+          set -o pipefail
+          python tools/reading_age_test.py score --report data/reading_age/report.json | tee verdict.json
+          { echo '## Reading age marks'; echo '```'; cat verdict.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: reading-age-report
+          path: data/reading_age/report.json
+          retention-days: 90
