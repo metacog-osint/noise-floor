@@ -577,6 +577,44 @@ def test_skipped_builders_reach_problems():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_layer_ages_in_the_board():
+    """The measurements of tools/layer_ages.py and the watcher's sources have rows; what is late or missing is a problem; a late
+    EASA list says that EASA has no newer one; and a fault in reading the ages stops nothing."""
+    tmp = tempfile.mkdtemp()
+    saved = B.easa_firs, B.scintillation, B.layer_ages.values
+    try:
+        site = os.path.join(tmp, "site")
+        os.makedirs(os.path.join(site, "data"))
+        with open(os.path.join(tmp, "watch-status.json"), "w", encoding="utf-8") as f:
+            json.dump({"generated_at": "2026-12-23T20:53Z", "sources": [
+                {"id": "ukmto", "name": "UKMTO incident reports", "status": "failing", "last_ok": "2026-12-07T12:00Z"},
+                {"id": "navcen-reports", "name": "NAVCEN reports", "status": "closed", "last_ok": None}]}, f)
+        B.scintillation = lambda: None
+        B.easa_firs = lambda: {"tables": [{"days": 7, "date": "2026-12-09", "firs": []}]}
+        b = B.build(tmp, site, now=datetime(2026, 12, 24, 6, tzinfo=timezone.utc))
+        rows = {r["key"]: r for r in b["freshness_layers"]}
+        assert len(rows) == len(b["freshness_layers"]) == len(B.LAYERS) + 1 and rows["watch"]["state"] == "ok", list(rows)
+        assert (rows["easa"]["state"], rows["easa"]["age"]) == ("stale", 15) and "no newer list" in rows["easa"]["note"]
+        assert (rows["watch-ukmto"]["state"], rows["milair"]["state"], "note" in rows["watch"]) == ("stale", "missing", False)
+        say = " | ".join(b["problems"])
+        assert "late: UKMTO incident reports, newest 2026-12-07T12:00Z (allowed 48 hours)" in say and "late: Military aircraft, newest none" in say
+        assert "newest 2026-12-09 (allowed 14 days); EASA's page was read at this update" in say, say
+        assert next(r[4] for r in B.LAYERS if r[0] == "aircraft") == 2                    # old_day() reads this one
+        B.easa_firs = lambda: {"tables": [{"days": 7, "date": "2026-12-10", "firs": []}]}
+
+        def broken(*a):
+            raise OSError("unreadable")
+        B.layer_ages.values = broken
+        with open(os.path.join(tmp, "watch-status.json"), "w", encoding="utf-8") as f:
+            json.dump({"generated_at": "2026-12-23T20:53Z", "sources": [{"status": "ok"}]}, f)       # a row without its id
+        b = B.build(tmp, site, now=datetime(2026, 12, 24, 6, tzinfo=timezone.utc))
+        assert any(p.startswith("notice sources: KeyError") for p in b["problems"]) and len(b["freshness_layers"]) == len(B.LAYERS)
+        assert "layer ages: OSError: unreadable" in b["problems"] and "note" not in next(r for r in b["freshness_layers"] if r["key"] == "easa")
+    finally:
+        B.easa_firs, B.scintillation, B.layer_ages.values = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_usual_levels():
     """Headline numbers carry the median of the 30 days before the newest, from 7 days or more."""
     assert B.usual([100] * 5 + [10, 20, 30] * 10 + [99]) == 20             # only the last 30 before the newest count
