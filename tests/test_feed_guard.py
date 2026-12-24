@@ -19,6 +19,7 @@ import feed_history  # noqa: E402
 import feed_v2  # noqa: E402
 from test_feed_v2 import BOARD, DAYS  # noqa: E402
 
+BASH = shutil.which("bash")
 HISTORY, GUARD, FEEDS = "Log the feed's changes (release feed-history)", "Check the feed, or keep the last published one", \
     "Subscribable feeds (Atom and JSON Feed, site/feeds/)"
 CONTRACTS, DEPLOY, LAST = "The fields other programs read are still there", "Deploy site/ to Cloudflare Pages", \
@@ -56,7 +57,9 @@ def site_in(tmp, built, board=True):
     if built is not None:
         put(site / "data" / "feed.geojson", built)
     if board:
-        put(site / "data" / "board.json", {"built_utc": "2026-10-31T06:10Z", "problems": ["x: y"], "stale": []})
+        put(site / "data" / "board.json", {"built_utc": "2026-10-31T06:10Z", "brief": "b", "problems": ["x: y"], "stale": [],
+                                             "freshness": {"aircraft_day": "2026-10-30", "board_built": "2026-10-31T06:10Z"},
+                                             "freshness_layers": []})
     put(Path(tmp) / "last.geojson", LAST_ONE)
     return site
 
@@ -114,7 +117,7 @@ def command(text):
 
 def run_steps(tmp, site):
     """Every command from the history step to the upload, as the workflow runs them: a failing step ends the job unless it
-    says continue-on-error. gh always fails, as when GitHub does not answer. Returns the names run and the guard's outputs."""
+    says continue-on-error. gh fails or is not found, as when GitHub does not answer. Returns the names run and the guard's outputs."""
     tmp = Path(tmp)
     bin_ = tmp / "bin"
     bin_.mkdir()
@@ -122,7 +125,9 @@ def run_steps(tmp, site):
         (bin_ / name).write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8", newline="\n")
         (bin_ / name).chmod(0o755)
     env = {**os.environ, "RUNNER_TEMP": tmp.as_posix(), "GITHUB_OUTPUT": (tmp / "out.txt").as_posix(), "PYTHONUTF8": "1",
-           "NF_LAST_FEED": (tmp / "last.geojson").as_posix(), "PATH": str(bin_) + os.pathsep + os.environ["PATH"]}
+           "NF_LAST_FEED": (tmp / "last.geojson").as_posix(), "GITHUB_REPOSITORY": "nobody/nothing", "GH_TOKEN": "none",
+           # only the two stand-ins and the shell's own tools: Windows would otherwise find the real gh.exe
+           "PATH": os.pathsep.join([str(bin_), os.path.dirname(BASH), "/usr/bin", "/bin"][:2 if os.name == "nt" else 4])}
     (tmp / "release-files").mkdir()
     names = [n for n, _ in steps()]
     done = []
@@ -130,7 +135,7 @@ def run_steps(tmp, site):
         if not re.search(r"(?m)^        run: ", text) or "cache" in name:
             continue
         cmd = command(text).replace(" tools/", f' "{ROOT.as_posix()}"/tools/')
-        r = subprocess.run([shutil.which("bash"), "-eo", "pipefail", "-c", cmd], cwd=site.parent, env=env, capture_output=True,
+        r = subprocess.run([BASH, "-eo", "pipefail", "-c", cmd], cwd=site.parent, env=env, capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=300)
         done.append((name, r.returncode))
         if r.returncode and "continue-on-error: true" not in text:
@@ -162,7 +167,7 @@ def test_a_fault_shows_and_saves_nothing():
             assert "steps.feedhistory.outcome == 'success' && steps.feedguard.outputs.kept == 'true'" in st[n], n
     cond = re.search(r"(?m)^        if: (.+)$", st[LAST]).group(1)
     assert "steps.feedguard.outputs.fault != ''" in cond and "steps.feedhistory.outcome == 'failure'" in cond and "!cancelled()" in cond
-    r = subprocess.run([shutil.which("bash"), "-eo", "pipefail", "-c", command(st[LAST])], env={**os.environ, "FAULT": "the text"},
+    r = subprocess.run([BASH, "-eo", "pipefail", "-c", command(st[LAST])], env={**os.environ, "FAULT": "the text"},
                        capture_output=True, text=True)
     assert r.returncode == 1 and "::error::" in r.stdout and "the text" in r.stdout
 
