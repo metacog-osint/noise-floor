@@ -223,7 +223,7 @@
 </div>
 </details>
 <details class="check" id="sentinel6">
-<summary class="check-row"><span class="check-name">GPS interference from orbit (Sentinel-6A)</span><span>21 held-out days</span><span>The AUC was 0.956. It did not show the Gulf rise of spring 2026.</span><span><span class="chip st-partial">Pass, with a limit</span></span></summary>
+<summary class="check-row"><span class="check-name">GPS interference from orbit (Sentinel-6A)</span><span>21 held-out days, then 23 more, 24 Dec 2026</span><span>It shows the usual places. An average of other days matched aircraft better than the day's own map.</span><span><span class="chip st-partial">Partly</span></span></summary>
 <div class="check-body">
 <p>The Sentinel-6A satellite tracks GPS for its own navigation, and every link weakens at once when a jammer is in view. The method and pass marks were fixed on six days, then tested against the aircraft map on 21 held-out days.</p>
 <div class="tw"><table class="check-table">
@@ -234,13 +234,15 @@
     <tr><td>Agreement with CYGNSS where both judge</td><td>Rank correlation 0.504</td><td><span class="chip st-validated">Pass</span></td></tr>
     <tr><td>Shows the Gulf rise of spring 2026 (no mark)</td><td>Mean score 0.201 in spring and 0.207 in winter</td><td><span class="chip st-failed">Not shown</span></td></tr>
     <tr><td>Rises in a region on the days aircraft see interference (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">events check</a>, set in advance)</td><td>59.8% of 224 regions scored higher on their event days (mark 60%)</td><td><span class="chip st-partial">Weakened</span></td></tr>
+    <tr><td>Flags jammed cells outside the largest region (23 new days, set in advance)</td><td>53.8% of 78 cell-days (95% interval 37.3 to 66.0, mark 50%). It also flagged the same cells on 52% of their clean days</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Beats an average of the other days (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/satellite-layers-day-check.md">same 23 days</a>, set in advance)</td><td>AUC 0.967 for the day's own map and 0.982 for the average (difference -0.015, 95% interval -0.023 to -0.010)</td><td><span class="chip st-failed">Fail</span></td></tr>
   </tbody>
 </table></div>
-<p>Eastern Europe holds 348 of the 407 jammed cell-days, and Myanmar is weaker (AUC 0.80). A score draws on everything within 3,800 km, so the map shows regions and not transmitter sites. It reaches 66° N, so it covers the Baltic. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/space-receivers.md">Full Sentinel-6A report</a></p>
+<p>A flag is weak evidence about that day. On the first 21 days, eastern Europe held 348 of the 407 jammed cell-days, and Myanmar was weaker (AUC 0.80). On the 23 later days, it flagged 1 of 24 jammed cell-days in Myanmar. A score draws on everything within 3,800 km, so the map shows regions and not transmitter sites. It reaches 66° N, so it covers the Baltic. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/space-receivers.md">Full Sentinel-6A report</a></p>
 </div>
 </details>
 <details class="check" id="cosmic2">
-<summary class="check-row"><span class="check-name">GPS interference from orbit (COSMIC-2)</span><span>21 held-out days</span><span>The AUC was 0.919. It finds the regions but does not follow which days are worse.</span><span><span class="chip st-partial">Pass, with a limit</span></span></summary>
+<summary class="check-row"><span class="check-name">GPS interference from orbit (COSMIC-2)</span><span>21 held-out days, then 23 more, 24 Dec 2026</span><span>It shows the usual places. An average of other days matched aircraft as well as the day's own map.</span><span><span class="chip st-partial">Partly</span></span></summary>
 <div class="check-body">
 <p>The six COSMIC-2 satellites track GPS on two navigation antennas each, and UCAR computes an interference index for each antenna every second. The method and pass marks were fixed on six days, then tested against the aircraft map on 21 held-out days.</p>
 <div class="tw"><table class="check-table">
@@ -251,9 +253,11 @@
     <tr><td>Agreement with CYGNSS where both judge</td><td>Rank correlation 0.265</td><td><span class="chip st-validated">Pass</span></td></tr>
     <tr><td>Shows the Gulf rise of spring 2026</td><td>Mean score 0.059 higher in spring than in winter (mark 0.05)</td><td><span class="chip st-validated">Passed narrowly</span></td></tr>
     <tr><td>Rises in a region on the days aircraft see interference (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">events check</a>, set in advance)</td><td>46.2% of 171 regions scored higher on their event days</td><td><span class="chip st-failed">Fail</span></td></tr>
+    <tr><td>Flags jammed cells outside the largest region (23 new days, set in advance)</td><td>87.3% of 71 cell-days (95% interval 74.2 to 96.2, mark 50%). It also flagged the same cells on 66% of their clean days</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Beats an average of the other days (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/satellite-layers-day-check.md">same 23 days</a>, set in advance)</td><td>AUC 0.914 for the day's own map and 0.917 for the average (difference -0.003, 95% interval -0.015 to +0.007)</td><td><span class="chip st-failed">Fail</span></td></tr>
   </tbody>
 </table></div>
-<p>A score draws on everything within 2,500 km, so the map shows regions and not transmitter sites. It covers about 45° S to 45° N, which leaves out the Baltic. Three to five of the six satellites delivered data on the test days. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/space-receivers.md">Full COSMIC-2 report</a></p>
+<p>A flag is weak evidence about that day. The Gulf is a partial exception: scores there were higher on days when aircraft were jammed, which fits the spring 2026 rise, but the events check found no such pattern across all regions taken together. The map also marks the Gulf on most clean days, and it flagged only 12% of jammed cell-days in the largest region, north of 32° N. A score draws on everything within 2,500 km, so the map shows regions and not transmitter sites. It covers about 45° S to 45° N, which leaves out the Baltic. Three to five of the six satellites delivered data on the test days. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/space-receivers.md">Full COSMIC-2 report</a></p>
 </div>
 </details>
 <details class="check" id="smap">
