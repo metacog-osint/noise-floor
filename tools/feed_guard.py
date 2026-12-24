@@ -13,7 +13,7 @@ programs read (registry/contracts.json).
   reader sees how old they are. With no such copy the site goes out without a feed.
 
 Either way the rest of the site is published. The fault is named in board.json ("stale" and "problems"; the Today page shows
-it) and in a warning on the run, and the workflow's last step turns the run red once the site is out. When the status board
+it) and in a warning on the run, and a later step turns the run red once the site is out. When the status board
 itself is missing there is no board.json to write to: the Today page says it could not be loaded, and this names that too.
 
 Outputs for the workflow (GITHUB_OUTPUT): kept=true when the feed built at this update is the one published, so its history

@@ -126,7 +126,7 @@ jobs:
           python3 tools/feed_history.py run site "$RUNNER_TEMP/feed-history"
       # The feed is one file of many: when it is missing (its builder or the status board failed) or breaks its contract
       # (kit linter: NaN and Infinity, schema, revision rules; or a field other programs read), the last published feed
-      # stays in its place and the rest of the site goes out. board.json names the fault, and the last step turns the run red.
+      # stays in its place and the rest of the site goes out. board.json names the fault, and a step after the upload turns the run red.
       - name: Check the feed, or keep the last published one
         id: feedguard
         if: steps.pick.outputs.sha != ''
@@ -196,6 +196,14 @@ jobs:
         if: ${{ !cancelled() && steps.pick.outputs.sha != '' }}
         run: python3 tools/catalog.py --check site
 
+      # After the upload: the site is out, and the run still shows that something failed.
+      - name: A fault in the feed or the status board turns the run red
+        if: ${{ !cancelled() && steps.pick.outputs.sha != '' && (steps.feedguard.outputs.fault != '' || steps.feedhistory.outcome == 'failure') }}
+        env:
+          FAULT: ${{ steps.feedguard.outputs.fault }}
+        run: |
+          echo "::error::${FAULT:-the feed history step failed; the feed passed its checks and is published}"; exit 1
+
       # Private archive: the feed history log as this run left it ($RUNNER_TEMP/feed-history) also goes to the PRIVATE
       # repo metacog-osint/tic-archive (tools/tic_archive.py, lane feedlog: release noisefloor-feedlog-YYYY-MM, a
       # snapshot per run, only new content uploaded, nothing replaced or deleted). The release feed-history replaces
@@ -212,11 +220,3 @@ jobs:
             echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so the feed history log did not reach the private archive"; exit 1
           fi
           python3 tools/tic_archive.py put --program noisefloor --lane feedlog --src "$RUNNER_TEMP/feed-history"
-
-      # Last, so everything above is done: the site is out, and the run still shows that something failed.
-      - name: A fault in the feed or the status board turns the run red
-        if: ${{ !cancelled() && steps.pick.outputs.sha != '' && (steps.feedguard.outputs.fault != '' || steps.feedhistory.outcome == 'failure') }}
-        env:
-          FAULT: ${{ steps.feedguard.outputs.fault }}
-        run: |
-          echo "::error::${FAULT:-the feed history step failed; the feed passed its checks and is published}"; exit 1
