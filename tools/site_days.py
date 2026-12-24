@@ -31,6 +31,9 @@ EVENTS = os.path.join(ROOT, "site", "data", "events")
 MAP_FILE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.map\.json$")
 HOT_FILE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.hotspots\.json$")
 MEASURE = {"gross": "jam", "capable_10m": "acc"}
+MAP_MIN_AIRCRAFT = 3       # aircraft in a cell before the map shows it or an area's share counts it
+AREA_MIN_SAMPLE = 50       # aircraft-hexes in an area before its share is given (as pnt_analysis.ANOM_MIN_AIRCRAFT)
+AREA_MEASURE = "share of aircraft-hexes worse than 93 m, live, over cells with 3 or more aircraft"
 FEED = os.path.join(ROOT, "site", "feed.xml")
 PLACES = os.path.join(ROOT, "site", "data", "places.json")
 SUN_ALERTS = os.path.join(ROOT, "site", "data", "sun", "alerts.json")   # written at deploy by tools/sun_alerts.py
@@ -141,8 +144,59 @@ def copy_day(src, day, store=None):
         shutil.copyfile(path, out)
 
 
-def write_trend(days, folder, path):
-    """The charts page's daily hotspot trend from folder/<day>.hotspots.json. Returns the number of days found."""
+def area_shares(day_map, boxes, inside=None):
+    """{area: {"share", "aircraft_hexes", "bad_live"}} from a day's map file, whose cells had MAP_MIN_AIRCRAFT or more
+    aircraft: the rule of the map and of the area files (tools/area_series.py). `inside` ({cell: its areas}) saves
+    work over many days with the same boxes."""
+    import h3
+    inside = {} if inside is None else inside
+    i_h, i_a, i_b = (day_map["cols"].index(k) for k in ("h3", "aircraft", "bad_live"))
+    tot = {name: [0, 0] for name in boxes}
+    for c in day_map["cells"]:
+        names = inside.get(c[i_h])
+        if names is None:
+            lat, lon = h3.cell_to_latlng(c[i_h])
+            names = inside[c[i_h]] = [n for n, b in boxes.items() if b[0] <= lat <= b[1] and b[2] <= lon <= b[3]]
+        for name in names:
+            tot[name][0] += c[i_a]
+            tot[name][1] += c[i_b]
+    return {name: {"share": round(100 * bad / ac, 1) if ac >= AREA_MIN_SAMPLE else None, "aircraft_hexes": ac, "bad_live": bad}
+            for name, (ac, bad) in tot.items()}
+
+
+def one_rule(found, maps, cache=None):
+    """Work every day's shares out again from its map file, so that the whole series follows one rule. A release
+    file without min_aircraft counts cells that only one or two aircraft crossed as well, and is left as it was published. A
+    day with neither a map file nor min_aircraft keeps no share. Finished days are kept in the deploy's build cache."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import build_cache
+    store = build_cache.Store(cache, "area_shares")
+    code = build_cache.code_hash(os.path.abspath(__file__))
+    inside = {}                                            # per set of boxes: {cell: its areas}
+    for day, regions in found.items():
+        p = os.path.join(maps, f"{day}.json")
+        boxes = {name: r["box"] for name, r in regions.items() if r.get("box")}
+        if os.path.exists(p):
+            with open(p, "rb") as f:
+                raw = f.read()
+            b = json.dumps(boxes, sort_keys=True)
+            k = build_cache.key(code, raw, b.encode("utf-8"))
+            kept = store.get(k, ".json")
+            shares = json.loads(kept) if kept else area_shares(json.loads(raw), boxes, inside.setdefault(b, {}))
+            if not kept:
+                store.put(k, json.dumps(shares, ensure_ascii=False).encode("utf-8"), ".json")
+            for name, s in shares.items():
+                regions[name].update(s)
+        else:
+            for r in regions.values():
+                if r.get("min_aircraft") != MAP_MIN_AIRCRAFT:
+                    r.update(share=None, aircraft_hexes=None)
+    store.prune()
+
+
+def write_trend(days, folder, path, maps=None, cache=None):
+    """The Trends page's daily series for the named areas from folder/<day>.hotspots.json, with the shares worked out from
+    the day maps in `maps` when it is given (one_rule). Returns the number of days found."""
     found = {}
     for day in days:
         p = os.path.join(folder, f"{day}.hotspots.json")
@@ -151,6 +205,8 @@ def write_trend(days, folder, path):
                 found[day] = json.load(f)["regions"]
     if not found:
         return 0
+    if maps:
+        one_rule(found, maps, cache)
     first, last = date.fromisoformat(min(found)), date.fromisoformat(max(found))
     order = [(first + timedelta(days=k)).isoformat() for k in range((last - first).days + 1)]   # missing days are gaps
     names = list(found[max(found)])                       # the newest day's areas, in its order
@@ -161,7 +217,7 @@ def write_trend(days, folder, path):
                          "share": [x.get("share") for x in r], "aircraft_hexes": [x.get("aircraft_hexes") for x in r]}
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"licence": "ODbL 1.0; derived from adsb.lol", "measure": "share of aircraft-hexes worse than 93 m, live",
+        json.dump({"licence": "ODbL 1.0; derived from adsb.lol", "measure": AREA_MEASURE, "min_aircraft": MAP_MIN_AIRCRAFT,
                    "days": order, "regions": regions}, f, separators=(",", ":"), ensure_ascii=False)
     return len(found)
 
@@ -451,7 +507,8 @@ def main():
         print(f"coverage blocks: {store.hits} kept, {store.misses} built")
     with_events = [d for d in added if write_events(d, src, EVENTS)]
     hot_days = sorted(m.group(1) for m in map(HOT_FILE.match, os.listdir(src) if os.path.isdir(src) else []) if m)
-    trend = write_trend(hot_days, src, os.path.join(os.path.dirname(GNSS), "trend.json"))   # every day, validated too
+    trend = write_trend(hot_days, src, os.path.join(os.path.dirname(GNSS), "trend.json"), maps=GNSS,   # every day, validated too
+                        cache=os.path.join(src, "build-cache") if os.path.isdir(os.path.join(src, "build-cache")) else None)
     n_files, n_tagged = annotate_all(EVENTS, os.path.join(src, "faa_gps_tests.json"))
     t0 = time.time()
     n_named = name_all(EVENTS, load_places(), os.path.join(src, "area-names-cache.json") if os.path.isdir(src) else None)
