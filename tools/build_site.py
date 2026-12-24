@@ -222,11 +222,14 @@ def sources_page(rows):
 </script>"""
 
 
-def _table(head, rows):
-    th = "".join(f"<th>{e(h)}</th>" for h in head)
-    body = "".join("<tr>" + "".join(f'<td{" class=\"num\"" if i else ""}>{e("–" if v is None else str(v))}</td>'
+def _table(head, rows, blocks=False):
+    """blocks: on a phone each row reads as a block, with the column's name before each value (.check-table),
+    and the window shows three rows."""
+    th = "".join(f'<th{" class=\"num\"" if blocks and i else ""}>{e(h)}</th>' for i, h in enumerate(head))
+    lab = (lambda i: f' data-label="{e(head[i])}"') if blocks else (lambda i: "")
+    body = "".join("<tr>" + "".join(f'<td{" class=\"num\"" + lab(i) if i else ""}>{e("–" if v is None else str(v))}</td>'
                                     for i, v in enumerate(r)) + "</tr>" for r in rows)
-    return f'<div class="tw"><table data-tic-fold><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+    return f'<div class="tw"><table{" class=\"check-table\" data-tic-fold=\"3 10\"" if blocks else " data-tic-fold"}><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
 def chart_fills():
@@ -327,8 +330,10 @@ def events_fills():
     sup = ["Single-source, unverified", "Partially corroborated", "Multiple sources"]
     ver = ["open", "benign_natural", "planned", "deliberate_suspected"]
     rows_s = [[mon(m["month"]), m["days"], n(m["signal_type"]["EFFECT"])] + [n(m["effect_support"][k]) for k in sup] for m in ms]
+    rows_s.reverse()                                     # newest month first, the total last
     rows_s.append(["Total", sum(m["days"] for m in ms), n(tot("signal_type", "EFFECT"))] + [n(tot("effect_support", k)) for k in sup])
     rows_v = [[mon(m["month"])] + [n(m["effect_verdict"][k]) for k in ver] for m in ms]
+    rows_v.reverse()
     rows_v.append(["Total"] + [n(tot("effect_verdict", k)) for k in ver])
     return {
         "{{EVENTS_VERSION}}": e(d["version"]),
@@ -337,8 +342,8 @@ def events_fills():
         "{{EVENTS_WARNING}}": n(tot("signal_type", "WARNING")),
         "{{EVENTS_NATURAL}}": n(tot("signal_type", "NATURAL")),
         "{{TABLE:events_support}}": _table(["Month (UTC)", "Days", "Effect events", "Single-source", "Partially corroborated",
-                                            "Multiple sources"], rows_s),
-        "{{TABLE:events_verdict}}": _table(["Month (UTC)", "Open", "Benign natural", "Planned", "Deliberate suspected"], rows_v),
+                                            "Multiple sources"], rows_s, blocks=True),
+        "{{TABLE:events_verdict}}": _table(["Month (UTC)", "Open", "Benign natural", "Planned", "Deliberate suspected"], rows_v, blocks=True),
     }
 
 
@@ -378,8 +383,8 @@ def dataset_list(reg):
 
 
 def main(only=None):
-    """Build site/ from site_src/. only: render just these pages (the deploy re-renders validation.html after it adds a
-    newer events-monthly.json); nothing else is written."""
+    """Build site/ from site_src/. only: render just these pages (the deploy re-renders the page with the event tables after it adds
+    a newer events-monthly.json); nothing else is written."""
     asset_versions()
     rows = list(csv.DictReader(open(os.path.join(ROOT, "registry", "sources.csv"), encoding="utf-8")))
     os.makedirs(os.path.join(OUT, "reports"), exist_ok=True)

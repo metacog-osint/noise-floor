@@ -1,4 +1,4 @@
-<!--{"title": "Map · Noisefloor", "description": "Interactive world map of GNSS degradation from aircraft ADS-B reports, per H3 cell, updated daily.", "nav": "map", "layout": "wide", "head": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css\" integrity=\"sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"><script defer src=\"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js\" integrity=\"sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"></script><script defer src=\"https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js\" integrity=\"sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"></script><link rel=\"stylesheet\" href=\"/map-swx.css\"><script defer src=\"/imagery.js\"></script><script defer src=\"/swx-hours.js\"></script><script defer src=\"/map-swx.js\"></script><script defer src=\"/map-export.js\"></script><script defer src=\"/map-select.js\"></script><script defer src=\"/map-layers.js\"></script><script defer src=\"/map-hot.js\"></script><script defer src=\"/map-sondesites.js\"></script><script defer src=\"/map-card.js\"></script><script defer src=\"/map-notams.js\"></script><script defer src=\"/map.js\"></script>"}-->
+<!--{"title": "Map · Noisefloor", "description": "Interactive world map of GNSS degradation from aircraft ADS-B reports, per H3 cell, updated daily.", "nav": "map", "layout": "wide", "head": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css\" integrity=\"sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"><script defer src=\"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js\" integrity=\"sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"></script><script defer src=\"https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js\" integrity=\"sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"></script><link rel=\"stylesheet\" href=\"/map-swx.css\"><script defer src=\"/imagery.js\"></script><script defer src=\"/swx-hours.js\"></script><script defer src=\"/map-swx.js\"></script><script defer src=\"/map-export.js\"></script><script defer src=\"/map-select.js\"></script><script defer src=\"/map-layers.js\"></script><script defer src=\"/map-hot.js\"></script><script defer src=\"/map-sondesites.js\"></script><script defer src=\"/map-card.js\"></script><script defer src=\"/map-notams.js\"></script><script defer src=\"/map.js\"></script><script defer src=\"/blind-spots.js\"></script>"}-->
 <div class="page-head map-head">
   <div>
     <h1>Where aircraft lost GPS</h1>
@@ -204,6 +204,33 @@
 <div class="tw"><table data-tic-fold id="map-table"><thead><tr><th>Where</th><th>Aircraft</th><th>Degraded</th><th>Share</th><th></th></tr></thead><tbody></tbody></table></div>
 <p class="small" id="map-table-note"></p>
 <p class="small" id="map-table-swx" hidden><span id="map-table-swx-line" data-swx-nolink></span> It is context for the table above, not a reason for the spoofing counted. Kp is the planetary index of geomagnetic activity; G, R and S are NOAA's levels for geomagnetic storms, radio blackouts and radiation storms (0 is below the scale); ICAO advisories are space weather advisories for aviation. <a href="/methods#space-weather-same-hours">What these levels mean</a></p>
+
+<div class="checks"><details class="check" id="blind-spots">
+<summary class="check-row check-one"><span class="check-name">Places Noisefloor can't score, where GPSJam saw interference</span></summary>
+<div class="check-body">
+<p id="blind-spots-summary">These are the regions where GPSJam's map showed GPS interference at jamming scale and Noisefloor heard too few aircraft to score it.</p>
+<p>Each such day is counted as a blind day for that region, which is about 300 km across. A quiet map there means "not seen". It does not mean that there was no interference. The regions with the most blind days come first, and the last column names the other Noisefloor measurements that cover each one. The list takes in every day since 1 October 2025, whatever day the map shows.</p>
+<div class="tw"><table class="check-table" id="blind-spots-table">
+  <thead><tr><th>Rank and place</th><th>Blind days</th><th>With almost no aircraft</th><th>In the last 90 days</th><th>Latest blind day</th><th>Other Noisefloor measurements</th></tr></thead>
+  <tbody><tr><td colspan="6">The list loads from <a href="/data/blind-spots/index.json">/data/blind-spots/index.json</a>.</td></tr></tbody>
+</table></div>
+<p><strong>Regions that no other Noisefloor measurement covers.</strong> A new source would add the most here.</p>
+<div class="tw"><table class="check-table" id="blind-spots-none">
+  <thead><tr><th>Rank and place</th><th>Blind days</th><th>With almost no aircraft</th><th>In the last 90 days</th><th>Latest blind day</th></tr></thead>
+  <tbody><tr><td colspan="5">The list loads from <a href="/data/blind-spots/index.json">/data/blind-spots/index.json</a>.</td></tr></tbody>
+</table></div>
+<p><strong>What counts as another measurement</strong></p>
+<ul>
+  <li><strong>Weather balloons:</strong> a launch site is within 300 km of the region's centre. A dated report <a href="/reports/balloon-sites">ranks the launch sites</a> by how much a balloon there would add.</li>
+  <li><strong>Amateur pico balloons:</strong> the region's centre is inside one of the areas read once for 17 Sep – 16 Dec 2026. This is not a daily measurement.</li>
+  <li><strong>Ground stations:</strong> an IGS station that Noisefloor reads daily is within 200 km. A ground antenna hears only emitters in its line of sight, which is tens of kilometres for one on the ground.</li>
+  <li><strong>NISAR:</strong> the region's centre is inside one of NISAR's <a href="/methods#nisar-map">public watch areas</a>.</li>
+  <li><strong>Satellites (Sentinel-6A, CYGNSS, COSMIC-2):</strong> the satellite flagged the area on at least one of the blind days. Sentinel-6A and COSMIC-2 read areas about 2,000 km across, so their flag says only that interference was somewhere near.</li>
+</ul>
+<p><strong>Limits.</strong> GPSJam is another map made from aircraft broadcasts, and it does not prove that interference was there. A measurement named here covers the place, but it does not confirm the interference on the blind days. "Almost no aircraft" means that fewer than 3 of the region's 49 cells had 5 or more. On the other blind days, fewer than 10 cells had 3 or more.</p>
+<p class="small">Comparison: GPSJam (gpsjam.org, John Wiseman), built from airplanes.live and ADS-B Exchange data. The files carry counts of region-days only, never GPSJam's cell values. Radiosonde sites: NOAA NCEI IGRA2 and SondeHub (CC BY-SA 2.0); pico balloons: SondeHub Amateur (CC BY-SA 2.0). Rebuilt at each update: <a href="/data/blind-spots/index.json">the latest list</a> and <a href="/data/blind-spots/blind-spots.csv">every region as a CSV file</a> (<a href="/data#site-files">Data</a>). <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/blind-spots.md">The rules and the first run in full</a></p>
+</div>
+</details></div>
 
 <section id="howto" class="howto" aria-labelledby="howto-h">
 <h2 id="howto-h">How to read this map</h2>

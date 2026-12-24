@@ -1349,7 +1349,7 @@
    "credit": "adsb",
    "sources": ["adsblol-archive"],
    "freshness_key": "events",
-   "doc": "/validation#events",
+   "doc": "/charts#events",
    "fields": [
     {"name": "version", "type": "string", "unit": null, "what": "grading version"},
     {"name": "first_day", "type": "date", "unit": null, "what": "first day graded"},
@@ -1729,7 +1729,7 @@
    "sources": ["adsblol-archive"],
    "freshness_key": "events",
    "copy_of": "events-monthly-release",
-   "doc": "/validation#events",
+   "doc": "/charts#events",
    "fields": [
     {"name": "version", "type": "string", "unit": null, "what": "grading version"},
     {"name": "first_day", "type": "date", "unit": null, "what": "first day graded"},
@@ -1985,7 +1985,7 @@
    "credit": "blind",
    "sources": ["adsblol-archive", "gpsjam", "sondehub", "igra2-stations"],
    "freshness_key": "outside_check",
-   "doc": "/validation#blind-spots",
+   "doc": "/map#blind-spots",
    "fields": [
     {"name": "contract", "type": "string", "unit": null, "what": "nf-blind-spots/1"},
     {"name": "last_day", "type": "date", "unit": null, "what": "last day read"},
@@ -2009,7 +2009,7 @@
    "credit": "blind",
    "sources": ["adsblol-archive", "gpsjam", "sondehub", "igra2-stations"],
    "freshness_key": "outside_check",
-   "doc": "/validation#blind-spots",
+   "doc": "/map#blind-spots",
    "fields": [
     {"name": "rank", "type": "integer", "unit": null, "what": "1 is most blind days"},
     {"name": "h3_2", "type": "string", "unit": null, "what": "H3 res-2 region"},

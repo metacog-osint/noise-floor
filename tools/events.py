@@ -1767,7 +1767,7 @@ def upload(path, tag=RELEASE_TAG):
         r = gh("release", "create", tag, "-R", REPO, "--latest=false", "--title", "Graded events: monthly counts",
                "--notes", "events-monthly.json: graded-event counts by UTC month (tools/events.py daily). Aggregates "
                "only; derived from the adsb.lol archive, ODbL 1.0, with the other sources credited in the file. The "
-               "site's Validation page reads it at each deploy.")
+               "site's Trends page reads it at each deploy.")
         if r.returncode:
             raise RuntimeError(f"gh release create {tag}: {(r.stderr or r.stdout).strip()[:300]}")
     r = gh("release", "upload", tag, "-R", REPO, path, "--clobber")

@@ -47,7 +47,7 @@ assert len(ids) == len(set(ids)), "an id is used twice"
 regs = {r["id"] for r in csv.DictReader(open(os.path.join(ROOT, "registry", "sources.csv"), encoding="utf-8"))}
 keys = {row[0] for row in board.LAYERS}
 site_ids = {n: set(re.findall(r'\bid="([^"]+)"', read(os.path.join(ROOT, "site", n + ".html"))))
-            for n in ("methods", "validation", "data", "balloons", "sea", "sun")}
+            for n in ("methods", "validation", "data", "balloons", "sea", "sun", "charts", "map")}
 for d in SETS:
     at = d["id"]
     assert ("path" in d) != ("release" in d and "file" in d), f"{at}: give either path, or release and file"

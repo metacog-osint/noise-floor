@@ -200,7 +200,7 @@ def sensors_for(region, lat, lon, days, ctx):
     if near:
         d, (name, cc, _, _, rank) = near[0]
         more = f", and {len(near) - 1} more site{'s' if len(near) > 2 else ''}" if len(near) > 1 else ""
-        ranked = f", number {rank} on the Balloons page's ranking" if rank else ""
+        ranked = f", number {rank} in the ranking of launch sites" if rank else ""
         out.append({"kind": "radiosonde", "sites": len(near), "nearest": name, "km": round(d), "rank": rank,
                     "text": f"weather balloon (radiosonde) launch site {name}, {round(d)} km away{ranked}{more}"})
     for k, (name, box) in ctx["pico"].items():

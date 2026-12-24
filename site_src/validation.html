@@ -1,4 +1,4 @@
-<!--{"title": "Validation · Noisefloor", "description": "Every Noisefloor measurement, its latest test and what failed.", "nav": "validation", "head": "<script defer src=\"/blind-spots.js\"></script>"}-->
+<!--{"title": "Validation · Noisefloor", "description": "Every Noisefloor measurement, its latest test and what failed.", "nav": "validation"}-->
 <h1>What has been tested</h1>
 <p class="lede">Each measurement is tested against something independent where that is possible. Checks that failed stay in the list.</p>
 
@@ -104,14 +104,8 @@
 <details class="check" id="events">
 <summary class="check-row"><span class="check-name">Graded events</span><span>Rules fixed on 27 Oct 2026</span><span>The grading rules have not been tested against held-out cases.</span><span><span class="chip st-planned">Not tested</span></span></summary>
 <div class="check-body">
-<p>What the methods above observe in one place and time window is joined into an event, and every event is graded on five fields: signal type, support, localization, attribution and verdict. The rules were frozen as version 1.0 on 26 Oct 2026; version 1.1 (27 Oct) added EASA's weekly FIR tables as a source for "deliberate suspected" and changed nothing else. They are stated choices, not yet tested against held-out cases. The register of events stays private; only these monthly counts are published.</p>
-<p>The grades and their rules are on <a href="/methods#event-grades">Methods</a>.</p>
-<p>Effect events, {{EVENTS_RANGE}} (UTC). Besides these, {{EVENTS_WARNING}} announced tests had no measured effect matched to them, and {{EVENTS_NATURAL}} geomagnetic storm periods are recorded as events of their own.{{EVENTS_BUILDS}}</p>
-<h3>By support</h3>
-{{TABLE:events_support}}
-<h3>By verdict</h3>
-{{TABLE:events_verdict}}
-<p class="small">Most effect events are 10 m-only departures from a region's own recent baseline, a weak signal; the method report splits them by measure. Data: <a href="/data/events-monthly.json">events-monthly.json</a>, derived from the <a href="https://www.adsb.lol/">adsb.lol</a> archive and published under ODbL 1.0 with attribution; also NASA CYGNSS, FAA flight advisories, the GFZ Potsdam Kp index (CC BY 4.0), ESA's scintillation nowcast: data provided by the European Space Agency (ESA) as part of its Space Safety Programme (S2P), © ESA 2026; and EASA's <a href="https://www.easa.europa.eu/en/domains/air-operations/global-navigation-satellite-system-outages-and-alterations">GNSS outages and alterations</a> FIR tables (source: EASA), placed with Natural Earth country outlines. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">Method and full results</a></p>
+<p>What the measurements observe in one place and time window is joined into an event, and every event is graded on five fields. The rules were fixed as version 1.0 on 26 Oct 2026, and version 1.1 of 27 Oct added EASA's weekly tables as evidence for the verdict "deliberate suspected". They are stated choices, and no rule has been tested against held-out cases.</p>
+<p>The counts for each month are on Trends, under <a href="/charts#events">Graded events by month</a>. The rules are on <a href="/methods#event-grades">Methods</a>. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md">Method and full results</a></p>
 </div>
 </details>
 <details class="check" id="milair">
@@ -312,35 +306,8 @@
 <ul>
   <li><strong>Strong interference is found reliably.</strong> Events with 10 or more affected cells were matched 83% to 91% of the time.</li>
   <li><strong>Weak interference is often missed.</strong> The match with GPSJam has been under 70% in every month since August 2026, because recent interference has been weaker and patchier.</li>
-  <li><strong>Large areas are out of reach.</strong> On 11,780 area-days GPSJam showed interference where Noisefloor heard too few aircraft to score it. The list below names the places.</li>
+  <li id="blind-spots"><strong>Large areas are out of reach.</strong> On 11,780 area-days GPSJam showed interference where Noisefloor heard too few aircraft to score it. The Map page has the <a href="/map#blind-spots">list of those places</a>, brought up to date at each update.</li>
 </ul>
-<div class="checks"><details class="check" id="blind-spots">
-<summary class="check-row check-one"><span class="check-name">Places where GPSJam saw interference that Noisefloor can't score</span></summary>
-<div class="check-body">
-<p>The outside check against GPSJam counts only places both maps can see. Where adsb.lol's receivers hear too few aircraft, Noisefloor can't score a region at all, and a quiet reading there means "not seen", never "no interference". This list takes every region-day where GPSJam's map had GPS interference at jamming scale and Noisefloor heard too few aircraft to score it (the same rules as the outside check: fewer than 10 of the region's 49 cells with 3 or more aircraft), ranks the regions by how many such days they had, and names the other Noisefloor measurements that cover each place.</p>
-<p id="blind-spots-summary">From 1 Oct 2025 to 15 Dec 2026 (438 days): 11,780 region-days in 180 regions where GPSJam showed GPS interference at jamming scale and Noisefloor's aircraft data was too thin to score it.</p>
-<p><strong>What counts as another measurement.</strong></p>
-<ul>
-  <li><strong>Weather balloons:</strong> a radiosonde launch site within 300 km of the region's centre. Radiosondes report their own GPS position as they climb, so they can show interference where few aircraft fly; the <a href="/balloons">Balloons page</a> ranks the sites by how much they would add.</li>
-  <li><strong>Amateur pico balloons:</strong> the region's centre lies inside one of the areas of the 90-day pico-balloon read (17 Sep – 16 Dec 2026), with the balloon-days and false-position episodes that read found there. It was a one-off read, not a daily measurement.</li>
-  <li><strong>Ground stations:</strong> an IGS station whose daily files Noisefloor reads, within 200 km. A ground antenna only sees emitters in its line of sight, tens of kilometres for one on the ground.</li>
-  <li><strong>NISAR:</strong> the region's centre lies inside one of NISAR's public watch areas (<a href="/methods">Methods</a>).</li>
-  <li><strong>Satellites (Sentinel-6A, CYGNSS, COSMIC-2):</strong> named only when the layer flagged the area on at least one of the region's blind days, with how many of the blind days it has data for. Sentinel-6A and COSMIC-2 read areas about 2,000 km across, so a flag says the interference was somewhere near, not that it was in this region. A row with only these is marked as covered at region scale only in the download.</li>
-</ul>
-<p>A row with none of these is marked "No Noisefloor sensor". Those are the places where a future source would add the most.</p>
-<div class="tw"><table id="blind-spots-table" data-tic-fold>
-  <thead><tr><th>Rank</th><th>Place</th><th>Blind days (of them, days with almost no aircraft heard)</th><th>In the last 90 days</th><th>Last blind day</th><th>Other Noisefloor measurements</th></tr></thead>
-  <tbody><tr><td colspan="6">The list loads from <a href="/data/blind-spots/index.json">/data/blind-spots/index.json</a>.</td></tr></tbody>
-</table></div>
-<p><strong>Places with no Noisefloor sensor.</strong></p>
-<div class="tw"><table id="blind-spots-none" data-tic-fold>
-  <thead><tr><th>Rank</th><th>Place</th><th>Blind days (of them, days with almost no aircraft heard)</th><th>In the last 90 days</th><th>Last blind day</th><th>Other Noisefloor measurements</th></tr></thead>
-  <tbody><tr><td colspan="6">The list loads from <a href="/data/blind-spots/index.json">/data/blind-spots/index.json</a>.</td></tr></tbody>
-</table></div>
-<p><strong>Limits.</strong> A blind day says that GPSJam's receivers heard aircraft with severe GPS error in a region where Noisefloor's receivers heard too few aircraft to judge it; it is not a measurement by Noisefloor. GPSJam is another map from aircraft broadcasts, not ground truth. A measurement listed for a place covers it: it does not confirm the interference on those days. "Almost no aircraft heard" is the coverage class <em>not covered</em> (fewer than 3 cells with 5 or more aircraft); the other blind days are <em>thin</em>.</p>
-<p>Comparison: GPSJam (gpsjam.org, John Wiseman), built from airplanes.live and ADS-B Exchange data. The files carry counts of region-days only, never GPSJam's cell values. Radiosonde sites: NOAA NCEI IGRA2 and SondeHub (CC BY-SA 2.0); pico balloons: SondeHub Amateur (CC BY-SA 2.0). Rebuilt at each update: <a href="/data/blind-spots/index.json">the latest list</a> and <a href="/data/blind-spots/blind-spots.csv">every region as a CSV file</a> (<a href="/data#site-files">Data</a>). <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/blind-spots.md">The rules and the first run in full</a></p>
-</div>
-</details></div>
 
 <h2 id="aside">Tested and not shown</h2>
 <p>These were tried, and none of them is a layer on the map.</p>
@@ -401,7 +368,7 @@
 <details class="check" id="pico">
 <summary class="check-row"><span class="check-name">Amateur pico balloons</span><span>One read of 90 days, 17 Sep to 16 Dec 2026</span><span>No false positions were found over the open North Atlantic. The rules were set on the same data, so this is not a test.</span><span><span class="chip st-planned">Not tested</span></span></summary>
 <div class="check-body">
-<p>The read is used once, in the list of <a href="#blind-spots">places Noisefloor can't score</a>.</p>
+<p>The read is used once, in the list of <a href="/map#blind-spots">places Noisefloor can't score</a>.</p>
 <p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/pico.md">Full pico balloon report</a></p>
 </div>
 </details>
