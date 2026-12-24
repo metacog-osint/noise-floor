@@ -469,7 +469,7 @@
     if (!sum.kpDays) say([kb], "The file has no Kp for these days.");
     else if (legend) legend.style.display = "";
     if (sum.kpDays) kpChart(kb, {
-      aria: "Highest 3-hour Kp of each UTC day, " + span + ", with a dashed line at Kp 5, where NOAA's G1 level begins",
+      aria: "Highest 3-hour Kp of each UTC day, " + span + ", with a dashed line at Kp 5. NOAA's G1 level begins just below it, at Kp 5\u2212, written 4.67",
       height: 150, rows: rows, xTicks: ticks, xTitle: function (i) { return title(i, "kp"); },
       tip: function (i) {
         var r = rows[i];
