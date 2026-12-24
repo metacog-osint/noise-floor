@@ -220,6 +220,13 @@
 <p><strong>Limits.</strong> A score draws on everything within 3,800 km, so it shows regions. It covers 66°S to 66°N. It places jamming regions, but adds little about which days are worse. <a href="/validation#sentinel6">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/s6_rfi.py">Code</a></p>
 </div>
 </details>
+<details class="check" id="swarm">
+<summary class="check-row check-two"><span class="check-name">Added noise in the GPS bands (Swarm)</span><span>How far GPS signal strength fell on three ESA satellites while they were near an area, averaged over 8 days.</span></summary>
+<div class="check-body">
+<p>The three Swarm satellites fly about 420 to 490 km up, nearly from pole to pole, and track GPS to know their own position. Noisefloor reads the strength of the encrypted P(Y) signal, which weakens sooner than the civil one when noise rises on L1 or L2. Each link is compared with the usual strength for that receiver, GPS satellite and elevation. The middle value of the links is then compared with the same latitude over the Americas, the Atlantic and the Pacific. A cell about 300 km across gives the average drop over 8 days of passes within 1,000 km: raised at 3 dB, strong at 10 dB.</p>
+<p><strong>Limits.</strong> The map shows regions about 2,000 km wide. It can't tell a jammer from a radar, or L1 from L2. Strong areas spill, so cells within 1,500 km of one are hatched as not judged; that includes the Gulf, Afghanistan and Libya on most days. It misses weaker interference, such as that near Myanmar. ESA posts the data about three days late. <a href="/validation#swarm">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swarm_pcode.py">Code</a></p>
+</div>
+</details>
 <details class="check" id="cosmic2">
 <summary class="check-row check-two"><span class="check-name">GPS interference from orbit (COSMIC-2)</span><span>How often six satellites' antennas logged interference while they could see an area.</span></summary>
 <div class="check-body">

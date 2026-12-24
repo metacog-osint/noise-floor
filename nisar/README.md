@@ -115,10 +115,10 @@ One-time setup by the owner, kept out of this repo:
 The pages also send `noindex` and `no-store` headers.
 
 **Vessel page (optional, private).** With `"vessels": true` in the `view` config (or `{"days": 2, "near_km": 50}`), the build adds `vessels.html` and `vessels.json`, made by `vessels.py`:
-- Vessels of interest from the private AIS collections (aisstream and Digitraffic), with identifiers, sanctions listings, reporting patterns and 5-minute tracks. Records use the public vessel tab's own record builder (`tools/vessels_build.py`).
+- Vessels of interest from the private AIS collections (aisstream, Open Waters and Digitraffic), with identifiers, sanctions listings, reporting patterns and 5-minute tracks. Records use the public vessel tab's own record builder (`tools/vessels_build.py`).
 - The private watch list.
 - NISAR detections on the same UTC day within 50 km of a vessel, shown as "near" (proximity, not attribution).
-- `python -m nisar_rfi vessels` builds the page alone into `private/maritime/vessels/` and never deploys. aisstream-derived data must stay on this private site.
+- `python -m nisar_rfi vessels` builds the page alone into `private/maritime/vessels/` and never deploys. Data from aisstream and AISHub (through Open Waters) must stay on this private site.
 
 **Config keys for the table method:**
 - `method`: `tables` or `image`. The default is `image` if any collection is BETA, otherwise `tables`.

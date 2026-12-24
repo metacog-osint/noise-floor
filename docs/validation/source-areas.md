@@ -120,6 +120,8 @@ from 18 Nov 2026, some in force since September):
 | **Active** (10 or more, and 3 × the comparison) | **52**, all White Sands | **0** |
 | Centres (rounded to 0.5°) with an active day | 2 | 0 |
 
+- **Both kinds together:** 1,641 test-days were screened. On 1,468 of them no map cell within 400 km had a degraded
+  hour, and 52 were active.
 - **Most announced tests left no trace in the measure.** On 90% of screened US test-days and 76% of non-US ones, no
   map cell within 400 km of the centre had 20% or more of its aircraft with severe GPS error in the test's hours.
   The non-US notices are from Canada, the UK, France, Germany, Spain, Taiwan and Colombia. The

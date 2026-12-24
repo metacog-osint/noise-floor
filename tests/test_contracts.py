@@ -134,6 +134,25 @@ def test_sentinel6():
     contracts.check("sentinel6", doc)
 
 
+def test_swarm():
+    import swarm_daily as D
+    import swarm_pcode as Q
+    G = Q.cells()
+    at = {n: (G["cen"] @ Q.C2.unit_ll(*p)).argmax() for n, p in {"strong": (52.0, 30.0), "raised": (48.0, 130.0)}.items()}
+    n, z = Q.np.full(len(G["ids"]), 9, Q.np.float32), Q.np.zeros(len(G["ids"]), Q.np.float32)
+    for k, db in (("strong", 20.0), ("raised", 5.0)):
+        z[G["near"][at[k]] > 0] = 9 * db
+    old, D.read_sums = D.read_sums, lambda d: (n, z)
+    try:
+        doc = D.summarise(DAY)
+    finally:
+        D.read_sums = old
+    kinds = {c[0]: c[2] for c in doc["cells"]}
+    assert kinds[G["ids"][at["strong"]]] == 3 and kinds[G["ids"][at["raised"]]] == 1 and 2 in kinds.values(), doc["regions"]
+    assert len(doc["days"]) == 8 and doc["regions"][0]["kind"] == "strong" and "where" not in doc["regions"][0]
+    contracts.check("swarm", doc)
+
+
 def test_smap():
     import smap_daily as D
     import smap_rfi as M
