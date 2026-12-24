@@ -79,6 +79,7 @@
   {"where": "site:/data/today-map-dark.svg", "why": "picture for the Today page"},
   {"where": "site:/feeds/{any}", "why": "listed one by one in /feeds/index.json"}
  ],
+ "remade_to": {"pnt-data-{month}": "2026-12-24"},
  "datasets": [
   {
    "id": "aircraft-day",
@@ -113,6 +114,27 @@
     {"name": "score_live", "type": "number", "unit": "%", "what": "score from bad_nacp_live"},
     {"name": "heavy_live", "type": "integer", "unit": "aircraft", "what": "of bad_nacp_live, A350s and A380s, which flag poor accuracy more readily (from 25 Oct 2026)"},
     {"name": "bad_nacp_any", "type": "integer", "unit": "aircraft", "what": "aircraft with any one severe report there (from 17 Nov 2026)"}
+   ]
+  },
+  {
+   "id": "aircraft-unknown",
+   "title": "Aircraft with unknown accuracy by cell and day",
+   "group": "aircraft",
+   "release": "pnt-data-{month}",
+   "file": "{day}.unknown.parquet",
+   "format": "parquet",
+   "status": "live",
+   "meaning": "Aircraft heard in a cell that UTC day that sent no accuracy reading within 60 seconds of any report there, so they are neither good nor bad in the daily table. Cells with none are left out.",
+   "cannot_see": "Whether these aircraft had good or poor GPS accuracy. Read the count beside the daily table: where it is high, the share there rests on fewer aircraft than were heard.",
+   "cadence": "daily",
+   "licence": "odbl",
+   "credit": "adsb",
+   "sources": ["adsblol-archive"],
+   "freshness_key": "aircraft",
+   "doc": "docs/validation/reading-age.md",
+   "fields": [
+    {"name": "h3", "type": "string", "unit": null, "what": "H3 cell, resolution 4"},
+    {"name": "unknown", "type": "integer", "unit": "aircraft", "what": "aircraft heard in the cell that day with no accuracy reading within 60 seconds of any report there; not in aircraft"}
    ]
   },
   {
@@ -213,7 +235,7 @@
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
     {"name": "licence", "type": "string", "unit": null, "what": "licence line"},
     {"name": "cols", "type": "list", "unit": null, "what": "names of the values in each cells row, in order"},
-    {"name": "cells", "type": "list", "unit": null, "what": "one list per H3 res-4 cell, in the order cols gives"}
+    {"name": "cells", "type": "list", "unit": null, "what": "one list per H3 res-4 cell, in the order cols gives. bad_any is there from 2 Nov 2026; unknown (aircraft heard with no usable accuracy reading, not in aircraft) comes last"}
    ]
   },
   {
@@ -334,6 +356,7 @@
     {"name": "regions{}.share", "type": "number", "unit": "%", "what": "share of aircraft-cells with severe GPS error"},
     {"name": "regions{}.aircraft_hexes", "type": "integer", "unit": "aircraft-cells", "what": "the denominator"},
     {"name": "regions{}.bad_live", "type": "integer", "unit": "aircraft-cells", "what": "the numerator"},
+    {"name": "regions{}.unknown", "type": "integer", "unit": "aircraft-cells", "what": "aircraft heard in the same cells with no usable accuracy reading; not in the denominator"},
     {"name": "min_aircraft", "type": "integer", "unit": "aircraft", "what": "fewest aircraft in a cell that counts"},
     {"name": "regions{}.box", "type": "list", "unit": "deg", "what": "lat min, lat max, lon min, lon max"}
    ]
@@ -1572,7 +1595,8 @@
     {"name": "regions", "type": "object", "unit": null, "what": "one entry per named area"},
     {"name": "regions{}.box", "type": "list", "unit": "deg", "what": "lat min, lat max, lon min, lon max"},
     {"name": "regions{}.share", "type": "list", "unit": "%", "what": "one value per day, null where there is none"},
-    {"name": "regions{}.aircraft_hexes", "type": "list", "unit": "aircraft-cells", "what": "the denominator, one value per day"}
+    {"name": "regions{}.aircraft_hexes", "type": "list", "unit": "aircraft-cells", "what": "the denominator, one value per day"},
+    {"name": "regions{}.unknown", "type": "list", "unit": "aircraft-cells", "what": "aircraft heard in the same cells with no usable accuracy reading, one value per day; not in the denominator"}
    ]
   },
   {
@@ -1817,6 +1841,8 @@
     {"name": "aircraft_cells", "type": "list", "unit": "aircraft-cells", "what": "aircraft heard, each counted once in every cell it crossed"},
     {"name": "severe_aircraft_cells", "type": "list", "unit": "aircraft-cells", "what": "of those, with severe GPS error (worse than 93 m)"},
     {"name": "severe_share_pct", "type": "list", "unit": "%", "what": "severe_aircraft_cells / aircraft_cells; null under 50 aircraft-cells"},
+    {"name": "unknown_aircraft_cells", "type": "list", "unit": "aircraft-cells", "what": "aircraft heard in the same cells with no usable accuracy reading; not in aircraft_cells"},
+    {"name": "unknown_share_pct", "type": "list", "unit": "%", "what": "unknown_aircraft_cells as a share of all aircraft-cells heard there; null under 50"},
     {"name": "severe_share_median30_pct", "type": "list", "unit": "%", "what": "median of the 30 days before"},
     {"name": "median30_days", "type": "list", "unit": "days", "what": "days behind that median"},
     {"name": "cells_jamming_scale", "type": "list", "unit": "cells", "what": "cells at jamming scale"},
@@ -1860,6 +1886,8 @@
     {"name": "aircraft_cells", "type": "integer", "unit": "aircraft-cells", "what": "aircraft heard, each counted once in every cell it crossed"},
     {"name": "severe_aircraft_cells", "type": "integer", "unit": "aircraft-cells", "what": "of those, with severe GPS error (worse than 93 m)"},
     {"name": "severe_share_pct", "type": "number", "unit": "%", "what": "severe_aircraft_cells / aircraft_cells; null under 50 aircraft-cells"},
+    {"name": "unknown_aircraft_cells", "type": "integer", "unit": "aircraft-cells", "what": "aircraft heard in the same cells with no usable accuracy reading; not in aircraft_cells"},
+    {"name": "unknown_share_pct", "type": "number", "unit": "%", "what": "unknown_aircraft_cells as a share of all aircraft-cells heard there; null under 50"},
     {"name": "severe_share_median30_pct", "type": "number", "unit": "%", "what": "median of the 30 days before"},
     {"name": "median30_days", "type": "integer", "unit": "days", "what": "days behind that median"},
     {"name": "cells_jamming_scale", "type": "integer", "unit": "cells", "what": "cells at jamming scale"},

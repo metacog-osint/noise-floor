@@ -93,6 +93,22 @@
 <p>On 14 Dec 2026, 75 countries and territories had every listed city in a not-covered area, among them Ukraine, Ethiopia, Sudan and Yemen. A quiet reading there means "not seen". <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/coverage-flag.md">Full coverage report</a></p>
 </div>
 </details>
+<details class="check" id="reading-age">
+<summary class="check-row"><span class="check-name">Which accuracy reading counts</span><span>Ten days, November 2025 to December 2026</span><span>Using only readings from within 60 seconds judges aircraft better. It leaves more aircraft ungraded in some areas than the limit set in advance.</span><span><span class="chip st-partial">3 of 4 passed</span></span></summary>
+<div class="check-body">
+<p>Aircraft send an accuracy reading with only about one position in four. Until 25 Dec 2026 Noisefloor graded the positions in between by the last reading, however old. It now uses a reading only from within 60 seconds, and counts an aircraft with none as "accuracy unknown". Every day since 1 Oct 2025 was worked out again this way. The other checks on this page keep the figures measured when they were run, which for those before 25 Dec 2026 means the earlier rule.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check, set in advance</th><th>Result</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><td>The earlier rule, run again, gives the published tables on all ten days</td><td>10 of 10 days</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Severe readings 1 to 5 minutes old are borne out by the next reading less often than fresh ones, by 10 points or more, on 9 days</td><td>10 of 10 days, by 17.8 to 30.7 points</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>After a break in the track, the next reading is right about severe error more often than the old one, by 10 points or more, on 9 days</td><td>10 of 10 days, by 23.3 to 35.5 points</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Few aircraft become unknown: at most 2% worldwide and 10% in each named area, on 9 days</td><td>4 of 10 days. Worldwide it was never above 1.68%, but one area passed 10% on each of six days: Kaliningrad twice, the southern Black Sea three times and the western Black Sea coast once (18.8%)</td><td><span class="chip st-failed">Failed</span></td></tr>
+  </tbody>
+</table></div>
+<p>Because the last check failed, the share of aircraft with unknown accuracy is shown beside the severe-error share. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/reading-age.md">Full report</a></p>
+</div>
+</details>
 <details class="check" id="position-loss">
 <summary class="check-row"><span class="check-name">Aircraft that send no GPS position</span><span>Eight days, January to October 2026</span><span>East of Kaliningrad 79% to 95% of aircraft sent no position from June on. Over central Europe it was 1% to 2%. No pass mark was set in advance.</span><span><span class="chip st-built">Measured</span></span></summary>
 <div class="check-body">

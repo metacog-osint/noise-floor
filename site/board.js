@@ -53,6 +53,8 @@
     return oldDay(day) ? "in the week to " + dayShort(day) : "this week";
   }
   function area(a) { return a.label || a.name; }        // a watched area as it reads in a sentence (tools/board.py SHORT)
+  // aircraft heard in the same places whose accuracy is not known; the share leaves them out (tools/board.py unknown_share)
+  function ungraded(x) { return x.unknown_pct ? ". The accuracy of " + pct2(x.unknown_pct) + " of the aircraft heard is unknown, and the share leaves them out" : ""; }
   function pct2(x) { return x == null ? "–" : Number(x).toFixed(x < 1 ? 2 : 1) + "%"; }     // small shares, where 0.4% hides the change
   function labels(rows, key) {                          // each place once, in the page's one way of naming (area_names.page_name)
     var out = [];
@@ -111,7 +113,7 @@
       return a.today != null && a.median30 != null && a.change != null && Math.abs(a.change) >= 5 && Math.max(a.today, a.median30) >= 5;
     }).sort(function (x, y) { return y.today - x.today; }).slice(0, 4);
     set("brief-size", big.map(function (a) {
-      return "<li><span>" + esc(cap(area(a))) + ": <b>" + pct2(a.today) + "</b> of aircraft had severe GPS error " + (old ? "on " + dayShort(day) : "today") + ", against a usual " + pct2(a.median30) + "</span>" + spark(a.series || []) + "</li>";
+      return "<li><span>" + esc(cap(area(a))) + ": <b>" + pct2(a.today) + "</b> of aircraft had severe GPS error " + (old ? "on " + dayShort(day) : "today") + ", against a usual " + pct2(a.median30) + ungraded(a) + "</span>" + spark(a.series || []) + "</li>";
     }).join(""));
     if ($("brief-size")) $("brief-size").hidden = !big.length;
     set("brief-meta", "Updated " + esc(both(b.built_utc)) + " from aircraft, satellite and official sources.");
@@ -122,7 +124,7 @@
     var s = b.spoofing;
     var v0 = s && s.victims && s.victims[0], vw = v0 && (v0.label_where || (v0.near && "near " + v0.near));
     if (s && s.active != null) st.push([n(s.active), "times an aircraft was shown a false GPS position (spoofing)", n(s.active_usual), n(s.aircraft) + " aircraft affected" + (vw ? "; the most episodes " + vw + ", where the aircraft were" : "")]);
-    if (c && c.world && c.world.share != null) st.push([pct2(c.world.share), "of aircraft worldwide had severe GPS error", pct2(c.world.usual), "Position could be off by 93 m or more"]);
+    if (c && c.world && c.world.share != null) st.push([pct2(c.world.share), "of aircraft worldwide had severe GPS error", pct2(c.world.usual), "Position could be off by 93 m or more" + ungraded(c.world)]);
     var lo = ((b.loss && b.loss.areas) || []).filter(function (a) { return !a.hexes || a.hexes_with_mlat / a.hexes >= 0.5; });
     if (lo.length) st.push([pct(lo[0].share), "of aircraft over " + area(lo[0]) + " sent no GPS position", pct(lo[0].usual), "Placed only by timing their signals at ground receivers (multilateration)"]);
     set("stats", st.map(function (x) { return '<div class="stat"><b>' + esc(x[0]) + "</b><span>" + esc(x[1]) + '</span><small class="usual">Usual: ' + (x[2] === "–" ? "not known yet" : esc(x[2])) + "</small><small>" + esc(x[3]) + "</small></div>"; }).join(""));

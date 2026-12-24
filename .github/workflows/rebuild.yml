@@ -313,11 +313,25 @@ jobs:
     needs: plan
     if: inputs.step == 'swap' || inputs.step == 'unswap'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     concurrency:
       group: deploy-site      # no deploy reads the releases halfway through
       cancel-in-progress: false
     steps:
+      # A deploy takes the newest commit on main that passed CI, and some days' site files are committed there. The renames
+      # wait for the tip to pass, so the first deploy after them has both parts made by the same rule.
+      - name: Wait until CI has passed on the tip of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 60); do
+            TIP="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+            GOT="$(gh run list -R "$GITHUB_REPOSITORY" -w ci -b main -e push -c "$TIP" -L 1 --json conclusion -q '.[0].conclusion')"
+            echo "$TIP: ${GOT:-not finished}"
+            case "$GOT" in success) exit 0;; failure|cancelled) exit 1;; esac
+            sleep 20
+          done
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:

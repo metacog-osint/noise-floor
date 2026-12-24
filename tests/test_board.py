@@ -38,6 +38,12 @@ def test_hotspots_and_summary():
     a = h["areas"][0]
     assert a["name"] == "A" and a["median30"] == 10.0 and a["change"] == 12.0 and len(a["series"]) == 30
     assert h["areas"][1]["median30"] == 5.0 and h["areas"][1]["change"] == -1.0
+    assert "unknown" not in a                                              # files made before the count existed
+    trend["regions"]["A"]["unknown"] = [None] * 30 + [15]
+    trend["regions"]["B"].update(aircraft_hexes=[60] * 30 + [20], unknown=[None] * 30 + [5])
+    u = B.hotspots(trend)["areas"]
+    assert (u[0]["unknown"], u[0]["unknown_pct"]) == (15, 20.0) and u[0]["today"] == 22.0, u[0]
+    assert next(x for x in u if x["name"] == "B")["unknown_pct"] is None    # too few aircraft for a percentage
     line = B.summary_line({"changes": {"regions_today": 7, "day": "2026-10-25", "new_count": 2, "ended_count": 0},
                            "hotspots": h, "loss": {"areas": [{"name": "X", "share": 61.0}]}, "built_utc": "2026-10-26T18:30Z",
                            "scintillation": {"level": "below moderate", "valid_utc": "2026-10-26 17:00Z"}})
@@ -411,6 +417,15 @@ def test_changes_ties_break_on_region():
         c = B.changes(tmp, days, places)
         assert [r["region"] for r in c["new"]] == regions and c["new_count"] == 4, c["new"]
         assert c["first_seen"] == [] and c["first_seen_count"] == 0, c["first_seen"]
+        assert "unknown" not in c["world"], c["world"]
+        p = os.path.join(tmp, "data", "gnss", f"{days[-1]['day']}.json")        # the newest day counts unknown accuracy
+        m = json.load(open(p))
+        m["cols"].append("unknown")
+        for x in m["cells"]:
+            x.append(1)
+        json.dump(m, open(p, "w"))
+        w = B.changes(tmp, days, places)["world"]
+        assert w["unknown"] == 12 and w["unknown_pct"] == 9.1 and w["share"] == c["world"]["share"], w
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
