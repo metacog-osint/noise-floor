@@ -12,7 +12,7 @@ The space weather builder writes its own files at the same update, after the rel
 read from the release folder as well. Measured from the upload times of 24 Nov to 24 Dec 2026, in hours after the UTC day
 ended: COSMIC-2 regions 5; drops at ground stations 9 to 33; beacon counts 0 to 1, so 2 days. NOAA's 45-day forecast is
 issued at 00 UTC and was kept 0 to 21 hours later; its 27-day outlook comes out on Mondays. Ships that stopped reporting:
-the newest event had ended 3 to 5 days before. Advisories and forecast solar storms can be absent for weeks, so their
+the newest event had ended 3 to 5 days before. ESA posts Swarm days about 3 days late. Advisories and forecast solar storms can be absent for weeks, so their
 time is when the source was last read. The Belgian centre issues a bulletin every day about 12:30 UTC, so the newest
 notice on file shows its age even when one update could not reach the centre (5 of 26 could not).
 """
@@ -30,6 +30,7 @@ ROWS = [
     ("swx", "Space weather readings", "swx_generated", "hours", 6),
     ("watch", "Watch on official notice sources", "watch_generated", "hours", 48),
     ("cosmic2", "GPS interference from orbit (COSMIC-2)", "cosmic2_day", "days", 3),
+    ("swarm", "Added noise in the GPS bands (Swarm)", "swarm_day", "days", 5),
     ("ground_interference", "GPS signal drops at ground stations", "ground_interference_day", "days", 3),
     ("hf_beacons", "HF radio beacons heard", "hf_beacons_day", "days", 2),
     ("icao_advisories", "ICAO space weather advisories", "icao_read", "hours", 6),
@@ -107,6 +108,7 @@ def values(release, site):
             "swx_generated": _swx(cur),
             "watch_generated": get(_load(release, "watch-status.json"), "generated_at"),
             "cosmic2_day": _newest_day(listing, "cosmic2-data", "cosmic2.json"),
+            "swarm_day": _newest_day(listing, "swarm-data", "swarm.json"),
             "ground_interference_day": _newest_day(listing, "swx-data-", "ground-interference.json"),
             "hf_beacons_day": get(_load(site, "data", "swx", "hf-beacons.json"), "day"),
             "icao_read": _read_at(cur, "icao-swx-advisories"),
