@@ -830,3 +830,4 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
 .ds-day b { color: var(--fg); }
 .ds > p, .ds-live > p { margin: .25rem 0 .625rem; max-width: 52rem; }
 .ds code { overflow-wrap: anywhere; }
+.ds td code { overflow-wrap: normal; }          /* a field name stays whole; the table scrolls in its own box */
