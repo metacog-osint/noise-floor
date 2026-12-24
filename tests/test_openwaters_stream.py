@@ -40,12 +40,30 @@ WELCOME = {"type": "welcome", "role": "personal", "limits": {"conns": 2, "rate":
 
 def test_feed():
     at = lambda *a: dt.datetime(2026, 12, *a, tzinfo=dt.timezone.utc)  # noqa: E731
-    assert F.choose(at(24, 16), 12.5) == ("aisstream", 12.5)
-    assert F.choose(at(30, 5), 24.0) == ("aisstream", 19.0)            # ends at the shutdown, not at 23:00 local
-    assert F.choose(at(30, 23, 58), 5.0) == ("openwaters", 5.0)
-    assert F.choose(at(31, 0), 5.0) == ("openwaters", 5.0)
+    assert F.feeds(at(24, 16), 12.5) == {"aisstream": 12.5, "openwaters": 12.5}
+    assert F.feeds(at(30, 5), 24.0) == {"aisstream": 19.0, "openwaters": 24.0}      # aisstream ends at its shutdown
+    assert F.feeds(at(30, 23, 58), 5.0) == F.feeds(at(31, 0), 5.0) == {"openwaters": 5.0}
+    assert all(os.path.exists(os.path.join(ROOT, "collectors", s)) for s in F.SCRIPTS.values())
     import sea_ais
     assert sea_ais.CLOSED["aisstream"] == F.AISSTREAM_CLOSES.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def test_run_side_by_side():
+    """A feed that fails is started again while the other keeps running; a clean end or a missing key is final."""
+    started = []
+
+    def run(codes, hours=1.0):
+        left = {f: list(c) for f, c in codes.items()}
+        started.clear()
+
+        def command(f, h):
+            started.append(f)
+            return [sys.executable, "-c", f"raise SystemExit({left[f].pop(0)})"]
+        with redirect_stdout(io.StringIO()):
+            return F.run({f: hours for f in codes}, command=command, retry_s=0.01, poll_s=0.02)
+    assert run({"aisstream": [0], "openwaters": [2, 2, 0]}) == 0 and sorted(started) == ["aisstream"] + ["openwaters"] * 3
+    assert run({"aisstream": [F.NO_KEY], "openwaters": [0]}) == 0 and len(started) == 2
+    assert run({"openwaters": [2]}, hours=0.05) == 2 and len(started) == 1        # too little time left to start again
 
 
 def test_pack():
@@ -108,19 +126,22 @@ def test_collector():
     tmp = tempfile.mkdtemp()
     try:
         out = os.path.join(tmp, "a")
-        frames = [WELCOME, event(), event(mt="ShipStaticData"), event(lat=1.3), event(111111111, "aishub-terms", "aishub"),
+        frames = [WELCOME, event(), event(mt="ShipStaticData"), event(lat=1.3), event(111111111, "NLOD-2.0", "barentswatch"), event(222222222, "aishub-terms", "aishub"),
                   event(235000037, mt="ShipStaticData", Type=37, ImoNumber=0), event(235000037), {"type": "event"}, 5]
         c, conns, rc, err = collect(out, frames)
         assert rc == 0 and len(conns) == 1 and conns[0].sent == [{"type": "subscribe", "bbox": [[1, 103, 2, 104]]}], err
         day = [d for d in os.listdir(out) if d.startswith("20")][0]
         loc = pq.read_table(os.path.join(out, day, "locations.parquet"))
-        assert loc["mmsi"].to_pylist() == [566339000] * 2 and set(loc["license"].to_pylist()) == {"CC0-1.0"}
+        assert loc["mmsi"].to_pylist() == [222222222] + [566339000] * 2
+        assert loc["license"].to_pylist() == ["aishub-terms", "CC0-1.0", "CC0-1.0"]
+        import openwaters_ais
+        assert not openwaters_ais.allowed({"license": "aishub-terms"})   # the public Sea page capture leaves AISHub out
         st = json.load(open(os.path.join(out, "status.json")))
-        assert st["dropped_by_source"] == {"aishub (aishub-terms)": 1, "None (None)": 1} and st["counts"]["bad"] == 1, st
+        assert st["dropped_by_source"] == {"barentswatch (NLOD-2.0)": 1, "None (None)": 1} and st["counts"]["bad"] == 1, st
         assert st["token"] is True and st["limits"]["area"] == 400 and st["areas_left_out"] == ["left"]
         import ais_detect as A                                           # the shared reader takes the extra columns
         A.AIS_DIR = out
-        assert A.load_locations([day])[1]["rows"] == 2 and A.load_metadata([day])[566339000]["imo"] == 9074729
+        assert A.load_locations([day])[1]["rows"] == 3 and A.load_metadata([day])[566339000]["imo"] == 9074729
 
         # a refused subscription is retried a few times, then the run stops and says why
         old = S.random.uniform

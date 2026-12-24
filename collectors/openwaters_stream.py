@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """openwaters_stream.py: collect AIS from Open Waters (openwaters.io) all day into per-UTC-day Parquet files.
 
-Takes over from collectors/aisstream_ais.py when aisstream.io shuts down on 31 Dec 2026 (collectors/ais_feed.py picks
-the feed). It shares that collector's storage, private-craft rule, stop file, redaction and reconnects, and its message
+PRIVATE DATA: AISHub's terms bar passing on its messages and positions, so nothing here is published.
+
+Runs beside collectors/aisstream_ais.py until aisstream.io shuts down on 31 Dec 2026, then alone (collectors/ais_feed.py
+starts both). It shares that collector's storage, private-craft rule, stop file, redaction and reconnects, and its message
 parser: Open Waters decodes AIS into the same message types and field names. The output columns are the same, plus
 `origin` and `license`. The short Sea page capture is a separate script, collectors/openwaters_ais.py.
 
@@ -15,8 +17,9 @@ Source and protocol (https://openwaters.io/api/ais/, read 24 Dec 2026):
     each. Personal token: 2 connections per token, 50 messages a second and 400 square degrees each. Messages over the
     rate are thinned by the server, without a notice.
   - Every request names the app in its User-Agent.
-  - Each message names its source and that source's licence. Only licences on openwaters_ais.ALLOWED are kept; the rest
-    are counted by source in status.json `dropped_by_source` and not written.
+  - Each message names its source and that source's licence. Kept: the licences on openwaters_ais.ALLOWED, plus AISHub's,
+    whose terms (https://www.aishub.net/terms, 8 Oct 2026) allow internal use; the Sea page capture still leaves AISHub
+    out. The rest are counted by source in status.json `dropped_by_source` and not written.
 
 The token is optional: the OPENWATERS_TOKEN environment variable, or on Windows the user environment. It is sent as an
 Authorization header and never printed, logged or written. Without it the collector runs on the smaller limits and
@@ -41,13 +44,14 @@ import pyarrow as pa
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aisstream_ais as base  # noqa: E402
-from openwaters_ais import allowed  # noqa: E402
+from openwaters_ais import ALLOWED  # noqa: E402
 
 OUT = os.path.join(base.ROOT, "data", "ais", "openwaters")
 URL = "wss://ais.openwaters.io/v1/stream"
 UA = "noisefloor-ais/1.0 (+https://noisefloor.theintelligence.company/sea)"
 TOKEN_ENV = "OPENWATERS_TOKEN"
 SOURCE = "openwaters"
+KEEP = ALLOWED | {"aishub-terms"}        # lower case; AISHub for this private collection only
 CONNS = 2
 AREA_ANON, AREA_TOKEN = 100.0, 400.0     # square degrees per connection
 STALE_S = 3600                           # quiet waters can go long without a message; pings catch a dead connection
@@ -116,7 +120,7 @@ def parse_event(ev, rx_ms):
 class Collector(base.Collector):
     loc_keys, loc_schema = [f.name for f in LOC_SCHEMA], LOC_SCHEMA
     meta_keys, meta_schema = [f.name for f in META_SCHEMA], META_SCHEMA
-    source_note = "Open Waters AIS (https://openwaters.io/ais/); each row names its origin and licence"
+    source_note = "Open Waters AIS (https://openwaters.io/ais/), PRIVATE: includes AISHub rows, never publish; each row names its licence"
     unconfirmed_hint = f"check the network and, if {TOKEN_ENV} is set, the token"
 
     def __init__(self, args, token, streams, left_out=(), connect=None):
@@ -160,7 +164,7 @@ class Collector(base.Collector):
         elif kind == "event":
             self.rejected = 0
             name = f"{ev.get('source')} ({ev.get('license')})"
-            if not allowed(ev):
+            if str(ev.get("license") or "").strip().lower() not in KEEP:
                 self.counts["dropped_licence"] += 1
                 self.dropped_by_source[name] = self.dropped_by_source.get(name, 0) + 1
                 return

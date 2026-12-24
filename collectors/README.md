@@ -92,12 +92,12 @@ This collects live AIS from [aisstream.io](https://aisstream.io/documentation)'s
 
 **Tests:** `tests/test_aisstream.py`. These cover the parser on documented message shapes, key redaction, box loading, a fake connection, and a local mock WebSocket server when `websockets` is installed.
 
-## Open Waters AIS, all day (`openwaters_stream.py`)
+## Open Waters AIS, all day (`openwaters_stream.py`) — private
 
-aisstream.io shuts down on 31 Dec 2026 at 00:00 UTC. From then on, the "noise-floor aisstream AIS" task streams [Open Waters AIS](https://openwaters.io/ais/) over the same focus areas. `ais_feed.py` picks the feed each time the task starts, so the task itself doesn't change.
+The "noise-floor aisstream AIS" task also streams [Open Waters AIS](https://openwaters.io/ais/) over the same focus areas. `ais_feed.py` runs both collectors side by side until aisstream.io shuts down on 31 Dec 2026 at 00:00 UTC, then Open Waters alone. It restarts a collector that stops with an error after 10 minutes.
 
 - **Stream:** `wss://ais.openwaters.io/v1/stream`. The aisstream-compatible `/v0/stream` isn't used, because its messages don't name their source or licence.
-- **Licences:** only messages whose licence is on `openwaters_ais.ALLOWED` are kept. The rest are counted by source in `status.json` (`dropped_by_source`).
+- **Licences:** messages whose licence is on `openwaters_ais.ALLOWED` are kept, and so are AISHub's. [AISHub's terms](https://www.aishub.net/terms) allow internal use but bar passing on messages and positions, so this collection **stays private**, and the Sea page still leaves AISHub out. The rest are counted by source in `status.json` (`dropped_by_source`).
 - **Token (optional):** `OPENWATERS_TOKEN` as a user environment variable, never printed or logged. Without one the limit is 100 square degrees and 20 messages a second on each of 2 connections, and areas that don't fit are named in `status.json` (`areas_left_out`). A personal token raises that to 400 square degrees and 50 messages a second. A token carries 2 connections and this collector uses both, so the Sea page job reads without one.
 - **Run:** `python collectors/openwaters_stream.py --dry-run` shows how the areas share the connections; `--hours 24` streams.
 - **Outputs:** `data/ais/openwaters/`, laid out as for aisstream, plus the columns `origin` and `license`. Pleasure craft are dropped the same way.
