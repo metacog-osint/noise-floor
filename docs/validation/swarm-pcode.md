@@ -65,3 +65,43 @@ not name the Gulf, Kabul or Tripoli as raised in their own right, and it may not
 
 **Rules.** The checks run once with `tools/swarm_pcode_checks.py --set heldout`. No mark, area, day or threshold
 changes afterwards. Days with no files are listed and left out.
+
+## 4. Results (run once, 24 Dec 2026): every mark holds
+
+All 56 days and four storm days had files from all three satellites.
+
+| # | Check | Mark | Result |
+|---|---|---|---|
+| C1 | Areas that never set the zero level | 1% or less in each | **0%** in all four |
+| C2 | Areas that mostly set the zero level | 1% or less in each | **0%** in all four |
+| C3 | East Asia mean | Under 3, then 3 or more, then 4 or more | **2.0 dB** in Nov 2025, **4.4 dB** in Jun 2026, **7.0 dB** in Sep 2026 |
+| C4 | Rank correlation with Sentinel L2C by place | 0.60 or more in each | **0.84, 0.87, 0.82** |
+| C5 | Rank correlation with Sentinel L2C by day | 0.50 or more | **0.77** over 24 days |
+| C6 | Spread over four generations of GPS satellite | 1.5 dB or less | **0.3 dB** (7.1 to 7.4 dB) |
+| C7 | The C1 and C2 areas on storm days | 5% or less in each | **0%** in every area on all four days |
+
+**East Asia kept rising after the used days ended:**
+
+| Period, first day | Swarm P(Y) drop | Sentinel L2C drop |
+|---|---|---|
+| 14 Nov 2025 | 2.0 dB | not held |
+| 5 Mar 2026 | 2.7 dB | not held |
+| 10 Jun 2026 | 4.4 dB | not held |
+| 12 Sep 2026 | 7.0 dB | not held |
+| 21 Oct 2026 | 7.4 dB | 2.4 dB |
+| 6 Nov 2026 | 7.7 dB | 2.6 dB |
+| 25 Nov 2026 | 8.2 dB | 2.8 dB |
+
+In the last period part of East Asia passed 10 dB, so it became a second block with its own reach.
+
+**Reported without a mark:**
+
+- **Aircraft:** 9 jammed cell-periods lay outside every block and its reach, all in or near Myanmar. They read 1.9 to 2.7 dB and none
+  was raised, as expected. The map misses interference of that strength.
+- **Aircraft-clean cells:** 5.6% were raised. Aircraft use L1, and this signal also weakens with noise on L2 alone.
+- **Sentinel-6A:** AUC 0.799 over Asia and the Pacific, from 127 raised and 2,571 other cell-periods.
+- **Small raised areas of 3.0 to 3.8 dB** appeared near Hainan, western India, Lake Baikal, the Red Sea, Yemen and the
+  western Aleutians (4.2 dB) in some periods. They are close to the mark and no check covers them one by one.
+
+**What this does not show.** The test places added noise in the GPS bands over East Asia and follows its rise. It does
+not say what causes it, and it can't separate L1 from L2.
