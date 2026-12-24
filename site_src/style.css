@@ -818,6 +818,7 @@ a.row i.lead { display: block; font-style: normal; line-height: 1.45; }
 }
 
 /* Data page: the list of datasets */
+#ds-filters[hidden] { display: none; }
 .ds-group { border-top: 1px solid var(--line); }
 .ds-group > summary { cursor: pointer; font-weight: 600; font-size: var(--fs-lg); padding: .625rem 0; }
 .ds { margin-left: 1rem; }
