@@ -3014,6 +3014,7 @@
     {"name": "stale", "type": "list", "unit": null, "what": "parts not rebuilt at this update"},
     {"name": "hotspots", "type": "object", "unit": null, "what": "named areas against their 30-day median"},
     {"name": "changes", "type": "object", "unit": null, "what": "regions that started, fell below or ended"},
+    {"name": "changes.last7", "type": "object", "unit": null, "what": "first and last date of the 7 map days compared, and calendar_days, over 7 when the source missed a day"},
     {"name": "standing", "type": "object", "unit": null, "what": "standing interference"},
     {"name": "top_events", "type": "object", "unit": null, "what": "the day's largest events"},
     {"name": "coverage", "type": "object", "unit": null, "what": "what was not covered"},
