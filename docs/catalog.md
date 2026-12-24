@@ -16,8 +16,9 @@ time, never renamed or removed, within version `nf-catalog/1`.
 ```python
 import json, urllib.request
 
-def get(url):
-    return urllib.request.urlopen(url).read()
+def get(url):                            # the site refuses Python's default name, so give the script one
+    ask = urllib.request.Request(url, headers={"User-Agent": "my-script"})
+    return urllib.request.urlopen(ask).read()
 
 catalog = json.loads(get("https://noisefloor.theintelligence.company/data/catalog.json"))
 sets = {d["id"]: d for d in catalog["datasets"]}
@@ -41,7 +42,7 @@ url = spoofing["url_template"].replace("{day}", day).replace("{month}", day[:7])
 
 ## Contracts: fields that stay
 
-`registry/contracts.json` lists, for 29 datasets, the fields other programs open. **A field in it is never renamed, removed
+`registry/contracts.json` lists, for 26 datasets, the fields other programs open. **A field in it is never renamed, removed
 or given another type.** To change one, add a new field beside it. No test guards the
 other fields.
 
