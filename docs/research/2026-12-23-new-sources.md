@@ -7,7 +7,7 @@ Tests, with their marks set beforehand: `docs/research/2026-12-23-new-sources-te
 
 | Rank | Source | Blind places it covers | Delay | Terms | Test | Recommendation |
 |---|---|---|---|---|---|---|
-| 1 | Swarm A, B, C GPS receivers (ESA) | All of them at regional scale, including the Arctic, Siberia, Kazakhstan and Africa | Files of 6 to 11 hours, out about 20 to 30 minutes after each ends | ESA data terms; derived results may be published with credit | **Passed all four marks** | Build: same-day and daily regional layer |
+| 1 | Swarm A, B, C GPS receivers (ESA) | All of them at regional scale, including the Arctic, Siberia, Kazakhstan and Africa | Files of 6 to 11 hours, out about 20 to 30 minutes after each ends | ESA data terms; derived results may be published with credit | **Passed all four marks**, then shown to flag one region only | Not as a map layer (update in section 1) |
 | 2 | Seismic stations' GPS clocks | Points in Russia, the Caucasus, Kazakhstan, Uzbekistan, Kyrgyzstan and Uganda; about 90 stations read | Not measured; every node read had complete days | CC BY 4.0 unless the network says otherwise (EarthScope); free, cite the network (EIDA) | **Failed all three marks.** Three stations stand out | Not a daily sensor. Test those stations' history |
 | 3 | Ships, drifters and floats (NOAA OSMC) | Red Sea, Barents Sea, Sea of Okhotsk, Andaman Sea | Near real time | CC0 1.0 | **Marks met on paper, not usable** | Don't build |
 
@@ -52,6 +52,11 @@ for whole days (about 27 MB per satellite) back to 25 Nov 2013, three days behin
 Swarm products are regulated by the ESA's Data Policy and subject to the acceptance of the specific Terms & Conditions"
 (ESA-EOPG-PDGS-PR-1, issue 1.1, the terms already recorded for `hydrognss-l1`). Raw files are not republished.
 Suits: same-day, daily and weekly regional products.
+
+**Update, 24 Dec 2026: not suitable as a map layer.** On 21 held-out days Swarm met all eight marks again (pooled AUC
+0.957, controls 0%). But it flagged only one block, from western Europe to western Kazakhstan, and none of the 59
+jammed cell-days elsewhere. It also added nothing to the average of the other days. The claim above that it covers all
+the blind places does not stand. Full result: `docs/validation/swarm.md`.
 
 ## 2. Seismic stations' GPS clocks: failed, with a lead
 
