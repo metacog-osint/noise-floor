@@ -2,6 +2,35 @@
 <h1>Download and reuse</h1>
 <p class="lede">Everything behind the map, the charts and the Sea page can be downloaded and reused under its licence. Nothing here needs an account.</p>
 
+<h2 id="datasets">Every dataset</h2>
+<p>{{DATASET_COUNT}} datasets. Open one for what it holds, what it can't show, its newest file and its fields. The same list for programs is <a href="/data/catalog.json">catalog.json</a> (<a href="#script">how to read it</a>).</p>
+<div class="filters" id="ds-filters" hidden><input id="ds-q" type="search" placeholder="Find a dataset, such as spoofing, Kp or NOTAM" aria-label="Find a dataset"><span class="small" id="ds-found" role="status"></span></div>
+<div id="ds-list">
+{{DATASET_LIST}}
+</div>
+<p class="small">The day beside a name is the day of its newest file. "Late" means the newest data is older than it should be; it never means that nothing happened. The usual time is measured from when the newest 30 daily files were uploaded, and a file that is uploaded again counts at its last upload. So for a file that is updated through the day or corrected later, the time shown is later than its first appearance.</p>
+
+<h3 id="script">Read the catalog from a script</h3>
+<p>This finds a dataset's newest file and downloads it. Python's standard library is enough.</p>
+<pre><code>import json, urllib.request
+
+def get(url):
+    return json.loads(urllib.request.urlopen(url).read())
+
+catalog = get("https://noisefloor.theintelligence.company/data/catalog.json")
+sets = {d["id"]: d for d in catalog["datasets"]}
+
+s = sets["spoofing-day"]
+print(s["title"], "|", s["cannot_see"])
+print("newest day", s["last_day"], "| credit:", s["credit"])
+newest = get(s["newest"]["url"])
+print(newest["day"], newest["episodes"], "spoofing episodes")
+
+day = "2026-12-01"                       # any day from first_day to last_day
+url = s["url_template"].replace("{day}", day).replace("{month}", day[:7])
+print(get(url)["episodes"], "on", day)</code></pre>
+<p class="small">Fields are added over time and never renamed. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/catalog.md">How the catalog works</a>, and its <a href="/data/catalog.schema.json">schema</a>.</p>
+
 <h2 id="licences">What you can use, and how to credit it</h2>
 <div class="tw"><table data-tic-fold>
   <thead><tr><th>Data</th><th>Where</th><th>Licence</th><th>Credit</th></tr></thead>
