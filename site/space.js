@@ -165,7 +165,7 @@
       return "<p>" + head + "No current reading from Noisefloor's file.</p>" + w0;
     }
     var quote = '<span class="swx-quote">' + esc(e.text) + "</span>";
-    var fold = brief && e.level === "none" && !/Forecast: /.test(e.text) ? '<details class="swx-fold"><summary><strong>' + esc(name) + '</strong> <span class="when">none named</span></summary><p>' + quote + "</p></details>" : "";
+    var fold = brief && e.level === "none" && !/Forecast: /.test(e.text) ? '<details class="swx-fold"><summary><strong>' + esc(name) + '</strong> <span class="when">none expected at this level</span></summary><p>' + quote + "</p></details>" : "";
     if (!live) {
       if (fileStale()) return "<p>" + head + "No current reading from Noisefloor's file: it was written " + esc(ago(ft)) + ", at " + esc(both(ft)) +
         ", and NOAA could not be read from your browser.</p>";
@@ -347,12 +347,12 @@
     var issued = F && F.indices && ms(F.indices.kp_forecast_issued);
     var box = fillCard(c, "One bar for each 3-hour window." + (fc.length && issued ? " Forecast issued by NOAA " + esc(both(issued)) + "." : "") + fileCredit(),
       [["box swx-k-obs", "Observed"], ["box swx-k-est", "Estimated: NOAA's preliminary value"], ["box swx-k-fc", "NOAA's forecast"],
-       ["swx-k-ref", "G1 begins at Kp 5 (NOAA's threshold)"], ["swx-k-now", "Now"], ["box swx-k-band", "Shaded: forecast windows, not a level"]],
+       ["swx-k-ref", "G1 begins at Kp 5−, written 4.67 (line drawn at 5)"], ["swx-k-now", "Now"], ["box swx-k-band", "Shaded: forecast windows, not a level"]],
       table(["Window start", "Kp", "Kind"], rows.map(function (r) { return [esc(bothShort(r.t)), fx(r.kp, 2), esc(KIND[r.kind][1])]; }), [1], "kp-table"));
     var seen = rows.filter(function (r) { return r.kind !== "forecast"; }), mx = Math.max.apply(null, seen.map(function (r) { return r.kp; }).concat([0]));
     chart(box, {
       aria: "Bar chart of the planetary Kp index for each 3-hour window over the last 7 days" + (fc.length ? ", followed by NOAA's forecast" : "") +
-        ". The highest observed or estimated value is " + fx(mx, 2) + ". NOAA's G1 level begins at Kp 5.",
+        ". The highest observed or estimated value is " + fx(mx, 2) + ". NOAA's G1 begins at Kp 5−, written 4.67.",
       t0: t0, t1: t1, y0: 0, y1: 9, yTicks: KP_TICKS, yTitle: "Kp (0 to 9)", xTitle: "Day (UTC)", xTicks: dayTicks(t0, t1), vlines: midnights(t0, t1),
       bands: fc.length ? [{ t0: Math.max(fc[0].t, Math.min(Date.now(), t1)), t1: t1 }] : [], refs: [{ v: 5, label: "G1" }], now: Date.now(),
       bars: rows.map(function (r) { return { t0: r.t, t1: r.t + H3, v: r.kp, k: KIND[r.kind][0] }; }),
@@ -365,11 +365,11 @@
     var c = card("geo-charts", "outlook-card", "NOAA's 27-day outlook: largest Kp expected each day");
     var t0 = ms(days[0].day + "T00:00:00Z"), t1 = ms(days[days.length - 1].day + "T00:00:00Z") + DAY, issued = ms(o.issued);
     var box = fillCard(c, "A forecast by NOAA, not a measurement." + (issued ? " Issued " + esc(both(issued)) + "." : ""),
-      [["box swx-k-fc", "NOAA's forecast"], ["swx-k-ref", "G1 begins at Kp 5 (NOAA's threshold)"], ["swx-k-now", "Now"]],
+      [["box swx-k-fc", "NOAA's forecast"], ["swx-k-ref", "G1 begins at Kp 5−, written 4.67 (line drawn at 5)"], ["swx-k-now", "Now"]],
       table(["Day (UTC)", "Largest Kp expected", "F10.7 expected, sfu"], days.map(function (d) { return [esc(isoDayText(d.day)), fx(num(d.kp_max), 0), fx(num(d.f107), 0)]; }), [1, 2], "outlook-table"));
     chart(box, {
       aria: "Bar chart of the largest Kp NOAA expects on each of " + days.length + " days from " + isoDayText(days[0].day) + ". The highest is " +
-        Math.max.apply(null, days.map(function (d) { return num(d.kp_max) || 0; })) + ". NOAA's G1 level begins at Kp 5.",
+        Math.max.apply(null, days.map(function (d) { return num(d.kp_max) || 0; })) + ". NOAA's G1 begins at Kp 5−, written 4.67.",
       t0: t0, t1: t1, y0: 0, y1: 9, yTicks: KP_TICKS, yTitle: "Largest Kp expected (0 to 9)", xTitle: "Day (UTC)", xTicks: dayTicks(t0, t1),
       refs: [{ v: 5, label: "G1" }], now: Date.now(),
       bars: days.map(function (d) { var t = ms(d.day + "T00:00:00Z"); return { t0: t, t1: t + DAY, v: num(d.kp_max), k: "swx-k-fc" }; }),
@@ -382,7 +382,7 @@
     if (pts.length < 2) return;
     var c = card("scint-charts", "s4-card", "Modelled S4: highest value anywhere, hour by hour");
     var t0 = pts[0].t, t1 = pts[pts.length - 1].t, mx = Math.max.apply(null, pts.map(function (p) { return p.v; })), y1 = Math.max(1, Math.ceil(mx * 5) / 5);
-    var box = fillCard(c, esc(s.label || "") + ". The last " + pts.length + " hourly captures; a missing hour leaves a gap." + fileCredit(),
+    var box = fillCard(c, esc(s.label || "") + ". The last " + pts.length + " hourly captures; a missing hour leaves a gap." + (hoursMissed(s.hourly) ? " The hours from " + hoursMissed(s.hourly) + " UTC are not captured." : "") + fileCredit(),
       [["swx-k-line", "Highest modelled S4 anywhere on the model's grid"]],
       table(["Model hour", "Highest modelled S4"], pts.map(function (p) { return [esc(bothShort(p.t)), fx(p.v, 3)]; }), [1], "s4-table"));
     chart(box, {
@@ -469,6 +469,7 @@
   }
   function pc(v) { return v === null ? "–" : v + "%"; }
 
+  function fiveMinus(kp) { return Math.abs(kp - 4.67) < 0.005 ? ", written 5− and already counted as G1" : ""; }
   function kpLast(rows) {                  // the newest 3-hour Kp that is not a forecast, and whether it is a current reading
     var seen = rows.filter(function (r) { return r.kind !== "forecast"; }), last = seen[seen.length - 1] || null;
     return { seen: seen, last: last, current: !!(last && Date.now() - (last.t + H3) < 6 * 3600000 && ((N && N.kp) || !fileStale())) };
@@ -480,9 +481,9 @@
     if (u && num(u.median) !== null) {
       usual = fact("Usual level", "Median Kp " + esc(u.median), [(num(u.p90) !== null ? "Nine in ten 3-hour windows are at or below Kp " + esc(u.p90) + ". " : "") +
         (num(u.g1_days_pct) !== null ? "G1 or higher is reached on " + esc(u.g1_days_pct) + "% of days." : ""),
-        (u.since ? "Counted since " + esc(isoDayText(u.since)) + ". " : "") + (u.basis ? esc(u.basis) : "")]);
+        (F.usual.since ? "Counted since " + esc(isoDayText(F.usual.since)) + ". " : "") + (u.basis ? esc(u.basis) : "")]);
     } else {
-      usual = med === null ? fact("Usual level", "Not in the file", ["NOAA's G scale begins at Kp 5."])
+      usual = med === null ? fact("Usual level", "Not in the file", ["NOAA's G1 begins at Kp 5−, written 4.67."])
         : fact("Usual level", "Median Kp " + fx(med, 2) + " over the last 7 days", ["Worked out on this page from the " + seen.length +
           " observed and estimated 3-hour values. Noisefloor's file has no longer-run usual level yet."]);
     }
@@ -490,7 +491,7 @@
     if (F && F.effects && F.effects.gnss && (F.effects.gnss.rules || []).some(function (r) { return /^g/.test(r); })) eff += effect("gnss", "Satellite navigation", "G", sc);
     set("geo-now",
       fact("Level now", levelMain("G", g), [lastLevel("G", g),
-        last ? "Kp " + (lastCurrent ? "<strong>" + fx(last.kp, 2) + "</strong>" : fx(last.kp, 2)) + " (" + KIND[last.kind][1] + ") for the 3 hours to " + esc(bothShort(last.t + H3)) + "." +
+        last ? "Kp " + (lastCurrent ? "<strong>" + fx(last.kp, 2) + "</strong>" : fx(last.kp, 2)) + fiveMinus(last.kp) + " (" + KIND[last.kind][1] + ") for the 3 hours to " + esc(bothShort(last.t + H3)) + "." +
           (lastCurrent ? "" : " No newer 3-hour value could be read.") : "",
         g.src !== "old" && g.max24 !== null ? "Highest level in the last 24 hours: " + esc(scaleText("G", g.max24)) + "." : ""]) +
       timeFact(g, "NOAA's G level") + usual + fact("What NOAA says this level does", "", [eff], true));
@@ -517,12 +518,23 @@
         '<p class="small">L1 is a point 1.5 million km from Earth towards the sun, where spacecraft measure the solar wind about an hour before it arrives. nT is nanotesla, the unit of magnetic field strength.</p></div>' : "") + "</div>");
   }
 
+  // The UTC hours of the day that no capture on file falls in, as words ("18:00 to 23:00"), once the file spans a day.
+  function hoursMissed(hourly) {
+    var t = (hourly || []).map(function (h) { return ms(h.valid); }).filter(function (x) { return x !== null; });
+    if (t.length < 2 || Math.max.apply(null, t) - Math.min.apply(null, t) < DAY) return "";
+    var seen = {}, runs = [], h;
+    t.forEach(function (x) { seen[new Date(x).getUTCHours()] = 1; });
+    for (h = 0; h < 24; h++) if (!seen[h]) {
+      if (runs.length && runs[runs.length - 1][1] === h - 1) runs[runs.length - 1][1] = h; else runs.push([h, h]);
+    }
+    return runs.map(function (r) { return r[0] === r[1] ? pad(r[0]) + ":00" : pad(r[0]) + ":00 to " + pad(r[1]) + ":00"; }).join(" and ");
+  }
   function renderScint(sc) {
     var s = F && F.scintillation && F.scintillation.s4_nowcast, sci = (F && F.scintillation) || {};
     if (!s) {
       set("scint-label", "");
       set("scint-now", fact("Level now", "No current reading", [fileState === "loading" ? "Loading…" : F ? "Noisefloor's file has no scintillation nowcast." : "Noisefloor's file could not be loaded, and this model is not read live by your browser."]) +
-        fact("What NOAA says this level does", "", [effect("gnss", "Satellite navigation", "GSR", sc, null, /navigation/i)], true));
+        fact("What NOAA's scales say about satellite navigation", "", [effect("gnss", "Satellite navigation", "GSR", sc, null, /navigation/i)], true));
     } else {
       var valid = ms(s.valid), stale = s.stale === true || valid === null || Date.now() - valid > 5 * 3600000 || fileStale();
       var hourly = (s.hourly || []).map(function (h) { return num(h.global_max); }), med = median(hourly);
@@ -533,12 +545,13 @@
             esc(ago(fileTime())) + ". That is too old to be a current reading. It is not a quiet reading."]
             : ["The highest value anywhere on the model's grid. " + esc(num(s.cells_050)) + " model cells are at or above 0.5 and " + esc(num(s.cells_080)) + " at or above 0.8.",
                s.thresholds_note ? esc(s.thresholds_note.charAt(0).toUpperCase() + s.thresholds_note.slice(1)) + "." : "",
-               num(s.max_24h) !== null ? "Highest in the last 24 hours: " + fx(num(s.max_24h), 2) + ", from " + esc(num(s.hours_24h)) + " hourly captures." : ""]) +
+               num(s.max_24h) !== null ? "Highest in the last 24 hours: " + fx(num(s.max_24h), 2) + ", from " + esc(num(s.hours_24h)) + " hourly captures." : "",
+               hoursMissed(s.hourly) ? "No capture on file is for " + hoursMissed(s.hourly) + " UTC, so those hours are missing." : ""]) +
         (valid === null ? "" : fact("Time of the reading", esc(both(valid)), ["The model hour." + (ms(s.captured) !== null ? " Captured " + esc(bothShort(ms(s.captured))) + "." : "") +
           " From " + esc(fileNote()) + ". This model is not read live by your browser."])) +
         fact("Usual level", med === null ? "Not in the file" : "Median " + fx(med, 2) + " over the last " + hourly.length + " hourly values",
           ["Worked out on this page from the hourly highest values in Noisefloor's file, which has no longer-run usual level yet."]) +
-        fact("What NOAA says this level does", "", [effect("gnss", "Satellite navigation", "GSR", sc, null, /navigation/i),
+        fact("What NOAA's scales say about satellite navigation", "", [effect("gnss", "Satellite navigation", "GSR", sc, null, /navigation/i),
           '<span class="small">This line follows NOAA\'s G, S and R levels. It is not worked out from the S4 model.</span>'], true));
     }
     var more = "";
@@ -572,7 +585,8 @@
     var cls = pick(lf && lf.current_class ? lf.current_class : null, lf ? ms(lf.time_tag) : null, fr.flare || null, ms(fr.flare_time));
     var peak = fr.flare_peak && fr.flare_peak.class && !fileStale() ? fr.flare_peak : null;
     var f = (F && F.indices && F.indices.f107) || {}, u = F && F.usual && F.usual.f107;
-    var daily = (f.daily || []).map(function (d) { return num(d.sfu); }), med = u && num(u.median_30d) !== null ? num(u.median_30d) : median(daily);
+    var daily = (f.daily || []).map(function (d) { return num(d.sfu); }), long = u && num(u.median) !== null && F.usual.since;
+    var med = long ? num(u.median) : median(daily);
     var f107 = pick(null, null, num(f.sfu), ms(f.time));
     set("radio-now",
       fact("Level now", levelMain("R", r), [lastLevel("R", r),
@@ -581,8 +595,8 @@
         r.src !== "old" && r.max24 !== null ? "Highest level in the last 24 hours: " + esc(scaleText("R", r.max24)) + "." : "",
         f107.v !== null ? valLine("F10.7", f107, function (v) { return fx(v, 0) + " sfu"; }) : ""]) +
       timeFact(r, "NOAA's R level") +
-      fact("Usual level", med === null ? "Not in the file" : "F10.7 median " + fx(med, 0) + " sfu over 30 days",
-        [med === null ? "" : u && num(u.median_30d) !== null ? "From Noisefloor's file." : "Worked out on this page from the " + daily.length + " daily values in Noisefloor's file.",
+      fact("Usual level", med === null ? "Not in the file" : "F10.7 median " + fx(med, long ? 1 : 0) + " sfu " + (long ? "since " + esc(isoDayText(F.usual.since)) : "over 30 days"),
+        [med === null ? "" : long ? "From Noisefloor's file: the median of the daily observed values." : "Worked out on this page from the " + daily.length + " daily values in Noisefloor's file.",
          "Flares have no usual level in the file. NOAA's R scale begins at an M1 flare."]) +
       fact("What NOAA says this level does", "", [effect("hf", "HF radio (shortwave, 3 to 30 MHz)", "R", sc)], true));
     var fc = forecastRows("R", function (day, live, file) {
@@ -606,9 +620,9 @@
           (num(fs.pfu_max_24h) !== null && !fileStale() ? " Largest proton flux in the 24 hours before the file was written: " + flux(num(fs.pfu_max_24h)) + " pfu." : "") : "",
         sats ? "Measured at geostationary orbit: " + esc(sats) + "." : ""]) +
       timeFact(s, "NOAA's S level") +
-      fact("Usual level", "Not in the file", ["Noisefloor's file has no usual level for particle flux. NOAA's thresholds stand in: the S scale begins at 10 pfu of protons at 10 MeV and above, and NOAA's alert level for electrons at 2 MeV and above is " +
+      fact("Usual level", "No usual level yet", ["Noisefloor's file has no usual level for particle flux. NOAA's thresholds stand in: the S scale begins at 10 pfu of protons at 10 MeV and above, and NOAA's alert level for electrons at 2 MeV and above is " +
         elec.alert.toLocaleString("en-US") + " pfu."]) +
-      fact("What NOAA says this level does", "", [effect("spacecraft", "Satellite operations", "GS", sc, elec, /^(spacecraft|satellite) operations/i)], true));
+      fact("What NOAA's scales say about satellite operations", "", [effect("spacecraft", "Satellite operations", "GS", sc, elec, /^(spacecraft|satellite) operations/i)], true));
     var fc = forecastRows("S", function (day, live, file) { return [esc(isoDayText(day)), pc(live ? num(live.Prob) : num(file.p_s1_plus))]; });
     set("rad-more", fc.rows.length ? "<h3>NOAA's 3-day forecast</h3>" + table(["Day (UTC)", "Chance of S1 or higher"], fc.rows, [1]) +
       '<p class="small">A forecast by NOAA, ' + esc(fc.src) + ".</p>" : "");
@@ -684,7 +698,7 @@
     var prot = pick(lp ? num(lp.flux) : null, lp ? ms(lp.time_tag) : null, num(p.protons_10mev_pfu), ms(p.protons_time));
     var high = ["G", "R", "S"].filter(function (X) { return sc[X].src !== "old" && sc[X].v !== null && sc[X].max24 !== null; }).map(function (X) { return scaleText(X, sc[X].max24); });
     set("obs-body",
-      tile("G", "Geomagnetic storms (G)", sc.G, [k.last ? "Kp " + (k.current ? "<strong>" + fx(k.last.kp, 2) + "</strong>" : fx(k.last.kp, 2)) + " (" + KIND[k.last.kind][1] + ") for the 3 hours to " +
+      tile("G", "Geomagnetic storms (G)", sc.G, [k.last ? "Kp " + (k.current ? "<strong>" + fx(k.last.kp, 2) + "</strong>" : fx(k.last.kp, 2)) + fiveMinus(k.last.kp) + " (" + KIND[k.last.kind][1] + ") for the 3 hours to " +
         esc(bothShort(k.last.t + H3)) + "." + (k.current ? "" : " No newer 3-hour value could be read.") : ""], "#geomagnetic") +
       tile("R", "Radio blackouts (R)", sc.R, [cls.v !== null ? valShort("X-ray flare class now", cls, esc) : ""], "#solar-radio") +
       tile("S", "Solar radiation storms (S)", sc.S, [prot.v !== null ? valShort("Protons at 10 MeV and above", prot, function (v) { return flux(v) + " pfu"; }) : ""], "#radiation"));

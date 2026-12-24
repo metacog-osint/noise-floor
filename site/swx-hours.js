@@ -20,6 +20,7 @@
    SwxHours.fillAll(root, opts) -> fills every element under root that carries data-swx-day (one UTC day),
                                    data-swx-day with data-swx-h0 and data-swx-h1, or data-swx-start with data-swx-end.
                                    data-swx-short asks for the short line, data-swx-nolink leaves the link out.
+   SwxHours.standsOut(event, day) -> whether an event's result says more than the line for its whole day
    SwxHours.html(result, opts)  -> the line as HTML: the sentence and the link "What these levels mean"
    SwxHours.facts(start, end, data) -> the result from files already in hand: {current, index, days: {day: file}, history,
                                    now (ms; the clock, for a file's window still open when it was written)}
@@ -222,6 +223,7 @@
 
   // ---------- the sentences: fixed wording, built only from the facts
   function gText(k) { return k.g > 0 ? "G" + k.g + ", " + WORD[k.g] + ", on NOAA's scale" : "G0, below NOAA's G1"; }
+  function fiveMinus(kp) { return Math.abs(kp - 4.67) < 0.005 ? ", written 5−" : ""; }   // 5− already counts as G1
   function kpNote(k) {
     var notes = [];
     if (k.kind !== "estimated" && k.estimated) notes.push(k.estimated + " of " + k.windows + " Kp values " + (k.estimated === 1 ? "is NOAA's estimate" : "are NOAA's estimates"));
@@ -251,7 +253,7 @@
     var c = o.covered, k = o.kp, part = o.coverage === "part";
     var lead = "Space weather measured " + (part ? (o.day ? "on" : "in") + " part of " + same : (o.day ? "on " : "in ") + same);
     var range = "from " + when(ms(c.start)) + " to " + when(ms(c.end));
-    var kp = "largest Kp " + k.max.toFixed(2) + (k.kind === "estimated" ? ", NOAA's estimate" : "") + " (" + gText(k) + kpNote(k) + ")";
+    var kp = "largest Kp " + k.max.toFixed(2) + fiveMinus(k.max) + (k.kind === "estimated" ? ", NOAA's estimate" : "") + " (" + gText(k) + kpNote(k) + ")";
     var r = levelText("R", "radio blackout", o.r, c.windows), s = levelText("S", "radiation storm", o.s, c.windows);
     var rs = !r && !s ? "no R or S level on file for " + H : (r || "no R level on file") + ", " + (s || "no S level on file");
     var ic = o.icao, icao = ic.state === "valid" ? (ic.gnss.length === 1 ? "ICAO GNSS advisory valid in " + H + ": " : ic.gnss.length + " ICAO GNSS advisories valid in " + H + ": ") +
@@ -263,7 +265,7 @@
     function lv(X, x) { return !x ? "no " + X + " level on file" : X + x.max + (x.at_least ? " or higher" : x.max > 0 ? " (" + WORD[x.max] + ")" : ""); }
     var kn = k.kind === "estimated" ? "; NOAA's estimate" : k.estimated ? "; " + k.estimated + " of " + k.windows + " values estimated" : "";
     o.short = "Space weather " + (part ? (o.day ? "on" : "in") + " part of " + same + " (" + c.windows + " of " + c.of + " 3-hour windows on file)" : (o.day ? "on " : "in ") + same) +
-      ": Kp up to " + k.max.toFixed(2) +
+      ": Kp up to " + k.max.toFixed(2) + fiveMinus(k.max) +
       " (G" + k.g + (k.g > 0 ? ", " + WORD[k.g] : "") + kn + (k.gfz ? "; GFZ Potsdam" : "") + "), " +
       (!o.r && !o.s ? "no R or S level on file" : lv("R", o.r) + ", " + lv("S", o.s)) + "; " +
       (ic.state === "valid" ? "ICAO GNSS advisory valid: " + ic.gnss.map(function (e) { return advText(e, true); }).join("; ")
@@ -306,6 +308,17 @@
     return span(t + h0 * 3600000, t + ((h1 === null ? h0 : h1) + 1) * 3600000);
   }
   function day(d) { var t = ms(String(d).slice(0, 10)); return t === null ? Promise.resolve(facts(null, null, {}, true)) : span(t, t + DAY, true); }
+
+  // ---------- under a list that has one line for its day: does this event's own reading add anything to it?
+  // Yes when its hours reached G3, S2 or R3, had an ICAO GNSS advisory in force, or were covered by fewer readings
+  // than the day line.
+  function standsOut(res, dayRes) {
+    var rank = { none: 0, part: 1, full: 2 };
+    if ((res.kp && res.kp.g >= 3) || (res.s && res.s.max >= 2) || (res.r && res.r.max >= 3)) return true;
+    if (res.icao && res.icao.state === "valid") return true;
+    if (!dayRes) return true;
+    return rank[res.coverage] < rank[dayRes.coverage] || (!res.r && !!dayRes.r) || (!res.s && !!dayRes.s);
+  }
 
   // ---------- into the page
   function html(res, opts) {
@@ -370,7 +383,7 @@
   }
 
   var api = { span: function (s, e) { return span(s, e, false); }, hours: hours, day: day, facts: facts, html: html, fill: fill, fillAll: fillAll,
-              todayNotes: todayNotes, file: file, gLevel: gLevel, LINK: LINK, LINK_TEXT: LINK_TEXT,
+              todayNotes: todayNotes, standsOut: standsOut, file: file, gLevel: gLevel, LINK: LINK, LINK_TEXT: LINK_TEXT,
               configure: function (o) { o = o || {}; if (o.base) BASE = o.base; if (o.fetch !== undefined) fetcher = o.fetch; if (o.now !== undefined) clock = o.now; if (o.link) LINK = api.LINK = o.link; cache = {}; asked = {}; return api; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.SwxHours = api;

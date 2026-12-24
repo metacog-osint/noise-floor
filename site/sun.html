@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=1f0fd36c29">
+<link rel="stylesheet" href="/style.css?v=d860df9918">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -106,14 +106,14 @@
 
 <section aria-labelledby="tell-h">
 <h2 id="tell-h">Telling a sun outage from interference</h2>
-<div class="tw"><table data-tic-fold>
+<div class="tw"><table data-tic-fold class="sun-compare">
   <thead><tr><th></th><th>Sun outage</th><th>Uplink (feeder-link) interference</th><th>Ground jamming near receivers</th></tr></thead>
   <tbody>
-    <tr><td><strong>When</strong></td><td>Same time each day, give or take two minutes, for about six days. Predictable months ahead.</td><td>Any time. Often hours or days at a stretch.</td><td>Any time.</td></tr>
-    <tr><td><strong>Where</strong></td><td>Only receivers in one band of latitude on a given day. The band moves north in autumn and south in spring.</td><td>The whole satellite footprint at once.</td><td>The area around the jammer.</td></tr>
-    <tr><td><strong>What's lost</strong></td><td>Every channel on every satellite at that slot, at that receiver.</td><td>Specific transponders or channels; content can be replaced.</td><td>Whatever that dish receives.</td></tr>
-    <tr><td><strong>Length</strong></td><td>Minutes.</td><td>Hours to weeks.</td><td>Hours, or continuous.</td></tr>
-    <tr><td><strong>Who can confirm</strong></td><td>Anyone, from geometry.</td><td>The operator, by geolocation; ITU filings.</td><td>Local reports; the operator may not see it.</td></tr>
+    <tr><td><strong>When</strong></td><td data-label="Sun outage">Same time each day, give or take two minutes, for about six days. Predictable months ahead.</td><td data-label="Uplink (feeder-link) interference">Any time. Often hours or days at a stretch.</td><td data-label="Ground jamming near receivers">Any time.</td></tr>
+    <tr><td><strong>Where</strong></td><td data-label="Sun outage">Only receivers in one band of latitude on a given day. The band moves north in autumn and south in spring.</td><td data-label="Uplink (feeder-link) interference">The whole satellite footprint at once.</td><td data-label="Ground jamming near receivers">The area around the jammer.</td></tr>
+    <tr><td><strong>What's lost</strong></td><td data-label="Sun outage">Every channel on every satellite at that slot, at that receiver.</td><td data-label="Uplink (feeder-link) interference">Specific transponders or channels; content can be replaced.</td><td data-label="Ground jamming near receivers">Whatever that dish receives.</td></tr>
+    <tr><td><strong>Length</strong></td><td data-label="Sun outage">Minutes.</td><td data-label="Uplink (feeder-link) interference">Hours to weeks.</td><td data-label="Ground jamming near receivers">Hours, or continuous.</td></tr>
+    <tr><td><strong>Who can confirm</strong></td><td data-label="Sun outage">Anyone, from geometry.</td><td data-label="Uplink (feeder-link) interference">The operator, by geolocation; ITU filings.</td><td data-label="Ground jamming near receivers">Local reports; the operator may not see it.</td></tr>
   </tbody>
 </table></div>
 <p>A short loss at the predicted time does not rule out interference at the same moment. It only means the loss itself is not evidence of interference.</p>
@@ -133,7 +133,7 @@
 </ul>
 </section>
 
-<p class="small terms-caveat">Everything here is measured from public data and is a reading, not a verdict; each place is compared with its own usual level. <a href="/methods">How it works</a></p>
+<p class="small terms-caveat">The times on this page are calculated from the positions of the sun, the satellite and the dish. <a href="/methods">How it works</a></p>
 <details class="more-detail terms-block" id="terms">
   <summary>Terms on this page</summary>
   <ul class="small">
