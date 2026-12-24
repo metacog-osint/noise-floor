@@ -35,7 +35,7 @@ def test_values():
             "sonde-data": [row("2026-12-23.sonde.json"), row("2026-12-09.sonde.json"), row("notes.txt")],
             "wmo-sonde-data": [row("2026-12-22.wmo-sonde.json")],
             "milair-data-2026": [row("2026-12-21.milair.json"), row("2026-12-22.milair.json")],
-            "cosmic2-data": [row("2026-12-22.cosmic2.json")],
+            "cosmic2-data": [row("2026-12-22.cosmic2.json")], "swarm-data": [row("2026-12-20.swarm.json")],
             "swx-data-2026-12": [row("2026-12-21.ground-interference.json"), row("2026-12-22T0000Z.swpc-45day.txt"),
                                  row("2026-12-21T0103Z.swpc-27day.txt")],
             "swx-notices-2026-12": [row("sidc-meu_20261222T1231Z.txt"), row("nrcan-swx_20261108T043245Z.xml")]})
@@ -61,7 +61,7 @@ def test_values():
         assert v == {"gps_tests_updated": "2026-12-23T19:16Z", "notams_day": "2026-12-22", "sonde_day": "2026-12-23",
                      "wmo_sonde_day": "2026-12-22", "igra_made": "2026-12-21T11:56:12Z", "milair_day": "2026-12-22",
                      "swx_generated": "2026-12-23T20:00:00Z", "watch_generated": "2026-12-23T20:53Z",
-                     "cosmic2_day": "2026-12-22", "ground_interference_day": "2026-12-21", "hf_beacons_day": "2026-12-22",
+                     "cosmic2_day": "2026-12-22", "swarm_day": "2026-12-20", "ground_interference_day": "2026-12-21", "hf_beacons_day": "2026-12-22",
                      "icao_read": "2026-12-23T20:00:00Z", "swx_notice_issued": "2026-12-23T12:38Z",
                      "cme_read": "2026-12-23T20:00:00Z", "swpc_45day_issued": "2026-12-23T00:00Z",
                      "swpc_27day_issued": "2026-12-21T01:03Z", "aurora_geoelectric_day": "2026-12-23",

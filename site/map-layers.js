@@ -38,6 +38,7 @@
     { box: "lyr-cyg", group: "orbit", kind: "cygnss", line: "Raised radio noise in the GPS band, heard by NASA's CYGNSS satellites (about 38°N to 38°S). Runs about six days behind.", keys: "cygnss noise floor" },
     { box: "lyr-c2", group: "orbit", kind: "cosmic2", line: "Areas where the COSMIC-2 satellites' own GPS receivers flagged interference. Regions, not sites.", keys: "cosmic-2 receivers rfi" },
     { box: "lyr-s6", group: "orbit", kind: "s6", line: "Areas where the Sentinel-6 satellite's GPS receiver lost signal strength. Regions, not sites.", keys: "sentinel-6 receiver" },
+    { box: "lyr-swm", group: "orbit", kind: "swarm", line: "Areas where the GPS signals on ESA's three Swarm satellites were weaker than usual, averaged over 8 days. Hatched areas can't be judged. Regions, not sites.", keys: "swarm esa receiver noise l2" },
     { box: "lyr-smap", group: "orbit", kind: "smap", line: "Ground radars and other emitters in the band next to GPS, picked up by NASA's SMAP satellite.", keys: "smap l-band radar emitters" },
     { box: "lyr-nis", group: "orbit", kind: "nisar", line: "Places where NISAR radar keeps hearing an L-band emitter. Leads, not attribution.", keys: "nisar l-band emitters sites" },
     { box: "lyr-s1", group: "orbit", kind: "s1", line: "Areas where Sentinel-1 radar flagged interference in its own band (C-band radar, not GPS).", keys: "sentinel-1 c-band radar" },
@@ -56,7 +57,7 @@
     { id: "gps", label: "GPS interference", measure: "jam", on: ["lyr-hot", "lyr-events", "lyr-standing", "lyr-notams", "lyr-sd"] },
     { id: "spoof", label: "Spoofing", measure: "spf", on: ["lyr-spoof", "lyr-sps"] },
     { id: "swx", label: "Space weather", measure: "acc", on: ["lyr-ls", "lyr-rt", "lyr-sn", "lyr-ia", "lyr-dn"] },
-    { id: "orbit", label: "Seen from orbit", measure: "jam", on: ["lyr-cyg", "lyr-c2", "lyr-s6", "lyr-smap", "lyr-s1", "lyr-nis"] },
+    { id: "orbit", label: "Seen from orbit", measure: "jam", on: ["lyr-cyg", "lyr-c2", "lyr-s6", "lyr-swm", "lyr-smap", "lyr-s1", "lyr-nis"] },
     { id: "none", label: "Cells only", measure: "jam", on: [] }
   ];
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

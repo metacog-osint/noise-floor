@@ -6,6 +6,7 @@
   "nisar": "Derived from NASA-ISRO NISAR (ASF DAAC), NASA open data, CC0; the aircraft cross-check counts are ODbL 1.0 (from adsb.lol)",
   "cosmic2": "CC BY 4.0. Derived from UCAR CDAAC COSMIC-2 data",
   "s6": "Derived from Copernicus Sentinel-6A data (PO.DAAC; openly shared without restriction; Copernicus: free, full and open)",
+  "swarm": "Derived from ESA Swarm Level 1b data, under ESA's Terms and Conditions for Earth observation data (results may be published with credit)",
   "smap": "Derived from NASA SMAP L1C (NSIDC DAAC), NASA open data",
   "s1": "Derived from Copernicus Sentinel-1 Level-1 annotations (free, full and open, including commercial use, with attribution)",
   "cygnss": "Derived from NASA CYGNSS L1 V3.2, NASA open data",
@@ -38,6 +39,7 @@
   "nisar": "NASA-ISRO NISAR data via ASF DAAC, processed by Noisefloor.",
   "cosmic2": "COSMIC-2 data: UCAR COSMIC Program (CDAAC); processed by Noisefloor.",
   "s6": "Contains modified Copernicus Sentinel data [year]; Sentinel-6A GNSS-RO-POD tracking data, PO.DAAC, doi:10.5067/S6AGN-1ROPD; processed by Noisefloor.",
+  "swarm": "Data provided by the European Space Agency (ESA). © ESA [year]. Processed by Noisefloor.",
   "smap": "SMAP L1C Radiometer Half-Orbit 36 km EASE-Grid Brightness Temperatures, Version 6, NSIDC DAAC, doi:10.5067/DV7IX2DQ681Y; processed by Noisefloor.",
   "s1": "Contains modified Copernicus Sentinel data [year]; processed by Noisefloor.",
   "cygnss": "NASA CYGNSS Level 1 data (PO.DAAC), processed by Noisefloor.",
@@ -607,6 +609,36 @@
     {"name": "threshold", "type": "number", "unit": null, "what": "score needed"},
     {"name": "cells", "type": "list", "unit": null, "what": "[H3 res-2 cell, score, 10 s bins that could see it]"},
     {"name": "peaks", "type": "list", "unit": null, "what": "strongest regions: lat, lon, score, where"}
+   ]
+  },
+  {
+   "id": "swarm",
+   "title": "Added noise in the GPS bands from Swarm",
+   "group": "satellites",
+   "release": "swarm-data",
+   "file": "{day}.swarm.json",
+   "format": "json",
+   "status": "live",
+   "meaning": "H3 res-2 regions where GPS signal strength on ESA's Swarm satellites fell, averaged over 8 days: added noise in the GPS bands.",
+   "cannot_see": "Regions about 2,000 km wide, not sites. It can't tell a jammer from a radar, can't judge cells within 1,500 km of a strong area, and misses weaker interference.",
+   "cadence": "daily",
+   "licence": "swarm",
+   "credit": "swarm",
+   "sources": ["swarm-gpsr"],
+   "freshness_key": "swarm",
+   "doc": "/validation#swarm",
+   "row_order": {"cells": ["h3_2", "db", "kind"]},
+   "fields": [
+    {"name": "day", "type": "date", "unit": null, "what": "last UTC day of the average"},
+    {"name": "days", "type": "list", "unit": null, "what": "UTC days averaged"},
+    {"name": "judged_cells", "type": "integer", "unit": "cells", "what": "cells that could be judged"},
+    {"name": "raised_cells", "type": "integer", "unit": "cells", "what": "cells at raised_db or more, away from strong cells"},
+    {"name": "strong_cells", "type": "integer", "unit": "cells", "what": "cells at strong_db or more"},
+    {"name": "cannot_tell_cells", "type": "integer", "unit": "cells", "what": "cells within reach_km of a strong cell, not judged"},
+    {"name": "raised_db", "type": "number", "unit": "dB", "what": "drop that counts as raised"},
+    {"name": "strong_db", "type": "number", "unit": "dB", "what": "drop that counts as strong"},
+    {"name": "cells", "type": "list", "unit": null, "what": "[H3 res-2 cell, average drop in dB, kind: 1 raised, 2 can't be judged, 3 strong]"},
+    {"name": "regions", "type": "list", "unit": null, "what": "groups of raised or strong cells: kind, cells, strongest drop, lat, lon to the whole degree"}
    ]
   },
   {
@@ -2207,6 +2239,55 @@
    "credit": "s6",
    "sources": ["sentinel6-pod-rinex"],
    "freshness_key": "s6",
+   "fields": [
+    {"name": "days", "type": "list", "unit": null, "what": "UTC days with a file, oldest first"},
+    {"name": "licence", "type": "string", "unit": null, "what": "licence line"}
+   ]
+  },
+  {
+   "id": "swarm-site",
+   "title": "Swarm regions, for the map",
+   "group": "satellites",
+   "path": "/data/swarm/{day}.json",
+   "format": "json",
+   "status": "live",
+   "meaning": "The map page's copy of the daily file. H3 res-2 regions where GPS signal strength on ESA's Swarm satellites fell, averaged over 8 days: added noise in the GPS bands.",
+   "cannot_see": "Regions about 2,000 km wide, not sites. It can't tell a jammer from a radar, can't judge cells within 1,500 km of a strong area, and misses weaker interference.",
+   "cadence": "site update",
+   "licence": "swarm",
+   "credit": "swarm",
+   "sources": ["swarm-gpsr"],
+   "freshness_key": "swarm",
+   "copy_of": "swarm",
+   "doc": "/validation#swarm",
+   "row_order": {"cells": ["h3_2", "db", "kind"]},
+   "fields": [
+    {"name": "day", "type": "date", "unit": null, "what": "last UTC day of the average"},
+    {"name": "days", "type": "list", "unit": null, "what": "UTC days averaged"},
+    {"name": "judged_cells", "type": "integer", "unit": "cells", "what": "cells that could be judged"},
+    {"name": "raised_cells", "type": "integer", "unit": "cells", "what": "cells at raised_db or more, away from strong cells"},
+    {"name": "strong_cells", "type": "integer", "unit": "cells", "what": "cells at strong_db or more"},
+    {"name": "cannot_tell_cells", "type": "integer", "unit": "cells", "what": "cells within reach_km of a strong cell, not judged"},
+    {"name": "raised_db", "type": "number", "unit": "dB", "what": "drop that counts as raised"},
+    {"name": "strong_db", "type": "number", "unit": "dB", "what": "drop that counts as strong"},
+    {"name": "cells", "type": "list", "unit": null, "what": "[H3 res-2 cell, average drop in dB, kind: 1 raised, 2 can't be judged, 3 strong]"},
+    {"name": "regions", "type": "list", "unit": null, "what": "groups of raised or strong cells: kind, cells, strongest drop, lat, lon to the whole degree"}
+   ]
+  },
+  {
+   "id": "swarm-index",
+   "title": "Swarm regions, list of days",
+   "group": "satellites",
+   "path": "/data/swarm/index.json",
+   "format": "json",
+   "status": "live",
+   "meaning": "The list of days that have a file. Read it first, then ask for a day.",
+   "cannot_see": "It lists files, not readings.",
+   "cadence": "site update",
+   "licence": "swarm",
+   "credit": "swarm",
+   "sources": ["swarm-gpsr"],
+   "freshness_key": "swarm",
    "fields": [
     {"name": "days", "type": "list", "unit": null, "what": "UTC days with a file, oldest first"},
     {"name": "licence", "type": "string", "unit": null, "what": "licence line"}

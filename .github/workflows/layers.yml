@@ -4,6 +4,8 @@ name: layers
 #   s6      tools/s6_daily.py     -> release s6-data       Sentinel-6A GPS receiver (PO.DAAC, Earthdata; orbit from Space-Track)
 #   smap    tools/smap_daily.py   -> release smap-data     SMAP 1400-1427 MHz RFI, 7-day windows (NSIDC, Earthdata)
 #   s1      tools/s1_daily.py     -> release s1-data       Sentinel-1 C-band RFI annotation, 28-day windows (Planetary Computer)
+#   swarm   tools/swarm_daily.py  -> release swarm-data    Swarm GPS receivers, 8-day averages (ESA, no key); only when
+#                                                          named in a manual run
 # COSMIC-2's map file is made by cosmic2.yml. The NISAR export stays on the PC: it is built from the area states of the
 # full NISAR run, which also makes products that are never published.
 #
@@ -25,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       layers:
-        description: "Layers to run, space-separated (cygnss s6 smap s1)"
+        description: "Layers to run, space-separated (cygnss s6 smap s1 swarm)"
         required: false
         default: "cygnss s6 smap s1"
       day:
@@ -122,6 +124,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 150
         run: bash "$RUNNER_TEMP/layer.sh" s1 tools/s1_daily.py --work --fill
+      - name: Swarm
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 90
+        run: bash "$RUNNER_TEMP/layer.sh" swarm tools/swarm_daily.py --work
       - name: Did any layer upload a day file?
         id: uploaded
         if: ${{ !cancelled() }}
@@ -139,6 +146,7 @@ jobs:
             data/s6rfi/daily/*.json
             data/smap/daily/*.json
             data/s1rfi/global/daily/*.json
+            data/swarm/daily/*.json
             data/logs/*.log
             data/logs/*.time
           retention-days: 14
@@ -156,7 +164,7 @@ jobs:
             echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so this run's day files did not reach the private archive"; exit 1
           fi
           src=()
-          for p in cygnss=data/cygnss/daily s6=data/s6rfi/daily smap=data/smap/daily s1=data/s1rfi/global/daily; do
+          for p in cygnss=data/cygnss/daily s6=data/s6rfi/daily smap=data/smap/daily s1=data/s1rfi/global/daily swarm=data/swarm/daily; do
             [ -n "$(find "${p#*=}" -type f -name '*.json' -print -quit 2>/dev/null)" ] && src+=(--src "$p")
           done
           python tools/tic_archive.py put --program noisefloor --lane layers "${src[@]}" --exclude '*.part'

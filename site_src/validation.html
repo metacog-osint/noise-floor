@@ -334,9 +334,23 @@
 </div>
 </details>
 <details class="check" id="swarm">
-<summary class="check-row"><span class="check-name">GPS receivers on ESA's Swarm satellites</span><span>21 held-out days, 24 Dec 2026</span><span>All eight checks passed, but it flagged one region only. An average of other days did slightly better than the day's own map.</span><span><span class="chip st-parked">Not used</span></span></summary>
+<summary class="check-row"><span class="check-name">Added noise in the GPS bands (Swarm)</span><span>56 held-out days and 4 storm days, 24 Dec 2026</span><span>All seven checks passed. It agreed with the Sentinel satellites on where the noise was and how it changed. It missed the jamming near Myanmar.</span><span><span class="chip st-validated">Pass</span></span></summary>
 <div class="check-body">
-<p>The checks were set in advance. The map flagged western Europe to western Kazakhstan on the held-out days and none of the 59 jammed cell-days anywhere else, including 33 in the Gulf. An unflagged area would have looked like a clear one, so the layer is not published. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/swarm.md">Full Swarm report</a></p>
+<p>The marks were set before the test days were opened. The test used seven periods of 8 days between November 2025 and December 2026.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr><td>Four control areas, in Africa, the Indian Ocean and Australia with Indonesia, stay clear (1% of cells or less)</td><td>0% in all four</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>The equatorial Atlantic and Pacific, Arctic North America and the Southern Ocean stay clear (1% or less). Most of these set the zero level, so this is a weaker check</td><td>0% in all four</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>East Asia follows the course of the year seen on other days: under 3 dB in Nov 2025, 3 or more in Jun 2026, 4 or more in Sep 2026</td><td>2.0, 4.4 and 7.0 dB</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Agrees by place with the L2C signal on the Sentinel-1 and Sentinel-2 receivers, over Asia and the Pacific (rank correlation 0.60 or more)</td><td>0.84, 0.87 and 0.82</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Agrees with it from day to day over East Asia (0.50 or more)</td><td>0.77 over 24 days</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>The same drop on all four generations of GPS satellite (within 1.5 dB), so it is not a change of transmit power</td><td>7.1 to 7.4 dB</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>The control areas stay clear on four days of strong geomagnetic storms (5% or less)</td><td>0% in every area on every day</td><td><span class="chip st-validated">Pass</span></td></tr>
+  </tbody>
+</table></div>
+<p>Outside the strong areas and their surroundings, aircraft showed 9 jammed cell-periods, all in or near Myanmar, and the map raised none of them. Over the same ground it raised 5.6% of the cells that aircraft called clean, which may be noise on L2, a band most aircraft don't use. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/swarm-pcode.md">Full report</a></p>
+<p>An earlier version used the civil GPS signal. It passed its eight checks on 24 Dec 2026 but flagged one region only, so it was not used. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/swarm.md">Report on the earlier version</a></p>
 </div>
 </details>
 <details class="check" id="smos">

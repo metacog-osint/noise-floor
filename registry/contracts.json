@@ -37,6 +37,12 @@
    "fields": {"day": "date", "judged_cells": "integer", "raised_cells": "integer", "cells": "list"},
    "rows": {"cells": 3}
   },
+  "swarm": {
+   "fields": {"day": "date", "days": "list", "judged_cells": "integer", "raised_cells": "integer", "strong_cells": "integer",
+    "cannot_tell_cells": "integer", "raised_db": "number", "strong_db": "number", "reach_km": "number", "radius_km": "number",
+    "cells": "list", "regions": "list"},
+   "rows": {"cells": 3}
+  },
   "sentinel1": {
    "fields": {"day": "date", "window": "list", "cells": "list"},
    "rows": {"cells": 3}
