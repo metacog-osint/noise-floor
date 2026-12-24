@@ -122,7 +122,7 @@ document.getElementById('foot').innerHTML = 'Private: behind Cloudflare Access. 
 
 const map = L.map('map', {preferCanvas: true, worldCopyJump: true, zoomControl: true});
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-map.attributionControl.addAttribution('AIS: aisstream.io (private) · Fintraffic / digitraffic.fi CC BY 4.0 · NISAR: NASA/JPL-ISRO · Natural Earth');
+map.attributionControl.addAttribution('AIS: aisstream.io (private) · Open Waters AIS (openwaters.io/ais) · Fintraffic / digitraffic.fi CC BY 4.0 · NISAR: NASA/JPL-ISRO · Natural Earth');
 map.setView([20, 60], 3);
 if (LAND) L.geoJSON(LAND, {interactive: false, style: {color: css('--landline'), weight: 0.6, fillColor: css('--land'), fillOpacity: 1}}).addTo(map);
 
