@@ -44,6 +44,14 @@
   }
   function stamp(s) { return s ? both(s) : null; }      // a time in "Latest data": UTC and the viewer's zone
   function cap(s) { s = String(s).replace(/^the /, ""); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function oldDay(day) {                             // the newest aircraft day is more than 2 UTC days old now (tools/board.py old_day)
+    return !!day && Math.floor(Date.now() / 86400000) - Math.floor(Date.parse(day + "T00:00:00Z") / 86400000) > 2;
+  }
+  function week(b, day) {                               // the last 7 map days as they read in a sentence (tools/board.py week_words)
+    var w = (b.changes && b.changes.last7) || {};
+    if (w.calendar_days > 7) return "in the last 7 days with data (" + dayShort(w.from) + " to " + dayShort(w.to) + ")";
+    return oldDay(day) ? "in the week to " + dayShort(day) : "this week";
+  }
   function area(a) { return a.label || a.name; }        // a watched area as it reads in a sentence (tools/board.py SHORT)
   function pct2(x) { return x == null ? "–" : Number(x).toFixed(x < 1 ? 2 : 1) + "%"; }     // small shares, where 0.4% hides the change
   function labels(rows, key) {                          // each place once, in the page's one way of naming (area_names.page_name)
@@ -82,20 +90,21 @@
     var h = b.hotspots, c = b.changes, day = (h && h.day) || (c && c.day) || "";
     // the bottom line
     if (day) set("brief-day", esc(dateline(day)) + " <span>(UTC data day)</span>");
-    set("brief-h", '<span class="tic-reading-k">Today\u2019s reading</span>' + esc(b.brief || b.summary || "Today's numbers are below."));
+    var old = oldDay(day);                            // then nothing on the page calls that day "today"
+    set("brief-h", '<span class="tic-reading-k">' + (old ? "Latest reading" : "Today\u2019s reading") + "</span>" + esc(b.brief || b.summary || "Today's numbers are below."));
     // the size of each change the reading names: today's share beside its usual level, with the 30 days (same rule as tools/board.py brief())
     var big = ((h && h.areas) || []).filter(function (a) {
       return a.today != null && a.median30 != null && a.change != null && Math.abs(a.change) >= 5 && Math.max(a.today, a.median30) >= 5;
     }).sort(function (x, y) { return y.today - x.today; }).slice(0, 4);
     set("brief-size", big.map(function (a) {
-      return "<li><span>" + esc(cap(area(a))) + ": <b>" + pct2(a.today) + "</b> of aircraft had severe GPS error today, against a usual " + pct2(a.median30) + "</span>" + spark(a.series || []) + "</li>";
+      return "<li><span>" + esc(cap(area(a))) + ": <b>" + pct2(a.today) + "</b> of aircraft had severe GPS error " + (old ? "on " + dayShort(day) : "today") + ", against a usual " + pct2(a.median30) + "</span>" + spark(a.series || []) + "</li>";
     }).join(""));
     if ($("brief-size")) $("brief-size").hidden = !big.length;
     set("brief-meta", "Updated " + esc(both(b.built_utc)) + " from aircraft, satellite and official sources.");
 
     // four numbers, each beside its usual level: the median of the 30 days before (tools/board.py usual)
     var st = [];
-    if (c) st.push([n(c.regions_today), "areas with GPS interference", n(c.regions_usual), c.new_count + " started this week, " + (c.ended_count ? n(c.ended_count) + " ended, " : "") + n(c.below_count || 0) + " fell below jamming scale"]);
+    if (c) st.push([n(c.regions_today), "areas with GPS interference", n(c.regions_usual), c.new_count + " started " + week(b, day) + ", " + (c.ended_count ? n(c.ended_count) + " ended, " : "") + n(c.below_count || 0) + " fell below jamming scale"]);
     var s = b.spoofing;
     var v0 = s && s.victims && s.victims[0], vw = v0 && (v0.label_where || (v0.near && "near " + v0.near));
     if (s && s.active != null) st.push([n(s.active), "times an aircraft was shown a false GPS position (spoofing)", n(s.active_usual), n(s.aircraft) + " aircraft affected" + (vw ? "; the most episodes " + vw + ", where the aircraft were" : "")]);
@@ -180,6 +189,8 @@
 
     // this week
     if (c) {
+      var wk = week(b, day).replace(/^in the /, "");
+      set("wk-h", esc(wk.charAt(0).toUpperCase() + wk.slice(1)));
       // The list holds at most eight areas and an area may have no named place, so the rest of the count is said:
       // "…, and 1 more".
       var COV = { not_covered: " (not covered that day)", thin: " (thin coverage that day)" };
