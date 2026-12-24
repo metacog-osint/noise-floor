@@ -55,6 +55,8 @@ for d in SETS:
     assert d["fields"], f"{at}: no fields"
     assert not set(d["sources"]) - regs, f"{at}: not in registry/sources.csv: {set(d['sources']) - regs}"
     assert d.get("freshness_key") is None or d["freshness_key"] in keys, f"{at}: board.LAYERS has no {d['freshness_key']}"
+    assert d["status"] != "live" or bool(d.get("freshness_key")) != bool(d.get("no_freshness")), \
+        f"{at}: a live dataset needs a freshness_key, or no_freshness with the reason"
     assert d.get("copy_of") is None or d["copy_of"] in ids, f"{at}: copy_of names no dataset"
     assert set(d.get("row_order", {})) <= {f["name"] for f in d["fields"]} | {"hours[].cells", "hours[].stations", "hours[]"}, at
     doc = d.get("doc")
