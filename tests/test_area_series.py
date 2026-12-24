@@ -15,6 +15,7 @@ import pyarrow.parquet as pq
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import area_series as S  # noqa: E402
+import contracts  # noqa: E402
 
 PUB = S.load_areas()
 IDS = {m["id"]: k for k, m in enumerate(PUB.meta)}
@@ -210,6 +211,7 @@ def test_site():
         idx, J = small_run(d, site, cache)
         assert idx["missing_days"] == ["2026-01-20", "2026-01-21"] and [x["day"] for x in idx["short_days"]] == ["2026-02-01"]
         assert set(idx["columns"]) == set(S.COLUMNS) and idx["last_day"] == "2026-02-14"
+        contracts.check("areas-index", idx)
         a = J("country-ee.json")
         assert a["day"] == days and all(len(a[c]) == len(days) for c in S.COLUMNS)
         for k in (days.index("2026-01-20"), days.index("2026-01-21")):

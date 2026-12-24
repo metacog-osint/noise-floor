@@ -11,6 +11,7 @@ import h3
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import board as B  # noqa: E402
+import contracts  # noqa: E402
 
 COLS = ["h3", "aircraft", "bad_live", "bad_raw", "capable", "capable_bad10", "usual", "usual_n"]
 
@@ -89,9 +90,17 @@ def test_build_survives_missing_sources():
     B.fetch = no_net
     try:
         os.makedirs(os.path.join(tmp, "site", "data", "gnss"))
-        b = B.build(os.path.join(tmp, "release"), os.path.join(tmp, "site"), datetime(2026, 10, 26, tzinfo=timezone.utc))
+        now = datetime(2026, 10, 26, tzinfo=timezone.utc)
+        b = B.build(os.path.join(tmp, "release"), os.path.join(tmp, "site"), now)
         assert "freshness" in b and b["summary"] == ""
         assert any(p.startswith("easa:") for p in b["problems"]) and any(p.startswith("scintillation:") for p in b["problems"])
+        # with a day of aircraft data and one release layer, every field other programs read has a value
+        with open(os.path.join(tmp, "site", "data", "gnss", "days.json"), "w", encoding="utf-8") as f:
+            json.dump([{"day": "2026-10-25", "note": "", "hexes": 1000, "jam_hexes": 10, "daily": True}], f)
+        os.makedirs(os.path.join(tmp, "release"))
+        with open(os.path.join(tmp, "release", "2026-10-25.s1.json"), "w", encoding="utf-8") as f:
+            json.dump({"day": "2026-10-25"}, f)
+        contracts.check("board", B.build(os.path.join(tmp, "release"), os.path.join(tmp, "site"), now))
     finally:
         B.fetch = old_fetch
         shutil.rmtree(tmp, ignore_errors=True)

@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cosmic2_job as J  # noqa: E402
 import cosmic2_rfi as C2  # noqa: E402
 import cosmic2_s4 as S  # noqa: E402
+import contracts  # noqa: E402
 
 R_LEO = S.A_WGS + 550.0
 DAY = "2026-11-13"
@@ -181,6 +182,7 @@ def test_build_day_file():
     assert any("C2E1" in p and "C2E3" in p for p in doc["problems"])
     assert any("23 UTC hour(s)" in p for p in doc["problems"])
     assert set(doc["column_notes"]) == set(doc["columns"])
+    contracts.check("limb-s4", doc)
     # the file never measures itself against ground S4 alert levels
     text = json.dumps({k: doc[k] for k in ("measure", "method", "column_notes", "credit", "licence")}).lower()
     for word in ("icao", "moderate", "severe", "threshold of 0.5", "0.8"):

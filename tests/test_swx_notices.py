@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import contracts  # noqa: E402
 import swx_notices as N  # noqa: E402
 import fetch_release_files as F  # noqa: E402
 
@@ -203,6 +204,7 @@ with tempfile.TemporaryDirectory() as tmp:
     out = N.run(tmp, cur, T("2031-03-06T10:00:00"), False, getter)
     assert cur["alerts"] == [{"id": "ALTK05-1"}] and [x["id"] for x in cur["sources"]] == ["noaa-swpc", "nrcan-swx-atom", "sidc-rwc-products"]
     assert cur["notices"]["items"] and out["notices"]
+    contracts.check("swx-current", cur, only=("notices",))
     N.write(tmp, out)
     assert json.load(open(os.path.join(tmp, "notices.json"), encoding="utf-8"))["notices"][0]["id"] == "SIDC-quieta-20310306T0916Z"
     N.write(tmp, None)
