@@ -408,6 +408,41 @@ def events_fills():
     }
 
 
+# The Data page's list of datasets, from registry/datasets.json. data.js adds what changes by the day (newest file, dates,
+# size, state, fields) from /data/catalog.json.
+GROUPS = [("aircraft", "GPS interference seen by aircraft"), ("spoofing", "Spoofing"), ("sea", "Ships at sea"),
+          ("satellites", "Interference seen by satellites"), ("balloons", "Weather balloons"), ("ionosphere", "Ionosphere"),
+          ("space-weather", "Space weather"), ("orbit", "Geostationary orbit, to Nov 2026"), ("notices", "Notices and announced tests"),
+          ("military", "Military aircraft"), ("checks", "Outside checks"), ("site", "Feeds, status and this catalog"),
+          ("reference", "Places and borders")]
+
+
+def dataset_list(reg):
+    out = []
+    names = dict(GROUPS)
+    for d in reg["datasets"]:
+        if d["group"] not in names:
+            sys.exit(f"dataset {d['id']}: group {d['group']} has no heading in build_site.py GROUPS")
+    for g, name in GROUPS:
+        rows = [d for d in reg["datasets"] if d["group"] == g]
+        out.append(f'<details class="ds-group" id="data-{g}"><summary>{e(name)} <span class="ds-n">{len(rows)}</span></summary>')
+        for d in rows:
+            where = (f"<code>{e(d['path'])}</code>" if d.get("path") else
+                     f"<code>{e(d['file'])}</code> in release <code>{e(d['release'])}</code>")
+            doc = d.get("doc")
+            method = "" if not doc else ' <a href="%s">Method and limits</a>' % e(
+                doc if doc.startswith("/") else f"{REPO}/blob/main/{doc}")
+            old = {"ended": ' <span class="ds-old">no new files</span>', "fixed": ""}.get(d["status"], "")
+            out.append(f'<details class="ds" id="ds-{d["id"]}" data-id="{d["id"]}"><summary><span class="ds-t">{e(d["title"])}</span>{old}'
+                       f'<span class="ds-day"></span></summary>'
+                       f'<p>{e(d["meaning"])}</p><p><b>What it can\'t show:</b> {e(d["cannot_see"])}</p>'
+                       f'<p class="ds-file"><b>File:</b> {where} ({e(d["format"])}).{method}</p><div class="ds-live"></div>'
+                       f'<p class="small"><b>Licence:</b> {e(reg["licences"][d["licence"]])}. <b>Credit:</b> '
+                       f'"{e(reg["credits"][d["credit"]])}"</p></details>')
+        out.append("</details>")
+    return "\n".join(out)
+
+
 def main(only=None):
     """Build site/ from site_src/. only: render just these pages (the deploy re-renders validation.html after it adds a
     newer events-monthly.json); nothing else is written."""
@@ -422,6 +457,8 @@ def main(only=None):
     fills = {"{{UPDATED}}": e(updated), "{{LANE_COUNT}}": str(len(data["lanes"])),
              "{{STATUS_COUNTS}}": status_counts(data["lanes"]), "{{LANE_GRID}}": lane_grid(data),
              "{{SOURCE_COUNT}}": str(len(rows)), "{{VESSELS_V}}": data_version("vessels")}
+    reg = json.load(open(os.path.join(ROOT, "registry", "datasets.json"), encoding="utf-8"))
+    fills.update({"{{DATASET_COUNT}}": str(len(reg["datasets"])), "{{DATASET_LIST}}": dataset_list(reg)})
     fills.update(chart_fills())
     fills.update(events_fills())
     fills.update(sonde_sites_fills())
