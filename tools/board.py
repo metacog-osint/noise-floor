@@ -245,7 +245,9 @@ def changes(site, days, places):
     # All map cells together: the share of aircraft with severe GPS error, worldwide, and its usual level.
     world = [[sum(t[k] for t in totals[d].values()) for k in (0, 1)] for d in ds]
     shares = [round(100 * bad / n, 2) if n else None for n, bad in world]
-    return {"day": ds[-1], "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
+    # The windows count map days, so a day the source never posted stretches them: `last7` says which dates they cover.
+    return {"day": ds[-1], "last7": {"from": last7[0], "to": last7[-1], "calendar_days": _days_between(last7[0], last7[-1]) + 1},
+            "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
             "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0]}, "new": new[:8], "new_count": len(new),
             "below": below[:8], "below_count": len(below), "ended": ended[:8], "ended_count": len(ended),
             "long_running": len(long_running), "long_running_days": len(span),
@@ -730,6 +732,29 @@ def _dayname(d):
     return f"{int(d[8:10])} {MONTHS[int(d[5:7]) - 1]} {d[:4]}"
 
 
+def _days_between(a, b):
+    """Calendar days from day a to day b ('YYYY-MM-DD')."""
+    return (datetime.strptime(b[:10], "%Y-%m-%d") - datetime.strptime(a[:10], "%Y-%m-%d")).days
+
+
+def old_day(b):
+    """The newest aircraft day when it is older than the aircraft layer's allowed age (LAYERS: 2 UTC days before the
+    build), else None."""
+    day = (b.get("freshness") or {}).get("aircraft_day") or (b.get("changes") or {}).get("day") \
+        or (b.get("hotspots") or {}).get("day")
+    if not day or not b.get("built_utc"):
+        return None
+    return day if _days_between(day, b["built_utc"]) > next(r[4] for r in LAYERS if r[0] == "aircraft") else None
+
+
+def week_words(c, old):
+    """What the brief calls the last 7 map days: "this week" only when they are current and run without a gap."""
+    w = c.get("last7") or {}
+    if w.get("calendar_days", 7) > 7:
+        return f"in the last 7 days with data ({_dayname(w['from'])} to {_dayname(w['to'])})"
+    return f"in the week to {_dayname(old)}" if old else "this week"
+
+
 WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"]
 
 
@@ -791,8 +816,11 @@ def brief(b):
        usual level" in (1) and (2). "Went on", never "rose": it says the level held. Up to two are named, highest
        share first, and the sentence gives the range of the listed areas' medians (an area held by the 8% mark is
        under 10%).
+    When the newest aircraft day is more than 2 UTC days old, the brief opens by naming it, and no sentence says "this
+    week" or "the last 30 days": they give the dates they cover. A gap inside the last 7 map days is dated the same way.
     A section that is missing leaves its sentence out."""
     out = []
+    old = old_day(b)
     areas = [a for a in ((b.get("hotspots") or {}).get("areas") or [])
              if a.get("today") is not None and a.get("median30") is not None and a.get("change") is not None]
     big = sorted((a for a in areas if max(a["today"], a["median30"]) >= 5), key=lambda a: -a["today"])
@@ -809,7 +837,8 @@ def brief(b):
         rows = [r for r in c.get("new") or [] if r.get("near")][:2]
         new = [_brief_name(r) for r in rows]
         n = c.get("new_count") or 0
-        started = f"started in {_num(n)} area{'' if n == 1 else 's'} this week{_named(new, n, ', among them ', _countries(rows))}"
+        week = week_words(c, old)
+        started = f"started in {_num(n)} area{'' if n == 1 else 's'} {week}{_named(new, n, ', among them ', _countries(rows))}"
         tails = []
         for key, verb in (("ended", "ended in"), ("below", "fell below jamming scale in")):
             k = c.get(f"{key}_count") or 0
@@ -823,9 +852,11 @@ def brief(b):
         elif n:
             out.append(f"GPS interference {started}; none fell below jamming scale.")
         elif tails:
-            out.append(f"GPS interference {tail}; it started in none this week.")
-        else:
+            out.append(f"GPS interference {tail}; it started in none {week}.")
+        elif week == "this week":
             out.append("GPS interference has not started or fallen below jamming scale in any area this week.")
+        else:
+            out.append(f"GPS interference did not start or fall below jamming scale in any area {week}.")
     if started_first:
         out.insert(0, out.pop())
     st = b.get("standing") or {}
@@ -836,7 +867,10 @@ def brief(b):
         span = (f"{min(sh):g}%" if min(sh) == max(sh) else f"{min(sh):g}% to {max(sh):g}%") if sh else ""
         out.append(f"Standing GPS interference went on in {_num(k)} area{'' if k == 1 else 's'}"
                    f"{_named([_brief_name(r) for r in rows], k, ', among them ', _countries(rows))}"
-                   + (f": a median of {span} of aircraft there had severe GPS error over the last 30 days." if span else "."))
+                   + (f": a median of {span} of aircraft there had severe GPS error over the "
+                      f"{'30 days to ' + _dayname(old) if old else 'last 30 days'}." if span else "."))
+    if old and out:
+        out.insert(0, f"No new aircraft data since {_dayname(old)}, so this describes that day and the days before it.")
     return " ".join(out)
 
 
@@ -845,7 +879,7 @@ def summary_line(b):
     ch = b.get("changes")
     if ch:
         parts.append(f"{ch['regions_today']} areas with GPS interference on {_dayname(ch['day'])}"
-                     + (f", {ch['new_count']} new this week" if ch["new_count"] else "")
+                     + (f", {ch['new_count']} new {week_words(ch, old_day(b))}" if ch["new_count"] else "")
                      + (f", {ch['ended_count']} ended" if ch.get("ended_count") else "")
                      + (f", {ch['below_count']} below jamming scale" if ch.get("below_count") else ""))
     hs = (b.get("hotspots") or {}).get("areas") or []
