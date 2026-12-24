@@ -75,8 +75,9 @@ builder, and run both tests.
    for an issue time `{cell}` for an H3 id and `{area}` for an area id. Any other name in braces stands for text without a slash.
 2. `licence` and `credit` are keys of the two lists at the top of the file. `sources` are ids in `registry/sources.csv`.
 3. `cannot_see` is required: say what a reader could wrongly take from the data.
-4. `freshness_key` is optional and names a row of `LAYERS` in `tools/board.py`, which
-   includes the rows of `tools/layer_ages.py`.
+4. A live dataset needs `freshness_key`, which names a row of `LAYERS` in `tools/board.py` or of `ROWS` in
+   `tools/layer_ages.py`. A dataset whose age means nothing, such as a history or an index, has `no_freshness` with the
+   reason instead.
 5. Run `python tests/test_catalog.py`.
 
 The test fails when code writes a release series, a release file or a site folder that has no entry. After each site update

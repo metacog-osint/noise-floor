@@ -569,6 +569,7 @@
    "licence": "cosmic2",
    "credit": "cosmic2",
    "sources": ["cosmic2-ro"],
+   "freshness_key": "cosmic2",
    "doc": "/validation#cosmic2",
    "row_order": {"cells": ["h3_2", "score", "bins"]},
    "fields": [
@@ -753,6 +754,7 @@
    "licence": "igs",
    "credit": "igs",
    "sources": ["cors-igs"],
+   "freshness_key": "ground_interference",
    "doc": "docs/validation/ground-interference.md",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
@@ -937,6 +939,7 @@
    "licence": "faa-spans",
    "credit": "faa-spans",
    "sources": ["faa-spans-gps-advisories"],
+   "no_freshness": "A record of past versions. The announced US GPS tests row covers its source.",
    "fields": [
     {"name": "(each line)", "type": "object", "unit": null, "what": "one advisory, with the fields of gps-tests"}
    ]
@@ -1063,6 +1066,7 @@
    "licence": "swx",
    "credit": "swx",
    "sources": ["noaa-swpc", "gfz-kp"],
+   "freshness_key": "swx",
    "doc": "/methods#space-weather-feed",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
@@ -1093,6 +1097,7 @@
    "licence": "swpc",
    "credit": "swpc",
    "sources": ["swpc-ovation", "swpc-geoelectric"],
+   "freshness_key": "aurora_geoelectric",
    "doc": "/methods#space-weather-feed",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
@@ -1115,6 +1120,7 @@
    "licence": "rbn",
    "credit": "rbn",
    "sources": ["rbn-ncdxf"],
+   "freshness_key": "hf_beacons",
    "doc": "/methods#space-weather-feed",
    "fields": [
     {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
@@ -1136,6 +1142,7 @@
    "licence": "swpc",
    "credit": "swpc",
    "sources": ["swpc-45day"],
+   "freshness_key": "swpc_45day",
    "fields": [
     {"name": "(text)", "type": "string", "unit": null, "what": "NOAA's own layout"}
    ]
@@ -1154,6 +1161,7 @@
    "licence": "swpc",
    "credit": "swpc",
    "sources": ["swpc-45day"],
+   "freshness_key": "swpc_27day",
    "fields": [
     {"name": "(text)", "type": "string", "unit": null, "what": "NOAA's own layout"}
    ]
@@ -1172,6 +1180,7 @@
    "licence": "gfz",
    "credit": "gfz",
    "sources": ["gfz-kp"],
+   "no_freshness": "A record of past days. The space weather readings row covers the sources that extend it.",
    "fields": [
     {"name": "from", "type": "date", "unit": null, "what": "first day"},
     {"name": "to", "type": "date", "unit": null, "what": "last day"},
@@ -1201,6 +1210,7 @@
    "licence": "gfz",
    "credit": "hpo",
    "sources": ["gfz-hpo"],
+   "no_freshness": "A record of past days. The space weather readings row covers the sources that extend it.",
    "fields": [
     {"name": "days", "type": "list", "unit": null, "what": "one object per day"},
     {"name": "days[].day", "type": "date", "unit": null, "what": "UTC day"},
@@ -1223,6 +1233,7 @@
    "licence": "donki",
    "credit": "donki",
    "sources": ["donki-enlil", "donki-events"],
+   "freshness_key": "cme_forecasts",
    "fields": [
     {"name": "kept_from", "type": "datetime", "unit": null, "what": "start of the record"},
     {"name": "forecasts", "type": "list", "unit": null, "what": "one object per forecast"},
@@ -1247,6 +1258,7 @@
    "licence": "icao",
    "credit": "icao",
    "sources": ["icao-swx-advisories"],
+   "freshness_key": "icao_advisories",
    "fields": [
     {"name": "(text)", "type": "string", "unit": null, "what": "the bulletin as served"}
    ]
@@ -1265,6 +1277,7 @@
    "licence": "notices",
    "credit": "notices",
    "sources": ["nrcan-swx-atom", "sidc-rwc-products"],
+   "freshness_key": "swx_notices",
    "fields": [
     {"name": "(text)", "type": "string", "unit": null, "what": "the notice as served, plain text or XML"}
    ]
@@ -1283,6 +1296,7 @@
    "licence": "nf",
    "credit": "nf",
    "sources": ["noaa-swpc"],
+   "no_freshness": "Worked out from orbits, not measured. It grows only when an alert is shown.",
    "fields": [
     {"name": "(each line)", "type": "object", "unit": null, "what": "one alert, with the fields of sun-alerts"}
    ]
@@ -2118,6 +2132,7 @@
    "licence": "cosmic2",
    "credit": "cosmic2",
    "sources": ["cosmic2-ro"],
+   "freshness_key": "cosmic2",
    "copy_of": "cosmic2",
    "doc": "/validation#cosmic2",
    "row_order": {"cells": ["h3_2", "score", "bins"]},
@@ -2144,6 +2159,7 @@
    "licence": "cosmic2",
    "credit": "cosmic2",
    "sources": ["cosmic2-ro"],
+   "freshness_key": "cosmic2",
    "fields": [
     {"name": "days", "type": "list", "unit": null, "what": "UTC days with a file, oldest first"},
     {"name": "licence", "type": "string", "unit": null, "what": "licence line"}
@@ -2585,6 +2601,7 @@
    "licence": "gfw",
    "credit": "gfw",
    "sources": ["gfw"],
+   "freshness_key": "ais_off",
    "doc": "/sea#off-h",
    "fields": [
     {"name": "read_at", "type": "datetime", "unit": null, "what": "when it was read"},
@@ -2746,6 +2763,7 @@
    "licence": "swx",
    "credit": "swx",
    "sources": ["noaa-swpc", "gfz-kp"],
+   "freshness_key": "swx",
    "copy_of": "swx-day-release",
    "doc": "/methods#space-weather-feed",
    "fields": [
@@ -2776,6 +2794,7 @@
    "licence": "swx",
    "credit": "swx",
    "sources": ["noaa-swpc"],
+   "freshness_key": "swx",
    "fields": [
     {"name": "days", "type": "list", "unit": null, "what": "one object per day"},
     {"name": "days[].day", "type": "date", "unit": null, "what": "UTC day"},
@@ -2802,6 +2821,7 @@
    "licence": "gfz",
    "credit": "gfz",
    "sources": ["gfz-kp"],
+   "no_freshness": "A record of past days. The space weather readings row covers the sources that extend it.",
    "copy_of": "kp-history-release",
    "fields": [
     {"name": "from", "type": "date", "unit": null, "what": "first day"},
@@ -2831,6 +2851,7 @@
    "licence": "gfz",
    "credit": "hpo",
    "sources": ["gfz-hpo"],
+   "no_freshness": "A record of past days. The space weather readings row covers the sources that extend it.",
    "copy_of": "hp30-daily-release",
    "fields": [
     {"name": "days", "type": "list", "unit": null, "what": "one object per day"},
@@ -2853,6 +2874,7 @@
    "licence": "donki",
    "credit": "donki",
    "sources": ["donki-enlil", "donki-events"],
+   "freshness_key": "cme_forecasts",
    "copy_of": "cme-forecasts-release",
    "fields": [
     {"name": "kept_from", "type": "datetime", "unit": null, "what": "start of the record"},
@@ -2877,6 +2899,7 @@
    "licence": "swpc",
    "credit": "swpc",
    "sources": ["swpc-ovation", "swpc-geoelectric"],
+   "freshness_key": "aurora_geoelectric",
    "copy_of": "aurora-geoelectric-release",
    "doc": "/methods#space-weather-feed",
    "fields": [
@@ -2899,6 +2922,7 @@
    "licence": "swpc",
    "credit": "swpc",
    "sources": ["swpc-ovation", "swpc-geoelectric"],
+   "freshness_key": "aurora_geoelectric",
    "fields": [
     {"name": "days", "type": "list", "unit": null, "what": "one object per day: day, complete, hp_north_max_gw, hp_south_max_gw, e_max and more"}
    ]
@@ -2916,6 +2940,7 @@
    "licence": "rbn",
    "credit": "rbn",
    "sources": ["rbn-ncdxf"],
+   "freshness_key": "hf_beacons",
    "copy_of": "hf-beacons-day",
    "doc": "/methods#space-weather-feed",
    "fields": [
@@ -2959,6 +2984,7 @@
    "licence": "swpc",
    "credit": "swpc",
    "sources": ["noaa-goes-mag", "noaa-goes-electrons", "noaa-refm", "ccmc-iswa-swmf"],
+   "freshness_key": "geo_orbit",
    "doc": "/methods#space-weather-geostationary",
    "fields": [
     {"name": "satellites", "type": "list", "unit": null, "what": "satellite, longitude, local noon"},
@@ -2979,6 +3005,7 @@
    "licence": "nm",
    "credit": "nm",
    "sources": ["oulu-nm"],
+   "freshness_key": "radiation",
    "doc": "/methods#space-weather-radiation",
    "fields": [
     {"name": "stations", "type": "list", "unit": null, "what": "one object per station"},
@@ -3002,6 +3029,7 @@
    "licence": "notices",
    "credit": "notices",
    "sources": ["nrcan-swx-atom", "sidc-rwc-products"],
+   "freshness_key": "swx_notices",
    "fields": [
     {"name": "generated", "type": "datetime", "unit": null, "what": "when it was made"},
     {"name": "state", "type": "string", "unit": null, "what": "which centre was not read, or null"},
@@ -3023,6 +3051,7 @@
    "licence": "mixed",
    "credit": "adsb",
    "sources": ["adsblol-archive", "easa-gnss-firs", "esa-swe-scint", "cygnss-l1", "sentinel6-pod-rinex", "smap-rfi"],
+   "no_freshness": "It holds the freshness rows. built_utc is its age.",
    "fields": [
     {"name": "built_utc", "type": "datetime", "unit": null, "what": "when it was made"},
     {"name": "brief", "type": "string", "unit": null, "what": "a short paragraph in plain words"},
@@ -3066,6 +3095,7 @@
    "licence": "mixed",
    "credit": "mixed",
    "sources": ["adsblol-archive", "noaa-swpc"],
+   "no_freshness": "Each item carries the time of its own data.",
    "fields": [
     {"name": "contract", "type": "string", "unit": null, "what": "tic-feed/2"},
     {"name": "generated_at", "type": "datetime", "unit": null, "what": "when it was made"},
@@ -3093,6 +3123,7 @@
    "licence": "nf",
    "credit": "nf",
    "sources": ["noaa-swpc"],
+   "no_freshness": "Worked out from orbits at every site update, not measured.",
    "doc": "/sun",
    "fields": [
     {"name": "generated", "type": "datetime", "unit": null, "what": "when it was made"},
@@ -3148,6 +3179,7 @@
    "licence": "nf",
    "credit": "nf",
    "sources": [],
+   "no_freshness": "Made at every site update. built_utc is its age.",
    "fields": [
     {"name": "version", "type": "string", "unit": null, "what": "nf-catalog/1"},
     {"name": "built_utc", "type": "datetime", "unit": null, "what": "when it was made"},
@@ -3185,6 +3217,7 @@
    "licence": "mixed",
    "credit": "mixed",
    "sources": ["adsblol-archive"],
+   "no_freshness": "A list of the feed files, made at every site update.",
    "doc": "/data#subscribe",
    "fields": [
     {"name": "generated_at", "type": "datetime", "unit": null, "what": "when it was made"},
@@ -3204,6 +3237,7 @@
    "licence": "odbl",
    "credit": "adsb",
    "sources": ["adsblol-archive"],
+   "no_freshness": "One entry per aircraft day. The aircraft row covers it.",
    "fields": [
     {"name": "entry", "type": "list", "unit": null, "what": "one per day: title, updated, summary, link"}
    ]
