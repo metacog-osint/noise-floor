@@ -22,6 +22,7 @@
   <li><strong>Faulty avionics:</strong> an aircraft bad where its peers are fine is dropped for the day. A jammed flight is bad among bad neighbours and stays in.</li>
   <li><strong>Post-exposure:</strong> after an aircraft's first genuinely jammed cell-hour, later degraded reports 300 km or more away, among healthy peers, are tagged as carried over rather than counted as new interference.</li>
   <li><strong>Small samples:</strong> the cell score subtracts one bad aircraft (the formula GPSJam publishes), and maps colour only cells with 5 or more aircraft.</li>
+  <li><strong>Named areas:</strong> the share for a named area counts only cells that three or more aircraft crossed that day, as the map does. It is not given when fewer than 50 aircraft-cells are left (an aircraft-cell is one aircraft in one map cell on one day).</li>
 </ul>
 <h3>Known biases</h3>
 <ul>
