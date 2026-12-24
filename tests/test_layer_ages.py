@@ -39,13 +39,14 @@ def test_values():
         put(rel, "gnss-notams-index.json", {"days": {"2026-12-21": {}, "2026-12-22": {}}, "checked_at": "2026-12-23T19:00:00Z"})
         put(rel, "igra-summary.json", {"made": "2026-12-21T11:56:12Z"})
         put(rel, "watch-status.json", WATCH)
-        cur = {"generated": "2026-12-23T20:00:00Z", "sources": [{"id": "noaa-swpc", "stale": False}]}
+        cur = {"generated": "2026-12-23T20:00:00Z", "sources": [{"id": "noaa-swpc", "stale": True, "feeds": [
+            {"name": "kp", "stale": True}, {"name": "scales", "stale": False}]}]}
         put(site, "data/swx/current.json", cur)
         v = L.values(rel, site)
         assert v == {"gps_tests_updated": "2026-12-23T19:16Z", "notams_day": "2026-12-22", "sonde_day": "2026-12-23",
                      "wmo_sonde_day": "2026-12-22", "igra_made": "2026-12-21T11:56:12Z", "milair_day": "2026-12-22",
                      "swx_generated": "2026-12-23T20:00:00Z", "watch_generated": "2026-12-23T20:53Z"}, v
-        cur["sources"][0]["stale"] = True                  # NOAA down: a new file without a current reading is not fresh
+        cur["sources"][0]["feeds"][1]["stale"] = True                # NOAA down: a new file without a current reading is not fresh
         put(site, "data/swx/current.json", cur)
         assert L.values(rel, site)["swx_generated"] is None
         assert all(B._when(x) for x in v.values()), "board.py reads every one of these"

@@ -14,7 +14,7 @@ import re
 
 ROWS = [
     ("gps_tests", "Announced US GPS tests", "gps_tests_updated", "hours", 48),
-    ("notams", "Notices to airmen that name GNSS", "notams_day", "days", 2),
+    ("notams", "Notices to airmen that name GNSS", "notams_day", "days", 3),
     ("sonde", "Weather balloons near watched areas", "sonde_day", "days", 3),
     ("wmo_sonde", "Weather balloons, reports worldwide", "wmo_sonde_day", "days", 3),
     ("igra", "Weather balloons, wind-loss history", "igra_made", "days", 14),
@@ -42,9 +42,11 @@ def _newest_day(listing, release, name):
 
 
 def _swx(cur):
-    """When the space weather file was made; None while NOAA's readings in it are not current, whatever its own age."""
-    noaa = next((s for s in (cur or {}).get("sources") or [] if s.get("id") == "noaa-swpc"), None)
-    return cur.get("generated") if noaa and not noaa.get("stale") else None
+    """When the space weather file was made; None while NOAA's scales in it are not current, whatever the file's own age.
+    One of NOAA's other feeds running late (Kp was, on 24 Dec 2026) does not count: the file says so itself."""
+    noaa = next((s for s in (cur or {}).get("sources") or [] if s.get("id") == "noaa-swpc"), None) or {}
+    scales = next((f for f in noaa.get("feeds") or [] if f.get("name") == "scales"), {"stale": True})
+    return None if scales.get("stale") else cur.get("generated")
 
 
 def values(release, site):
