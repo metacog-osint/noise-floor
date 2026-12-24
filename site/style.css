@@ -319,7 +319,8 @@ main > .checks-full { max-width: none; }   /* a list or table as wide as the pag
 .lyr-key-hot { width: .95rem; height: .95rem; border-radius: 50%; background: var(--fg); color: var(--card); font-size: .6rem; font-weight: 700; line-height: .95rem; text-align: center; vertical-align: 0; }
 .hot { margin: .75rem 0 1rem; }
 .hot h2 { margin: 0 0 .25rem; font-size: var(--fs-lg, 1.15rem); }
-.hot-list { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: .5rem .9rem; }
+.hot-more { margin: .5rem 0 0; }
+.hot-list { list-style: none; padding: 0; max-width: none; margin: .5rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: .5rem .9rem; }
 .hot-list li { display: flex; gap: .55rem; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--r-s); padding: .45rem .6rem; background: var(--card); }
 .hot-n { flex: 0 0 auto; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 0; background: var(--fg); color: var(--card); font: inherit; font-weight: 700; font-size: var(--fs-sm); cursor: pointer; }
 .hot-name { font-weight: 600; text-align: left; }
@@ -396,9 +397,8 @@ main > .checks-full { max-width: none; }   /* a list or table as wide as the pag
 .sw-under { background: repeating-linear-gradient(135deg, var(--map-thin) 0 1px, transparent 1px 4px); outline: 1px solid var(--map-thin); }
 .tl-hours #hr-read { flex-basis: 100%; min-width: 0; }
 .tl-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-s); padding: .2rem .5rem; font-size: var(--fs-sm); white-space: nowrap; box-shadow: 0 2px 8px var(--shadow); }
-#events h3 { margin: 1.25rem 0 .3rem; font-size: var(--fs-md); }
-#events td { white-space: nowrap; }
-#events td.mut { color: var(--mut); }
+#ev-anom td:not(:nth-child(3)), #ev-burst td:not(:nth-child(2)) { white-space: nowrap; }   /* the place may wrap */
+#events .ctl.check { flex-wrap: wrap; }
 .ev-key { display: inline-flex; align-items: center; gap: .35rem; margin-left: .6rem; color: var(--mut); font-size: var(--fs-sm); }
 .ev-key i { display: inline-block; }
 .ev-key .ev-area { width: .95rem; height: .75rem; border: 2px solid var(--map-event); border-radius: 2px; margin-left: .2rem; }
@@ -407,15 +407,25 @@ main > .checks-full { max-width: none; }   /* a list or table as wide as the pag
 .ev-key .ev-notam { width: .8rem; height: .8rem; border-radius: 50%; border: 1.5px dotted var(--map-notam); margin-left: .5rem; }
 .nt-group { margin: .5rem 0; }
 .nt-group > summary { cursor: pointer; font-weight: 600; }
-.nt-item { padding: .45rem 0; border-top: 1px solid var(--line-2); }
+.nt-item { border-top: 1px solid var(--line-2); }
+.nt-item > summary { display: grid; grid-template-columns: 1.1fr 1.4fr 1.2fr; gap: .2rem 1rem; padding: .35rem 0; cursor: pointer; list-style: none; font-size: var(--fs-sm); }
+.nt-item > summary::-webkit-details-marker { display: none; }
+.nt-item > summary > span { min-width: 0; }
+.nt-place { font-weight: 600; padding-left: 1.1em; text-indent: -1.1em; }
+.nt-place::before { content: "▸"; display: inline-block; width: 1.1em; text-indent: 0; color: var(--mut); }
+.nt-item[open] .nt-place::before { content: "▾"; }
+.nt-dates { color: var(--mut); }
+.nt-item > .nt-head { margin: .1rem 0 0; }
+.nt-item > .nt-text { margin-bottom: .6rem; }
+@media (max-width: 44rem) {
+  .nt-item > summary { grid-template-columns: 1fr; gap: 0; }
+  .nt-item > summary > span:not(.nt-place) { padding-left: 1.1em; }
+}
 .nt-head { font-size: var(--fs-sm); color: var(--ink-2); }
 .nt-head b { color: var(--fg); }
 .nt-text { font-family: var(--mono); font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 52rem; margin-top: .15rem; }
-.nt-text summary { cursor: pointer; font-family: inherit; }
 .nt-new { font-size: var(--fs-sm); font-weight: 600; color: var(--map-notam); }
 #ev-tests:not(:empty) { margin: .2rem 0 .4rem; }
-details.ev-how { margin: .4rem 0 1.6rem; font-size: var(--fs-sm); }
-details.ev-how summary { cursor: pointer; color: var(--acc); }
 .ev-note { display: block; font-size: var(--fs-xs); color: var(--mut); }   /* second line of an event's row: A350/A380 share and announced test */
 button.linkish { font: inherit; font-size: var(--fs-sm); color: var(--acc); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .chart-card { background: var(--surface-chart); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.125rem .875rem; margin: 1.25rem 0; }
