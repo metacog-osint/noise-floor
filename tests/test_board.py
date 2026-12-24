@@ -392,6 +392,54 @@ def test_changes_ties_break_on_region():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_brief_old_data():
+    """More than 2 UTC days after the newest aircraft day, the brief opens with that day and never says "this week"."""
+    area, near = BRIEF_AREA, BRIEF_NEAR
+    def board(built, day="2026-12-30", new=2, below=1, span=7, first="2026-12-24"):
+        return {"built_utc": built, "freshness": {"aircraft_day": day}, "hotspots": {"areas": [area("Caucasus", 20.0, 13.0, 7.0)]},
+                "changes": {"day": day, "regions_today": 9, "last7": {"from": first, "to": day, "calendar_days": span}, "new": near("Doha", "Riga")[:new],
+                            "new_count": new, "below": near("Manama")[:below], "below_count": below},
+                "standing": {"count": 1, "rows": [{"near": "Tver", "share30_pct": 20.0}]}}
+    for built in ("2026-12-31T05:00Z", "2027-01-01T23:59Z"):                       # 1 and 2 days old: as every day
+        s = B.brief(board(built))
+        assert s.startswith(M) and "this week" in s and "No new aircraft data" not in s, s
+    for built in ("2027-01-02T00:00Z", "2027-01-05T12:00Z", "2027-01-11T12:00Z"):  # 3, 6 and 12 days old
+        s = B.brief(board(built))
+        assert s == ("No new aircraft data since 30 Dec 2026, so this describes that day and the days before it. "
+                     + M + "above its usual level over the Caucasus. GPS interference started in two areas in the week to "
+                     "30 Dec 2026, near Doha and Riga; it fell below jamming scale in one, near Manama. Standing GPS "
+                     "interference went on in one area, near Tver: a median of 20% of aircraft there had severe GPS error "
+                     "over the 30 days to 30 Dec 2026."), s
+        for new, below in ((0, 0), (0, 1), (1, 0)):
+            b = board(built, new=new, below=below)
+            assert B.brief(b).startswith("No new aircraft data since 30 Dec 2026") and "this week" not in B.brief(b) + B.summary_line(b)
+        assert "2 new in the week to 30 Dec 2026" in B.summary_line(board(built))
+    # the source resumes on 12 Jan with 31 Dec to 11 Jan still missing: current, but the 7 map days span 19 dates
+    s = B.brief(board("2027-01-13T06:00Z", day="2027-01-12", first="2026-12-25", span=19))
+    assert s.startswith(M) and "started in two areas in the last 7 days with data (25 Dec 2026 to 12 Jan 2027), near Doha" in s, s
+    assert "this week" not in s
+    b = board("2027-01-11T12:00Z")
+    b["hotspots"] = b["changes"] = b["standing"] = None
+    assert B.brief(b) == ""                                                        # nothing to describe
+
+
+def test_changes_dates_its_week():
+    """changes() says which dates its 7 map days cover: a 12-day gap from 31 Dec to 11 Jan is inside them."""
+    tmp = tempfile.mkdtemp()
+    try:
+        places = _places(tmp, [])
+        os.makedirs(os.path.join(tmp, "data", "gnss"))
+        days = [{"day": f"2026-12-{d:02d}"} for d in range(11, 31)]
+        for d in days + [{"day": "2027-01-12"}]:
+            json.dump({"cols": COLS, "cells": [[hexes_in(h3.latlng_to_cell(0.0, 0.0, 2), 1)[0], 10, 0, 0, 10, 0, 0, 0]]},
+                      open(os.path.join(tmp, "data", "gnss", f"{d['day']}.json"), "w"))
+        assert B.changes(tmp, days, places)["last7"] == {"from": "2026-12-24", "to": "2026-12-30", "calendar_days": 7}
+        assert B.changes(tmp, days + [{"day": "2027-01-12"}], places)["last7"] == \
+            {"from": "2026-12-25", "to": "2027-01-12", "calendar_days": 19}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_brief_country_names():
     """A country name reads 'in Turkey'; a place keeps 'near Tel Aviv'."""
     s = B.brief({"changes": {"new": [], "new_count": 0,
