@@ -1,5 +1,8 @@
 # GPS receivers of ESA's Swarm satellites: held-out test, 24 Dec 2026
 
+**Later test:** the P(Y) signal in the same files does find a region outside this block
+(`docs/validation/swarm-pcode.md`).
+
 **Result:** all eight checks hold, and the map is still not useful as a layer. On 21 held-out days it flagged one block
 of cells, from western Europe to western Kazakhstan. It flagged none of the 59 jammed cell-days anywhere else, and an
 average of the other days matches the aircraft slightly better than the day's own map does. Section 5 has the detail.
