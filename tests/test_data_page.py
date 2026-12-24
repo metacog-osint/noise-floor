@@ -43,7 +43,9 @@ def test_script_example():
                          "newest": {"url": base.format(month="2026-12", day="2026-12-22")}, "url_template": base}]}
     asked = []
 
-    def fake(url, *a, **k):
+    def fake(ask, *a, **k):
+        assert "Python" not in ask.get_header("User-agent", "Python"), "the site answers 403 to Python's default name"
+        url = ask.full_url
         asked.append(url)
         return io.BytesIO(json.dumps(cat if url.endswith("/data/catalog.json") else {"day": url[-21:-11], "episodes": 7}).encode())
     real, urllib.request.urlopen = urllib.request.urlopen, fake

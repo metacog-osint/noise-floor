@@ -16,8 +16,9 @@ time, never renamed or removed, within version `nf-catalog/1`.
 ```python
 import json, urllib.request
 
-def get(url):
-    return urllib.request.urlopen(url).read()
+def get(url):                            # the site refuses Python's default name, so give the script one
+    ask = urllib.request.Request(url, headers={"User-Agent": "my-script"})
+    return urllib.request.urlopen(ask).read()
 
 catalog = json.loads(get("https://noisefloor.theintelligence.company/data/catalog.json"))
 sets = {d["id"]: d for d in catalog["datasets"]}

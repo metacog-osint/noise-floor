@@ -217,8 +217,9 @@
 <p>This finds a dataset's newest file and downloads it. Python's standard library is enough.</p>
 <pre><code>import json, urllib.request
 
-def get(url):
-    return json.loads(urllib.request.urlopen(url).read())
+def get(url):                            # the site refuses Python's default name, so give the script one
+    ask = urllib.request.Request(url, headers={"User-Agent": "my-script"})
+    return json.loads(urllib.request.urlopen(ask).read())
 
 catalog = get("https://noisefloor.theintelligence.company/data/catalog.json")
 sets = {d["id"]: d for d in catalog["datasets"]}
