@@ -189,11 +189,12 @@ def test_brief_live_board():
                      "below": near("Tel Aviv", "Doha", "Lviv", "Yerevan", "Tianjin", "Kushiro"), "below_count": 6}}
     assert B.brief(b) == ("GPS interference started in five areas this week, among them Peshawar and Las Vegas; "
                           "it fell below jamming scale in six, including Tel Aviv. "
-                          + M + "below its usual level over Kaliningrad (Russia) and the southern Black Sea."), B.brief(b)
+                          + M + "26.3% over Kaliningrad (Russia), against a usual 41%, and 21.7% over the southern Black Sea, "
+                            "against a usual 38.6%."), B.brief(b)
 
 
 def test_brief_watched_areas():
-    """Sentence 1: today's share against the 30 days before, 5 points either way; small areas say nothing."""
+    """Sentence 1: an area 5 points or more from its 30-day median gives both numbers; small areas say nothing."""
     area = BRIEF_AREA
     held = [area("Kaliningrad and approaches", 37.9, 41.7, -3.8), area("Southern Black Sea offshore Turkey", 37.6, 38.9, -1.2),
             area("Caucasus", 13.4, 13.9, -0.5), area("Cyprus–Levant", 1.6, 2.8, -1.2)]
@@ -201,17 +202,18 @@ def test_brief_watched_areas():
     assert one(held) == M + "near its usual level over Kaliningrad (Russia) and the southern Black Sea."
     assert one([area("Kaliningrad and approaches", 37.9, 41.7, -3.8)]) == M + "near its usual level over Kaliningrad (Russia)."
     assert one([area("Caucasus", 20.0, 13.0, 7.0), area("Cyprus–Levant", 1.6, 2.8, -1.2)]) == \
-        M + "above its usual level over the Caucasus."
-    assert one([area("Caucasus", 18.9, 13.9, 5.0)]) == M + "above its usual level over the Caucasus."     # 5 points exactly counts
+        M + "20% over the Caucasus, against a usual 13%."
+    assert one([area("Caucasus", 18.9, 13.9, 5.0)]) == M + "18.9% over the Caucasus, against a usual 13.9%."     # 5 points exactly counts
     assert one([area("Caucasus", 18.8, 13.9, 4.9)]) == M + "near its usual level over the Caucasus."
-    assert one([area("Caucasus", 8.4, 13.4, -5.0)]) == M + "below its usual level over the Caucasus."
+    assert one([area("Caucasus", 8.4, 13.4, -5.0)]) == M + "8.4% over the Caucasus, against a usual 13.4%."
     mixed = [area("Kaliningrad and approaches", 48.0, 41.0, 7.0), area("Caucasus", 7.0, 13.0, -6.0), area("Foo", 30.0, 30.0, 0.0)]
-    assert one(mixed) == M + "above its usual level over Kaliningrad (Russia)."    # held and below-normal areas unnamed
+    assert one(mixed) == M + "48% over Kaliningrad (Russia), against a usual 41%."    # held and below-normal areas unnamed
     mixed2 = [area("Kaliningrad and approaches", 48.0, 41.0, 7.0), area("Strait of Hormuz / Gulf of Oman", 20.0, 9.0, 11.0),
               area("Caucasus", 7.0, 13.0, -6.0), area("Western Black Sea coast", 6.0, 12.0, -6.0), area("Unlisted", 5.5, 12.0, -6.5)]
-    assert one(mixed2) == M + "above its usual level over Kaliningrad (Russia) and the Strait of Hormuz.", one(mixed2)
+    assert one(mixed2) == (M + "48% over Kaliningrad (Russia), against a usual 41%, and 20% over the Strait of Hormuz, "
+                           "against a usual 9%."), one(mixed2)
     assert one([area("Cyprus–Levant", 1.6, 2.8, -1.2), area("Strait of Hormuz / Gulf of Oman", 4.9, 2.0, 2.9)]) == ""   # below 5%
-    assert one([area("Cyprus–Levant", 1.0, 6.5, -5.5)]) == M + "below its usual level over Cyprus and the Levant."     # usually 5%+
+    assert one([area("Cyprus–Levant", 1.0, 6.5, -5.5)]) == M + "1% over Cyprus and the Levant, against a usual 6.5%."     # usually 5%+
     assert one([area("Caucasus", None, 13.0, None), {"name": "Caucasus", "today": 9.0, "median30": None, "change": None}]) == ""
     assert B.brief({"hotspots": None}) == B.brief({}) == ""                  # a failed section leaves its sentence out
 
@@ -245,9 +247,9 @@ def test_brief_order():
                                 "changes": {"new": near("Doha") * n, "new_count": n, "below": near("Manama"), "below_count": 1}})
     started = "GPS interference started in one area this week, near Doha; it fell below jamming scale in one, near Manama."
     none = "GPS interference fell below jamming scale in one area, near Manama; it started in none this week."
-    above = M + "above its usual level over the Caucasus."
+    above = M + "20% over the Caucasus, against a usual 13%."
     near_usual = M + "near its usual level over the Caucasus."
-    below = M + "below its usual level over the Caucasus."
+    below = M + "7% over the Caucasus, against a usual 13%."
     assert say([up], 1) == f"{above} {started}"             # something above normal: the areas lead
     assert say([up, area("Cyprus–Levant", 7.0, 13.0, -6.0)], 0) == f"{above} {none}"      # the below-normal area is left out
     assert say([down], 1) == f"{started} {below}"           # nothing above: new interference leads
@@ -415,7 +417,7 @@ def test_brief_old_data():
     for built in ("2027-01-02T00:00Z", "2027-01-05T12:00Z", "2027-01-11T12:00Z"):  # 3, 6 and 12 days old
         s = B.brief(board(built))
         assert s == ("No new aircraft data since 30 Dec 2026, so this describes that day and the days before it. "
-                     + M + "above its usual level over the Caucasus. GPS interference started in two areas in the week to "
+                     + M + "20% over the Caucasus, against a usual 13%. GPS interference started in two areas in the week to "
                      "30 Dec 2026, near Doha and Riga; it fell below jamming scale in one, near Manama. Standing GPS "
                      "interference went on in one area, near Tver: a median of 20% of aircraft there had severe GPS error "
                      "over the 30 days to 30 Dec 2026."), s
