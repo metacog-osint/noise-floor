@@ -2131,8 +2131,9 @@
     if (state.s6Show) parts.push(state.s6 ? "Sentinel-6 " + fmtDay(state.s6.day) + ": " + state.s6.raised_cells + " cells raised (score " +
       state.s6.threshold.toFixed(2) + " or more). Each cell, about 300 km across, is scored by how often the Sentinel-6A satellite's own GPS receiver " +
       "lost signal strength on all its links at once while it could see the cell, from up to 3,800 km away. Shading deepens with the score; outlined cells score 0.4 or more. It shows regions, not a transmitter site, " +
-      "and reaches 66°N. On 21 test days it separated jammed from clean areas about as well as CYGNSS does, but it rated the Gulf raised all year " +
-      "and did not show the spring 2026 rise there (see Validation). Source: Copernicus Sentinel-6A (PO.DAAC); contains modified Copernicus Sentinel data."
+      "and reaches 66°N. Read it as a map of where interference usually is. It says little about this particular day: on 23 test days, an average of " +
+      "the other days matched aircraft reports better than the day's own map did. It almost never marks Myanmar, where aircraft often find interference, " +
+      "and it did not show the Gulf's spring 2026 rise (see Validation). Source: Copernicus Sentinel-6A (PO.DAAC); contains modified Copernicus Sentinel data."
       : "No Sentinel-6 file within 3 days of this day (it runs about three days behind)." + nearest("s6", state.day));
     if (state.swmShow) parts.push(state.swm ? "Swarm, " + state.swm.days.length + " days to " + fmtDay(state.swm.day) + ": " + state.swm.strong_cells +
       " cells where GPS signals were " + state.swm.strong_db + " dB or more weaker than usual (darker) and " + state.swm.raised_cells + " where they were " + state.swm.raised_db +
@@ -2146,8 +2147,9 @@
       "for the COSMIC-2 satellites' GPS navigation antennas was raised while a satellite could see the cell, from up to 2,500 km away " +
       "(the forward antenna counts cells ahead, the backward one cells behind). Shading deepens with the score; outlined cells score 0.35 or more. " +
       "It covers about 45°S to 45°N and shows regions, not transmitter sites; north of the orbit (24°) a region can sit too far north or south. " +
-      "On 21 test days it separated jammed from clean areas well and followed the Gulf's spring 2026 rise, but within " +
-      "a region it doesn't track which days aircraft see interference (see Validation). " +
+      "Read it as a map of where interference usually is. It says little about this particular day: on 23 test days, an average of the other days " +
+      "matched aircraft reports as well as the day's own map did. Its scores rose in the Gulf when aircraft were jammed there in 2026, but it also marks " +
+      "the Gulf on most clean days. It misses most of the interference north of about 32°N (see Validation). " +
       "Source: UCAR COSMIC-2 (CDAAC), CC BY 4.0."
       : "No COSMIC-2 file within 3 days of this day (it runs about a day behind)." + nearest("cosmic2", state.day));
     if (state.lsShow) parts.push(state.ls ? "Limb S4 " + fmtDay(state.ls.day) + ": limb S4 measured along radio-occultation paths, which reads higher than a " +

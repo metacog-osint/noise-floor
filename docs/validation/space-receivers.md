@@ -214,3 +214,10 @@ missing day; no day was refetched or replaced. The method is as frozen in sectio
 - Its agreement with CYGNSS is lower than Sentinel-6A's (0.265 against 0.504).
 - Only three to five of the six satellites delivered data.
 - A map layer needs approval.
+
+### 5.3 Does the day's map beat an average? (24 Dec 2026)
+
+A later test on 23 unused days asked whether either map says something about the day itself. Both layers flag more than one
+region. For both, the mean of the other days matches aircraft at least as well as the day's own map (Sentinel-6A 0.982
+against 0.967, COSMIC-2 0.917 against 0.914). Read them as maps of where interference usually is. Details:
+`docs/validation/satellite-layers-day-check.md`.
