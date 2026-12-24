@@ -111,10 +111,10 @@ jobs:
           python3 tools/events_site.py "$RUNNER_TEMP/release-files" site || skip events "Graded events, newest monthly counts"
           wait "$SWX" || true; cat "$RUNNER_TEMP/swx.log"
           wait "$AREAS" || true; cat "$RUNNER_TEMP/areas.log"
-          python3 tools/board.py "$RUNNER_TEMP/release-files" site || echo "::warning::status board skipped; the home page shows its loading text"
+          python3 tools/board.py "$RUNNER_TEMP/release-files" site || echo "::warning::status board skipped; the Today page says it could not be loaded"
           if [ -e "$CACHE/.changed" ]; then rm "$CACHE/.changed"; echo "built=true" >> "$GITHUB_OUTPUT"; fi
-      # The feed's history log (release feed-history, contract rev 2.1): fills last_change. A failure leaves the feed as
-      # built, without it, and saves nothing, so a bad run cannot overwrite the log.
+      # The feed's history log (release feed-history, contract rev 2.1): fills last_change, which the contract requires. A
+      # failure saves nothing, so a bad run cannot overwrite the log, and the next step keeps the last published feed.
       - name: Log the feed's changes (release feed-history)
         id: feedhistory
         if: steps.pick.outputs.sha != ''
@@ -124,6 +124,13 @@ jobs:
         run: |
           python3 tools/feed_history.py pull "$RUNNER_TEMP/feed-history"
           python3 tools/feed_history.py run site "$RUNNER_TEMP/feed-history"
+      # The feed is one file of many: when it is missing (its builder or the status board failed) or breaks its contract
+      # (kit linter: NaN and Infinity, schema, revision rules; or a field other programs read), the last published feed
+      # stays in its place and the rest of the site goes out. board.json names the fault, and a step after the upload turns the run red.
+      - name: Check the feed, or keep the last published one
+        id: feedguard
+        if: steps.pick.outputs.sha != ''
+        run: python3 tools/feed_guard.py site
       - name: Subscribable feeds (Atom and JSON Feed, site/feeds/)
         if: steps.pick.outputs.sha != ''
         continue-on-error: true
@@ -134,9 +141,6 @@ jobs:
         if: steps.pick.outputs.sha != ''
         continue-on-error: true
         run: python3 tools/catalog.py "$RUNNER_TEMP/release-files" site
-      - name: Lint the feed (kit linter; NaN and Infinity, schema, revision rules)
-        if: steps.pick.outputs.sha != ''
-        run: python3 doctrine/kit/tic.py lint site/data/feed.geojson --doctrine doctrine
       - name: Save the release-file cache
         if: steps.files.outputs.changed == 'true' || steps.files.outputs.built == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -173,7 +177,7 @@ jobs:
           echo "::error::Cloudflare Pages deploy failed three times"; exit 1
 
       - name: Save the feed history (release feed-history)
-        if: steps.pick.outputs.sha != '' && steps.feedhistory.outcome == 'success'
+        if: steps.pick.outputs.sha != '' && steps.feedhistory.outcome == 'success' && steps.feedguard.outputs.kept == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/feed_history.py push "$RUNNER_TEMP/feed-history"
@@ -192,13 +196,22 @@ jobs:
         if: ${{ !cancelled() && steps.pick.outputs.sha != '' }}
         run: python3 tools/catalog.py --check site
 
+      # After the upload: the site is out, and the run still shows that something failed.
+      - name: A fault in the feed or the status board turns the run red
+        if: ${{ !cancelled() && steps.pick.outputs.sha != '' && (steps.feedguard.outputs.fault != '' || steps.feedhistory.outcome == 'failure') }}
+        env:
+          FAULT: ${{ steps.feedguard.outputs.fault }}
+        run: |
+          echo "::error::${FAULT:-the feed history step failed; the feed passed its checks and is published}"; exit 1
+
       # Private archive: the feed history log as this run left it ($RUNNER_TEMP/feed-history) also goes to the PRIVATE
       # repo metacog-osint/tic-archive (tools/tic_archive.py, lane feedlog: release noisefloor-feedlog-YYYY-MM, a
       # snapshot per run, only new content uploaded, nothing replaced or deleted). The release feed-history replaces
       # state.json, health.json and today's open log each run; the archive keeps every version, also when the push
-      # above failed. Only when the log step ran. A missing token or a failed put turns the run red, after the deploy.
+      # above failed. Only when the log step ran and its feed is the one published. A missing token or a failed put turns
+      # the run red, after the deploy.
       - name: Private archive (feed history log, to tic-archive)
-        if: ${{ !cancelled() && steps.pick.outputs.sha != '' && steps.feedhistory.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.pick.outputs.sha != '' && steps.feedhistory.outcome == 'success' && steps.feedguard.outputs.kept == 'true' }}
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
