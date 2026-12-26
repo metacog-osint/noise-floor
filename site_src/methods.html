@@ -19,6 +19,7 @@
 <ul>
   <li><strong>Only the aircraft's own GNSS:</strong> version-2 reports of type <code>adsb_icao</code>. Multilateration, TIS-B and rebroadcast positions are dropped.</li>
   <li><strong>Airborne only</strong> (1,000 ft or more), sampled at most every 30 s per aircraft, so fast and slow reporters weigh alike.</li>
+  <li><strong>Recent accuracy readings:</strong> a position is graded only by an accuracy reading the aircraft sent within 60 seconds of it. An aircraft with no such reading in a cell is counted as "accuracy unknown" and is left out of the share. Worldwide that is about 0.7% of the aircraft heard, and near strong interference it can pass 10%.</li>
   <li><strong>Faulty avionics:</strong> an aircraft bad where its peers are fine is dropped for the day. A jammed flight is bad among bad neighbours and stays in.</li>
   <li><strong>Post-exposure:</strong> after an aircraft's first genuinely jammed cell-hour, later degraded reports 300 km or more away, among healthy peers, are tagged as carried over rather than counted as new interference.</li>
   <li><strong>Small samples:</strong> the cell score subtracts one bad aircraft (the formula GPSJam publishes), and maps colour only cells with 5 or more aircraft.</li>

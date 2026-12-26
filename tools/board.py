@@ -165,6 +165,16 @@ def usual(values, nd=0):
     return m if nd else int(m)
 
 
+def unknown_share(unknown, graded):
+    """{"unknown", "unknown_pct"}: aircraft-cells heard with no accuracy reading within a minute of any report there, and
+    their share of all aircraft-cells heard in the same cells. A severe share leaves them out, so it rests on fewer aircraft
+    than were heard. {} when the day's files don't count them; no percentage under AREA_MIN_SAMPLE aircraft-cells."""
+    if unknown is None or graded is None:
+        return {}
+    heard = unknown + graded
+    return {"unknown": unknown, "unknown_pct": round(100 * unknown / heard, 1) if heard >= AREA_MIN_SAMPLE else None}
+
+
 def hotspots(trend):
     out = []
     days = trend["days"]
@@ -177,7 +187,8 @@ def hotspots(trend):
         med = statistics.median(prior) if prior else None
         out.append({"name": name, "label": SHORT.get(name, name), "box": r.get("box"), "today": today, "median30": None if med is None else round(med, 1),
                     "change": None if today is None or med is None else round(today - med, 1),
-                    "series": sh[-30:], "aircraft_hexes": (r.get("aircraft_hexes") or [None])[-1]})
+                    "series": sh[-30:], "aircraft_hexes": (r.get("aircraft_hexes") or [None])[-1],
+                    **unknown_share((r.get("unknown") or [None])[-1], (r.get("aircraft_hexes") or [None])[-1])})
     out.sort(key=lambda x: -(x["today"] or 0))
     return {"day": days[-1], "measure": trend.get("measure"), "areas": out}
 
@@ -261,6 +272,7 @@ def changes(site, days, places):
         if m and m.get("cells"):
             per_day[day] = jam_regions(m["cells"], m["cols"])
             totals[day] = region_totals(m["cells"], m["cols"])
+            unknown = sum(c[m["cols"].index("unknown")] for c in m["cells"]) if "unknown" in m["cols"] else None   # the newest day's is kept
             testable[day] = testable_regions(m["cells"], m["cols"])
     ds = sorted(per_day)
     if len(ds) < 14:
@@ -314,7 +326,7 @@ def changes(site, days, places):
     return {"day": ds[-1], "last7": {"from": last7[0], "to": last7[-1], "calendar_days": _days_between(last7[0], last7[-1]) + 1},
             "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
             "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0],
-                      "aircraft_hexes_usual": usual([n for n, _ in world])},
+                      "aircraft_hexes_usual": usual([n for n, _ in world]), **unknown_share(unknown, world[-1][0])},
             "short_day": short_day(ds[-1], [n for n, _ in world]), "new": new[:8], "new_count": len(new),
             "first_seen": first_seen[:8], "first_seen_count": len(first_seen),
             "below": below[:8], "below_count": len(below), "ended": ended[:8], "ended_count": len(ended),

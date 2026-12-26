@@ -101,7 +101,7 @@ def test_day():
     try:
         raw = build_day(tmp, "2025-10-16")
         out = os.path.join(tmp, "out")
-        s = P.run("2025-10-16", tmp, out, workers=2)
+        s = P.run("2025-10-16", tmp, out, workers=2, reading="carried")     # the traces carry NACp once: test_reading_rules has the near rule
         assert s["input_sha256"] == hashlib.sha256(raw).hexdigest() and s["input_bytes"] == len(raw), "hash of the joined parts"
         assert s["files"] == 29 and s["non_icao"] == 1, s
         assert s["avionics_suspects"] == 1 and s["avionics_suspect_centroids"][0][3] == "C42", s["avionics_suspect_centroids"]
@@ -139,7 +139,7 @@ def test_day():
         assert len(lp_min) == 60 and all(r["bad_nacp"] == 1 and r["latched"] == 1 for r in lp_min), "latched minutes"
         q_cell = q["h3"]
         assert not [r for r in m if r["h3"] == q_cell], "dropped suspect leaves no bad minutes"
-        assert json.load(open(os.path.join(out, "2025-10-16.summary.json")))["method_version"] == P.METHOD_VERSION
+        assert json.load(open(os.path.join(out, "2025-10-16.summary.json")))["method_version"] == P.VERSIONS["carried"]
     finally:
         shutil.rmtree(tmp)
 
@@ -223,8 +223,8 @@ def test_position_loss():
     try:
         build_day(tmp, "2025-10-16")
         off, on = os.path.join(tmp, "off"), os.path.join(tmp, "on")
-        s_off = P.run("2025-10-16", tmp, off, workers=2)
-        s_on = P.run("2025-10-16", tmp, on, workers=2, position_loss=True)
+        s_off = P.run("2025-10-16", tmp, off, workers=2, reading="carried")
+        s_on = P.run("2025-10-16", tmp, on, workers=2, position_loss=True, reading="carried")
         for name in ("2025-10-16.parquet", "2025-10-16.hourly.parquet", "2025-10-16.minute.parquet"):
             assert pq.read_table(os.path.join(off, name)).equals(pq.read_table(os.path.join(on, name))), name
         assert "position_loss" not in s_off and not os.path.exists(os.path.join(off, "2025-10-16.loss.parquet"))
@@ -294,8 +294,8 @@ def test_reading_rules():
             assert {k: got.get(k, 0) + unk.get(k, 0) for k in set(got) | set(unk)} == main, (main, got, unk)
         # the near rule as the main set, alone and with the other rule beside it: the same tables either way
         near, old = os.path.join(tmp, "near"), os.path.join(tmp, "old")
-        s2 = P.run("2025-10-16", tmp, near, workers=2, position_loss=True, reading="near")
-        assert s2["method_version"] == "1.6" and s2["position_loss"] == s["position_loss"], s2
+        s2 = P.run("2025-10-16", tmp, near, workers=2, position_loss=True)       # the default rule
+        assert P.READING == "near" and s2["method_version"] == "1.6" and s2["position_loss"] == s["position_loss"], s2
         P.run("2025-10-16", tmp, near + "2", workers=2, reading="near", other_out=old)
         for name in ("parquet", "hourly.parquet", "minute.parquet", "region_hourly.parquet", "unknown.parquet"):
             t = pq.read_table(os.path.join(fresh, f"2025-10-16.{name}"))

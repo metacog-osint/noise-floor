@@ -1,11 +1,14 @@
 # How old an accuracy reading may be
 
-**Status:** tested on ten days, 24 Dec 2026. The control and marks A and B passed. Mark C failed. The published tables are unchanged.
+**Status:** tested on ten days, 24 Dec 2026. The control and marks A and B passed. Mark C failed.
+The published tables use this rule from 25 Dec 2026 (method version 1.6), and every day from 1 Oct 2025 was made again with it. The
+count of aircraft with unknown accuracy is shown beside the severe share, because of the failed mark. The earlier files are in the
+releases `superseded` and `superseded-pnt-YYYY-MM`.
 The plan and the marks below were written before the ten days were run.
 
 ## The question
-About one trace point in four carries NACp and NIC. Between those points `pipeline/pnt_daily.py` keeps the last value,
-with no time limit. After a break in an aircraft's track, an old value can grade a report in a cell the aircraft reached
+About one trace point in four carries NACp and NIC. Between those points `pipeline/pnt_daily.py` kept the last value,
+with no time limit. After a break in an aircraft's track, an old value could grade a report in a cell the aircraft reached
 much later.
 
 Two days, 16 and 19 Dec 2026, were measured first. Each severe reading (NACp < 8) was compared with the

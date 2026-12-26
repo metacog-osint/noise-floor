@@ -36,11 +36,12 @@ Method (docs/method-card.md):
     core tables, which come out the same with or without it.
 
   * Reading rule (--reading; docs/validation/reading-age.md). About one trace point in four carries NACp and NIC.
-      carried (v1.4): the last value grades every report until a new one arrives, with no time limit.
+      carried (v1.4): the last value grades every report until a new one arrives, with no time limit. The rule of the
+        files published before 25 Dec 2026 (releases superseded and superseded-pnt-YYYY-MM).
       near (v1.6): a value over READING_MAX_S old is replaced by the aircraft's next one if that comes within
         READING_MAX_S, and otherwise the report's accuracy is unknown. An aircraft whose reports in a hex are all unknown
         is left out of `aircraft` there and counted in <day>.unknown.parquet, so its presence isn't lost.
-    The reports kept are the same under both rules. READING is the default. --other-out DIR also writes the set under the
+    The reports kept are the same under both rules. READING is the default, near. --other-out DIR also writes the set under the
     other rule, from the same read.
 
 Input is the day's tar, or its split parts (.tar.aa, .tar.ab ...), read as one stream without unpacking. The raw
@@ -83,7 +84,7 @@ from multiprocessing import Pool
 
 import h3, orjson
 
-READING = "carried"     # the reading rule of the published tables: carried or near (see above)
+READING = "near"        # the reading rule of the published tables: carried or near (see above)
 VERSIONS = {"carried": "1.4", "near": "1.6"}    # 1.5 is --heavy-apart
 METHOD_VERSION = VERSIONS[READING]
 RES = 4

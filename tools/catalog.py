@@ -147,7 +147,10 @@ def entry(d, defs, listing, site, fresh):
     if 0 < len(missing) <= MAX_GAPS:
         out["missing"] = missing
     out["cadence"] = d["cadence"]
-    out["usual_publish"] = publish_times(by_day) if d.get("release") and d["status"] == "live" and by_day else None
+    # a release uploaded again as a whole (a changed method) says nothing about the usual time up to its last remade day
+    remade_to = defs.get("remade_to", {}).get(d.get("release"), "")
+    timed = {k: v for k, v in by_day.items() if k > remade_to}
+    out["usual_publish"] = publish_times(timed) if d.get("release") and d["status"] == "live" else None
     f = fresh.get(d.get("freshness_key"))
     out["freshness"] = f and {k: f.get(k) for k in ("key", "state", "newest", "age", "allowed", "unit")}
     out["licence"], out["credit"] = defs["licences"][d["licence"]], defs["credits"][d["credit"]]
