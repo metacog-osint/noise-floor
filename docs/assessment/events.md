@@ -197,8 +197,9 @@ each is a stated choice that a held-out test can later confirm or replace.
    shows ICAO-moderate scintillation or worse (S4 ≥ 0.5 or sigma-phi ≥ 0.4 rad) in a cell within 300 km of it, in an hour
    from 1 h before it starts to 1 h after it ends. Unlike N1 and N2 it doesn't need a storm: post-sunset equatorial
    scintillation happens at any Kp. Worse-than-93 m loss is never excused. The nowcast is archived from
-   21 Oct 2026 (ESA keeps only the current hour), and so far only about one hour in five is kept, because GitHub runs the
-   twice-hourly capture every 2–5 hours. No archived hour to 26 Oct reached moderate anywhere (highest S4 0.18, highest
+   21 Oct 2026 (ESA keeps only the current hour), and the archive has gaps, because GitHub runs the twice-hourly capture
+   late: it held about one hour in five to 26 Oct, 64% of hours from 21 Oct to 28 Dec, and 72% from 1 to 27 Dec
+   (counted 28 Dec 2026). No archived hour to 26 Oct reached moderate anywhere (highest S4 0.18, highest
    sigma-phi 0.19 rad), so N3 hasn't fired yet.
 3. **Announced test = partially corroborated, with the FAA test ID as the candidate.** As in v0.2 (rules S2 and A1); now
    frozen.
@@ -635,7 +636,7 @@ A full build takes about 4 minutes on this PC.
   - That is deliberate. "Multiple sources" raises support, not the verdict, and our own data never sets D1: the notice is the evidence of intent.
 - **The 10 m measure dominates the count.** Most events are 10 m-only departures from baseline. Those are weak signals: SBAS use, equipage and the ionosphere all move them. Filter on `effect_measure` (gross, both, capable, rf, dropout) when reading the register.
 - **Announced-test radius.** From v1.0, P1 uses the FL250 ring the map draws. Aircraft at cruise above FL250 can be affected farther out, so some effects of a real test now stay `open` (hint `test_partial` when part of the event matches). The site's event-panel tags still use the widest ring.
-- **Scintillation coverage is thin.** Rule N3 has the nowcast for about one hour in five since 21 Oct 2026, and nothing before. Moving the capture off GitHub's scheduler would close most gaps.
+- **Scintillation coverage has gaps.** Rule N3 has the nowcast for 64% of hours from 21 Oct to 28 Dec 2026 (72% from 1 to 27 Dec), and nothing before. Moving the capture off GitHub's scheduler would close most gaps.
 - **SBAS service problems have no verdict value.** They stay `open` with a hint. The plan's verdict list has nothing for a benign, non-natural system fault.
 - **Day-bounded events.** An event that runs across midnight UTC appears as two events. Level and CYGNSS observations have day resolution, so they link to anything nearby that day.
 - **Event IDs depend on the inputs.** An event ID is a hash of its member observations, so it stays the same across rebuilds as long as the inputs don't change. If an input day is reprocessed, or a CYGNSS grid is added, its event IDs change.
