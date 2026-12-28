@@ -8,7 +8,7 @@ This is an open-source picture of where the electromagnetic spectrum is being co
 
 - **Phase 1 is built and validated:** the PNT processor and its analysis, tested on 20 days. Key findings:
   - It finds the known Baltic, Black Sea and Caucasus hotspots.
-  - It reconstructs the 13–17 Oct 2025 EGNOS outage from aircraft data alone, to within an hour.
+  - It reconstructs the outage of the EGNOS aviation service on 13–17 Oct 2025 from aircraft data alone, to within an hour. The EGNOS Open Service had returned on 13 Oct.
   - It separates geomagnetic storms (10 m accuracy loss) from jamming-scale loss.
   - It recovers both bursts of the 22 Sep 2026 Bay Area GPS loss.
   - It tags aircraft whose avionics stay latched after crossing a jammed area.
