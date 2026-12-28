@@ -123,6 +123,18 @@ def test_work_round_trip_creates_release_once_and_never_replaces():
         assert LR.pull_work("smap", b, ["2026-12-01"], gh=gh, log=quiet) == []           # other layer's names
 
 
+def test_work_files_can_carry_another_local_ending():
+    with tempfile.TemporaryDirectory() as td:
+        store, a, b = (os.path.join(td, x) for x in ("store", "a", "b"))
+        put(td, "a", "2026-12-24.r3.parquet", "PAR1")
+        put(td, "a", "2026-12-24.r3.passes.parquet", "x")
+        gh, days = FakeGh(store), ["2026-12-24", "2026-12-25"]
+        assert LR.push_work("cygnss", a, days, gh=gh, log=quiet, ext=".r3.parquet") == ["2026-12-24"]
+        assert os.listdir(os.path.join(store, LR.WORK_TAG)) == ["cygnss.2026-12-24.parquet"]
+        assert LR.pull_work("cygnss", b, days, gh=gh, log=quiet, ext=".r3.parquet") == ["2026-12-24"]
+        assert os.listdir(b) == ["2026-12-24.r3.parquet"]
+
+
 def _stops_when_release_unreadable(mod, argv, env_token=True):
     """The job returns 1 and makes nothing when the release can't be read."""
     old = (LR.adopt_or_stop, os.environ.get("EARTHDATA_TOKEN"), sys.argv)

@@ -131,7 +131,7 @@ Six tuning days: pooled AUC 0.957 against the aircraft map. Held-out checks pre-
 its own step, and starts a site deploy when one uploads a day; COSMIC-2's map file comes from `cosmic2.yml`. Each job
 first copies in the day files its release already holds and skips those days (`tools/layer_release.py`), so the
 collectors task on the PC can run the same jobs alongside without making a day twice or replacing a published day.
-Sentinel-1 and SMAP keep each day's working table in the `layer-work` release between runs. The NISAR public export
+Sentinel-1 and SMAP keep each day's working table, and CYGNSS its daily grid, in the `layer-work` release between runs. The NISAR public export
 stays with the NISAR run, which builds the area states it reads. The step E receiver products are not published and
 stay off GitHub.
 
