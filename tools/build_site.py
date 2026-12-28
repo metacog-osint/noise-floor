@@ -55,15 +55,15 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{description}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Noisefloor">
+{canonical}<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Intelligence Company">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{og_url}">
-<meta property="og:image" content="{site}/og-card.png">
+<meta property="og:image" content="{site}/og-card.png?v={card_v}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Noisefloor, from The Intelligence Company: a daily, open picture of interference with satellite navigation and communications.">
+<meta property="og:image:alt" content="A map of Europe and the Middle East with orange cells where aircraft reported severe GPS error, beside the name Noisefloor.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -174,7 +174,9 @@ def render(meta, body, narrow=False, path=""):
     cls = f' class="{layout}"' if layout in ("wide", "home") else (' class="narrow"' if narrow else "")
     html = PAGE.format(title=e(meta["title"]), description=e(meta["description"]), nav=nav_html(meta.get("nav", "")),
                        subnav=subnav_html(meta.get("nav", "")), body=body, repo=REPO, main_class=cls, head=meta.get("head", ""),
-                       site=SITE, og_url=f"{SITE}/{path}")
+                       site=SITE, card_v=hashlib.sha256(open(os.path.join(SRC, "og-card.png"), "rb").read()).hexdigest()[:10],
+                       og_url=f"{SITE}/{path}",
+                       canonical='<meta name="robots" content="noindex">\n' if path == "404" else f'<link rel="canonical" href="{SITE}/{path}">\n')
     for f, v in ASSET_V.items():
         html = html.replace(f'"/{f}"', f'"/{f}?v={v}"')
     return html
@@ -382,6 +384,13 @@ def dataset_list(reg):
     return "\n".join(out)
 
 
+def sitemap(names):
+    """sitemap.xml: every page of the site but the 404 page, at the address it answers on."""
+    paths = sorted("" if n == "index.html" else n[:-5] for n in names if n != "404.html")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "".join(f"  <url><loc>{SITE}/{p}</loc></url>\n" for p in paths) + "</urlset>\n")
+
+
 def main(only=None):
     """Build site/ from site_src/. only: render just these pages (the deploy re-renders the page with the event tables after it adds
     a newer events-monthly.json); nothing else is written."""
@@ -419,9 +428,10 @@ def main(only=None):
     os.makedirs(os.path.join(OUT, "fonts"), exist_ok=True)
     for f in sorted(os.listdir(FONTS)):
         open(os.path.join(OUT, "fonts", f), "wb").write(open(os.path.join(FONTS, f), "rb").read())
-    open(os.path.join(OUT, "robots.txt"), "w", newline="\n").write("User-agent: *\nAllow: /\n")
+    open(os.path.join(OUT, "robots.txt"), "w", newline="\n").write(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
+    open(os.path.join(OUT, "sitemap.xml"), "w", newline="\n").write(sitemap(written))
     open(os.path.join(OUT, "favicon.ico"), "wb").write(open(os.path.join(SRC, "favicon.ico"), "rb").read())   # the TIC mark; browsers ask for /favicon.ico
-    open(os.path.join(OUT, "og-card.png"), "wb").write(open(os.path.join(SRC, "og-card.png"), "rb").read())   # link preview; source tools/og-card.html
+    open(os.path.join(OUT, "og-card.png"), "wb").write(open(os.path.join(SRC, "og-card.png"), "rb").read())   # link preview, drawn by tools/link_preview.py in tic-doctrine
     year, day, hour, short = ("public, max-age=31536000, immutable", "public, max-age=86400, stale-while-revalidate=604800",
                               "public, max-age=3600, stale-while-revalidate=86400", "public, max-age=300, stale-while-revalidate=3600")
     rules = [("/*", "X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n"
@@ -446,7 +456,7 @@ def main(only=None):
         dup = sorted({i for i in ids if ids.count(i) > 1})
         if dup:
             sys.exit(f"{name}: duplicate ids {dup}")
-    expected = {n.split("/")[0] for n in written} | set(ASSETS) | {"robots.txt", "favicon.ico", "og-card.png", "_headers", "_redirects", "data", "fonts", "feed.xml", "feeds"}   # written at deploy: feed.xml (site_days.py), feeds/ (site_feeds.py)
+    expected = {n.split("/")[0] for n in written} | set(ASSETS) | {"robots.txt", "sitemap.xml", "favicon.ico", "og-card.png", "_headers", "_redirects", "data", "fonts", "feed.xml", "feeds"}   # written at deploy: feed.xml (site_days.py), feeds/ (site_feeds.py)
     stray = sorted((set(os.listdir(OUT)) - expected) | ({f"reports/{f}" for f in os.listdir(os.path.join(OUT, "reports"))} - set(written)))
     if stray:
         sys.exit(f"unexpected files in site/: {stray} (remove them, or add them to the build)")
