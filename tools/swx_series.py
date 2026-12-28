@@ -153,11 +153,12 @@ def three_hour(samples, edges, key, now, days=7):
     return rows
 
 
-def hourly(protons, electrons, now, days=7):
-    """GOES protons (>= 10 MeV) and electrons (>= 2 MeV): the highest value in each UTC hour, oldest first."""
+def hourly(protons, electrons, now, days=7, protons100=()):
+    """GOES protons (>= 10 MeV, and >= 100 MeV when given) and electrons (>= 2 MeV): the highest value in each UTC
+    hour, oldest first."""
     by = {}
     lo = now - timedelta(days=days, hours=1)
-    for key, samples in (("protons_10mev_max", protons), ("electrons_2mev_max", electrons)):
+    for key, samples in (("protons_10mev_max", protons), ("electrons_2mev_max", electrons), ("protons_100mev_max", protons100)):
         for t, v in samples:
             if lo <= t <= now:
                 h = t.replace(minute=0, second=0, microsecond=0)
@@ -165,6 +166,7 @@ def hourly(protons, electrons, now, days=7):
                 if key not in row or v > row[key]:
                     row[key] = v
     return [{"start": iso(h), "protons_10mev_max": _sig(by[h].get("protons_10mev_max")),
+             "protons_100mev_max": _sig(by[h].get("protons_100mev_max")),
              "electrons_2mev_max": _sig(by[h].get("electrons_2mev_max"))} for h in sorted(by)]
 
 

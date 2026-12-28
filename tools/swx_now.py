@@ -529,8 +529,9 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
                         "electrons_2mev_pfu": _num(e2["flux"], 1) if e2 else None, "electrons_time": iso(ts(e2["time_tag"])) if e2 else None,
                         "electrons_alert_pfu": 1000, "satellite": f"GOES-{(pnow or e2)['satellite']}" if (pnow or e2) else None,
                         # the highest value in each UTC hour of the last 7 days, for a line against NOAA's levels
-                        "series": SER.hourly(pr, el, now),
+                        "series": SER.hourly(pr, el, now, protons100=SER.particle_samples(raw.get("protons"), ">=100 MeV")),
                         "series_note": "Highest GOES value in each UTC hour: protons at 10 MeV and above against 10 pfu (S1), "
+                                       "protons at 100 MeV and above (the radiation part's rule reads these), "
                                        "electrons at 2 MeV and above against NOAA's alert level"}
     cur["episodes"] = SER.episodes(kp_rows, xr, pr)
     cur["episodes_rule"] = SER.RULE

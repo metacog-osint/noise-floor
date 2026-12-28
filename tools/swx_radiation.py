@@ -83,7 +83,8 @@ GLE_GUARD_MIN = 15            # ... ending this long before the first of the run
 GLE_JOIN_MIN = 60             # two stations' rises count as the same event when they begin within this
 GLE_WINDOW_H = 72             # how far back each run looks
 SEA_LEVEL_M = 200             # "near sea level" for the formal definition's sea-level station
-PROTON_PFU = 10               # NOAA's S1 threshold for GOES protons at 10 MeV and above ...
+PROTON_PFU = 10               # NOAA's S1 threshold for GOES protons at 10 MeV and above: reported, does not decide
+PROTON100_PFU = 1             # GOES protons at 100 MeV and above at this level or more decide the label ...
 PROTON_BEFORE_H, PROTON_AFTER_H = 1, 6      # ... reached between this long before and after the rise begins
 GLE_DEFINITION = ("A GLE event is registered when there are near-time coincident and statistically significant enhancements "
                   "of the count rates of at least two differently located neutron monitors including at least one neutron "
@@ -95,10 +96,12 @@ GLE_RULE = (
     f"level before is the median of its 5-minute means over the {GLE_BASE_H} hours that end {GLE_GUARD_MIN} minutes "
     f"earlier; the scatter is 1.4826 times the median absolute deviation of those means. A possible ground level enhancement is labelled when stations at two "
     f"or more different sites, at least one of them near sea level (below {SEA_LEVEL_M} m), show a rise beginning within "
-    f"{GLE_JOIN_MIN} minutes of each other, and NOAA's GOES satellites measured protons at 10 MeV and above at "
-    f"{PROTON_PFU} pfu or more (NOAA's S1 level) between {PROTON_BEFORE_H} hour before and {PROTON_AFTER_H} hours after "
+    f"{GLE_JOIN_MIN} minutes of each other, and NOAA's GOES satellites measured protons at 100 MeV and above at "
+    f"{PROTON100_PFU} pfu or more between {PROTON_BEFORE_H} hour before and {PROTON_AFTER_H} hours after "
     f"the rise began. Until those {PROTON_AFTER_H} hours have passed, a two-station rise without that proton level reads "
-    f"'not yet judged'. A rise at one station alone is listed, never labelled: real-time counts are unchecked and can "
+    f"'not yet judged'. Protons at 10 MeV and above, the channel of NOAA's S scale, are reported beside it and do not "
+    f"decide the label: in a radiation storm that channel stays above {PROTON_PFU} pfu for days, while station counts "
+    f"step up and down for other reasons. A rise at one station alone is listed, never labelled: real-time counts are unchecked and can "
     f"carry instrument spikes and steps. The rule follows the formal definition quoted by the international GLE "
     f"database (gle.oulu.fi; Poluianov et al., 2017): '{GLE_DEFINITION}'. The label is this file's own, from two "
     f"stations; it is not a confirmed event, and that database lists the confirmed ones.")
@@ -281,21 +284,22 @@ def rises(blocks):
     return out
 
 
-def proton_check(start, now, series):
-    """GOES protons at 10 MeV and above around a rise that began at `start`, from the current file's hourly maxima
-    (rows {"start", "protons_10mev_max"}) -> (highest pfu or None, True / False / None while it cannot be said)."""
+def proton_check(start, now, series, key="protons_100mev_max", level=PROTON100_PFU):
+    """GOES protons around a rise that began at `start`, from the current file's hourly maxima (rows {"start",
+    "protons_100mev_max", "protons_10mev_max"}) -> (highest pfu or None, True / False / None while it cannot be said).
+    The default reads protons at 100 MeV and above, which decide the label."""
     lo, hi = start - timedelta(hours=PROTON_BEFORE_H + 1), start + timedelta(hours=PROTON_AFTER_H)
     vals = []
     for r in series or []:
         try:
-            if r.get("protons_10mev_max") is not None and lo < ts(r["start"]) <= hi:
-                vals.append(float(r["protons_10mev_max"]))
+            if r.get(key) is not None and lo < ts(r["start"]) <= hi:
+                vals.append(float(r[key]))
         except Exception:  # noqa: BLE001
             pass
     if not vals:
         return None, None
     mx = max(vals)
-    return mx, True if mx >= PROTON_PFU else (False if now >= hi else None)
+    return mx, True if mx >= level else (False if now >= hi else None)
 
 
 def usual_level(hourly, newest):
@@ -528,13 +532,15 @@ def build(raw, err, now, advisories=None, advisories_read=True, protons=None):
         if len({g["site"] for g in grp}) >= 2:
             used.update(j for j, b in enumerate(rise_rows) if any(b is g for g in grp))
             start = min(g["start"] for g in grp)
-            pfu, enhanced = proton_check(start, now, protons)
+            pfu100, enhanced = proton_check(start, now, protons)
+            pfu, at_s1 = proton_check(start, now, protons, "protons_10mev_max", PROTON_PFU)
             sea = any(alts[g["id"]] < SEA_LEVEL_M for g in grp)
             events.append({"start": iso(start),
                            "end": None if any(g["end"] is None for g in grp) else iso(max(g["end"] for g in grp)),
                            "stations": [{"id": g["id"], "start": iso(g["start"]), "end": iso(g["end"]),
                                          "peak_pct": g["peak_pct"], "peak_time": iso(g["peak_time"])} for g in grp],
-                           "near_sea_level_station": sea, "goes_protons_10mev_max_pfu": pfu, "goes_protons_at_s1": enhanced,
+                           "near_sea_level_station": sea, "goes_protons_100mev_max_pfu": pfu100,
+                           "goes_protons_100mev_at_1pfu": enhanced, "goes_protons_10mev_max_pfu": pfu, "goes_protons_at_s1": at_s1,
                            "labelled": (sea and enhanced) if (enhanced is not None or not sea) else None})
     singles = []
     for j, r in enumerate(rise_rows):
@@ -555,19 +561,19 @@ def build(raw, err, now, advisories=None, advisories_read=True, protons=None):
         gle_flag, gle_text = None, "No station's 1-minute record could be read, so nothing can be said."
     elif yes:
         gle_flag = True
-        gle_text = (f"Possible ground level enhancement: {said(yes[-1])}, with GOES protons at 10 MeV and above up to "
-                    f"{yes[-1]['goes_protons_10mev_max_pfu']:g} pfu. This file's own label from two stations, not a confirmed event.")
+        gle_text = (f"Possible ground level enhancement: {said(yes[-1])}, with GOES protons at 100 MeV and above up to "
+                    f"{yes[-1]['goes_protons_100mev_max_pfu']:g} pfu. This file's own label from two stations, not a confirmed event.")
     elif open_:
         gle_flag = None
-        gle_text = (f"Not yet judged: {said(open_[-1])}. GOES protons at 10 MeV and above "
-                    + ("could not be read." if open_[-1]["goes_protons_10mev_max_pfu"] is None else
-                       f"have reached {open_[-1]['goes_protons_10mev_max_pfu']:g} pfu, under NOAA's S1 level of {PROTON_PFU}, and the {PROTON_AFTER_H} hours the rule allows have not passed."))
+        gle_text = (f"Not yet judged: {said(open_[-1])}. GOES protons at 100 MeV and above "
+                    + ("could not be read." if open_[-1]["goes_protons_100mev_max_pfu"] is None else
+                       f"have reached {open_[-1]['goes_protons_100mev_max_pfu']:g} pfu, under the {PROTON100_PFU} pfu the rule asks for, and the {PROTON_AFTER_H} hours it allows have not passed."))
     else:
         gle_flag = False
         if events:
             gle_text = (f"No possible ground level enhancement. {said(events[-1])}, but "
                         + ("no station near sea level showed it." if not events[-1]["near_sea_level_station"] else
-                           f"GOES protons at 10 MeV and above stayed under NOAA's S1 level of {PROTON_PFU} pfu, so it is not labelled."))
+                           f"GOES protons at 100 MeV and above stayed under {PROTON100_PFU} pfu, so it is not labelled."))
         else:
             gle_text = (f"No rise at two stations in the last {GLE_WINDOW_H} hours"
                         + (f", judged to {judged_to[:16].replace('T', ' ')} UTC (the newest minute two stations both have)." if judged_to

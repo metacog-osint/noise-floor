@@ -58,6 +58,7 @@ assert max(r["max"] for r in r3) == 0 and max(r["max"] for r in s3) == 0 and "pf
 assert r3[-1]["start"] == "2026-12-11T00:00:00Z" and r3[-1]["class_max"].startswith("B")
 ser = cur["particles"]["series"]
 assert ser[-1]["start"] == "2026-12-11T01:00:00Z" and ser[-1]["electrons_2mev_max"] > 100 and ser[-1]["protons_10mev_max"] < 10
+assert "protons_100mev_max" in ser[-1] and set(ser[-1]) == {"start", "protons_10mev_max", "protons_100mev_max", "electrons_2mev_max"}, ser[-1]
 assert cur["indices"]["ap"]["daily"][-1] == {"day": "2026-12-10", "ap": 6} and len(cur["indices"]["ap"]["daily"]) == 29
 assert cur["episodes"] == [] and cur["episodes_series"] == {"G": True, "R": True, "S": True} and "opens at the first sample" in cur["episodes_rule"]
 assert cur["scale_text"].endswith("/data/swx/scales.json") and "usual" not in cur

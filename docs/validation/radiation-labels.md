@@ -2,8 +2,9 @@
 
 The space weather file (`site/data/swx/current.json`, key `radiation`) writes two labels from ground neutron monitor
 count rates by fixed rules: **possible ground level enhancement** and **Forbush decrease**. This note records how the
-rules behaved when replayed on the two stations' own archived records. Code: `tools/swx_radiation.py` (`rises`,
-`decrease`, `GLE_RULE`, `FORBUSH_RULE`). Checked 11 Dec 2026.
+rules behaved when replayed on the two stations' own archived records, and on archived satellite proton records. Code:
+`tools/swx_radiation.py` (`rises`, `decrease`, `proton_check`, `GLE_RULE`, `FORBUSH_RULE`). Checked 11 Dec 2026; the
+proton condition was checked and changed on 28 Dec 2026.
 
 Data: Oulu and Dome C neutron monitors, pressure- and efficiency-corrected count rates from the Oulu Cosmic Ray
 Station's query service (cosmicrays.oulu.fi; Sodankyla Geophysical Observatory, University of Oulu; Dome C data
@@ -18,8 +19,9 @@ scatter above the station's level before, and averaging at least 1.5% above it. 
 of those means.
 
 **Possible ground level enhancement.** Rises at two or more different sites, one of them near sea level, that begin
-within 60 minutes of each other, with GOES protons at 10 MeV and above at 10 pfu or more (NOAA's S1 level) between
-1 hour before and 6 hours after. This follows the formal definition quoted by the international GLE database
+within 60 minutes of each other, with GOES protons at 100 MeV and above at 1 pfu or more between 1 hour before and
+6 hours after. Until 28 Dec 2026 the proton condition was 10 pfu at 10 MeV and above (NOAA's S1 level); the section
+"The proton condition" below gives the reason for the change. This follows the formal definition quoted by the international GLE database
 (gle.oulu.fi; Poluianov et al., 2017): "A GLE event is registered when there are near-time coincident and
 statistically significant enhancements of the count rates of at least two differently located neutron monitors
 including at least one neutron monitor near sea level and a corresponding enhancement in the proton flux measured by a
@@ -42,8 +44,7 @@ mean above the level before.
 
 The rule missed the weak event of 28 Oct 2021 with these two stations. A first version of the rule (three consecutive
 5-minute means at least 2% and three times the scatter above) also missed 11 May 2024, so the slower rule above was
-kept. The GOES proton condition was not part of this replay: it was tested with made-up series only
-(`tests/test_swx_radiation.py`). The list of confirmed events at gle.oulu.fi was not read for this check; the four
+kept. The GOES proton condition was not part of this replay; it was replayed on 28 Dec 2026 (below). The list of confirmed events at gle.oulu.fi was not read for this check; the four
 dates are events reported as ground level enhancements.
 
 ## Rises: quiet days and storm days
@@ -57,7 +58,8 @@ dates are events reported as ground level enhancements.
 
 Single-station rises do happen inside a Forbush decrease, when the level recovers in steps and the daily wave is
 larger than usual. That is why one station alone is listed and never labelled. The pair of 1 Jun 2025 shows how close
-a storm can come to the 60-minute window; the proton condition is the second guard there.
+a storm can come to the 60-minute window; the proton condition is the second guard there, and the replay below
+shows that the first version of it would not have held.
 
 ## Five stations: a replay before adding three more
 
@@ -84,10 +86,8 @@ What this shows:
   the formal definition asks. Both report within about 20 minutes, where Dome C runs about a day behind.
 - With five stations the two-station condition is met on storm days that were not ground level enhancements: 11 Oct
   2024 and 1 to 2 Jun 2025. With two stations it was not.
-- Whether the proton condition would have stopped those labels was not tested here. NOAA reported solar radiation
-  storms in both periods (from memory, not re-read for this check), so it may not have. The rule should not gain
-  stations until that is tested on archived GOES data, or until it asks for more than two sites when more than two
-  report.
+- Whether the proton condition would have stopped those labels was not tested in this replay. The next section tests
+  it.
 - Jungfraujoch, at a cutoff of 4.5 GV, rose in the two strongest events only and showed the most rises on other days.
 
 Data for this section: NMDB (www.nmdb.eu). We acknowledge the NMDB database www.nmdb.eu, founded under the European
@@ -96,6 +96,48 @@ by the University of Wisconsin, River Falls. The neutron monitor data from Thule
 Delaware Department of Physics and Astronomy and the Bartol Research Institute. Jungfraujoch neutron monitor data were
 kindly provided by the Physikalisches Institut, University of Bern, Switzerland. None of the station data is kept in
 this repository.
+
+## The proton condition: a replay on archived GOES data
+
+Checked 28 Dec 2026. The window of the rule (1 hour before to 6 hours after the first rise) was read from archived
+5-minute GOES proton records for the four events and for the three station pairs on storm days found above.
+
+Data: for 2017, NOAA's own integral channels from GOES-15 (`g15_epead_cpflux_5m`, mean of the east and west
+detectors). For 2021 to 2025, the GOES-16 and GOES-18 SGPS level 2 five-minute averages (`sgps-l2-avg5m`), which carry
+13 differential channels from 1 to 390 MeV and one integral channel above 500 MeV but no integral channel at 10 or
+100 MeV. For those years each figure is this note's own sum over the channels and is given as a range: the low end
+counts only whole channels above the energy and the channel above 500 MeV, and the high end fills the gaps between
+channels along a straight line in log flux against log energy. They are not NOAA's integral product, which the live
+file reads. Both sets are from NOAA's National Centers for Environmental Information. Flux is in pfu.
+
+| Case, first rise (UTC) | 10 MeV and above, highest in the window | 100 MeV and above, 3 hours before | 100 MeV and above, highest in the window | At 1 pfu or more |
+|---|---|---|---|---|
+| Event, 10 Sep 2017 16:25 | 717 | 0.05 | 57 | yes, from 16:25 |
+| Event, 28 Oct 2021 15:45 | 20 to 22 | 0.44 to 0.47 | 4.8 to 7.1 | yes, from 16:35 |
+| Event, 11 May 2024 01:45 | 43 to 55 | 0.17 to 0.18 | 3.4 to 5.0 | yes, from 02:20 |
+| Event, 11 Nov 2025 10:10 | 95 to 104 | 0.15 to 0.17 | 17 to 23 | yes, from 10:25 |
+| Storm-day pair, 11 Oct 2024 01:25 | 9.3 to 18 | 0.19 to 0.24 | 0.20 to 0.23 | no |
+| Storm-day pair, 1 Jun 2025 12:15 | 153 to 299 | 0.17 to 0.20 | 0.18 to 0.20 | no |
+| Storm-day pair, 1 Jun 2025 16:20 | 28 to 47 | 0.14 to 0.16 | 0.18 to 0.19 | no |
+| Storm-day pair, 2 Jun 2025 20:00 | 2.2 to 3.9 | 0.15 to 0.16 | 0.18 to 0.19 | no |
+
+Findings:
+
+- The first proton condition, 10 pfu at 10 MeV and above, was met in all four events. It was also met for both pairs of
+  1 Jun 2025, and the pair of 11 Oct 2024 lies across the 10 pfu line in this note's estimate. It would have stopped
+  only the pair of 2 Jun 2025. A radiation storm keeps that channel above 10 pfu for days, so it says little about one
+  hour within the storm.
+- Protons at 100 MeV and above reached at least 3.4 pfu in every event, within 50 minutes of the first rise, and stayed
+  at 0.24 pfu or less for every storm-day pair. That is the channel's level with no event: NOAA's own live values for
+  21 to 28 Dec 2026, a calm week, ran between 0.2 and 0.3 pfu. The rule now asks for 1 pfu at 100 MeV and above, the
+  level at which NOAA issues its own 100 MeV proton alert, and reports the 10 MeV value beside it.
+- With that condition and five stations, the replays together give a label for each of the four events and none for
+  the three storm-day pairs or the calm month.
+
+Limits of this replay: four events and three false pairs are a small sample. After an event the 100 MeV channel stays
+above 1 pfu for a day or two (to 20:45 on 29 Oct 2021 and 22:00 on 12 Nov 2025), so a storm-day pair in that time
+would still be labelled. None occurred in the 12 to 16 Nov 2025 replay. The live file reads hourly maxima of NOAA's
+integral values, which this replay could only estimate for 2021 to 2025.
 
 ## Forbush decrease: 18 months replayed
 
