@@ -47,6 +47,10 @@ def main():
     problems = feed_v2.check(feed)
     assert not problems, problems
     by = {f["properties"]["id"]: f["properties"] for f in feed["features"]}
+    links = {i: (p.get("visual") or {}).get("url") for i, p in by.items()}
+    assert all(links.values()), links                                          # every item links to a page
+    assert links["noisefloor-standing-821f07fffffffff-2026-10-29"].startswith(f"{feed_v2.SITE_URL}/map#day=2026-10-29&v=")
+    assert all("&sp=1&v=" in u for i, u in links.items() if "-spoof-" in i), links
     below = by["noisefloor-below-825367fffffffff-2026-10-29"]                  # suite review Mistake 2: never "stopped"
     assert below["title"] == "GPS interference fell below jamming scale near Manama", below["title"]
     assert "2.11% of 5,067+ aircraft-cells a day" in below["summary"] and "not an end" in below["summary"], below["summary"]
