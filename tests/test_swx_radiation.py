@@ -128,13 +128,22 @@ assert "nairas-iswa" not in [s["id"] for s in ser["sources"]]           # the se
 T = datetime(2026, 12, 9, 10, 15, tzinfo=UTC)
 O2 = series(6100, 1.9, 7, NOW, bump=(T, 180, 8))
 D2 = series(1045, 3.2, 11, NOW - timedelta(hours=28), bump=(T + timedelta(minutes=20), 180, 14))
-P_HIGH = [{"start": "2026-12-09T11:00:00Z", "protons_10mev_max": 85.0}, {"start": "2026-12-09T09:00:00Z", "protons_10mev_max": 0.4}]
-P_LOW = [{"start": "2026-12-09T11:00:00Z", "protons_10mev_max": 0.6}]
+P_HIGH = [{"start": "2026-12-09T11:00:00Z", "protons_10mev_max": 85.0, "protons_100mev_max": 4.2},
+          {"start": "2026-12-09T09:00:00Z", "protons_10mev_max": 0.4, "protons_100mev_max": 0.2}]
+P_LOW = [{"start": "2026-12-09T11:00:00Z", "protons_10mev_max": 0.6, "protons_100mev_max": 0.2}]
+# a radiation storm already under way: protons at 10 MeV and above are over S1, those at 100 MeV and above are not
+P_STORM = [{"start": "2026-12-09T11:00:00Z", "protons_10mev_max": 150.0, "protons_100mev_max": 0.23}]
 b2, _, _ = R.build(raw_for(O2, D2), {}, NOW, protons=P_HIGH)
 g2 = b2["measured_neutron_monitors"]["possible_gle"]
 assert g2["flag"] is True and len(g2["events"]) == 1 and g2["text"].startswith("Possible ground level enhancement"), g2["text"]
 ev = g2["events"][0]
 assert ev["labelled"] is True and ev["goes_protons_at_s1"] is True and ev["goes_protons_10mev_max_pfu"] == 85.0 and ev["near_sea_level_station"]
+assert ev["goes_protons_100mev_at_1pfu"] is True and ev["goes_protons_100mev_max_pfu"] == 4.2 and "100 MeV and above up to 4.2 pfu" in g2["text"]
+g2s = R.build(raw_for(O2, D2), {}, NOW, protons=P_STORM)[0]["measured_neutron_monitors"]["possible_gle"]
+assert g2s["flag"] is False and g2s["events"][0]["labelled"] is False and g2s["events"][0]["goes_protons_at_s1"] is True, g2s
+assert g2s["events"][0]["goes_protons_100mev_at_1pfu"] is False and "100 MeV and above stayed under 1 pfu" in g2s["text"], g2s["text"]
+old = R.build(raw_for(O2, D2), {}, NOW, protons=[{"start": "2026-12-09T11:00:00Z", "protons_10mev_max": 85.0}])[0]
+assert old["measured_neutron_monitors"]["possible_gle"]["flag"] is None      # no 100 MeV values read: never a yes
 assert [s["id"] for s in ev["stations"]] == ["OULU", "DOMC"] and ev["start"] == "2026-12-09T10:15:00Z", ev
 assert 6 < ev["stations"][0]["peak_pct"] < 11 and 10 < ev["stations"][1]["peak_pct"] < 19, ev
 assert "not a confirmed event" in g2["text"] and "icao_radiation_advisories" not in b2      # no advisories passed in

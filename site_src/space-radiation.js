@@ -87,7 +87,7 @@
     h += '<dl class="swx-now">' + st.map(function (s) { return stationFact(s, fileOld); }).join("");
     var gMain = fileOld || g.flag === null || g.flag === undefined ? (g.events && g.events.length && !fileOld ? "Not yet judged" : "No current reading") : g.flag ? "Possible ground level enhancement" : "None";
     h += fact("Rise at two stations at once (possible GLE)", gMain, [fileOld ? "" : withZone(g.text || ""),
-      "Labelled only when two stations rise together and NOAA's GOES satellites measure a proton storm at the same time. One station alone is never labelled. The label is Noisefloor's own, not a confirmed event."]);
+      "Labelled only when two stations rise together and NOAA's GOES satellites measure protons at 100 MeV and above at 1 pfu or more around the same time. One station alone is never labelled. The label is Noisefloor's own, not a confirmed event."]);
     var fMain = fileOld || fd.flag === null || fd.flag === undefined ? "No current reading" : fd.flag ? "Forbush decrease" : fd.state ? "A decrease under way" : "None";
     h += fact("Lasting drop (Forbush decrease)", fMain, [fileOld ? "" : withZone(fd.text || ""),
       "Labelled when two stations have each been 3% or more below their usual level for 2 days or more. It is a drop in cosmic rays, not a rise in radiation."]);
