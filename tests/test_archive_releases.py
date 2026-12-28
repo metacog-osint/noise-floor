@@ -55,7 +55,7 @@ class TestFamilies(unittest.TestCase):
             for m in re.finditer(r"""["']((?:sea|swx|sun)-[a-z]+(?:-[a-z]+)*)(?=-\{|["'])""",
                                  p.read_text(encoding="utf-8")):
                 found.add(m.group(1))
-        found -= {"swx-aurora-geoelectric", "sun-alerts-history"}   # asset names, not release tags
+        found -= {"swx-aurora-geoelectric", "sun-alerts-history", "sea-unnamed"}   # asset names and an area id, not release tags
         mirrored = {family(t) for pats in M.LANES.values() for t in pats}
         self.assertIn("sea-data", found)
         self.assertIn("swx-data-history", found)
