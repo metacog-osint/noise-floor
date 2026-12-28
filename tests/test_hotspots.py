@@ -20,7 +20,7 @@ DAYS = [(date(2026, 10, 1) + timedelta(days=k)).isoformat() for k in range(45)]
 
 
 def quiet(n=200):
-    return [n, 1, 0]                                      # 200 aircraft-cells, 0.5% severe, no cells at jamming scale
+    return [n, 1, 0, 8]                                   # 200 aircraft-cells, 0.5% severe, none at jamming scale, 8 cells of 5+
 
 
 def series(region, today, before=None):
@@ -39,7 +39,7 @@ def test_summarise():
     cells = [[c, 10, 3, 3, 10, 0, 3, 0, 0] for c in sorted(h3.cell_to_children(A, 4))[:3]]
     cells += [[sorted(h3.cell_to_children(A, 4))[5], 4, 4, 4, 4, 0, 4, 0, 0]]     # under 5 aircraft: not jamming scale
     s = H.summarise({"cols": COLS, "cells": cells})
-    assert s == {A: [34, 13, 3]}, s
+    assert s == {A: [34, 13, 3, 3]}, s
 
 
 def test_new():
@@ -51,6 +51,17 @@ def test_new():
     # a region with no history (fewer than 7 covered days) is not called new
     S = {d: {} for d in DAYS[:-1]}; S[DAYS[-1]] = {A: [300, 60, 4]}
     assert "new" not in signals(S, A)[0]
+
+
+def test_new_needs_testable_days():
+    # 15 of the 30 days before with 3+ cells of 5+ aircraft: new. 14: first seen, with no points and no "growing"
+    for heard, want in ((15, True), (14, False)):
+        S = series(A, [300, 60, 4, 8])
+        for d in DAYS[-31:-1][:30 - heard]:
+            S[d][A] = [60, 0, 0, 2]
+        sig, f = signals(S, A)
+        assert ("new" in sig) is want and f["days_testable"] == heard and "growing" not in sig, (sig, f)
+    assert H.reasons({"above": 1}, dict(f, share=20.0, usual=1.0, excess=19.0), [])[0].startswith("First seen:")
 
 
 def test_above():
