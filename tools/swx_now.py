@@ -242,6 +242,34 @@ def parse_ap(txt):
     return out
 
 
+GEOMAG_PROB = (("p_active", "Active"), ("p_minor", "Minor storm"), ("p_moderate", "Moderate storm"),
+               ("p_strong_extreme", "Strong-Extreme storm"))
+
+
+def parse_geomag_prob(txt):
+    """SWPC's Geomagnetic Forecast -> (issued, {day: {p_active, p_minor, p_moderate, p_strong_extreme}}), the
+    percentages as printed. (None, {}) if the issue time or any part of the block is missing or malformed."""
+    m = re.search(r":Issued:\s+(\d{4} \w{3} \d+ \d{4}) UTC", txt or "")
+    h = re.search(r"NOAA Geomagnetic Activity Probabilities\s+(\d+) (\w{3})-", txt or "")
+    if not (m and h):
+        return None, {}
+    try:
+        issued = datetime.strptime(m[1], "%Y %b %d %H%M").replace(tzinfo=UTC)
+        d0 = min((datetime.strptime(f"{y} {h[2]} {h[1]}", "%Y %b %d").date()
+                  for y in (issued.year - 1, issued.year, issued.year + 1)), key=lambda d: abs((d - issued.date()).days))
+    except ValueError:
+        return None, {}
+    days = [(d0 + timedelta(days=i)).isoformat() for i in range(3)]
+    out = {d: {} for d in days}
+    for key, label in GEOMAG_PROB:
+        row = re.search(rf"^{label}[ \t]+(\d{{1,3}})/(\d{{1,3}})/(\d{{1,3}})[ \t\r]*$", txt[h.end():], re.M)
+        if not row or any(int(v) > 100 for v in row.groups()):
+            return None, {}
+        for d, v in zip(days, row.groups()):
+            out[d][key] = int(v)
+    return iso(issued), out
+
+
 def parse_27day(txt):
     m = re.search(r":Issued:\s+(\d{4}) (\w{3}) (\d+) (\d{4}) UTC", txt or "")
     rows = [{"day": datetime.strptime(f"{a} {b} {c}", "%Y %b %d").date().isoformat(), "f107": int(d), "ap": int(e), "kp_max": int(f)}
@@ -419,16 +447,18 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
     if g24 is None and kp24:
         g24 = g_level(max(kp24))
     gfc = []
+    prob_issued, probs = parse_geomag_prob(raw.get("geomag"))
     for k, d in fdays:
         vals = [f["kp"] for f in fut if f["start"][:10] == d]
         gfc.append({"day": d, "max": nscale(k, "G") if nscale(k, "G") is not None else (g_level(max(vals)) if vals else None),
-                    "kp_max": max(vals) if vals else None})
+                    "kp_max": max(vals) if vals else None, **probs.get(d, {})})
     G = {"now": g_now, "text": scale_text("G", g_now) if g_now is not None else None,
          "kp": last_kp["kp"] if last_kp else None, "kp_kind": last_kp["kind"] if last_kp else None,
          "kp_window_end": iso(ts(last_kp["start"]) + timedelta(hours=3)) if last_kp else None,
          "kp_estimated_now": {"kp": _num(k1.get("estimated_kp")), "time": iso(ts(k1["time_tag"]))} if k1 else None,
          "max_24h": g24, "kp_max_24h": max(kp24) if kp24 else None,
          "forecast": gfc, "forecast_issued": fc3["issued"],
+         **({"forecast_prob_issued": prob_issued} if any("p_active" in r for r in gfc) else {}),
          "kp_edges": [{"g": i + 1, "kp_min": b} for i, b in enumerate(G_KP)],
          "kp_edges_note": "NOAA's G level for a 3-hour Kp: G1 from 5- (4.67), G2 from 6- (5.67), G3 from 7- (6.67), "
                           "G4 from 8- (7.67) up to and including 9- (8.67), G5 at 9o (9.0). The g on each kp_3h row follows it."}

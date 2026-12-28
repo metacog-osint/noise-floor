@@ -28,6 +28,11 @@ G, R, S = (cur["scales"][k] for k in "GRS")
 assert (G["now"], R["now"], S["now"]) == (0, 0, 0) and G["text"] == "below G1"
 assert G["kp_kind"] in ("observed", "estimated") and G["kp_window_end"] <= "2026-12-11T03:00:00Z", G
 assert [d["day"] for d in G["forecast"]] == ["2026-12-11", "2026-12-12", "2026-12-13"] and G["forecast"][2]["kp_max"] == 3.67
+assert [(d["p_active"], d["p_minor"], d["p_moderate"], d["p_strong_extreme"]) for d in G["forecast"]] == [
+    (15, 1, 1, 1), (15, 1, 1, 1), (35, 20, 5, 1)] and G["forecast_prob_issued"] == "2026-12-10T22:05:00Z"
+for bad in (None, raw["geomag"].split("NOAA Geomagnetic Activity")[0], raw["geomag"].replace("01/01/05", "01/01")):
+    g = X.build(dict(raw, geomag=bad), meta, NOW)["scales"]["G"]
+    assert "forecast_prob_issued" not in g and all(set(d) == {"day", "max", "kp_max"} for d in g["forecast"]), g
 assert R["forecast"][0] == {"day": "2026-12-11", "p_r1_r2": 15, "p_r3_plus": 1} and S["forecast"][0]["p_s1_plus"] == 1
 kp = cur["indices"]["kp_3h"]
 assert all(r["start"] <= cur["generated"] for r in kp) and {r["kind"] for r in kp} <= {"observed", "estimated"}
