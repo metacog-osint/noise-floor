@@ -11,8 +11,8 @@ name: layers
 # Each job checks its release first (tools/layer_release.py): a day the release already holds is copied in and skipped,
 # so this workflow and the PC can both run without making a day twice or replacing a published day. The windowed
 # layers (s1, smap) keep each day's working table in the release layer-work (--work); s1 also makes any missing window
-# day (--fill), since a runner starts with an empty data/. Each layer is its own step: one failing doesn't stop the
-# others. Every step logs its wall time and peak memory (/usr/bin/time -v) to the run summary.
+# day (--fill), since a runner starts with an empty data/. CYGNSS keeps its daily grid there for the jobs that read it.
+# Each layer is its own step: one failing doesn't stop the others. Every step logs its wall time and peak memory (/usr/bin/time -v) to the run summary.
 #
 # A run that uploads a day file starts the site deploy, so the map shows it the same day.
 # Manual runs: `layers` picks layers; `day` remakes one day of each layer (or a day per layer) without uploading it
@@ -101,7 +101,7 @@ jobs:
         timeout-minutes: 120
         env:
           EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
-        run: bash "$RUNNER_TEMP/layer.sh" cygnss tools/cygnss_daily.py
+        run: bash "$RUNNER_TEMP/layer.sh" cygnss tools/cygnss_daily.py --work
       - name: Sentinel-6A
         if: ${{ !cancelled() }}
         continue-on-error: true
