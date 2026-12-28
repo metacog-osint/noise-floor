@@ -661,6 +661,8 @@ def run(day, raw_dir, out_dir, workers, heavy_apart=False, also=None, position_l
     chain = stream.raw
     chain.skipped = skipped
     check_input_read(chain, parts)
+    if not (fresh["recs"] if reading == "near" else recs):
+        raise ValueError(f"no usable aircraft in the archive for {day} ({st['files']} trace files read); no output written")
     t_read = time.time() - t0
     pl = write_position_loss(day, out_dir, hh, dd, n_pl) if position_loss else None
     sets = {"carried": (recs, None), "near": (fresh["recs"], fresh)}
