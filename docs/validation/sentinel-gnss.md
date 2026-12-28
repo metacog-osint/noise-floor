@@ -42,7 +42,7 @@ definition above is reported with the results.
 - **The nine windows** (start dates): 2025-10-06, 11-17, 12-29; 2026-02-09, 03-23, 05-04, 06-15, 07-27, 09-07.
 - **What the rule happens to cover:** the Kaliningrad winter surge (28 Dec – 3 Jan), both Hormuz surges (2 Mar – 3 Apr
   and 8 May – 21 Jun 2026; `docs/assessment/year-trends.md`), and quiet Gulf weeks before and after.
-- **Missing data:** the aircraft tables lack 31 Dec 2025 and 6 May 2026 (adsb.lol has no archive). A Sentinel unit-day
+- **Missing data:** the aircraft tables lacked 31 Dec 2025 (published on 28 Dec 2026) and 6 May 2026 (adsb.lol has no archive). A Sentinel unit-day
   that is missing is skipped and reported, never replaced. A window averaging fewer than four units a day is reported
   as thin and still scored.
 - **Volume:** 63 days, about 4.7 GB of Sentinel files.

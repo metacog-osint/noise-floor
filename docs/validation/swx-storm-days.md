@@ -97,7 +97,7 @@ change when the aircraft counted change: fewer flights, flights routed elsewhere
 
 ## 3. The comparison
 
-1. **Days without a value.** Four days with a known gap in the adsb.lol archive have no value: 31 Dec 2025 and
+1. **Days without a value.** Four days with a known gap in the adsb.lol archive had no value: 31 Dec 2025 (published on 28 Dec 2026, after this run) and
    6 May 2026 (no archive), 5 May 2026 (empty) and 7 May 2026 (about 6 hours missing). A day whose worldwide
    aircraft-cell count is under 70% of the median of the other days within 14 days has no value in any region
    either: a drop that large is a gap in the source, and a share from part of a day is not comparable. A region's

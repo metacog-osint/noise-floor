@@ -24,7 +24,7 @@ detection, satellite reflectometry, satellite radar interference flags, and decl
 same method count once.
 
 ## Gaps and no data
-adsb.lol has known gaps (no archive for 31 Dec 2025 or 6 May 2026; 7 May covers about 6 hours). A missing day or source
+adsb.lol has known gaps (no archive for 6 May 2026; 7 May covers about 6 hours). A missing day or source
 turns its layer grey ("no data"), never quiet. A fall in the severe share is read with position loss beside it, because
 jammed aircraft can stop reporting position (assumption NF-AS-3, strained).
 
