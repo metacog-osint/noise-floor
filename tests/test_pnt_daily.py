@@ -95,6 +95,25 @@ def near(rows, lat, lon):
     return [r for r in rows if abs(r["lat"] - lat) < 0.3 and abs(r["lon"] - lon) < 0.3]
 
 
+def test_archive_without_aircraft_fails_the_day():
+    """A whole, readable archive that holds no aircraft stops the day: it must not be published as a day with 0 aircraft."""
+    tmp = tempfile.mkdtemp()
+    try:
+        tarfile.open(os.path.join(tmp, "v2025.10.16-planes-readsb-prod-0.tar.aa"), "w").close()
+        for reading in ("carried", "near"):
+            out = os.path.join(tmp, reading)
+            os.makedirs(out)
+            try:
+                P.run("2025-10-16", tmp, out, workers=1, reading=reading)
+            except ValueError as e:
+                assert "no usable aircraft" in str(e), e
+            else:
+                raise AssertionError(f"{reading}: a day with no aircraft was accepted")
+            assert os.listdir(out) == [], os.listdir(out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_day():
     import hashlib, pyarrow.parquet as pq
     tmp = tempfile.mkdtemp()
@@ -357,6 +376,8 @@ if __name__ == "__main__":
     print("PASS test_damaged_stretch_is_skipped_and_recorded")
     test_short_read_fails_the_day()
     print("PASS test_short_read_fails_the_day")
+    test_archive_without_aircraft_fails_the_day()
+    print("PASS test_archive_without_aircraft_fails_the_day")
     test_day()
     print("PASS test_day")
     test_heavy_apart()
