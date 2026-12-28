@@ -58,12 +58,13 @@ NAIRAS_CREDIT = ("Simulation results have been provided by the Community Coordin
 # The fixed set of stations. `source` is the registry row whose quoted terms cover the station; `via` the reader.
 # A station is listed only once its own conditions of use are quoted in that row. `late_h`: how old the newest value
 # may be before the station counts as not current (Dome C's values arrive about a day late). `cutoff_gv` is the
-# effective vertical cutoff rigidity from the station's own page; None where that page has not been read.
+# effective vertical cutoff rigidity from the station's own page; None where that page has not been read. Dome C's
+# page gives "<0.01 GV", written here as its upper bound, 0.01.
 STATIONS = (
     {"id": "OULU", "name": "Oulu", "place": "Oulu, Finland", "lat": 65.05, "lon": 25.47, "alt_m": 15, "cutoff_gv": 0.8,
      "source": "oulu-nm", "via": "oulu", "credit": OULU_CREDIT, "late_h": 1.5, "site": "oulu"},
     {"id": "DOMC", "name": "Dome C", "place": "Concordia Station, Antarctica", "lat": -75.1, "lon": 123.33, "alt_m": 3233,
-     "cutoff_gv": None, "source": "oulu-nm", "via": "oulu", "credit": DOMC_CREDIT, "late_h": 60, "site": "domec"},
+     "cutoff_gv": 0.01, "source": "oulu-nm", "via": "oulu", "credit": DOMC_CREDIT, "late_h": 60, "site": "domec"},
 )
 # Stations read through NMDB's NEST, each added here only after its own station page on nmdb.eu has been read and its
 # conditions quoted in registry row nmdb-nest. Same keys as STATIONS, with "via": "nest".

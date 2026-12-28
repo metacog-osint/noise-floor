@@ -59,6 +59,44 @@ Single-station rises do happen inside a Forbush decrease, when the level recover
 larger than usual. That is why one station alone is listed and never labelled. The pair of 1 Jun 2025 shows how close
 a storm can come to the 60-minute window; the proton condition is the second guard there.
 
+## Five stations: a replay before adding three more
+
+Checked 28 Dec 2026. The same rise rule, unchanged, on the same periods, with three more stations read from NMDB's
+archive (NEST, pressure- and efficiency-corrected 1-minute counts): South Pole (2,820 m, cutoff 0.1 GV), Thule (26 m,
+0.3 GV) and Jungfraujoch (3,570 m, 4.5 GV). These three do not feed the file; this replay is the test of whether they
+should. Each cell is the start of the station's rise and its peak. "Pairs" are rises at two different sites that begin
+within 60 minutes of each other. The GOES proton condition was again not part of the replay.
+
+| Period | Oulu | Dome C | South Pole | Thule | Jungfraujoch | Pairs |
+|---|---|---|---|---|---|---|
+| 10 Sep 2017 | 16:30, 5.5% | 16:45, 12.7% | 16:25, 5.9% | 17:30, 7.3% | 04:55, 4.4% (11 hours earlier) | yes: South Pole, Oulu, Dome C, Thule |
+| 28 Oct 2021 | none | 16:50, 6.9% | 15:45, 5.2% | 16:25, 3.2% | none | yes: South Pole with Thule, Thule with Dome C |
+| 11 May 2024 | 02:20, 6.0% | 02:05, 6.6% | 01:55, 8.1% | 01:45, 6.7% | 01:50, 4.2% | yes: all five |
+| 11 Nov 2025 | 10:15, 68.3% | 10:35, 57.3% | 10:10, 121.8% | 10:35, 22.0% | 10:20, 8.0% | yes: all five |
+| 9 to 13 Oct 2024 (strong geomagnetic storm) | none | none | 10 Oct 20:05, 3.9%; 11 Oct 01:25, 5.3% | 11 Oct 02:10, 3.5% | 10 Oct 18:40, 4.5%; 11 Oct 01:40, 4.7% | **yes: South Pole, Jungfraujoch and Thule from 01:25 on 11 Oct** |
+| 31 May to 4 Jun 2025 (deep Forbush decrease) | 1 Jun 16:20, 6.5%; 2 Jun 20:00, 10.6% | 1 Jun 18:40, 9.6%; 3 Jun 20:00, 3.6% | three rises, 2.8 to 4.3% | three rises, 2.4 to 4.6% | four rises, 2.9 to 7.6% | **yes: South Pole with Thule (1 Jun 12:15), Oulu with Jungfraujoch (1 Jun 16:20 and 2 Jun 20:00)** |
+| 12 to 16 Nov 2025 (Forbush decrease) | 12 Nov 10:35, 4.2%; 13 Nov 11:00, 4.7% | none | 13 Nov 18:45, 10.2% | 13 Nov 12:15, 3.8%; 14 Nov 09:50, 8.7% | 12 Nov 08:00, 7.0%; 13 Nov 01:45, 2.3% | no |
+| 11 Nov to 10 Dec 2026 (30 days, calm) | none | none | none | none | none | no |
+
+What this shows:
+
+- South Pole and Thule find the weak event of 28 Oct 2021 that Oulu and Dome C missed, and Thule is near sea level, as
+  the formal definition asks. Both report within about 20 minutes, where Dome C runs about a day behind.
+- With five stations the two-station condition is met on storm days that were not ground level enhancements: 11 Oct
+  2024 and 1 to 2 Jun 2025. With two stations it was not.
+- Whether the proton condition would have stopped those labels was not tested here. NOAA reported solar radiation
+  storms in both periods (from memory, not re-read for this check), so it may not have. The rule should not gain
+  stations until that is tested on archived GOES data, or until it asks for more than two sites when more than two
+  report.
+- Jungfraujoch, at a cutoff of 4.5 GV, rose in the two strongest events only and showed the most rises on other days.
+
+Data for this section: NMDB (www.nmdb.eu). We acknowledge the NMDB database www.nmdb.eu, founded under the European
+Union's FP7 programme (contract no. 213007) for providing data. The neutron monitor data from South Pole are provided
+by the University of Wisconsin, River Falls. The neutron monitor data from Thule are provided by the University of
+Delaware Department of Physics and Astronomy and the Bartol Research Institute. Jungfraujoch neutron monitor data were
+kindly provided by the Physikalisches Institut, University of Bern, Switzerland. None of the station data is kept in
+this repository.
+
 ## Forbush decrease: 18 months replayed
 
 Hourly records of both stations from 1 May 2025 to 10 Dec 2026, the rule evaluated once a day at 00:00 UTC. Days on

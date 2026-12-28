@@ -108,7 +108,7 @@ assert "Not health advice and not flight advice" in block["notice"]
 ou, dc = nm["stations"]
 assert (ou["id"], dc["id"]) == ("OULU", "DOMC") and not ou["stale"] and not dc["stale"] and not nm["stale"]
 assert 99 < ou["pct_1h"] < 101 and 99 < ou["pct_24h"] < 101 and ou["behind_min"] == 0 and ou["usual"]["hours"] == 648, ou
-assert dc["behind_min"] == 28 * 60 and dc["time"] == "2026-12-10T00:20:00Z" and dc["cutoff_gv"] is None, dc
+assert dc["behind_min"] == 28 * 60 and dc["time"] == "2026-12-10T00:20:00Z" and dc["cutoff_gv"] == 0.01, dc
 assert "Sodankyla Geophysical Observatory" in ou["credit"] and "IPEV program n903" in dc["credit"]
 g, fd = nm["possible_gle"], nm["forbush_decrease"]
 assert g["flag"] is False and not g["events"] and not g["single_station_rises"] and g["judged_to"] == "2026-12-10T00:20:00Z", g
