@@ -1,6 +1,6 @@
 # A year of GNSS degradation: what changed, when, and where (1 Oct 2025 – 21 Oct 2026)
 
-*Written 25 Oct 2026 from the daily tables (383 days with data; adsb.lol has no archive for 31 Dec 2025 or 6 May 2026).
+*Written 25 Oct 2026 from the daily tables (383 days with data; adsb.lol has no archive for 6 May 2026, and 31 Dec 2025, published on 28 Dec 2026, is not in these figures).
 Code: `tools/year_trends.py`; output `data/pnt/year_trends.json` (aggregates, ODbL 1.0). Automatic analysis, not yet
 reviewed by a person beyond the checks below.*
 

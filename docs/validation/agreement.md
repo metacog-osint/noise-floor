@@ -111,7 +111,7 @@ GPSJam serves some daily files gzip-compressed; the tool reads both forms.
 ## Results (full run, 16 Dec 2026)
 
 **Days.** 1 Oct 2025 to 15 Dec 2026: 438 days scored. Three left out: 31 Dec 2025 and 6 May 2026 (no Noisefloor
-file; adsb.lol has no archive for them) and 15 Apr 2026 (GPSJam's file is empty).
+file at the time; adsb.lol has no archive for 6 May 2026, and 31 Dec 2025 was published on 28 Dec 2026) and 15 Apr 2026 (GPSJam's file is empty).
 
 **Region-days.** 296,444 scored (both sources cover the region). Hits 8,136; false alarms 1,586; misses 3,097;
 neither 283,625. Apart from these, 11,780 region-days that GPSJam has at jamming scale fall where Noisefloor does
