@@ -23,6 +23,16 @@ def _countries():
 
 
 @cache
+def _rings():
+    """(bbox, ring, code) for every outline ring, smallest area first. The outlines have no holes, so an enclave
+    (Lesotho, San Marino, the Vatican) also lies inside its neighbour's ring; the smallest ring holding a point is
+    the right one."""
+    rings = [(r, c["cc"]) for c in _countries() for r in c["rings"]]
+    rings.sort(key=lambda rc: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(rc[0], rc[0][1:]))))
+    return [(_box(r), r, cc) for r, cc in rings]
+
+
+@cache
 def _names():
     out = {}
     for c in _countries():
@@ -54,11 +64,9 @@ def country_at(lat: float, lon: float, within_km: float = 0.0) -> str | None:
     no further than within_km. The rings are thinned to about 5 km, so within_km=5 reads a harbour or a coast
     town as its country; the default, 0, keeps every point outside the rings at sea.
     """
-    for c in _countries():
-        b = c["bbox"]
-        if b[0] <= lon <= b[2] and b[1] <= lat <= b[3]:
-            if any(_in_ring(lon, lat, r) for r in c["rings"]):
-                return c["cc"]
+    for b, ring, cc in _rings():
+        if b[0] <= lon <= b[2] and b[1] <= lat <= b[3] and _in_ring(lon, lat, ring):
+            return cc
     return _nearest_country(lat, lon, within_km) if within_km > 0 else None
 
 
