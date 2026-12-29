@@ -9,6 +9,8 @@ Run by .github/workflows/rebuild.yml, one step at a time:
   build DAYS         read each raw day once and make both table sets (pnt_daily near and carried rules). The near set is
                      kept. The carried set is the control: it must equal the published daily table. Also writes the day's
                      map and area files, and a comparison of old and new
+  spoofing DAYS      remake the spoofing files of the days in SHORT_SPOOF, with the detector version of the published ones. Any other
+                     day given is a control: its files, made the same way, must equal the published ones
   sbas DAYS          SBAS flags for every day, in date order (each day reads the days before it)
   analyse DAYS       anomalies, bursts and coverage files
   control DAYS       the same analyses on the published tables, compared with the published files, so that differences made
@@ -48,6 +50,8 @@ ARCHIVE = "superseded"
 REMADE = ("parquet", "hourly.parquet", "minute.parquet", "region_hourly.parquet", "summary.json", "sbas.json", "anomalies.json",
           "bursts.json", "hotspots.json", "map.json", "coverage.json")       # what depends on the reading rule
 ADDED = ("unknown.parquet",)
+SPOOF = ("spoof.json", "spoof-targets.json")
+SHORT_SPOOF = ("2026-04-30", "2026-05-04")     # published from a read that stopped at a damaged stretch of the archive
 DATA_KEYED = ("post_exposure_types", "type_counts_all", "calibration", "calibration_flags")   # keys are data, not fields
 REVIEW_UNKNOWN_PCT, REVIEW_SHARE_CHANGE = 2.0, 0.10
 
@@ -280,6 +284,57 @@ def build(days, workers):
     return ok
 
 
+def spoofing_day(day, workers):
+    """Version 0.6.1 of the detector (the carried-over rule off), as on every published day before 14 Dec 2026."""
+    import spoof_day as S
+    import spoof_summary
+    t0 = time.time()
+    tag, work = live_tag(day[:7]), os.path.join(BASE, "work", f"spoof-{day}")
+    live, names = J.assets(J.REPO, tag) or {}, [f"{day}.{k}" for k in SPOOF]
+    for n in names:
+        J.download(J.REPO, tag, n, os.path.join(work, "published"), live[n])
+    raw = J.download_raw(day)
+    if raw is None:
+        return {"day": day, "error": "no adsb.lol archive"}
+    keep, S.CARRY_MAX_S = S.CARRY_MAX_S, 0
+    try:
+        S.run(day, raw, os.path.join(work, "days"), workers, airspeed=True, v06=True)
+        spoof_summary.write(os.path.join(work, "days"), day, os.path.join(work, "new"))
+    finally:
+        S.CARRY_MAX_S = keep
+        shutil.rmtree(raw, ignore_errors=True)
+    old, new = ([load(os.path.join(work, k, n)) for n in names] for k in ("published", "new"))
+    if old[0]["version"] != new[0]["version"]:
+        raise RuntimeError(f"published with version {old[0]['version']}, remade with {new[0]['version']}")
+    differs = sorted(k for a, b in zip(old, new) for k in a if k != "method" and a[k] != b.get(k))
+    short = day in SHORT_SPOOF
+    out = {"day": day, "spoofing": "remade" if short else "control", "version": new[0]["version"], "differs": differs,
+           "active": [old[0]["active"], new[0]["active"]], "episodes": [old[0]["episodes"], new[0]["episodes"]],
+           "aircraft_with_episodes": [old[0]["aircraft_with_episodes"], new[0]["aircraft_with_episodes"]],
+           "seconds": round(time.time() - t0)}
+    if short:
+        os.makedirs(NEW, exist_ok=True)
+        for n in names:
+            os.replace(os.path.join(work, "new", n), os.path.join(NEW, n))
+    elif differs:
+        out["error"] = "a control day differs from the published files"
+    shutil.rmtree(work)
+    dump(os.path.join(CMP, f"control-spoof-{day}.json"), out)
+    return out
+
+
+def spoofing(days, workers):
+    ok = True
+    for day in days:
+        try:
+            r = spoofing_day(day, workers)
+        except Exception as e:  # noqa: BLE001 - one bad day must not stop the others
+            r = {"day": day, "error": f"{type(e).__name__}: {e}"[:300]}
+        ok &= not r.get("error")
+        print(json.dumps(r), flush=True)
+    return ok
+
+
 # ------------------------------------------------------------------------------------------------------ analyses
 
 def analysis(days, daily, out, *more):
@@ -364,7 +419,7 @@ def staged_names(live, new):
     out = {}
     for n in live:
         day, kind = split(n)
-        if kind in REMADE:
+        if kind in REMADE or (kind in SPOOF and day in SHORT_SPOOF):
             if n not in new:
                 raise SystemExit(f"{n} was not remade")
             out[n] = "new"
@@ -458,7 +513,7 @@ def check(month):
     out["unexpected"] = [n for n in out["added"] if split(n)[1] not in ADDED]
     for n in sorted(set(live) & set(st)):
         day, kind = split(n)
-        if kind not in REMADE:
+        if kind not in REMADE and not (kind in SPOOF and day in SHORT_SPOOF):
             if live[n]["sha256"] != st[n]["sha256"]:
                 out["changed_though_unaffected"].append(n)
             continue
@@ -600,7 +655,7 @@ def report(out_dir):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("step", choices=["collect", "archive", "build", "sbas", "analyse", "control", "stage", "check", "swap", "unswap", "report"])
+    ap.add_argument("step", choices=["collect", "archive", "build", "spoofing", "sbas", "analyse", "control", "stage", "check", "swap", "unswap", "report"])
     ap.add_argument("what", nargs="*", help="months (YYYY-MM) or days (YYYY-MM-DD, START:END)")
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 2)
     ap.add_argument("--per-hour", type=float, default=200, help="stage: uploads an hour, for this job alone")
@@ -611,7 +666,7 @@ def main():
         ok = report(a.out)
     elif a.step == "collect":
         ok = collect(a.what, a.only)
-    elif a.step in ("build", "sbas", "analyse", "control"):
+    elif a.step in ("build", "spoofing", "sbas", "analyse", "control"):
         days = sorted(set(expand(a.what)))
         if a.step == "sbas":
             days = [d for d in days if os.path.exists(f"{NEW}/{d}.hourly.parquet")]
@@ -620,7 +675,7 @@ def main():
         elif a.step == "analyse":
             ok = analyse([d for d in days if os.path.exists(f"{NEW}/{d}.hourly.parquet")], max(1, a.workers - 1))
         else:
-            ok = build(days, a.workers) if a.step == "build" else control(days)
+            ok = control(days) if a.step == "control" else {"build": build, "spoofing": spoofing}[a.step](days, a.workers)
     elif a.step in ("swap", "unswap"):
         ok = (swap if a.step == "swap" else unswap)(a.what)
     else:

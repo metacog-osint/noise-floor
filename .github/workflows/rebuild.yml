@@ -3,6 +3,7 @@ name: rebuild
 # at a time, so each step's result can be checked before the next:
 #   archive   the published files, zipped by month into release superseded and checked against GitHub's SHA-256
 #   build     both table sets from one read of each raw day (workflow artifacts; no release is touched)
+#   spoofing  the spoofing files of the days published from a short read, with other days as controls (artifacts)
 #   analyse   SBAS flags in date order, then anomalies, bursts and coverage side by side (artifacts); control_days are
 #             also analysed from the published tables, as a check on the analysis code
 #   stage     the new and the unchanged files into releases staging-pnt-YYYY-MM, which no deploy reads, slowly enough to
@@ -18,7 +19,7 @@ on:
       step:
         type: choice
         required: true
-        options: [archive, build, analyse, stage, check, report, swap, unswap]
+        options: [archive, build, spoofing, analyse, stage, check, report, swap, unswap]
       start:
         description: "First day (YYYY-MM-DD)"
         required: true
@@ -65,8 +66,8 @@ jobs:
           cat "$GITHUB_OUTPUT"
   build:
     needs: plan
-    if: inputs.step == 'build'
-    name: build ${{ matrix.chunk.name }}
+    if: inputs.step == 'build' || inputs.step == 'spoofing'
+    name: ${{ inputs.step }} ${{ matrix.chunk.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -84,7 +85,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           DAYS: ${{ matrix.chunk.days }}
-        run: python tools/rebuild_days.py build "$DAYS"
+          STEP: ${{ inputs.step }}
+        run: python tools/rebuild_days.py "$STEP" "$DAYS"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
