@@ -1,5 +1,5 @@
 /* space-radiation.js: the lower half of the Radiation section on /space. Two things, shown apart:
-   - cosmic rays at the ground, MEASURED by neutron monitors (Oulu and Dome C), each as percent of its own usual
+   - cosmic rays at the ground, MEASURED by neutron monitors (Oulu, Dome C, South Pole and Thule), each as percent of its own usual
      level, with the two labels the file writes by fixed rules (possible ground level enhancement, Forbush decrease);
    - the dose rate at flight altitudes, MODELLED by NASA's NAIRAS (its highest value on the globe, by altitude).
    Both come from /data/swx/current.json (key `radiation`, tools/swx_radiation.py) and the chart from
@@ -86,11 +86,11 @@
       "the middle value of its last 27 days. A count rate is not a radiation dose.</p>";
     h += '<dl class="swx-now">' + st.map(function (s) { return stationFact(s, fileOld); }).join("");
     var gMain = fileOld || g.flag === null || g.flag === undefined ? (g.events && g.events.length && !fileOld ? "Not yet judged" : "No current reading") : g.flag ? "Possible ground level enhancement" : "None";
-    h += fact("Rise at two stations at once (possible GLE)", gMain, [fileOld ? "" : withZone(g.text || ""),
-      "Labelled only when two stations rise together and NOAA's GOES satellites measure protons at 100 MeV and above at 1 pfu or more around the same time. One station alone is never labelled. The label is Noisefloor's own, not a confirmed event."]);
+    h += fact("Rise at two or more stations at once (possible GLE)", gMain, [fileOld ? "" : withZone(g.text || ""),
+      "Labelled only when two or more stations rise together, one of them near sea level, and NOAA's GOES satellites measure protons at 100 MeV and above at 1 pfu or more around the same time. One station alone is never labelled. The label is Noisefloor's own, not a confirmed event."]);
     var fMain = fileOld || fd.flag === null || fd.flag === undefined ? "No current reading" : fd.flag ? "Forbush decrease" : fd.state ? "A decrease under way" : "None";
     h += fact("Lasting drop (Forbush decrease)", fMain, [fileOld ? "" : withZone(fd.text || ""),
-      "Labelled when two stations have each been 3% or more below their usual level for 2 days or more. It is a drop in cosmic rays, not a rise in radiation."]);
+      "Labelled when two or more stations have each been 3% or more below their usual level for 2 days or more. It is a drop in cosmic rays, not a rise in radiation."]);
     return h + "</dl>";
   }
   function daily(series) {                 // [{t, v}] hourly -> UTC-day means for the table
@@ -104,7 +104,8 @@
     if (t0 === null || !step) return [];
     return (g.pct || []).map(function (v, i) { return { t: t0 + i * step * 1000, v: num(v) }; });
   }
-  var NS = "http://www.w3.org/2000/svg";
+  var NS = "http://www.w3.org/2000/svg", LINE = ["a", "b", "c", "d"], KEY = ["swx-k-line", "swx-k-line2", "swx-k-line3", "swx-k-line4"];
+  function listOf(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
   function sv(name, attrs, parent, text) {
     var e = document.createElementNS(NS, name);
     for (var k in attrs) e.setAttribute(k, attrs[k]);
@@ -123,7 +124,7 @@
     var W = Math.max(280, box.clientWidth || 640), H = 240, m = { l: 44, r: 52, t: 24, b: 48 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
     var X = function (t) { return m.l + iw * (t - t0) / (t1 - t0); }, Y = function (v) { return m.t + ih * (1 - (v - lo) / (hi - lo)); };
     var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img",
-      "aria-label": "Line chart of hourly neutron monitor count rates at " + lines.map(function (l) { return l.name; }).join(" and ") +
+      "aria-label": "Line chart of hourly neutron monitor count rates at " + listOf(lines.map(function (l) { return l.name; })) +
         ", each as a percent of the station's own usual level, from " + whenShort(t0) + " to " + whenShort(t1) + ". The values by day are in the table below." });
     for (var v = lo; v <= hi + 1e-9; v += stepY) {
       sv("line", { x1: m.l, x2: m.l + iw, y1: Y(v), y2: Y(v), class: "hgrid" }, svg);
@@ -149,7 +150,7 @@
         d += (prev !== null && p.t - prev <= 1.5 * 3600000 ? "L" : "M") + X(p.t).toFixed(1) + " " + Y(p.v).toFixed(1);
         prev = p.t;
       });
-      sv("path", { d: d, class: "swx-line " + (i ? "b" : "a") }, svg);
+      sv("path", { d: d, class: "swx-line " + LINE[i % LINE.length] }, svg);
     });
     box.insertBefore(svg, box.firstChild);
   }
@@ -196,13 +197,15 @@
     }
     var fileOld = (Date.now() - gen) / 1000 > (num(cur.valid_for_s) || 10800);
     var nm = rad.measured_neutron_monitors || {}, dose = rad.modelled_dose || {};
+    var nmdb = (cur.sources || []).filter(function (s) { return s && s.id === "nmdb-nest"; })[0] || null;      // NMDB's acknowledgement, the stations' credits and conditions
     var html = measured(nm, fileOld) + '<div class="chart-card" id="rad-nm-card"><h3>Neutron monitor count rates, hour by hour</h3>' +
       '<p class="sub"></p><div class="chart"></div><div class="chart-legend"></div><details class="table-view"><summary>Show these values as a table</summary><div class="swx-table"></div></details></div>' +
       modelled(dose, rad.icao_radiation_advisories, fileOld) +
-      '<p class="callout"><strong>Not health advice and not flight advice.</strong> The count rates are unchecked real-time measurements at two ground stations. The dose figures are research model output, ' +
+      '<p class="callout"><strong>Not health advice and not flight advice.</strong> The count rates are unchecked real-time measurements at a few ground stations. The dose figures are research model output, ' +
       "not a dose anyone received. For a flight, the airline and the aviation authority are the source; for health, a doctor or a radiation protection authority.</p>" +
       '<p class="small">Noisefloor\'s file, written ' + esc(ago(gen)) + ", at " + esc(when(gen)) + ". " +
-      (nm.stations || []).map(function (s) { return esc(s.credit || ""); }).filter(Boolean).join(". ") + ". " +
+      (nm.stations || []).filter(function (s) { return s.source !== "nmdb-nest"; }).map(function (s) { return esc(s.credit || ""); }).filter(Boolean).join(". ") + ". " +
+      (nmdb ? esc(nmdb.credit || "") + " " + esc(nmdb.conditions || "") + " " : "") +
       "NAIRAS: " + esc(((cur.sources || []).filter(function (s) { return s && s.id === "nairas-iswa"; })[0] || {}).credit || "NASA Langley Research Center, run at NASA's CCMC") +
       ' <a href="/methods#space-weather-radiation">How these values and labels are produced</a>.</p>';
     var key = html + "|" + (ser ? ser.generated : "");
@@ -213,7 +216,7 @@
     var lines = sts.map(function (s) { return { name: s.name, pts: grid(s.hourly) }; }).filter(function (l) { return l.pts.length > 1; });
     if (!lines.length) { card.hidden = true; return; }
     card.querySelector(".sub").textContent = "Each station's hourly count rate as a percent of its own usual level (the middle value of its last 27 days). Measured; unchecked by the stations.";
-    card.querySelector(".chart-legend").innerHTML = lines.map(function (l, i) { return '<span><i class="' + (i ? "swx-k-line2" : "swx-k-line") + '"></i>' + esc(l.name) + "</span>"; }).join("") +
+    card.querySelector(".chart-legend").innerHTML = lines.map(function (l, i) { return '<span><i class="' + KEY[i % KEY.length] + '"></i>' + esc(l.name) + "</span>"; }).join("") +
       '<span><i class="swx-k-ref"></i>Usual: 100% of the station\'s own usual level</span>';
     var days = {}, order = [];
     lines.forEach(function (l, i) { daily(l.pts).forEach(function (d) { if (!days[d.t]) { days[d.t] = []; order.push(d.t); } days[d.t][i] = d; }); });
