@@ -105,6 +105,8 @@ jobs:
           # outside check: Noisefloor against GPSJam's daily files by region and day (docs/validation/agreement.md);
           # GPSJam days kept in the build cache, at most 40 new ones a run; before the board, which quotes its line
           python3 tools/agreement.py site "$RUNNER_TEMP/release-files" site "$CACHE" || skip agreement "Outside check against GPSJam"
+          # the watched areas beside GPSJam's reading of them, from the GPSJam days kept above; before the board
+          python3 tools/agreement_areas.py site "$RUNNER_TEMP/release-files" site "$CACHE" || skip agreement-areas "Watched areas against GPSJam"
           # blind spots: GPSJam's jamming-scale region-days where Noisefloor can't score, from the GPSJam days kept above
           python3 tools/blind_spots.py site "$RUNNER_TEMP/release-files" site "$CACHE" || skip blind-spots "Blind spots list"
           python3 tools/map_thumb.py site || skip thumb "Home map thumbnail"
@@ -112,6 +114,7 @@ jobs:
           wait "$SWX" || true; cat "$RUNNER_TEMP/swx.log"
           wait "$AREAS" || true; cat "$RUNNER_TEMP/areas.log"
           python3 tools/board.py "$RUNNER_TEMP/release-files" site || echo "::warning::status board skipped; the Today page says it could not be loaded"
+          python3 tools/today_html.py site || echo "::warning::the Today page's reading is not in the served HTML; the page fills it in the browser"
           if [ -e "$CACHE/.changed" ]; then rm "$CACHE/.changed"; echo "built=true" >> "$GITHUB_OUTPUT"; fi
       # The feed's history log (release feed-history, contract rev 2.1): fills last_change, which the contract requires. A
       # failure saves nothing, so a bad run cannot overwrite the log, and the next step keeps the last published feed.

@@ -16,8 +16,8 @@ Two things, kept apart in every field name and on every page:
 
 Two labels are written by fixed rules from the measured count rates (GLE_RULE, FORBUSH_RULE below; checked against
 past events in docs/validation/radiation-labels.md):
-  possible ground level enhancement   a rise that two stations at different sites show at the same time
-  Forbush decrease                    a drop of the daily level that lasts, at two stations
+  possible ground level enhancement   a rise that stations at two or more different sites show at the same time
+  Forbush decrease                    a drop of the daily level that lasts, at two or more stations
 
 A station feeds the file only when its registry row quotes terms that allow it (registry/sources.csv: oulu-nm,
 nmdb-nest). The dose figures are context beside an ICAO RADIATION advisory, never health or flight advice.
@@ -51,6 +51,15 @@ DOMC_CREDIT = ("Dome C neutron monitor data: cosmicrays.oulu.fi and the Sodankyl
                "Project LTCPAA PNRA14_00091)")
 NMDB_CREDIT = ("We acknowledge the NMDB database www.nmdb.eu, founded under the European Union's FP7 programme "
                "(contract no. 213007) for providing data.")
+SOPO_CREDIT = "The neutron monitor data from South Pole are provided by the University of Wisconsin, River Falls."
+THUL_CREDIT = ("The neutron monitor data from Thule are provided by the University of Delaware Department of Physics and "
+               "Astronomy and the Bartol Research Institute.")
+# What the South Pole and Thule station pages on nmdb.eu ask beyond the credit, in this file's words (quoted in full in
+# registry row nmdb-nest). Carried in the file because those pages allow sharing only with the conditions passed on.
+NMDB_CONDITIONS = ("The South Pole and Thule stations set conditions on their nmdb.eu station pages. Acknowledge the station "
+                   "in any publication, and send the station a copy of any paper that uses its data. Commercial or "
+                   "industrial use needs the earlier agreement of the station's principal investigator. Anyone the data "
+                   "is shared with must be told these conditions.")
 NAIRAS_CREDIT = ("Simulation results have been provided by the Community Coordinated Modeling Center (CCMC) at Goddard "
                  "Space Flight Center through their publicly available simulation services (https://ccmc.gsfc.nasa.gov). "
                  "The NAIRAS Model was developed by the NAIRAS team at NASA Langley Research Center.")
@@ -67,8 +76,17 @@ STATIONS = (
      "cutoff_gv": 0.01, "source": "oulu-nm", "via": "oulu", "credit": DOMC_CREDIT, "late_h": 60, "site": "domec"},
 )
 # Stations read through NMDB's NEST, each added here only after its own station page on nmdb.eu has been read and its
-# conditions quoted in registry row nmdb-nest. Same keys as STATIONS, with "via": "nest".
-NEST_STATIONS = ()
+# conditions quoted in registry row nmdb-nest. Same keys as STATIONS, with "via": "nest". Position, altitude and cutoff
+# are from each station's page. Both report within about 20 minutes. Jungfraujoch (cutoff 4.5 GV) is left out: in the
+# replay it rose in the two strongest events only and showed the most rises on other days
+# (docs/validation/radiation-labels.md, "Five stations").
+NEST_STATIONS = (
+    {"id": "SOPO", "name": "South Pole", "place": "Amundsen-Scott South Pole Station, Antarctica", "lat": -90.0, "lon": 0.0,
+     "alt_m": 2820, "cutoff_gv": 0.1, "source": "nmdb-nest", "via": "nest", "credit": SOPO_CREDIT, "late_h": 1.5,
+     "site": "southpole"},
+    {"id": "THUL", "name": "Thule", "place": "Thule (Pituffik), Greenland", "lat": 76.5, "lon": -68.7, "alt_m": 26,
+     "cutoff_gv": 0.3, "source": "nmdb-nest", "via": "nest", "credit": THUL_CREDIT, "late_h": 1.5, "site": "thule"},
+)
 
 USUAL_DAYS = 27               # one solar rotation
 USUAL = (f"Percent of the station's own usual level: the median of its hourly count rates (corrected for air pressure "
@@ -98,13 +116,14 @@ GLE_RULE = (
     f"or more different sites, at least one of them near sea level (below {SEA_LEVEL_M} m), show a rise beginning within "
     f"{GLE_JOIN_MIN} minutes of each other, and NOAA's GOES satellites measured protons at 100 MeV and above at "
     f"{PROTON100_PFU} pfu or more between {PROTON_BEFORE_H} hour before and {PROTON_AFTER_H} hours after "
-    f"the rise began. Until those {PROTON_AFTER_H} hours have passed, a two-station rise without that proton level reads "
-    f"'not yet judged'. Protons at 10 MeV and above, the channel of NOAA's S scale, are reported beside it and do not "
+    f"the rise began. Until those {PROTON_AFTER_H} hours have passed, a rise at two or more sites without that proton level reads "
+    f"'not yet judged'. After a real event the 100 MeV channel can stay above {PROTON100_PFU} pfu for a day or two, and a "
+    f"rise at two sites in that time would be labelled as well. Protons at 10 MeV and above, the channel of NOAA's S scale, are reported beside it and do not "
     f"decide the label: in a radiation storm that channel stays above {PROTON_PFU} pfu for days, while station counts "
     f"step up and down for other reasons. A rise at one station alone is listed, never labelled: real-time counts are unchecked and can "
     f"carry instrument spikes and steps. The rule follows the formal definition quoted by the international GLE "
-    f"database (gle.oulu.fi; Poluianov et al., 2017): '{GLE_DEFINITION}'. The label is this file's own, from two "
-    f"stations; it is not a confirmed event, and that database lists the confirmed ones.")
+    f"database (gle.oulu.fi; Poluianov et al., 2017): '{GLE_DEFINITION}'. The label is this file's own, from the "
+    f"few stations it reads; it is not a confirmed event, and that database lists the confirmed ones.")
 FD_DROP_PCT = 3.0             # the 24-hour mean at least this far below the usual level ...
 FD_HOURS = 24
 FD_MIN_DAYS = 2               # ... and the drop has lasted this long
@@ -112,8 +131,10 @@ FD_RECENT_H = 72              # a station's newest value must be this recent for
 FORBUSH_RULE = (
     f"A station is in a decrease while the mean of its newest {FD_HOURS} hourly count rates is {FD_DROP_PCT:g}% or more "
     f"below its usual level (the {USUAL_DAYS}-day median above). The decrease is dated from the first hour of the unbroken "
-    f"run of such 24-hour means. A Forbush decrease is labelled when two or more stations at different sites are in a "
-    f"decrease that has lasted {FD_MIN_DAYS} days or more; a shorter one reads 'a decrease under way'. A Forbush decrease is a "
+    f"run of such 24-hour means. A Forbush decrease is labelled when two or more stations at different sites have each "
+    f"been in a decrease for {FD_MIN_DAYS} days or more. While two are in a decrease and that time has not passed, it reads "
+    f"'a decrease under way'. `days` is the time for which two stations have both been in a decrease, and `since` the "
+    f"start of the earliest one. A Forbush decrease is a "
     f"drop in the cosmic rays reaching the ground, usually after a coronal mass ejection has passed Earth: it says "
     f"something passed, not that radiation rose.")
 
@@ -174,9 +195,10 @@ def parse_oulu(data):
 
 
 def nest_url(stations, minutes, days):
-    """NMDB's NEST: pressure- and efficiency-corrected counts per second, `revori` (revised where a station revised)."""
-    table = "revori" if minutes == 1 else "1h"
-    return (NEST + "?formchk=1&" + "&".join(f"stations[]={s}" for s in stations) + f"&tabchoice={table}"
+    """NMDB's NEST: pressure- and efficiency-corrected counts per second from table `revori` (revised where a station
+    revised, else original), which NEST averages to `minutes`. NEST's table of validated hourly values (`1h`) is not
+    read: on 29 Dec 2026 it ended in July 2026 for South Pole and Thule."""
+    return (NEST + "?formchk=1&" + "&".join(f"stations[]={s}" for s in stations) + "&tabchoice=revori"
             f"&dtype=corr_for_efficiency&tresolution={minutes}&force=1&yunits=0&date_choice=last&last_days={days}"
             "&last_label=days_label&output=ascii")
 
@@ -338,6 +360,39 @@ def decrease(hourly, level):
     lt, lv = min(run, key=lambda r: r[1])
     return {"since": since, "days": round((newest + timedelta(hours=1) - since).total_seconds() / 86400, 1),
             "pct_24h": round(100 * m / level, 1), "lowest_pct": round(100 * lv / level, 1), "lowest_time": lt}
+
+
+def forbush(dec_rows, n_recent, names):
+    """The Forbush label under FORBUSH_RULE. dec_rows: decrease() of each station now in a decrease, with its "id" and
+    "site"; n_recent: how many stations have an hourly record recent enough to count; names: {id: station name}."""
+    def below(d):
+        return f"{names.get(d['id'], d['id'])} is {100 - d['pct_24h']:.1f}% below its usual level over its newest 24 hours"
+    by_site = {}
+    for d in dec_rows:
+        if d["site"] not in by_site or d["days"] > by_site[d["site"]]["days"]:
+            by_site[d["site"]] = d
+    ranked = sorted(by_site.values(), key=lambda d: -d["days"])
+    if not n_recent:
+        fd = {"flag": None, "state": None, "text": "No station's hourly record is recent enough to say."}
+    elif len(ranked) >= 2:
+        days = ranked[1]["days"]                  # how long two stations have both been in a decrease
+        long = days >= FD_MIN_DAYS
+        fd = {"flag": long, "state": "Forbush decrease" if long else "a decrease under way",
+              "since": iso(min(d["since"] for d in dec_rows)), "days": days,
+              "text": (("Forbush decrease: " if long else f"A decrease under way (not yet {FD_MIN_DAYS} days at two stations): ")
+                       + "; ".join(f"{names.get(d['id'], d['id'])} at {d['pct_24h']:g}% of its usual level over its newest 24 hours, lowest hour {d['lowest_pct']:g}%" for d in dec_rows)
+                       + ". A drop in cosmic rays reaching the ground, not a rise in radiation.")}
+    elif dec_rows and n_recent < 2:
+        fd = {"flag": None, "state": None, "text": below(dec_rows[0]) + "; no second station's record is recent enough to label it."}
+    elif dec_rows:
+        rest = "the other station is" if n_recent == 2 else f"the other {n_recent - 1} stations are"
+        fd = {"flag": False, "state": None, "text": below(dec_rows[0]) + f"; {rest} not, so nothing is labelled."}
+    else:
+        fd = {"flag": False, "state": None, "text": f"No station's 24-hour mean is {FD_DROP_PCT:g}% or more below its usual level."}
+    fd["stations"] = [{"id": d["id"], "since": iso(d["since"]), "days": d["days"], "pct_24h": d["pct_24h"],
+                       "lowest_pct": d["lowest_pct"], "lowest_time": iso(d["lowest_time"])} for d in dec_rows]
+    fd["rule"] = FORBUSH_RULE
+    return fd
 
 
 # ---- collecting
@@ -555,14 +610,15 @@ def build(raw, err, now, advisories=None, advisories_read=True, protons=None):
     judged_to = iso(ends[1] + timedelta(minutes=1)) if len(ends) >= 2 else None
 
     def said(e):
-        return " and ".join(f"{names[x['id']]} rose by up to {x['peak_pct']:g}%" for x in e["stations"]) + f", beginning {e['start'][:16].replace('T', ' ')} UTC"
+        parts = [f"{names[x['id']]} rose by up to {x['peak_pct']:g}%" for x in e["stations"]]
+        return (", ".join(parts[:-1]) + " and " + parts[-1]) + f", beginning {e['start'][:16].replace('T', ' ')} UTC"
     yes, open_ = [e for e in events if e["labelled"]], [e for e in events if e["labelled"] is None]
     if not cover:
         gle_flag, gle_text = None, "No station's 1-minute record could be read, so nothing can be said."
     elif yes:
         gle_flag = True
         gle_text = (f"Possible ground level enhancement: {said(yes[-1])}, with GOES protons at 100 MeV and above up to "
-                    f"{yes[-1]['goes_protons_100mev_max_pfu']:g} pfu. This file's own label from two stations, not a confirmed event.")
+                    f"{yes[-1]['goes_protons_100mev_max_pfu']:g} pfu. This file's own label from the few stations it reads, not a confirmed event.")
     elif open_:
         gle_flag = None
         gle_text = (f"Not yet judged: {said(open_[-1])}. GOES protons at 100 MeV and above "
@@ -575,7 +631,7 @@ def build(raw, err, now, advisories=None, advisories_read=True, protons=None):
                         + ("no station near sea level showed it." if not events[-1]["near_sea_level_station"] else
                            f"GOES protons at 100 MeV and above stayed under {PROTON100_PFU} pfu, so it is not labelled."))
         else:
-            gle_text = (f"No rise at two stations in the last {GLE_WINDOW_H} hours"
+            gle_text = (f"No rise at two or more stations in the last {GLE_WINDOW_H} hours"
                         + (f", judged to {judged_to[:16].replace('T', ' ')} UTC (the newest minute two stations both have)." if judged_to
                            else "; only one station's 1-minute record is in, and one station alone is never labelled."))
         if singles:
@@ -585,28 +641,7 @@ def build(raw, err, now, advisories=None, advisories_read=True, protons=None):
 
     # Forbush decrease
     current_fd = [s for s in stations if s.get("usual") and "decrease" in s and ts(s["pct_24h_to"]) >= now - timedelta(hours=FD_RECENT_H)]
-    sites = {d["site"] for d in dec_rows}
-    if not current_fd:
-        fd = {"flag": None, "state": None, "text": "No station's hourly record is recent enough to say."}
-    elif len(sites) >= 2:
-        days = min(d["days"] for d in dec_rows)
-        long = days >= FD_MIN_DAYS
-        fd = {"flag": long, "state": "Forbush decrease" if long else "a decrease under way",
-              "since": iso(min(d["since"] for d in dec_rows)), "days": days,
-              "text": (("Forbush decrease: " if long else "A decrease under way (not yet 2 days): ")
-                       + "; ".join(f"{d['id']} at {d['pct_24h']:g}% of its usual level over its newest 24 hours, lowest hour {d['lowest_pct']:g}%" for d in dec_rows)
-                       + ". A drop in cosmic rays reaching the ground, not a rise in radiation.")}
-    elif dec_rows and len(current_fd) < 2:
-        fd = {"flag": None, "state": None,
-              "text": f"{dec_rows[0]['id']} is {100 - dec_rows[0]['pct_24h']:.1f}% below its usual level over its newest 24 hours; no second station's record is recent enough to label it."}
-    elif dec_rows:
-        fd = {"flag": False, "state": None,
-              "text": f"{dec_rows[0]['id']} is {100 - dec_rows[0]['pct_24h']:.1f}% below its usual level over its newest 24 hours; the other station is not, so nothing is labelled."}
-    else:
-        fd = {"flag": False, "state": None, "text": f"No station's 24-hour mean is {FD_DROP_PCT:g}% or more below its usual level."}
-    fd["stations"] = [{"id": d["id"], "since": iso(d["since"]), "days": d["days"], "pct_24h": d["pct_24h"],
-                       "lowest_pct": d["lowest_pct"], "lowest_time": iso(d["lowest_time"])} for d in dec_rows]
-    fd["rule"] = FORBUSH_RULE
+    fd = forbush(dec_rows, len(current_fd), names)
 
     nm_stale = not any(s.get("usual") and not s["stale"] for s in stations)
     measured = {"kind": "measurement", "label": NM_LABEL, "unit": "percent of the station's own usual level", "usual": USUAL,
@@ -654,6 +689,7 @@ def build(raw, err, now, advisories=None, advisories_read=True, protons=None):
         nn = ["rad_nest_1m.txt", "rad_nest_1h.txt"]
         sources.append({"id": "nmdb-nest", "publisher": "NMDB, the Neutron Monitor Database (data owned by each station)",
                         "licence": "Free for non-commercial use within the restrictions imposed by the providers, with acknowledgement",
+                        "conditions": NMDB_CONDITIONS,
                         "credit": NMDB_CREDIT + " " + "; ".join(s["credit"] for s in NEST_STATIONS), "url": "https://www.nmdb.eu/",
                         "fetched": fetched(nn), "stale": not any(n in raw for n in nn),
                         "error": "; ".join(f"{n}: {err[n]}" for n in nn if n in err) or None})

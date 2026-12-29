@@ -3,8 +3,9 @@
 The space weather file (`site/data/swx/current.json`, key `radiation`) writes two labels from ground neutron monitor
 count rates by fixed rules: **possible ground level enhancement** and **Forbush decrease**. This note records how the
 rules behaved when replayed on the two stations' own archived records, and on archived satellite proton records. Code:
-`tools/swx_radiation.py` (`rises`, `decrease`, `proton_check`, `GLE_RULE`, `FORBUSH_RULE`). Checked 11 Dec 2026; the
-proton condition was checked and changed on 28 Dec 2026.
+`tools/swx_radiation.py` (`rises`, `decrease`, `forbush`, `proton_check`, `GLE_RULE`, `FORBUSH_RULE`). Checked
+11 Dec 2026; the proton condition was checked and changed on 28 Dec 2026. From 29 Dec 2026 the file reads four
+stations: Oulu, Dome C, South Pole and Thule (section "Four stations in the file").
 
 Data: Oulu and Dome C neutron monitors, pressure- and efficiency-corrected count rates from the Oulu Cosmic Ray
 Station's query service (cosmicrays.oulu.fi; Sodankyla Geophysical Observatory, University of Oulu; Dome C data
@@ -28,7 +29,7 @@ including at least one neutron monitor near sea level and a corresponding enhanc
 space-borne instrument(s)".
 
 **Forbush decrease.** The mean of a station's newest 24 hourly values is 3% or more below its usual level (the median
-of its hourly values over the 27 days before those 24 hours), at two stations, for 2 days or more.
+of its hourly values over the 27 days before those 24 hours), at two or more stations, each for 2 days or more.
 
 ## Rises: known events
 
@@ -139,7 +140,59 @@ above 1 pfu for a day or two (to 20:45 on 29 Oct 2021 and 22:00 on 12 Nov 2025),
 would still be labelled. None occurred in the 12 to 16 Nov 2025 replay. The live file reads hourly maxima of NOAA's
 integral values, which this replay could only estimate for 2021 to 2025.
 
-## Forbush decrease: 18 months replayed
+## Four stations in the file
+
+Decided 29 Dec 2026, from the two replays above and the one below.
+
+- **South Pole and Thule were added.** They find the weak event of 28 Oct 2021, Thule is near sea level, and both
+  report within about 20 minutes, so a pair of rises can be judged the same hour and no longer waits a day for Dome C.
+- **Jungfraujoch was left out.** At a cutoff of 4.5 GV it rose in the two strongest events only, and it showed the most
+  rises on days without an event.
+- **The rise rule is unchanged.** Without Jungfraujoch the stations still pair on two storm days that were not events
+  (South Pole with Thule on 11 Oct 2024 and on 1 Jun 2025). The proton condition keeps those from a label: protons at
+  100 MeV and above stayed at 0.24 pfu or less. The four events and the three storm-day pairs were not run again as
+  one replay of the final station list. The statement rests on the two tables above read together.
+- **The decrease rule was replayed on four stations** (below) and reads: two or more stations at different sites, each
+  in a decrease for 2 days or more. The file's `days` is the time for which two stations have both been in a decrease.
+- **Hourly values for South Pole and Thule** are NMDB's hourly means of its 1-minute table. Its table of validated
+  hourly values ended on 27 and 28 Jul 2026 for these two stations when it was read on 29 Dec 2026, so it cannot feed
+  a current file. Over the hours both tables hold between 20 and 28 Jul 2026 the two agree within 0.2% for South Pole
+  (192 hours). For Thule only 66 hours are in both, and they differ by up to 2.4%.
+
+## Forbush decrease: four stations replayed
+
+Checked 29 Dec 2026. Hourly records of all four stations from 1 May 2025 to 10 Dec 2026, the rule evaluated once a day
+at 00:00 UTC from 5 Jun 2025 (555 days). South Pole and Thule: NMDB's validated hourly table to late July 2026 and its
+hourly means of the 1-minute table after that. The two-station column is the same rule on Oulu and Dome C alone.
+
+| Days labelled, four stations | Days labelled, Oulu and Dome C alone | Lowest hour: Oulu, Dome C, South Pole, Thule |
+|---|---|---|
+| 5 to 9 Jun 2025 (the replay starts on 5 Jun) | 5 to 9 Jun | 82.9%, 78.7%, 81.5%, 84.5% |
+| 31 Aug to 6 Sep 2025 | 2 to 6 Sep | 93.7%, 90.8%, 91.6%, 93.5% |
+| 7 to 11 Nov 2025 | 8 to 11 Nov | 90.0%, 85.9%, 87.4%, 89.9% |
+| 14 to 19 Nov 2025 | 14 to 18 Nov | 87.0%, 83.2%, 84.5%, 85.5% |
+| 21 to 26 Jan 2026 | 24 to 26 Jan | 79.0%, 77.8%, 77.5%, 80.0% |
+| 4 to 6 Apr 2026 | 5 to 6 Apr | 95.0%, 92.8%, 93.3%, 94.4% |
+| 6 Jul 2026 | 6 Jul | 94.4%, 92.2%, 93.8%, 93.7% |
+
+- Four stations label the same seven periods as two and no other period. They label eight more days: seven at the start
+  of a period and one at its end (19 Nov 2025).
+- In January 2026 the label comes three days sooner, because Dome C had no usual level then and South Pole and Thule
+  stood in for it.
+- No day labelled with two stations lost its label with four.
+- A decrease was under way at two stations, not yet 2 days old, on 30 Aug, 8 Sep, 6 Nov and 13 Nov 2025 and 5 Jul 2026.
+  One station alone met the rule on 8 days (Dome C on 4, South Pole on 4). Nothing was labelled on those.
+- A station had no usual level or no recent record on 45 of the 555 days for Dome C, 35 for Thule and 1 for South
+  Pole. The rule then works from the stations that remain.
+
+The table of the next section, from the earlier replay, lists every day on which Oulu and Dome C were both in a
+decrease, labelled or not. Its September row therefore includes 8 Sep 2025, a one-day drop that was not labelled, when
+the lowest hours were 87.6% at Oulu, 74.2% at Dome C, 75.0% at South Pole and 86.8% at Thule. Data for South Pole and Thule: NMDB (www.nmdb.eu). We acknowledge the NMDB database www.nmdb.eu, founded
+under the European Union's FP7 programme (contract no. 213007) for providing data. The neutron monitor data from South
+Pole are provided by the University of Wisconsin, River Falls. The neutron monitor data from Thule are provided by the
+University of Delaware Department of Physics and Astronomy and the Bartol Research Institute.
+
+## Forbush decrease: 18 months replayed with two stations
 
 Hourly records of both stations from 1 May 2025 to 10 Dec 2026, the rule evaluated once a day at 00:00 UTC. Days on
 which both stations were in a decrease:
@@ -160,8 +213,12 @@ interplanetary coronal mass ejections.
 
 ## Limits
 
-- Two stations. A weak event that only high polar stations see is not labelled, and Dome C's values arrive about a day
-  late, so a two-station rise is usually judged a day after it happens. Until then the file says how far the judgment
-  reaches (`judged_to`) and lists the single-station rise.
+- Four stations, three of them polar. A rise needs one of the two stations near sea level, Oulu or Thule, so an
+  event that only the high stations see is not labelled. Dome C's values arrive about a day late. The file says how
+  far the judgment reaches (`judged_to`, the newest minute that two stations both have).
+- After a real event the 100 MeV proton channel stays above 1 pfu for a day or two. A pair of rises on a storm day in
+  that time would still be labelled.
+- NMDB's site stopped answering the collector's address once, on 11 Dec 2026, after three page reads. When it does
+  not answer, South Pole and Thule read "no current reading" and the labels work from Oulu and Dome C.
 - Real-time values are unchecked by the stations.
 - The label is this file's own. It is not a confirmed event, and it is not a statement about dose.
