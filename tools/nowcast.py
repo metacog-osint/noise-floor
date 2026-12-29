@@ -191,7 +191,8 @@ class QuotaStop(Exception):
 
 
 def read_circle(lat, lon, key=None, timeout=30):
-    """One /v2/point read: {"now": ms, "ac": [...]}. A 429 stops the run (QuotaStop), with the Retry-After header."""
+    """One /v2/point read: {"now": ms, "ac": [...]}. A 429 stops the run (QuotaStop), with the Retry-After header.
+    A refused key ends the run with an error, so an expired key is not mistaken for quiet circles."""
     url = f"{API}/v2/point/{lat}/{lon}/{RADIUS_NM}"
     try:
         raw = fetch(url, timeout=timeout, headers={"x-api-key": key} if key else None)
@@ -199,6 +200,9 @@ def read_circle(lat, lon, key=None, timeout=30):
         if e.code == 429:
             ra = e.headers.get("Retry-After")
             raise QuotaStop(f"429 from the API; Retry-After {ra}", float(ra) if ra and ra.isdigit() else None)
+        if key and e.code in (401, 403):
+            raise SystemExit(f"nowcast: the API refused ADSBLOL_API_KEY ({e.code}). The key may have expired: an anonymous key lasts "
+                             "30 days. Get a new one at https://www.adsb.lol/mmb and set the secret again.")
         raise
     d = json.loads(raw)
     return {"now": d.get("now"), "ac": d.get("ac") or []}

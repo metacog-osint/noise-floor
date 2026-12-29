@@ -118,6 +118,25 @@ def test_take_snapshots_paces_waits_once_and_stops():
         N.read_circle = real
 
 
+def test_a_refused_key_ends_the_run():
+    """An expired key must fail the run. Without a key the same reply is an ordinary failed read of one circle."""
+    import urllib.error
+    real = N.fetch
+
+    def refuse(url, **k):
+        raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
+    N.fetch = refuse
+    try:
+        try:
+            N.take_snapshots([(1, 2)], 1, 0, 5, key="k", log=lambda *a: None, pace=0)
+            raise AssertionError("a refused key did not end the run")
+        except SystemExit as e:
+            assert "expired" in str(e) and "401" in str(e)
+        assert N.take_snapshots([(1, 2)], 1, 0, 5, log=lambda *a: None, pace=0) == ([], 1, None)
+    finally:
+        N.fetch = real
+
+
 def test_slim_drops_identifiers_and_keeps_what_kept_reads():
     a = ac("4ca87c", nacp=3, flight="EIN123", r="EI-ABC", t="A320", gpsOkLat=1.0, gpsOkLon=2.0)
     s1, s2 = N.slim(a, b"one"), N.slim(a, b"two")
