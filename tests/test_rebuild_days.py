@@ -154,7 +154,8 @@ def test_spoofing_step():
     keep = R.BASE, R.NEW, R.CMP, J.download_raw, spoof_day.run, spoof_summary.write
     R.BASE, R.NEW, R.CMP = tmp, os.path.join(tmp, "new"), os.path.join(tmp, "compare")
     short, other = R.SHORT_SPOOF[1], "2026-05-03"
-    made = {"version": "0.6.1", "active": 3, "episodes": 5, "aircraft_with_episodes": 4, "method": "new text", "added": 1}
+    made = {"version": "0.6.1", "active": 3, "episodes": 5, "aircraft_with_episodes": 4, "method": "new text", "added": 1,
+            "cells": [["b", 2], ["a", 1], ["c", 1]]}
 
     def files(day, d):
         return {f"{day}.spoof.json": json.dumps(d).encode(), f"{day}.spoof-targets.json": b'{"targets": []}'}
@@ -168,7 +169,7 @@ def test_spoofing_step():
         J.download_raw = lambda day: tempfile.mkdtemp(dir=tmp)
         spoof_day.run = lambda *a, **k: seen.append(spoof_day.CARRY_MAX_S)
         spoof_summary.write = fake_write
-        old = {k: v for k, v in made.items() if k != "added"} | {"method": "old text"}
+        old = {k: v for k, v in made.items() if k != "added"} | {"method": "old text", "cells": [["b", 2], ["c", 1], ["a", 1]]}
         RELEASES[R.live_tag("2026-05")] = files(short, old | {"active": 2}) | files(other, old)
         assert R.spoofing([other, short], 2) and seen == [0, 0] and spoof_day.CARRY_MAX_S
         assert sorted(os.listdir(R.NEW)) == [f"{short}.spoof-targets.json", f"{short}.spoof.json"]

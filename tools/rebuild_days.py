@@ -306,6 +306,8 @@ def spoofing_day(day, workers):
     old, new = ([load(os.path.join(work, k, n)) for n in names] for k in ("published", "new"))
     if old[0]["version"] != new[0]["version"]:
         raise RuntimeError(f"published with version {old[0]['version']}, remade with {new[0]['version']}")
+    for d in (old[0], new[0]):                      # cells with the same count are published in no fixed order
+        d["cells"] = sorted(d["cells"], key=lambda c: (-c[1], c[0]))
     differs = sorted(k for a, b in zip(old, new) for k in a if k != "method" and a[k] != b.get(k))
     short = day in SHORT_SPOOF
     out = {"day": day, "spoofing": "remade" if short else "control", "version": new[0]["version"], "differs": differs,
