@@ -56,7 +56,7 @@ CREDIT = ("Comparison: GPSJam (gpsjam.org, John Wiseman), built from airplanes.l
           "Noisefloor's side: ODbL 1.0, derived from adsb.lol.")
 TERMS = ("GPSJam states no licence or terms for its site or daily files (FAQ and About pages, read 16 Dec 2026). "
          "These files carry statistics about the comparison only, never GPSJam's cell values.")
-PLANNED = "Stanford GPS Lab's RFI data (rfi.stanford.edu, CC BY-NC 4.0): planned third check, not yet scored."
+PLANNED = None  # no outside check is waiting to be scored; Stanford's is in docs/validation/agreement.md
 DAY_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.map\.json$")
 
 # per-region row of a day: index names

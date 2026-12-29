@@ -65,7 +65,8 @@ It is an **effect** measure, not attribution. Read [`docs/method-card.md`](docs/
 | Announced GPS tests | FAA flight advisories (faasafety.gov), US government work | Ingested as declared events |
 | Basemaps | Natural Earth, public domain | Ingested |
 | GPSJam | No licence stated | Comparison only: side-by-side maps and the outside agreement check (`docs/validation/agreement.md`), which publishes statistics about the comparison. Never an input. |
-| Stanford RFI, OpenSky | — | Visual comparison only. Never ingested. |
+| Stanford RFI | CC BY-NC 4.0 | Validation statistics, with credit. Feeds no map, measure or event. |
+| OpenSky | — | Visual comparison only. Never ingested. |
 | Sources under non-commercial licences (Global Fishing Watch, Cloudflare Radar) | NC | Used with the credit they ask for; Noisefloor is non-commercial. Cloudflare Radar stays in private digests. |
 
 ## Run locally
