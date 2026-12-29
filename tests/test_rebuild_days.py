@@ -147,6 +147,46 @@ def test_whole_run():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_spoofing_step():
+    """A control day must equal the published files, and a short-read day's files are kept for staging."""
+    import spoof_day, spoof_summary
+    tmp = tempfile.mkdtemp()
+    keep = R.BASE, R.NEW, R.CMP, J.download_raw, spoof_day.run, spoof_summary.write
+    R.BASE, R.NEW, R.CMP = tmp, os.path.join(tmp, "new"), os.path.join(tmp, "compare")
+    short, other = R.SHORT_SPOOF[1], "2026-05-03"
+    made = {"version": "0.6.1", "active": 3, "episodes": 5, "aircraft_with_episodes": 4, "method": "new text", "added": 1}
+
+    def files(day, d):
+        return {f"{day}.spoof.json": json.dumps(d).encode(), f"{day}.spoof-targets.json": b'{"targets": []}'}
+
+    def fake_write(folder, day, out):
+        os.makedirs(out, exist_ok=True)
+        for n, b in files(day, made).items():
+            open(os.path.join(out, n), "wb").write(b)
+    seen = []
+    try:
+        J.download_raw = lambda day: tempfile.mkdtemp(dir=tmp)
+        spoof_day.run = lambda *a, **k: seen.append(spoof_day.CARRY_MAX_S)
+        spoof_summary.write = fake_write
+        old = {k: v for k, v in made.items() if k != "added"} | {"method": "old text"}
+        RELEASES[R.live_tag("2026-05")] = files(short, old | {"active": 2}) | files(other, old)
+        assert R.spoofing([other, short], 2) and seen == [0, 0] and spoof_day.CARRY_MAX_S
+        assert sorted(os.listdir(R.NEW)) == [f"{short}.spoof-targets.json", f"{short}.spoof.json"]
+        assert json.load(open(f"{R.CMP}/control-spoof-{short}.json"))["active"] == [2, 3]
+        assert R.staged_names({f"{other}.spoof.json": 1}, set()) == {f"{other}.spoof.json": "same"}
+        try:
+            R.staged_names({f"{short}.spoof.json": 1}, set())
+            raise AssertionError("staged a short-read day's old spoofing file")
+        except SystemExit:
+            pass
+        RELEASES[R.live_tag("2026-05")].update(files(other, old | {"active": 2}))
+        assert not R.spoofing([other], 2)                            # a control day that differs fails the step
+    finally:
+        R.BASE, R.NEW, R.CMP, J.download_raw, spoof_day.run, spoof_summary.write = keep
+        RELEASES.pop(R.live_tag("2026-05"), None)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_lost_fields():
     old = {"a": 1, "rows": [{"x": 1, "y": 2}], "type_counts_all": {"A320": 3}}
     assert R.lost_fields(old, {"a": 1, "rows": [{"x": 1, "y": 2, "z": 3}], "type_counts_all": {}}) == []
@@ -158,5 +198,7 @@ def test_lost_fields():
 if __name__ == "__main__":
     test_lost_fields()
     print("PASS test_lost_fields")
+    test_spoofing_step()
+    print("PASS test_spoofing_step")
     test_whole_run()
     print("PASS test_whole_run")
