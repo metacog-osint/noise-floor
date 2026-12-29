@@ -8,7 +8,7 @@
 <div class="checks">
 <div class="check-row check-head" aria-hidden="true"><span>Measurement</span><span>Latest check</span><span>Result</span><span>Outcome</span></div>
 <details class="check" id="adsb">
-<summary class="check-row"><span class="check-name">Aircraft with severe GPS error</span><span>Outside check against GPSJam, 438 days to 15 Dec 2026</span><span>It found 72% of the area-days GPSJam had at jamming scale, but under 70% in each month since August 2026.</span><span><span class="chip st-partial">Pass, with a limit</span></span></summary>
+<summary class="check-row"><span class="check-name">Aircraft with severe GPS error</span><span>Outside check against GPSJam, 438 days to 15 Dec 2026</span><span>It found 72% of the area-days GPSJam had at jamming scale, but under 70% in each month since August 2026. Against Stanford GPS Lab's data for November 2026 it found 31%.</span><span><span class="chip st-partial">Pass, with a limit</span></span></summary>
 <div class="check-body">
 <div id="agreement">
 <p>Noisefloor's readings were scored against <a href="https://gpsjam.org/">GPSJam</a>, a public daily map of the same measure built from other networks of aircraft receivers. The check covers every day both maps have from 1 Oct 2025 to 15 Dec 2026. An area here is about 87,000 km². It is at jamming scale on a day when 3 or more of its map cells had severe GPS error on more than about 1 in 10 aircraft. An area-day is scored only when both maps see enough of the area.</p>
@@ -26,6 +26,18 @@
 <p id="agreement-rule"><strong>These scores will change.</strong> They rest on the rule in force, under which an accuracy reading grades an aircraft's positions until its next reading, however old it is. A new rule will use only readings sent within 60 seconds. Every day since 1 October 2025 will then be calculated again and scored again. The table above is a dated record and will stay as it is (<a href="/data#recalculation">notice of 29 Dec 2026</a>).</p>
 <p id="agreement-fall"><strong>Why the match fell from August 2026.</strong> A separate test on 17 Dec 2026 found that the interference had changed and that neither map had changed how it measures. The strong interference over the Gulf and Israel weakened, and new weak areas appeared in eastern Hungary, near Kraków and in Turkey. Strong events are matched as often as before (0.83 to 0.91). In weak or patchy interference Noisefloor counts fewer aircraft than GPSJam does, because it counts one only when at least half its reports in a cell are bad. Its jamming-scale areas are a conservative reading there.</p>
 <p id="agreement-areas"><strong>Where the two maps differ in strength.</strong> The two maps mostly agree on where there is interference, and in some places they differ on how much. From 28 Nov to 27 Dec 2026, Noisefloor had severe GPS error on 29.1% of aircraft over the southern Black Sea and GPSJam had 8.3%. Over the Caucasus the figures were 9.8% and 3.4%. In the map cells that both maps cover, the gaps remain (28.7% and 7.1%, and 9.8% and 4.3%), so they do not come only from covering different places. The cause is not known, and GPSJam does not publish what it counts as a bad aircraft. The Today page gives both figures for a watched area when they are a factor of two or more apart (<a href="/data/agreement/areas.json">latest figures by area</a>).</p>
+<h4 id="stanford">Second outside map: Stanford GPS Lab, November 2026</h4>
+<p>Noisefloor was also scored against Stanford GPS Lab's daily interference files for 1 to 30 November 2026, on the same rules and pass marks. The project's own record says the rules were written before any November file was downloaded. One earlier day had been read to learn the format, and it showed that Stanford counts more aircraft as bad. The rules and the result reached GitHub together, so <a href="#rules-times">nothing outside the project shows which came first</a>.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check</th><th>Result</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><td>Hit rate: of the area-days Stanford has at jamming scale, the share Noisefloor also has (0.70 or more)</td><td>0.309: 677 of 2,191. GPSJam scored 0.359 against Stanford</td><td><span class="chip st-partial">Fail</span></td></tr>
+    <tr><td>False-alarm ratio: of Noisefloor's area-days at jamming scale, the share Stanford does not have (0.30 or less)</td><td>0.053: 38 of 715</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Agreement on the level of each cell: low, medium or high (weighted kappa of 0.40 or more)</td><td>0.427</td><td><span class="chip st-validated">Pass</span></td></tr>
+  </tbody>
+</table></div>
+<p>The misses differ by area. The hit rate was 0.72 in South Asia, 0.67 around the Black Sea and Caucasus and 0.62 around the Baltic. It was 0.27 in the Eastern Mediterranean, Gulf and Middle East, 0.22 in South-East Asia and southern China, and zero in North America and Mexico. These areas were drawn after the scoring. Stanford's files do not say which aircraft it counts as bad, so the cause is not known. Stanford's data is not ground truth, and it comes from a different receiver network.</p>
+<p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/agreement.md#third-check-stanford-gps-lab-november-2026">Full record of this check, with spoofing</a>. Source: Stanford GPS Lab, rfi.stanford.edu. (CC BY-NC 4.0)</p>
 <p><strong>Limits.</strong> GPSJam is another map from aircraft broadcasts, and many receivers feed several networks. Agreement does not confirm that a jammer was there. The rates cover only airspace that both maps see.</p>
 <p><a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/agreement.md">Full record: the rules, every month and the areas that differ most</a>. The same check runs at each update (<a href="/data/agreement/index.json">latest figures</a>, <a href="/data#site-files">monthly files</a>). Comparison: GPSJam (gpsjam.org, John Wiseman), built from airplanes.live and ADS-B Exchange data. GPSJam's readings feed no map, measure or event here. They appear only in this comparison and beside the watched areas on the Today page.</p>
 </div>
@@ -394,7 +406,6 @@
 <ul>
   <li><strong>Weather balloons:</strong> fixed rules on the 28 days from 15 Dec 2026 to 11 Jan 2027. The rules <a href="#rules-times">reached GitHub</a> on the second day.</li>
   <li><strong>Balloon winds lost in the World Meteorological Organization's network:</strong> a second source of balloon data, on 28 days with the <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde-wmo.md">rules set in advance</a>. The daily run began in December 2026.</li>
-  <li><strong>Severe GPS error:</strong> a second outside check, against Stanford GPS Lab's interference data (rfi.stanford.edu, CC BY-NC 4.0), on the <a href="#agreement">same rules as GPSJam's</a>.</li>
   <li><strong>NISAR:</strong> position accuracy, measured against a surveyed emitter or an announced test.</li>
   <li><strong>Source areas:</strong> the same test again when a year of test notices has built up, and days with a single known active site.</li>
   <li><strong>False look-alikes:</strong> more cases like the Kiruna radar fault, which the methods must not flag.</li>
@@ -402,7 +413,7 @@
 
 <h2 id="rules-times">When the rules of each check reached GitHub</h2>
 <p>A check is called "set in advance" when its rules and pass marks were written down before its data was read. The table gives the time GitHub received the rules and the time it received the result, from <a href="https://github.com/metacog-osint/noise-floor/activity">GitHub's own log of pushes</a> to this project. All times are UTC, in 2026.</p>
-<p>For 23 checks the rules arrived first, in some cases only minutes before the result. For seven checks the rules and the result arrived together, so only the project's own records say that the rules came first. The log shows when the rules were sent. It does not show what had been looked at by then.</p>
+<p>For 23 checks the rules arrived first, in some cases only minutes before the result. For eight checks the rules and the result arrived together, so only the project's own records say that the rules came first. The log shows when the rules were sent. It does not show what had been looked at by then.</p>
 <div class="tw"><table class="check-table">
   <thead><tr><th>Check</th><th>Rules received</th><th>Result received</th></tr></thead>
   <tbody>
@@ -436,6 +447,7 @@
     <tr><td>Aircraft with severe GPS error, against GPSJam</td><td>Rules and result together, 17 Dec, 03:42</td><td>No separate record of the rules</td></tr>
     <tr><td>SMAP, position of 14 radars</td><td>Rules and result together, 22 Dec, 00:23</td><td>No separate record of the rules</td></tr>
     <tr><td>Sentinel-6A and COSMIC-2, 23 new days</td><td>Rules and result together, 24 Dec, 18:00</td><td>No separate record of the rules</td></tr>
+    <tr><td>Aircraft with severe GPS error, against Stanford GPS Lab</td><td>Rules and result together, 29 Dec</td><td>No separate record of the rules</td></tr>
   </tbody>
 </table></div>
 

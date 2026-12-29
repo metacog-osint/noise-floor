@@ -15,8 +15,9 @@ failed.
   rates, pooled shares and their ratio by region and month), never GPSJam's own cell values or a copy of its map.
   Credit is given on every file and page that carries them: "Comparison: GPSJam (gpsjam.org, John Wiseman), built
   from airplanes.live and ADS-B Exchange data."
-- **Stanford GPS Lab's RFI data** (rfi.stanford.edu) is a planned third check. Its data is CC BY-NC 4.0 with the
-  credit "Source: Stanford GPS Lab, rfi.stanford.edu."; it has not been downloaded or scored.
+- **Stanford GPS Lab's RFI data** (rfi.stanford.edu) is a third check, scored once for November 2026 (below). Its
+  data is CC BY-NC 4.0 with the credit "Source: Stanford GPS Lab, rfi.stanford.edu." Its Resources page was read on
+  29 Dec 2026. Only statistics about the comparison are published, and it feeds no map, measure or event.
 
 ## In plain words
 
@@ -298,6 +299,50 @@ The regions fall into four groups:
 - **What this means for readers:** in weak or patchy interference, Noisefloor's jamming-scale regions are a
   conservative reading and can miss what GPSJam shows. Strong events are matched as before.
 
+## Third check: Stanford GPS Lab, November 2026
+
+Source: Stanford GPS Lab, rfi.stanford.edu. (CC BY-NC 4.0)
+
+Noisefloor's jamming readings were scored against Stanford's daily files for 1 to 30 November 2026, on the same rules as GPSJam's. The rules were written down before any November file was downloaded. One earlier day, 1 October 2026, had been read to learn the format. It showed that Stanford counts more aircraft as bad than Noisefloor does.
+
+| Measure | Noisefloor against Stanford | GPSJam against Stanford | Mark | Noisefloor's outcome |
+|---|---|---|---|---|
+| Region-days scored | 21,327 | 26,835 | | |
+| Hit rate | 0.309 | 0.359 | 0.70 or more | Fail |
+| False-alarm ratio | 0.053 | 0.043 | 0.30 or less | Pass |
+| Linearly weighted kappa, cell levels | 0.427 | 0.457 | 0.40 or more | Pass |
+
+Noisefloor missed 1,514 of the 2,191 region-days that Stanford has at jamming scale. Only 38 of Noisefloor's 715 were not at jamming scale in Stanford's data. On the cells both sources see, Stanford's share of bad aircraft is 1.13% and Noisefloor's is 0.34%. Counting an aircraft as bad on any report (29 days) raises Noisefloor's hit rate to 0.445 and its false-alarm ratio to 0.111.
+
+### Looked at afterwards
+
+This part was not in the rules.
+
+- GPSJam also has no jamming-scale reading on 1,203 of the 1,514 region-days that Noisefloor missed. It has one on 293, and it does not cover the other 18.
+- In 24 regions Stanford has jamming scale on 20 or more days and Noisefloor never does. In 22 of them GPSJam never does either. Many are in South America, and others are in northern Mexico and on the coast of south-eastern China. Stanford's files do not say which aircraft it counts as low quality, so the reason is not known.
+- Stanford and GPSJam both have jamming scale on 871 of the region-days that Noisefloor scores. Noisefloor has it on 578 of them, or 66%.
+
+### By area
+
+| Area | Both | Stanford only | Noisefloor only | Hit rate |
+|---|---|---|---|---|
+| Baltic and Finland | 216 | 134 | 0 | 0.62 |
+| Black Sea and Caucasus | 190 | 93 | 0 | 0.67 |
+| Eastern Mediterranean, Gulf and Middle East | 82 | 227 | 1 | 0.27 |
+| South Asia | 34 | 13 | 5 | 0.72 |
+| South-East Asia and southern China | 42 | 148 | 14 | 0.22 |
+| North America and Mexico | 0 | 151 | 0 | 0.00 |
+
+The areas are boxes drawn after the scoring. They count only regions with 5 or more region-days at jamming scale in either source.
+
+### Spoofing
+
+A region has spoofing on a day when one of its cells has two or more spoofed flights (Stanford) or two or more spoofing episodes (Noisefloor). Both sources have it on 210 region-days, Stanford alone on 38 and Noisefloor alone on 687. Noisefloor therefore finds 85% of Stanford's region-days, and 77% of its own are not in Stanford's data. With a threshold of three the figures are 79% and 83%. The comparison does not show which source is right about the 687. Many of them are around the Baltic, in Romania and Hungary, and in Turkey.
+
+### Limits of this check
+
+Stanford's data is not ground truth. It covers one month here, and its aircraft data comes from a different receiver network.
+
 ## Limits
 
 - **GPSJam is not ground truth.** It is another map built from ADS-B, from different aggregators (airplanes.live and
@@ -314,7 +359,6 @@ The regions fall into four groups:
 
 ## Next
 
-- Stanford GPS Lab's RFI data (rfi.stanford.edu, CC BY-NC 4.0) as a third check, on the same rules.
 - The monthly decline in hit rate since August 2026 was tested on 17 Dec 2026 (above). What is left is a
   pre-registered test of how an aircraft counts as bad (half its reports, or any report), against a reference other
   than GPSJam and over the full period.
