@@ -172,9 +172,9 @@
   <li><strong>An impossible reported speed,</strong> above the same limit.</li>
   <li><strong>A position 20 km or more inland,</strong> for a ship that was also at sea.</li>
 </ul>
-<p>A ship is counted when most of its failed reports point to GNSS interference. Two ships sharing one identity number are not counted, and neither is a ship with one bad speed report alone. Ships whose receivers are moved to the same place together are grouped, which is stronger evidence.</p>
-<p>Ships that report "position not available" are counted apart as position lost, a sign of jamming or of a receiver fault. A group of ships falling silent is not evidence of jamming on its own, because poor radio coverage looks the same.</p>
-<p><strong>Limits.</strong> The tests find impossible positions, so an affected ship with a plausible track is missed. No vessel is named here. <a href="/validation#sea">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sea_ais.py">Code</a></p>
+<p>A ship is counted when most of its failed reports carry an impossible speed, or a course that does not match its heading. Two ships sharing one identity number are not counted, and neither is a ship with one bad speed report alone. Ships whose receivers are moved to the same place together are grouped, which is stronger evidence.</p>
+<p>Ships that report "position not available" are counted apart as position lost, a sign of jamming or of a receiver fault. A group of ships falling silent is not evidence of jamming on its own, because poor radio coverage looks the same. The Sea page gives the space weather of the same hours beside this count. That is context, and it does not say why a receiver lost its position.</p>
+<p><strong>Limits.</strong> The tests find impossible positions, so an affected ship with a plausible track is missed. A ship moved to a nearby port, or over a border close to the coast, passes the land test. Positions are rounded: to 0.1 degree for where a ship was, and to 0.01 degree for where it was shown. Captures start late at busy times, so some hours have none. No vessel is named here. <a href="/validation#sea">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sea_ais.py">Code</a></p>
 </div>
 </details>
 <details class="check" id="sonde">

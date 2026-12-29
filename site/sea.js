@@ -118,8 +118,9 @@
   function renderOff() {
     if (!offData) return;
     var w = offData.window || {};
-    $("off-asof").textContent = n(offData.total) + " events that ended in the " + w.days + " days before the last read, the newest on " +
-      both(w.newest_event_end) + "; " + n(offData.fishing) + " of them fishing vessels. The data run about four days behind.";
+    $("off-asof").textContent = n(offData.total) + " silences of 12 hours or more, which began 50 nautical miles or more from shore, ended in the " + w.days +
+      " days before the last read. The newest ended on " + both(w.newest_event_end) + ". Fishing vessels account for " + n(offData.fishing) + " of them. The data run about four days behind.";
+    $("off-sum").textContent = n(offData.total) + " silences of 12 hours or more in " + w.days + " days. This is not a sign of interference.";
     fill("off-areas", (offData.areas || []).map(function (a) {
       return "<tr><td>" + esc(a.name.charAt(0).toUpperCase() + a.name.slice(1)) + "</td><td>" + n(a.events) + "</td><td>" + n(a.fishing) +
         "</td><td>" + esc(both(a.last_end)) + "</td></tr>";
@@ -177,13 +178,26 @@
     }).join(""), "No ships with false positions in this period.", 8);
     var shownN = $("sea-shown");
     if (shownN) shownN.textContent = rows.length + " instance" + (rows.length === 1 ? "" : "s") + " in this period.";
-    fill("sea-areas", (data.areas || []).map(function (a) {
+    $("inst-sum").textContent = n(rows.length) + (rows.length === 1 ? " line" : " lines") + " for " +
+      (span === 24 ? "the last 24 hours" : span ? "the last " + Math.round(span / 24) + " days" : "all 14 days") + ", one for each ship and capture window.";
+    // rows without a trusted position name the feed that heard them, which is no place: they go under the table
+    var placed = (data.areas || []).filter(function (a) { return a.at; }), loose = (data.areas || []).filter(function (a) { return !a.at; });
+    $("sea-noplace").textContent = loose.length ? "Another " + n(loose.reduce(function (k, a) { return k + a.instances; }, 0)) +
+      " instances had no trusted position, so where those ships were is not known." : "";
+    fill("sea-areas", placed.map(function (a) {
       return "<tr><td>" + esc(a.name) + "</td><td>" + n(a.instances) + "</td><td>" + n(a.days) + "</td><td>" + esc(both(a.last)) + "</td></tr>";
     }).join(""), "None in the last 14 days.", 4);
-    fill("sea-to", (data.shown_to || []).map(function (a) {
-      return "<tr><td>" + esc(a.name || ll([a.lat, a.lon])) + "</td><td>" + n(a.instances) + "</td></tr>";
+    var to = {}, toList = [];                          // points that share a name are one place
+    (data.shown_to || []).forEach(function (a) {
+      var k = a.name || ll([a.lat, a.lon]);
+      if (!to[k]) { to[k] = { name: k, instances: 0 }; toList.push(to[k]); }
+      to[k].instances += a.instances;
+    });
+    toList.sort(function (a, b) { return b.instances - a.instances; });
+    fill("sea-to", toList.map(function (a) {
+      return "<tr><td>" + esc(a.name) + "</td><td>" + n(a.instances) + "</td></tr>";
     }).join(""), "None in the last 14 days.", 2);
-    fill("sea-hours", (data.by_hour || []).slice().reverse().map(function (x) {
+    fill("sea-hours", (data.by_hour || []).slice(-24).reverse().map(function (x) {
       return "<tr><td>" + esc(utc(x.t)) + "</td><td>" + esc(local(x.t)) + "</td><td>" + x.minutes + "</td><td>" + n(x.ships) +
         "</td><td>" + n(x.affected) + "</td><td>" + n(x.lost) + "</td></tr>";
     }).join(""), "No capture windows yet.", 6);
@@ -207,6 +221,8 @@
         esc(status) + "</td><td>" + (ok ? n(st.ships) : "–") + "</td><td>" + (ok ? n(st.affected) : "–") +
         "</td><td>" + n(s.windows_with_data) + "</td><td>" + esc(s.licence) + "</td></tr>";
     }).join(""), "", 7);
+    var fs = data.sources || [], up = fs.filter(function (s) { return (latest[s.id] || {}).status === "ok"; }).length;
+    $("feeds-sum").textContent = up + " of " + fs.length + " feeds answered in the newest capture.";
     renderLost();
   }
   // Ships that lost position in the chosen period, and the space weather measured in the same hours (swx-hours.js)
@@ -214,10 +230,10 @@
   function renderLost() {
     var box = $("sea-lost");
     if (!box || !data || !data.period) return;
-    var end = Date.parse(data.period.end), from = span ? end - span * 3600e3 : Date.parse(data.period.start), lost = 0, wins = 0, run = ++lostRun;
-    (data.by_hour || []).forEach(function (x) { if (Date.parse(x.t) + 3600e3 > from) { lost += x.lost || 0; wins += x.windows || 0; } });
+    var end = Date.parse(data.period.end), from = span ? end - span * 3600e3 : Date.parse(data.period.start), lost = 0, run = ++lostRun;
+    (data.by_hour || []).forEach(function (x) { if (Date.parse(x.t) + 3600e3 > from) lost += x.lost || 0; });
     var head = "Ships that lost position in " + (span === 24 ? "the last 24 hours of captures" : span ? "the last " + Math.round(span / 24) + " days of captures" : "all the captures shown") +
-      " (" + n(wins) + " capture window" + (wins === 1 ? "" : "s") + ", to " + both(data.period.end) + "): " + n(lost) + ".";
+      ": " + n(lost) + ".";
     box.textContent = head;
     if (!window.SwxHours || !isFinite(from) || !isFinite(end)) return;
     window.SwxHours.span(from, end).then(function (res) { if (run === lostRun) box.innerHTML = esc(head) + " " + window.SwxHours.html(res); });
@@ -226,21 +242,16 @@
     var p = data.period, l = data.latest || {};
     $("sea-asof").textContent = "Newest capture " + both(l.start) + "; " + p.windows + " capture window" + (p.windows === 1 ? "" : "s") +
       " since " + utcDay(p.start) + ". Refreshed every hour.";
-    var s = $("sea-summary");
-    if (s) s.textContent = "In the newest window (" + Math.round(l.minutes || 0) + " minutes), the feeds heard " + n(l.ships) + " ships; " +
-      n(l.affected) + " showed false positions" +
+    var s = $("sea-summary"), end = Date.parse(p.end), heard = 0, bad = 0;
+    (data.by_hour || []).forEach(function (x) { if (Date.parse(x.t) > end - 24 * 3600e3) { heard += x.ships || 0; bad += x.affected || 0; } });
+    if (s) s.textContent = "In the last 24 hours, " + n(bad) + " of " + n(heard) + " ship readings showed a false position. One reading is one ship in one " +
+      Math.round(l.minutes || 10) + "-minute capture. The newest capture heard " + n(l.ships) + " ships, and " + n(l.affected) + " of them showed false positions" +
       (l.position_lost ? " and " + n(l.position_lost) + " lost their position" : "") + ".";
     var b = data.baseline, bl = $("sea-baseline");
     if (bl && b && b.ship_windows) {
-      var r = b.rate_per_1000, ci = b.ci95_per_1000 || [];
-      var rs = r === null || r === undefined ? "–" : (r < 1 ? r.toFixed(2) : r.toFixed(1));
-      bl.innerHTML = "<strong>False-alarm rate: " + esc(rs) + " per 1,000.</strong> On an ordinary day in US waters (" + esc(utcDay(b.day)) +
-        "), where no GNSS interference is expected, the same tests flagged " + n(b.hits) + " of " + n(b.ship_windows) +
-        " ship-windows (one ship heard in one " + Math.round(b.window_minutes || 10) + "-minute window)" +
-        (ci.length === 2 && ci[0] !== null ? "; 95% range " + ci[0].toFixed(2) + " to " + ci[1].toFixed(2) : "") +
-        ". That is how often a ship is flagged when its receiver was most likely fine: about 1 in every " +
-        n(r ? Math.round(1000 / r / 100) * 100 : null) + " ship-windows is noise. Many more, or many ships shown at one place, is not. " +
-        '<a href="' + esc(b.note) + '">How this was measured</a>.';
+      var r = b.rate_per_1000, rs = r === null || r === undefined ? "–" : (r < 1 ? r.toFixed(2) : r.toFixed(1));
+      bl.innerHTML = "<strong>False alarms:</strong> on one day in US waters (" + esc(utcDay(b.day)) + "), where no interference is expected, the same tests flagged " +
+        esc(rs) + " of every 1,000 ship readings. " + '<a href="/validation#sea">How this was measured</a>';
       bl.hidden = false;
     }
     var c = $("sea-credits");
@@ -282,12 +293,6 @@
     if (!el) return;
     el.checked = !!on[p[0]];
     el.addEventListener("change", function () { on[p[0]] = el.checked; applyLayers(); });
-  });
-  var tg = $("sea-toggle");
-  if (tg) tg.addEventListener("click", function () {
-    var open = tg.getAttribute("aria-expanded") !== "true";
-    tg.setAttribute("aria-expanded", open ? "true" : "false");
-    $("sea-body").hidden = !open;
   });
   var dl = $("dl-csv");
   if (dl) dl.addEventListener("click", function () { if (data) csv(); });

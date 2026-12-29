@@ -615,7 +615,6 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 /* ---- sea map (site_src/sea.html, sea.js) ---- */
 .sea-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; align-items: start; }
 #sea-map { height: 68vh; min-height: 420px; max-height: 760px; background: var(--map-ocean); }
-#sea-map .mp-body { max-height: calc(clamp(420px, 68vh, 760px) - 9rem); overflow-y: auto; }
 .sea-detail { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); padding: .75rem 1rem .875rem;
   max-height: 760px; overflow-y: auto; font-size: var(--fs-sm); }
 .sea-detail h2 { font-size: var(--fs-lg); margin: .1rem 0 .2rem; overflow-wrap: anywhere; }
@@ -652,7 +651,6 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
   .sea-wrap { grid-template-columns: minmax(0, 1fr); }
   .sea-detail { max-height: none; }
   #sea-map { height: 58vh; min-height: 360px; }
-  #sea-map .mp-body { max-height: calc(clamp(360px, 58vh, 760px) - 13rem); }
 }
 @media (max-width: 34rem) { .sd-dl { grid-template-columns: 7.5rem minmax(0, 1fr); } }
 .sea-filters { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); padding: .5rem .875rem; margin: .4rem 0 .875rem; }
@@ -825,6 +823,7 @@ details.more-detail th, details.more-detail td { padding: .3rem .4rem; }
 
 /* Sea page: GNSS interference at sea (site_src/sea.js) */
 .sea-controls { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; margin: .4rem 0 .6rem; }
+.sea-layers { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; margin: .5rem 0; font-size: var(--fs-sm); }
 .sea-key.k-shown { background: none; position: relative; }
 .sea-key.k-shown::before, .sea-key.k-shown::after { content: ""; position: absolute; left: 45%; top: -10%; width: 2px; height: 120%;
   background: var(--sea-shown); transform: rotate(45deg); }
