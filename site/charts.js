@@ -395,32 +395,40 @@
     return { days: TREND.days.slice(from), regions: regions };
   }
 
-  // ---------- space weather for the same days: Kp and F10.7 under the daily panels, on their x axis.
+  // ---------- space weather for the same days: Kp, Hp30 and F10.7 under the daily panels, on their x axis.
   // /data/swx/history.json (GFZ Potsdam, from 2020) and, for days it does not hold yet, /data/swx/index.json (NOAA);
-  // charts-swx.js joins the two. The series are shown side by side: neither is given as the reason for the other.
+  // charts-swx.js joins the two. /data/swx/hp30-daily.json (GFZ Potsdam's Hpo index) is read on its own, so a
+  // failure there empties only the Hp30 panel. The series are shown side by side: none is given as the reason for another.
   var SWX = null;                    // null while loading, false when the history file cannot be read
-  // one step per day up to its highest Kp, with NOAA's G1 threshold as a dashed line. The margins and the x scale are
-  // lineChart's, so day i sits at the same x as in a daily panel of the same width
+  var HP = null;                     // null while loading, false when the Hp30 file cannot be read
+  // one step per day up to its highest value, with NOAA's G1 threshold as a dashed line on the Kp panel. The margins
+  // and the x scale are lineChart's, so day i sits at the same x as in a daily panel of the same width.
+  // o.value(row) and o.light(row) pick the bar's height and its lighter shade; o.yMax and o.ref (null for no line)
+  // default to Kp's 9 and 5
   function kpChart(box, o) {
     box.querySelectorAll("svg").forEach(function (s) { s.remove(); });
     var W = Math.max(300, box.clientWidth), H = o.height || 150, m = { l: 40, r: 14, t: 12, b: 26 };
-    var iw = W - m.l - m.r, ih = H - m.t - m.b, n = o.rows.length, ymax = 9, step = n > 1 ? iw / (n - 1) : iw / 4;
+    var iw = W - m.l - m.r, ih = H - m.t - m.b, n = o.rows.length, ymax = o.yMax || 9, step = n > 1 ? iw / (n - 1) : iw / 4;
+    var value = o.value || function (r) { return r.kp; }, light = o.light || function (r) { return r.kpFrom !== "gfz"; };
+    var ref = o.ref === undefined ? 5 : o.ref, marks = [];
+    for (var yv = 0; yv <= ymax; yv += 3) marks.push(yv);
     var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": o.aria });
     var X = function (i) { return m.l + (n === 1 ? iw / 2 : iw * i / (n - 1)); }, Y = function (v) { return m.t + ih * (1 - v / ymax); };
     var g = el("g", { class: "grid" }, svg);
-    [0, 3, 6, 9].forEach(function (v) {
+    marks.forEach(function (v) {
       el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, g);
       txt(svg, m.l - 6, Y(v) + 4, String(v), null, "end");
     });
     var d = { "swx-bar": "", "swx-bar swx-k-est": "" }, y0 = Y(0);
     o.rows.forEach(function (r, i) {
-      if (r.kp === null) return;                   // a day without a value stays empty: a gap, not a zero
+      var v = value(r);
+      if (v === null) return;                      // a day without a value stays empty: a gap, not a zero
       var x0 = Math.max(m.l, X(i) - step / 2), x1 = Math.min(W - m.r, X(i) + step / 2);
-      d[r.kpFrom === "gfz" ? "swx-bar" : "swx-bar swx-k-est"] += "M" + x0.toFixed(1) + " " + y0 + "V" +
-        Math.min(y0 - 1, Y(Math.min(r.kp, ymax))).toFixed(1) + "H" + x1.toFixed(1) + "V" + y0 + "Z";
+      d[light(r) ? "swx-bar swx-k-est" : "swx-bar"] += "M" + x0.toFixed(1) + " " + y0 + "V" +
+        Math.min(y0 - 1, Y(Math.min(v, ymax))).toFixed(1) + "H" + x1.toFixed(1) + "V" + y0 + "Z";
     });
     Object.keys(d).forEach(function (c) { if (d[c]) el("path", { d: d[c], class: c }, svg); });
-    el("line", { x1: m.l, x2: W - m.r, y1: Y(5), y2: Y(5), class: "swx-refline" }, svg);
+    if (ref !== null) el("line", { x1: m.l, x2: W - m.r, y1: Y(ref), y2: Y(ref), class: "swx-refline" }, svg);
     (o.xTicks || []).forEach(function (t) {
       el("line", { x1: X(t.i), x2: X(t.i), y1: m.t + ih, y2: m.t + ih + 4, class: "axis" }, svg);
       txt(svg, X(t.i), H - 8, t.label, null, t.anchor || "middle");
@@ -431,7 +439,7 @@
     var tip = tooltip(box);
     function at(i) {
       i = Math.max(0, Math.min(n - 1, i));
-      var v = o.rows[i].kp;
+      var v = value(o.rows[i]);
       xh.setAttribute("x1", X(i)); xh.setAttribute("x2", X(i)); xh.setAttribute("visibility", "visible");
       tip.show(X(i), v === null ? m.t + ih : Y(Math.min(v, ymax)), o.xTitle(i), o.tip(i));
     }
@@ -450,7 +458,36 @@
     hit.addEventListener("blur", off);
     box.insertBefore(svg, box.firstChild);
   }
-  function swxPanels(days, ticks) {  // days and ticks are the daily panels' own, so the three share one date axis
+  // the Hp30 panel, from its own file; returns its rows, or null when there is nothing to put in the table and credit
+  function hpPanel(days, ticks, S, say) {
+    var hb = document.getElementById("swx-hp"), legend = document.getElementById("swx-hp-legend"); if (!hb) return null;
+    hb.querySelectorAll("svg, p").forEach(function (x) { x.remove(); });
+    if (legend) legend.style.display = "none";
+    if (!S || HP === false) { say([hb], "The Hp30 file could not be read, so this panel is empty. The rest of the page is not affected."); return null; }
+    if (!days || !HP) { say([hb], "Loading…"); return null; }
+    if (!days.length) { say([hb], "No daily data in this build yet."); return null; }
+    var rows = S.hpRows(days, HP), c1 = cssVar("--series-1");
+    var sum = S.hpSummary(rows);
+    if (!sum.days) { say([hb], "The file has no Hp30 for these days."); return null; }
+    if (legend && sum.partial.length) legend.style.display = "";   // only when a lighter bar is drawn
+    var top = S.hpTop(Math.max.apply(null, rows.map(function (r) { return r.max === null ? 0 : r.max; })));
+    kpChart(hb, {
+      aria: "Highest half-hourly Hp30 of each UTC day, " + dayLabel(days[0], true) + " to " + dayLabel(days[days.length - 1], true) +
+        ", on a scale from 0 to " + top + ". Hp30 has no upper limit and is not given a NOAA G level",
+      height: 150, rows: rows, xTicks: ticks, yMax: top, ref: null,
+      value: function (r) { return r.max; }, light: function (r) { return !r.complete; },
+      xTitle: function (i) { var nt = S.hpNote(rows[i]); return dayLabel(days[i], true) + (nt ? " · " + nt : ""); },
+      tip: function (i) {
+        var r = rows[i];
+        if (r.max === null) return [{ color: c1, value: "–", label: "no Hp30 in the file" }];
+        var out = [{ color: c1, value: r.max.toFixed(2), label: "highest Hp30" }];
+        if (r.mean !== null) out.push({ value: r.mean.toFixed(2), label: "mean Hp30" });
+        return out;
+      }
+    });
+    return rows;
+  }
+  function swxPanels(days, ticks) {  // days and ticks are the daily panels' own, so all of them share one date axis
     var kb = document.getElementById("swx-kp"), fb = document.getElementById("swx-f107"); if (!kb || !fb) return;
     var table = document.getElementById("swx-table"), credit = document.getElementById("swx-credit"), S = window.NFTrendSwx;
     var det = table.closest("details"), legend = document.getElementById("swx-kp-legend");
@@ -460,7 +497,23 @@
     function say(boxes, s) {
       boxes.forEach(function (b) { var p = document.createElement("p"); p.className = "small"; p.textContent = s; b.appendChild(p); });
     }
-    if (!S || SWX === false) { say([kb, fb], "The space weather file could not be read, so this panel is empty. The rest of the page is not affected."); return; }
+    function add(s) { credit.appendChild(document.createTextNode(s)); }
+    function link(href, s) { var a = document.createElement("a"); a.href = href; a.textContent = s; credit.appendChild(a); }
+    function daySpan(a, b) { return a === b ? dayLabel(a, true) : dayLabel(a, true) + " to " + dayLabel(b, true); }
+    var hp = hpPanel(days, ticks, S, say), hpBy = {};
+    (hp || []).forEach(function (r) { hpBy[r.day] = r; });
+    function hpCredit() {            // the Hp30 file's own source line; written with or without the Kp and F10.7 one
+      if (!hp) return;
+      var hs = HP.source || {}, hsum = S.hpSummary(hp), by = [hs.publisher, hs.licence].filter(Boolean).join("; ");
+      add(credit.firstChild ? " Hp30: " : "Hp30 source: ");
+      if (/^https:\/\//.test(hs.url || "")) link(hs.url, "GFZ Potsdam's Hpo index"); else add("GFZ Potsdam's Hpo index");
+      add((by ? " (" + by + ")" : "") + ". " + (hs.credit ? hs.credit + ". " : ""));
+      add("The newest values are GFZ's nowcast, which it revises later. ");
+      if (hsum.partial.length) add(daySpan(hsum.partial[0], hsum.partial[hsum.partial.length - 1]) +
+        (hsum.partial.length === 1 ? " has" : " have") + " fewer than 48 values in the file, so the highest is of those it has. ");
+      add("File: "); link("/data/swx/hp30-daily.json", "hp30-daily.json"); add(".");
+    }
+    if (!S || SWX === false) { say([kb, fb], "The space weather file could not be read, so this panel is empty. The rest of the page is not affected."); hpCredit(); return; }
     if (!days || !SWX) { say([kb, fb], "Loading…"); return; }
     if (!days.length) { say([kb, fb], "No daily data in this build yet."); return; }
     var rows = S.rows(days, SWX.history, SWX.index), sum = S.summary(rows), c1 = cssVar("--series-1");
@@ -487,23 +540,22 @@
       xTicks: ticks, xTitle: function (i) { return title(i, "f107"); }
     });
     var thead = document.createElement("thead"), hr = document.createElement("tr");
-    ["Day (UTC)", "Highest Kp", "NOAA's level", "F10.7 (sfu)", "Values from"].forEach(function (s) { var th = document.createElement("th"); th.textContent = s; hr.appendChild(th); });
+    ["Day (UTC)", "Highest Kp", "NOAA's level for that Kp", "Highest Hp30", "F10.7 (sfu)", "Kp and F10.7 from"].forEach(function (s) { var th = document.createElement("th"); th.textContent = s; hr.appendChild(th); });
     thead.appendChild(hr); table.appendChild(thead);
     var tbody = document.createElement("tbody");
     rows.slice().reverse().forEach(function (r) {
       var tr = document.createElement("tr");
+      var h = hpBy[r.day], hn = h ? S.hpNote(h) : "";
       [dayLabel(r.day, true).replace(/ /g, "\u00a0"), r.kp === null ? "–" : r.kp.toFixed(2), r.kp === null || r.g === null ? "–" : S.gLabel(r.g) || "below G1",
+        !h || h.max === null ? "–" : h.max.toFixed(2) + (hn ? " (" + hn + ")" : ""),
         r.f107 === null ? "–" : r.f107.toFixed(1), S.fromText(r)].forEach(function (v, i) {
-        var td = document.createElement("td"); td.textContent = v; if (i === 1 || i === 3) td.className = "num"; tr.appendChild(td);
+        var td = document.createElement("td"); td.textContent = v; if (i === 1 || i === 3 || i === 4) td.className = "num"; tr.appendChild(td);
       });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody); if (det) det.hidden = false;
     var src = SWX.history.source || {};
-    function add(s) { credit.appendChild(document.createTextNode(s)); }
-    function link(href, s) { var a = document.createElement("a"); a.href = href; a.textContent = s; credit.appendChild(a); }
-    function daySpan(a, b) { return a === b ? dayLabel(a, true) : dayLabel(a, true) + " to " + dayLabel(b, true); }
-    add("Source: ");
+    add("Kp and F10.7 source: ");
     if (/^https:\/\//.test(src.url || "")) link(src.url, "GFZ Potsdam's Kp and F10.7 file"); else add("GFZ Potsdam's Kp and F10.7 file");
     var by = [src.publisher, src.licence].filter(Boolean).join("; ");
     add((by ? " (" + by + ")" : "") + ". " + (src.credit ? src.credit + " " : ""));
@@ -511,6 +563,7 @@
     if (sum.noaa.length) add("For " + daySpan(sum.noaa[0], sum.noaa[sum.noaa.length - 1]) + " GFZ's file has no value yet, so the panels use NOAA Space Weather Prediction Center's (a US Government work, public domain)" +
       (sum.open.length ? "; " + daySpan(sum.open[0], sum.open[sum.open.length - 1]) + " had not ended when the file was written, so its Kp is the highest so far" : "") + ". ");
     add("Files: "); link("/data/swx/history.json", "history.json"); add(", "); link("/data/swx/index.json", "index.json"); add(".");
+    hpCredit();
   }
 
   // ---------- spoofing: daily active episodes, victim area by region, followed spoofed-to places (/data/spoof/history.json)
@@ -667,6 +720,8 @@
   Promise.all(["history", "index"].map(function (f) {
     return fetch("/data/swx/" + f + ".json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; });
   })).then(function (a) { SWX = a[0] && a[0].days ? { history: a[0], index: a[1] || null } : false; trend(); });
+  fetch("/data/swx/hp30-daily.json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; })
+    .then(function (j) { HP = j && j.days ? j : false; trend(); });
   fetch("/data/trend.json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; })
     .then(function (t) { TREND = t; trend(); });
   fetch("/data/charts.json").then(function (r) { return r.json(); }).then(function (j) {
