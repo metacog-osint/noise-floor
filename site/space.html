@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=94f5f18ad6">
+<link rel="stylesheet" href="/style.css?v=cc7c30d817">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -33,7 +33,7 @@
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<script defer src="/space.js?v=d0ecf8d40b"></script><script defer src="/space-parts.js?v=a2e2c54a9f"></script><script defer src="/space-radiation.js?v=e4f428b1c2"></script>
+<script defer src="/space.js?v=d0ecf8d40b"></script><script defer src="/space-parts.js?v=a2e2c54a9f"></script><script defer src="/space-radiation.js?v=017478258a"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -193,7 +193,7 @@
   <li><strong>Usual level.</strong> Where Noisefloor's file carries a long-run usual level, the page shows it. Where it doesn't, the page works out a median from the days the file holds and says so, or gives NOAA's threshold instead.</li>
   <li><strong>Modelled and measured scintillation.</strong> The S4 nowcast is the output of a European Space Agency model, not a measurement. Limb S4 comes from the COSMIC-2 satellites, which track GPS signals that skim the edge of the atmosphere. ROTI comes from ground stations, and tracks how unevenly the ionosphere's electron content (TEC) is changing overhead. Both are measurements, of different things, so neither is read against S4 alert levels.</li>
   <li><strong>Modelled and observed HF.</strong> D-RAP is a NOAA model: it computes absorption from the sun's X-rays and protons as satellites measure them, and has no radio receiver in it. The WSPR table is a count of what receivers reported hearing, and so is the beacon table, which is a day old and rests on 18 transmitters. A low count can come from absorption, from a band that closed for another reason, or from stations that were off the air, and the count alone cannot tell which. The page shows the two side by side and does not grade the model with the count. <a href="/methods#hf-observed">How the count is made</a>.</li>
-  <li><strong>Radiation at the ground and at flight altitudes.</strong> Two ground neutron monitors, Oulu in Finland and Dome C in Antarctica, measure cosmic rays. Each is shown as a percent of its own usual level; these are count rates, not doses. NAIRAS is a NASA model of the dose rate in the atmosphere, and its figure is a model output, shown for scale beside ICAO's radiation advisories. Neither is health advice or flight advice. <a href="/methods#space-weather-radiation">How the values and the two labels are produced</a>.</li>
+  <li><strong>Radiation at the ground and at flight altitudes.</strong> Four ground neutron monitors measure cosmic rays: Oulu in Finland, Dome C and the South Pole in Antarctica, and Thule in Greenland. Each is shown as a percent of its own usual level; these are count rates, not doses. NAIRAS is a NASA model of the dose rate in the atmosphere, and its figure is a model output, shown for scale beside ICAO's radiation advisories. Neither is health advice or flight advice. <a href="/methods#space-weather-radiation">How the values and the two labels are produced</a>.</li>
   <li><strong>Forecast CME arrivals.</strong> These are runs of a research model, WSA-ENLIL+Cone, by NASA's Moon to Mars Space Weather Analysis Office. NASA states plus or minus 7 hours with each arrival time, and many forecast arrivals are never observed. An observed shock comes from NASA's catalogue of events and is shown beside the forecast, never in its place. Noisefloor makes no forecast of its own and does not score NASA's. <a href="/methods#cme-forecasts">How this part is produced</a>.</li>
   <li><strong>Other geomagnetic indices.</strong> Hp30, Dst, the polar cap index, Canada's zone levels, Finland's R-index and the USGS observatories come from their own institutes. They are provisional, and each has its own scale. USGS publishes Dst in two versions. When one of them jumps and the other does not, the page reads the other and says so. <a href="/methods#space-weather-regional">How that part is produced</a>.</li>
   <li><strong>Aurora and the electric field at the ground.</strong> Both are outputs of NOAA models. The first is not a sighting of aurora. The second is not a measured field and not a current in any power line. <a href="/methods#aurora-geoelectric">What is published from each</a>.</li>
