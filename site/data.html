@@ -52,6 +52,12 @@
 <p class="lede">Everything behind the map, the charts and the Sea page can be downloaded and reused under its licence. Nothing here needs an account.</p>
 <p class="small">On this page: <a href="#datasets">every dataset</a> · <a href="#script">read the catalog from a script</a> · <a href="#licences">licences and credit</a> · <a href="#gnss">monthly releases</a> · <a href="#columns">columns</a> · <a href="#python">Python</a> · <a href="#gis">ArcGIS and QGIS</a> · <a href="#site-files">site files</a> · <a href="#subscribe">subscribe</a> · <a href="#cite">how to cite</a></p>
 
+<section class="panel" id="recalculation" aria-labelledby="recalculation-h">
+<h2 id="recalculation-h">Notice, 29 Dec 2026: the aircraft history will be calculated again</h2>
+<p>Today an accuracy reading grades an aircraft's positions until its next reading, however old it is (<a href="/methods">Methods, "Accuracy readings"</a>). A new rule will use only readings sent within 60 seconds of a position, because older ones are often out of date (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/reading-age.md">the test</a>). Every day since 1 October 2025 will then be calculated again and its files replaced. Shares, counts of areas, usual levels and the scores against GPSJam will change. File names and existing columns will stay the same, and aircraft whose accuracy is unknown will be counted in files of their own.</p>
+<p class="small">The date is not set, and this notice will be updated when the files change. If your work depends on today's values, keep a copy of the files you used and note the day you downloaded them.</p>
+</section>
+
 <h2 id="datasets">Every dataset</h2>
 <p>133 datasets in 13 groups. Open one for what it holds, what it can't show, its newest file and its fields. The same list for programs is <a href="/data/catalog.json">catalog.json</a> (<a href="#script">how to read it</a>).</p>
 <div class="filters" id="ds-filters" hidden><input id="ds-q" type="search" placeholder="Find a dataset, such as spoofing, Kp or NOTAM" aria-label="Find a dataset"><span class="small" id="ds-found" role="status"></span></div>
