@@ -192,7 +192,7 @@
       }
       h += "<p>" + esc(B.reading || "") + "</p>";
       var src = B.reading_source;
-      if (src) h += '<p class="small">' + esc(src.paper || "") + ". " + esc(src.note || "") + " " + (src.read_from ? link(src.read_from, "The preprint") + "." : "") + "</p>";
+      if (src) h += '<p class="small">' + esc(src.paper || "") + ". " + esc(src.note || "") + " " + (src.read_from ? link(src.read_from, "The paper") + "." : "") + "</p>";
       h += '<p class="small">This table is a list, not a score: Noisefloor computes no hit rate or average error for NASA\'s forecasts. ' +
         (R ? link("/data/swx/cme-forecasts.json", "The kept record") + " holds every run of each forecast. " : "") + '<a href="/methods#cme-forecasts">How this part is produced</a>.</p>';
       h += "<h3>NOAA's model run</h3>" + noaaRun(B.noaa_model_run);

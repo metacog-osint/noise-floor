@@ -56,12 +56,11 @@ READING = ("Many forecast arrivals are never observed. In a published check of t
 READING_SOURCE = {"paper": "Wold, Mays, Taktakishvili, Jian, Odstrcil and MacNeice (2018), Verification of real-time "
                            "WSA-ENLIL+Cone simulations of CME arrival-time at the CCMC from 2010 to 2016, J. Space Weather "
                            "Space Clim. 8, A17, doi:10.1051/swsc/2018005",
-                  "read_from": "https://arxiv.org/abs/1801.07818v1",
-                  "note": "The figures were read from the authors' preprint (arXiv:1801.07818, version 1, table 3 and "
-                          "section 4.1), because the journal's own page could not be read. The journal's abstract, as NASA's "
-                          "report server carries it, gives the same 10.4 hours for the three places the paper checks "
-                          "taken together (273 matched arrivals). The Earth counts have not been compared with the "
-                          "printed text."}
+                  "read_from": "https://doi.org/10.1051/swsc/2018005",
+                  "note": "The figures were read from the paper as the journal printed it (open access, read 29 Dec "
+                          "2026): table 3 for the counts at Earth, and the text on arrival-time errors for the 30-hour "
+                          "limit, the 10.4 hours and the 4.1 hours. The authors' preprint (arXiv:1801.07818, version 1) "
+                          "gives the same figures."}
 REPO = os.environ.get("GITHUB_REPOSITORY", "metacog-osint/noise-floor")
 SITE_URL = "https://noisefloor.theintelligence.company"
 RECORD_NAME, RECORD_TAG = "cme-forecasts.json", "swx-data-history"
