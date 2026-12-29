@@ -29,6 +29,8 @@ def getter(fail=()):
                 if key == "fluxtable":
                     assert headers and headers["Range"].startswith("bytes=-"), "only the end of the table is asked for"
                 return rd(name), status
+        if "nomads.ncep.noaa.gov" in url:      # the model density has its own test (tests/test_swx_density.py)
+            raise RuntimeError("down")
         raise AssertionError(url)
     return g
 
@@ -71,11 +73,15 @@ def test_block_and_days():
         assert fc["kind"] == "forecast" and "forecast" in fc["label"] and len(fc["days"]) == 45
         assert fc["file"].endswith("/swx-data-2026-12/2026-12-11T0000Z.swpc-45day.txt")
         assert g["outlook_27d"]["kind"] == "forecast" and g["outlook_27d"]["file"].endswith("2026-12-07T0344Z.swpc-27day.txt")
-        assert g["density"]["state"] == "not in this file" and not any(k in json.dumps(g["density"]) for k in ("kg/m3", "e-12"))
-        assert g["stale"] == {"drao-f107": False, "lasp-f107-filtered": False, "swpc-45day": False}
+        assert g["density"]["state"] == "linked only" and not any(k in json.dumps(g["density"]) for k in ("kg/m3", "e-12")), \
+            "no measured density is published"
+        assert [x["name"][:9] for x in g["density"]["links"]] == ["DragTrack"]
+        assert g["density_model"] is None, "the model's server is down in this test"
+        assert g["stale"] == {"drao-f107": False, "lasp-f107-filtered": False, "swpc-45day": False, "wam-ipe-density": True}
         ids = [s["id"] for s in cur["sources"]]
-        assert ids == ["noaa-swpc", "drao-f107", "lasp-f107-filtered", "swpc-45day"]
-        assert all(s["credit"] and s["licence"] and s["stale"] is False for s in cur["sources"][1:])
+        assert ids == ["noaa-swpc", "drao-f107", "lasp-f107-filtered", "swpc-45day", "wam-ipe-density"]
+        assert all(s["credit"] and s["licence"] and s["stale"] is False for s in cur["sources"][1:4])
+        assert cur["sources"][4]["stale"] is True and cur["sources"][4]["error"]
         assert D.DRAO_URL in cur["sources"][1]["credit"], "the terms ask for the address of the original"
 
         os.makedirs(os.path.join(site, "days"))
@@ -102,7 +108,7 @@ def test_failures_are_stale_not_fatal():
         col = D.collect(rel, NOW, None, getter=getter(fail=("45-day", "fluxtable", "lasp_filtered")))
         cur = D.attach({"sources": []}, col)
         assert cur["drag"]["f107"] is None and cur["drag"]["forecast_45d"] is None and cur["drag"]["outlook_27d"] is None
-        assert all(cur["drag"]["stale"].values()) and all(s["stale"] and s["error"] == "down" for s in cur["sources"])
+        assert all(cur["drag"]["stale"].values()) and all(s["stale"] and "down" in s["error"] for s in cur["sources"])
         col = D.collect(rel, NOW, None, getter=getter(fail=("lasp_filtered",)))
         cur = D.attach({"sources": []}, col)
         assert cur["drag"]["f107"]["filtered"] is None and cur["drag"]["f107"]["daily"][-1]["filtered"] is None

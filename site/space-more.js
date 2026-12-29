@@ -3,7 +3,8 @@
    - #regional-geomagnetic  key `geomag` (tools/swx_geomag.py): measured indices from GFZ, USGS, NRCan, FMI and DTU Space;
    - #geostationary         key `geo` and /data/swx/geo.json (tools/swx_geo.py): GOES measurements, one forecast and one
                             model output, each under its own heading;
-   - #drag                  key `drag` (tools/swx_drag.py): F10.7 measured, NOAA's Ap by day and its 45-day forecast;
+   - #drag                  key `drag` (tools/swx_drag.py): F10.7 measured, NOAA's Ap by day and its 45-day forecast, and
+                            the global mean density at 400 km in NOAA's WAM-IPE model, labelled a model forecast;
    - #aurora                keys `aurora` and `geoelectric` (tools/swx_ground.py): two NOAA models.
    Rules. A missing key, a part marked stale, or a file older than its valid_for_s reads "No current reading", never a
    quiet one. Measured, modelled and forecast values stay apart, each with its label. USGS publishes two versions of its
@@ -28,6 +29,12 @@
     if (v === null) return "–";
     var s = Math.abs(v).toFixed(nd || 0);
     return (v < 0 && +s !== 0 ? "−" : "") + s;
+  }
+  function sci(v) {                        // "1.74 × 10⁻¹²" as HTML
+    v = num(v);
+    if (v === null || !(v > 0)) return "–";
+    var e = Math.floor(Math.log(v) / Math.LN10 + 1e-9);
+    return (v / Math.pow(10, e)).toFixed(2) + " × 10<sup>" + (e < 0 ? "−" : "") + Math.abs(e) + "</sup>";
   }
   function at(t) { t = ms(t); return t === null ? "" : esc(bothShort(t)); }
   function cap(s) { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -237,12 +244,20 @@
       fact("F10.7 with radio bursts removed (LASP)", okQ ? fixed(q.observed_sfu, 1) + " sfu" : NONE, okQ ? ["For " + esc(P.isoDayText(q.day)) + ".",
         "A burst of radio noise from the sun during a reading raises it. LASP, at the University of Colorado, works out the value without it from the same record."] : []),
       fact("Ap (NOAA's estimate from its stations)", now && last ? fixed(last.ap, 0) : NONE, now && last ? ["For " + esc(P.isoDayText(last.day)) + ".", "The whole day's average of the planetary index behind Kp, on a scale from 0 to 400. The final Ap is GFZ Potsdam's."] : [])]);
+    // the model's density: a forecast for the hour the file was written, under its own label
+    var m = d.density_model || {}, mn = m.now || {}, okM = now && st["wam-ipe-density"] !== true && num(mn.mean_kg_m3) > 0, ch = num(m.change_24h_pct);
+    if (okM || d.density_model !== undefined) h = h.replace(/<\/dl>$/, "") +
+      fact("Air density at 400 km (NOAA's WAM-IPE model)", okM ? sci(mn.mean_kg_m3) + " kg/m³" : NONE, okM ? [
+        "The model's global average for " + at(mn.time) + ", from the run that started at " + at(m.cycle) + ". It is a forecast from a model and was not measured.",
+        ch === null ? "" : Math.abs(ch) < 0.05 ? "The same model gave the same value for 24 hours earlier." :
+          "That is " + fixed(Math.abs(ch), 1) + "% " + (ch > 0 ? "above" : "below") + " the same model's value for 24 hours earlier.",
+        "Models of this kind have answered some geomagnetic storms too weakly or too slowly, so the change over a day is a safer reading than the value itself."] : []) + "</dl>";
     h += '<div id="drag-charts"></div>';
     var links = ((d.density || {}).links || []).filter(function (x) { return x && /^https:\/\//.test(x.url); });
-    h += '<p class="small">This part gives what drives drag, not the drag itself, and says nothing about any one object. Noisefloor publishes no value for the air\'s density.' +
-      (links.length ? " Others do: " + links.map(function (x) { return '<a href="' + esc(x.url) + '">' + esc(x.name) + "</a> (" + esc(x.kind) + ")"; }).join("; ") + "." : "") +
+    h += '<p class="small">This part gives what drives drag, not the drag itself, and says nothing about any one object. The density is one model\'s global average, and Noisefloor publishes no measured value for it.' +
+      (links.length ? " A value worked out from measured orbit decay is public elsewhere: " + links.map(function (x) { return '<a href="' + esc(x.url) + '">' + esc(x.name) + "</a> (" + esc(x.kind) + ")"; }).join("; ") + "." : "") +
       ' Reentries and orbit changes are on <a href="https://orbit.theintelligence.company/">Orbit</a>.</p>';
-    set("drag-body", h + foot(["drao-f107", "lasp-f107-filtered", "swpc-45day"], "/methods#space-weather-drag"));
+    set("drag-body", h + foot(["drao-f107", "lasp-f107-filtered", "swpc-45day", "wam-ipe-density"], "/methods#space-weather-drag"));
     if (now) drawAp(ap.slice(-30), st["swpc-45day"] !== true ? d.forecast_45d || {} : {}, f.daily || []);
   }
   function drawAp(obs, fc, flux) {
