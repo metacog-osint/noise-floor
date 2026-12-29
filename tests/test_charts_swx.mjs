@@ -69,5 +69,31 @@ eq("summary of nothing", S.summary([]), { kpDays: 0, f107Days: 0, preliminary: n
 // a round axis top that holds the largest value
 eq("axis tops", [0, 87, 100, 100.1, 249.7, 300, 400.7, 1500].map(S.axisTop), [100, 100, 100, 200, 300, 300, 600, 1600]);
 
+// the Hp30 panel's rows: the row shape of /data/swx/hp30-daily.json
+const hpFile = { days: [
+  { day: "2026-12-01", hp30_max: 7.0, hp30_mean: 4.875, n: 48 },
+  { day: "2026-12-02", hp30_max: 10.333, hp30_mean: 3.333, n: 48 },     // open-ended above 9
+  { day: "2026-12-04", hp30_max: 0, hp30_mean: 0, n: 48 },              // a measured zero is a value
+  { day: "2026-12-05", hp30_max: 5.0, hp30_mean: 2.983, n: 20 },        // a day still filling
+  { day: "2026-12-06", hp30_max: null, hp30_mean: null, n: 0 },
+  { day: "2026-12-07", hp30_max: 2.667, hp30_mean: 1.243 },             // no count of values
+] };
+const HD = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"];
+const HR = S.hpRows(HD, hpFile);
+eq("hp: one row per day asked for", HR.map(r => r.day), HD);
+eq("hp: a full day", HR[0], { day: "2026-12-01", max: 7.0, mean: 4.875, n: 48, complete: true });
+eq("hp: above 9 is kept as it is", HR[1].max, 10.333);
+eq("hp: a day the file lacks is a gap", HR[2], { day: "2026-12-03", max: null, mean: null, n: null, complete: true });
+eq("hp: zero is a value", [HR[3].max, HR[3].complete], [0, true]);
+eq("hp: a day still filling", HR[4], { day: "2026-12-05", max: 5.0, mean: 2.983, n: 20, complete: false });
+eq("hp: a null value is a gap", HR[5].max, null);
+eq("hp: no count is not complete", [HR[6].n, HR[6].complete], [null, false]);
+eq("hp: no row carries a G level", HR.some(r => "g" in r), false);
+eq("hp: no file", S.hpRows(["2026-12-01"], null), [{ day: "2026-12-01", max: null, mean: null, n: null, complete: true }]);
+eq("hp notes", HR.map(S.hpNote), ["", "", "", "", "from 20 of the day's 48 values", "", "not all of the day's 48 values"]);
+eq("hp summary", S.hpSummary(HR), { days: 5, partial: ["2026-12-05", "2026-12-07"] });
+eq("hp summary of nothing", S.hpSummary([]), { days: 0, partial: [] });
+eq("hp axis tops", [0, 6.333, 9, 9.333, 10, 12, 12.1].map(S.hpTop), [9, 9, 9, 12, 12, 12, 15]);
+
 console.log(bad ? `test_charts_swx: ${bad} problem(s)` : `test_charts_swx: ok (${n} checks)`);
 process.exit(bad ? 1 : 0);
