@@ -210,6 +210,8 @@ The article also reports the Dammam Patriot battery but gives no coordinates, so
   products and per-subswath RFI files. `probe-asf` then confirms the folder in SLC zips by range reads.
 - **Per-burst along-track weighting** (the affected-lines profile within a run), and use of the noise pre-screen, to
   sharpen positions. Both need a fresh test.
+  The along-track part, the peak-of-run fix, was tested on 23 Dec 2026 (`s1-peak-of-run.md`): nearest fixes 12.4 km
+  and 6.7 km from the references, but its stated error was too tight, so it failed.
 
 ## 9. Worldwide, by region (31 Oct 2026; option S of docs/space-sensors-plan.md)
 

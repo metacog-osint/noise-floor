@@ -1,0 +1,140 @@
+<!--{"title": "Weather balloons and GPS interference · Noisefloor", "description": "Where weather balloons lost GPS or were shown at false positions on the latest day, and how often each station's reports have been cut short since 2018.", "nav": "balloons", "head": "<script defer src=\"/balloons.js\"></script><script defer src=\"/balloons-history.js\"></script>"}-->
+<h1>Weather balloons and GPS interference</h1>
+<p class="lede">Weather services launch balloons that carry a small instrument and a GPS receiver up to about 30 km, usually twice a day. They can show where, and at what height, GPS was jammed or spoofed.</p>
+
+<div class="callout">
+<ul>
+  <li><strong>What they can show:</strong> the place and height at which a balloon's GPS stopped working (jamming), or a GPS position that its own thermometer and barometer rule out (spoofing).</li>
+  <li id="complement"><strong>What they add to aircraft:</strong> a balloon samples every height above a fixed place at known times, including where few aircraft fly.</li>
+  <li><strong>What they can't show:</strong> anything between launches, far from a launch site, or at a site whose balloons nobody is listening to. A balloon that was not heard proves nothing.</li>
+</ul>
+</div>
+
+<h2 id="today">The latest day</h2>
+<p>Sites where a balloon lost GPS or was spoofed come first, beside each site's own earlier days.</p>
+<div id="sonde-today"><p class="small">Loading the latest day…</p></div>
+
+<h2 id="history">Winds lost and reports cut short since 2018</h2>
+<p>This is the share of each station's soundings (balloon flights) whose winds were lost or whose report was cut short. Either can mean that the balloon lost its GPS fix. Compare each station with its own earlier years, because a change of instrument (sonde) or an early burst looks the same. Stations marked <strong>radar</strong> track their balloons from the ground, so their record says little about GPS.</p>
+<div id="sonde-history"><p class="small">Loading the history…</p></div>
+<div class="checks">
+<details class="check" id="history-read">
+<summary class="check-row check-two"><span class="check-name">How to read one station's record</span><span>Why a rise can have other causes, with examples from Cyprus, Poland, Lithuania and Iran.</span></summary>
+<div class="check-body">
+<p>A balloon that takes its winds from GPS can't measure the wind without a GPS fix. When the winds stop well below the top of the temperature readings, the ground station lost the balloon's GPS or stopped trusting it. On some instruments a lost fix ends the whole report. The soundings come from IGRA2, the archive NOAA keeps <a href="#ref-11">[11]</a>.</p>
+<ul>
+  <li><strong>A change at the station can look like interference.</strong> Athalassa in Cyprus lost its winds early on most soundings until 2024, and on almost none from August 2025. The station had changed how it measures or reports winds.</li>
+  <li><strong>The instrument decides what a lost fix looks like.</strong> Legionowo in Poland flew one kind at midnight and another at noon UTC through 2025. It lost its winds on none of the midnight soundings and on about two in three of the noon ones. Kaunas in Lithuania had its reports cut short until it changed instrument in October 2025, and since then it has mostly lost its winds. The share here counts both, so the two kinds can be compared.</li>
+  <li><strong>Radar stations say nothing about GPS.</strong> Russian stations have long used ground radar <a href="#ref-10">[10]</a>. Of 97 whose soundings named their tracking method on 17–18 December 2026, 93 used radar, Kaliningrad and Kursk among them.</li>
+  <li><strong>Reports are cut short for other reasons too.</strong> Nine Iranian stations, hundreds of kilometres apart, were cut short together in early 2023, which points to the balloons or the instruments.</li>
+  <li><strong>The month a rise began is when the archive changed.</strong> It does not prove when jamming began.</li>
+</ul>
+<p>Aircraft are a separate check. Over 44 days of 2026, all 13 stations whose share rose by 20 points or more had at least 1.1% of nearby aircraft with severe GPS error. No station with less rose that far. The archive is read again every Monday and runs about a week behind. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/igra-wind-loss.md">Method, limits and every station checked</a></p>
+</div>
+</details>
+</div>
+
+<h2 id="examples">A worked example</h2>
+<p>This flight is from the first test week, 8 to 14 December 2026, which covered 298 flights from 29 sites. All 60 flights from the five control sites, far from any known interference, were clean <a href="#ref-9">[9]</a>.</p>
+<h3 id="ex-kaunas">Kaunas, Lithuania: lost GPS, then shown near Smolensk (13 December 2026)</h3>
+<p>The Kaunas balloon lost GPS while climbing on all seven days of that week, at a median height of 17.3 km by its own pressure. That height points to a source a long way off, which fits the jamming that aircraft see over the southern Baltic and Kaliningrad.</p>
+<p>The balloon launched at 11:52 UTC on 13 December went further. It lost its fix while climbing. After it burst, its GPS put it near Smolensk in Russia, about 480 km east of its last good fix and about 1 km up. Its own pressure said 13–14 km, and it read −56 to −58 °C, which is far too cold for 1 km. Noisefloor saw aircraft being shown within 1.15 km of the same point that day. The balloon was shown there 35 minutes before the first aircraft.</p>
+<p>The test report also covers <a id="ex-gulf" href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md#three-flights-in-detail">balloons from Abu Dhabi and Al Ain</a> that were shown at sea level by the Strait of Hormuz, and <a id="ex-bucharest" href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md#three-flights-in-detail">a Bucharest balloon</a> shown in central Ukraine, where no aircraft could confirm it.</p>
+
+<h2 id="limits">What balloons can't show</h2>
+<ul>
+  <li>Launch sites are often hundreds of kilometres apart, and each flies once or twice a day. A clean flight at 12:00 UTC says nothing about 15:00 UTC.</li>
+  <li>A balloon counts only when one of SondeHub's volunteers hears it <a href="#ref-6">[6]</a>. Only one of the sites read here is Russian (Nizhny Novgorod), and none is in Belarus or Iran.</li>
+  <li>A lost fix can have other causes, such as a faulty unit or the burst itself. The rules screen out most of them. The height of a lost fix limits how far away a jammer could be, but gives no direction.</li>
+  <li>The rules were set on one week of data. A 28-day check with fixed rules and pass marks runs to 11 January 2027 (<a href="/validation#sonde">Validation</a>).</li>
+</ul>
+
+<h2 id="sites">Where a balloon would add most</h2>
+<p>A study from December 2026 ranks {{SONDE_SITES_RANKED}} launch sites by how much a balloon there would add to what aircraft show. SondeHub's volunteers heard {{SONDE_SITES_HEARD_N}} of them in the week studied. The report has <a href="/reports/balloon-sites">the ranking</a> and <a href="/reports/balloon-sites#score">how sites are scored</a>.</p>
+
+<h2 id="how">How balloons work</h2>
+<div class="checks">
+<details class="check" id="what">
+<summary class="check-row check-two"><span class="check-name">What a weather balloon is</span><span>A small instrument that climbs to about 30 km and radios its readings.</span></summary>
+<div class="check-body">
+<p>A <strong>radiosonde</strong> is a battery-powered instrument about the size of a small juice carton. It hangs under a balloon filled with hydrogen or helium and radios the temperature, the humidity and its position to the ground about once a second <a href="#ref-1">[1]</a><a href="#ref-2">[2]</a>. One flight is called a <strong>sounding</strong>. Roughly 800 stations launch them (a 2016 count), most of them for 00:00 and 12:00 UTC <a href="#ref-3">[3]</a>. The balloon climbs at about 5 metres a second <a href="#ref-4">[4]</a> and bursts between about 20 and 35 km.</p>
+</div>
+</details>
+<details class="check" id="why-gps">
+<summary class="check-row check-two"><span class="check-name">Why it carries a GPS receiver</span><span>GPS gives the wind at every height.</span></summary>
+<div class="check-body">
+<p>The wind carries the balloon, so the change in its GPS position from one second to the next gives the wind speed and direction at that height <a href="#ref-1">[1]</a>. A balloon without a GPS fix can't measure the wind. Some models also carry a pressure sensor, which gives a second measure of height that a spoofer can't touch. The radio link to the ground uses other bands, 400.15–406 MHz or 1668–1700 MHz <a href="#ref-4">[4]</a>, so a balloon can lose GPS and still be heard.</p>
+</div>
+</details>
+<details class="check" id="jamming">
+<summary class="check-row check-two"><span class="check-name">What jamming looks like</span><span>The balloon is still heard, but its position is missing or frozen.</span></summary>
+<div class="check-body">
+<p>GPS signals reach the ground weaker than the background radio noise. The specified minimum is −158.5 dBW <a href="#ref-5">[5]</a>, so a transmitter can drown them.</p>
+<ul>
+  <li><strong>Lost fix.</strong> The temperature still arrives, but there is no position. SondeHub rejects readings from fewer than four satellites <a href="#ref-7">[7]</a>, so a lost fix shows as a gap.</li>
+  <li><strong>Onset height.</strong> This is the height where the fix was lost. A transmitter on the ground reaches only what is above its horizon, which is about 400 km away for a balloon 10 km up and about 700 km at 30 km. A fix lost low down means that the source is close.</li>
+  <li><strong>Held position.</strong> The balloon repeats its last position while only its height changes. Noisefloor counts this as jamming.</li>
+</ul>
+</div>
+</details>
+<details class="check" id="spoofing">
+<summary class="check-row check-two"><span class="check-name">What spoofing looks like</span><span>GPS gives a position that the balloon's own instruments rule out.</span></summary>
+<div class="check-body">
+<ul>
+  <li><strong>Impossible speed.</strong> The position moves faster than 150 metres a second. The fastest wind a radiosonde has measured is 115.7 metres a second, over Japan in 2004 <a href="#ref-8">[8]</a>.</li>
+  <li><strong>Wrong height.</strong> GPS says 1 km while the balloon's own pressure says 14 km.</li>
+  <li><strong>Wrong temperature.</strong> The balloon reads −70 °C while its GPS puts it at sea level.</li>
+  <li><strong>Impossible climb.</strong> The GPS height stands still or drops to zero during the climb, while the temperature keeps falling.</li>
+</ul>
+<p>False positions tend to settle on a few points. Noisefloor compares each one with the places aircraft were shown on the same days.</p>
+<figure class="sonde-fig">
+<svg viewBox="0 0 640 300" role="img" aria-labelledby="sonde-fig-t sonde-fig-d" style="width:100%;height:auto;max-width:46rem">
+  <title id="sonde-fig-t">Sketch of a balloon's height over its flight</title>
+  <desc id="sonde-fig-d">A solid line shows the height the balloon's own pressure gives: a steady climb to about 30 km, then a fast fall after the burst. A dashed line shows the height its GPS reports. It follows the solid line, has a gap at about 15 km where the fix was lost, then comes back reading near sea level while the balloon is still climbing: the GPS has been spoofed.</desc>
+  <g font-family="var(--sans)" font-size="12" fill="var(--ink-2)">
+    <line x1="60" y1="260" x2="620" y2="260" stroke="var(--axis)"/>
+    <line x1="60" y1="20" x2="60" y2="260" stroke="var(--axis)"/>
+    <text x="54" y="264" text-anchor="end">0 km</text>
+    <text x="54" y="184" text-anchor="end">10 km</text>
+    <text x="54" y="104" text-anchor="end">20 km</text>
+    <text x="54" y="24" text-anchor="end">30 km</text>
+    <line x1="60" y1="180" x2="620" y2="180" stroke="var(--grid)"/>
+    <line x1="60" y1="100" x2="620" y2="100" stroke="var(--grid)"/>
+    <text x="340" y="290" text-anchor="middle">Time since launch: about two hours to the burst, then a fast fall</text>
+    <polyline points="60,258 500,24 530,120 560,200 600,258" fill="none" stroke="var(--series-1)" stroke-width="2.5"/>
+    <polyline points="60,258 290,138" fill="none" stroke="var(--map-sonde)" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <polyline points="350,250 500,252" fill="none" stroke="var(--map-sonde)" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <line x1="290" y1="146" x2="290" y2="166" stroke="var(--map-sonde)"/><line x1="350" y1="114" x2="350" y2="166" stroke="var(--map-sonde)"/><text x="300" y="182" fill="var(--fg)">gap: GPS fix lost (jamming)</text>
+    <text x="350" y="240" fill="var(--fg)">GPS says sea level (spoofed)</text>
+    <text x="110" y="70" fill="var(--fg)">solid: height from its own pressure</text><text x="110" y="88" fill="var(--fg)">dashed: height its GPS reports</text>
+  </g>
+</svg>
+<figcaption class="small">A sketch, not a real flight. Solid: the height its own pressure gives. Dashed: the height its GPS reports. The gap is a lost fix; the return near sea level, while the climb goes on, is spoofing.</figcaption>
+</figure>
+</div>
+</details>
+</div>
+
+<p id="where"><strong>More:</strong> <a href="/map">balloons on the map</a> (Map options → Weather balloons) · <a href="/methods#sonde">the exact rules</a> · <a href="/validation#sonde">test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">the full test report</a> · <a href="/data#data-balloons">daily files and history to download</a></p>
+
+<div class="checks">
+<details class="check" id="refs">
+<summary class="check-row check-two"><span class="check-name">Sources</span><span>The eleven sources cited on this page.</span></summary>
+<div class="check-body">
+<ol class="refs small">
+  <li id="ref-1">Vaisala, <a href="https://www.vaisala.com/sites/default/files/documents/Radiosonde-RS41-GNSS-based-height-and-pressure-TechnicalPaper-B212981EN.pdf">Radiosonde RS41: GNSS-based height and pressure</a>, technical paper B212981EN (GNSS height, pressure and wind; the RS41-SGP's pressure sensor).</li>
+  <li id="ref-2">Project Horus, <a href="https://github.com/projecthorus/radiosonde_auto_rx/wiki">radiosonde_auto_rx wiki</a> (the radiosonde models volunteer receivers decode, with their position telemetry).</li>
+  <li id="ref-3">ECMWF, <a href="https://www.ecmwf.int/node/16876">Newsletter 149</a>, October 2016 (about 800 active radiosonde stations, most reporting at 00 and 12 UTC; Russian sondes' radar heights).</li>
+  <li id="ref-4">ITU-R, <a href="https://www.itu.int/dms_pubrec/itu-r/rec/rs/R-REC-RS.1165-2-200603-S!!PDF-E.pdf">Recommendation RS.1165-2</a>, 2006 (launch times, ascent rate about 5 m/s, 90–120 minute climbs, the 400.15–406 MHz and 1668.4–1700 MHz bands, 200–350 km reception range).</li>
+  <li id="ref-5">US Space Force, <a href="https://www.gps.gov/technical-documentation">IS-GPS-200</a>, section 3.3.1.6 (minimum received power of the L1 C/A signal, −158.5 dBW).</li>
+  <li id="ref-6">SondeHub, <a href="https://github.com/projecthorus/sondehub-infra/wiki">sondehub-infra wiki</a> (volunteer receivers; licence CC BY-SA 2.0; launch sites heard).</li>
+  <li id="ref-7">SondeHub, <a href="https://github.com/projecthorus/sondehub-infra/wiki/Telemetry-check-error-messages">Telemetry check error messages</a> (frames with fewer than 4 satellites are rejected). Seen again in Noisefloor's own test: lost fixes show as gaps.</li>
+  <li id="ref-8">Guinness World Records, <a href="https://www.guinnessworldrecords.com/world-records/613902-fastest-jet-stream-on-earth">Fastest jet stream on Earth</a> (115.7 m/s, Yonago, Japan, 5 Feb 2004, from radiosonde data).</li>
+  <li id="ref-9">Noisefloor, <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/radiosonde.md">Weather balloons (radiosondes) as a GNSS sensor: first test, 8–14 Dec 2026</a>, run 16 Dec 2026 on SondeHub data (CC BY-SA 2.0) and Noisefloor's ADS-B spoofing clusters (adsb.lol, ODbL).</li>
+  <li id="ref-10">A. Kats, <a href="https://old.wmo.int/extranet/pages/prog/www/IMOP/publications/IOM-96_TECO-2008/P1(53)_Kats_Russian_Federation.pdf">Russian Federation upper-air network</a>, WMO TECO-2008, Instruments and Observing Methods report 96 (radar and radiotheodolite tracking).</li>
+  <li id="ref-11">NOAA NCEI, <a href="https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive">Integrated Global Radiosonde Archive (IGRA) v2</a> (soundings from about 2,800 stations; files rebuilt daily, about 5–6 days behind). Method: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/igra-wind-loss.md">Noisefloor's note</a>.</li>
+</ol>
+</div>
+</details>
+</div>
+<p class="small">Radiosonde data: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0. The daily files (<a href="https://github.com/metacog-osint/noise-floor/releases/tag/sonde-data">sonde-data</a>) carry the same licence, and receivers' call signs and positions are never published. Wind-loss history: NOAA NCEI, Integrated Global Radiosonde Archive (IGRA) v2, public domain, processed by Noisefloor (<a href="https://github.com/metacog-osint/noise-floor/releases/tag/igra-data">igra-data</a>). Each station's tracking method: Deutscher Wetterdienst open data, CC BY 4.0.</p>

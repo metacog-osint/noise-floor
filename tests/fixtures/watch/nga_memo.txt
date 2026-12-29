@@ -1,0 +1,38 @@
+
+HYDROPAC IN FORCE AS OF 231500Z DEC 26.
+
+To receive Broadcast Warning messages via email, go to
+msi.nga.mil and click on the 'NAVIGATION WARNINGS' button
+under the 'Subscription Services' section.
+The In-Force Navigational Warnings obtained via this
+service and the availability of Navigational Warnings
+via alternate NGA subscription services does not relieve
+Masters / Captains of the requirement to receive
+Navigational Warnings through IMO approved broadcast
+services in accordance with the provisions of the
+International Convention for the Safety of Life at
+Sea (SOLAS). This information is provided as a
+supplement to those approved services.
+
+231111Z DEC 26
+HYDROPAC 3820/26
+ARABIAN SEA.
+INDIA.
+1. SURVEY OPERATIONS 24 DEC THRU 15 FEB 27
+   BY M/V SEA CHEETAH AND BARGE LEIGHTON STEALTH
+   IN VICINITY 19-34.41N 071-21.64E.
+   WIDE BERTH REQUESTED.
+2. CANCEL THIS MSG 160001Z FEB 27.
+
+031647Z MAR 26
+HYDROPAC 627/26(62).
+ARABIAN SEA.
+GULF OF OMAN.
+STRAIT OF HORMUZ.
+U.A.E.
+DNC 10.
+GPS, GNSS, AND AIS INTERFERENCE REPORTED IN 
+VICINITY OF FUJAIRAH (25-07.33N 056-20.05E).
+VESSELS ARE ADVISED TO NAVIGATE WITH EXTREME
+CAUTION.
+

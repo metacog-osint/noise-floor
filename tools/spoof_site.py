@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """spoof_site.py: the site's spoofing files, at deploy, from the published <day>.spoof.json and <day>.spoof-targets.json.
 
-  python3 tools/spoof_site.py RELEASE_DIR [SITE]        # after tools/site_layers.py
+  python3 tools/spoof_site.py RELEASE_DIR [SITE [CACHE_DIR]]   # after tools/site_layers.py
+
+With CACHE_DIR (tools/build_cache.py), each finished day file is kept between deploys under a key made of this
+script and tools/board.py (place names), the place list, the announced tests, the day file as site_layers.py wrote it,
+the day's targets and the regional shares of every day its levels and pooled view read (day_key()). A day whose key
+is unchanged is copied, not rebuilt, so the output is the same bytes as a full run.
 
 - SITE/data/spoof/<day>.json (written by site_layers.py) gains `targets`, every spoofed-to cluster of the day in a
   compact form, and `unplaced`, for the map layer. Row: [lat, lon, aircraft, episodes, active episodes, first, last,
@@ -249,24 +254,59 @@ def level_rule():
             f"more aircraft over it; below: half or less and {LEVEL_MIN_DIFF} or more under it")
 
 
+BAND, LON_BINS = 0.2, 1800          # track()'s grid: 0.2 degrees of latitude (wider than TRACK_KM) by 0.2 of longitude
+
+
+def _lon_reach(lat):
+    """Longitude bins either side of a point that can hold a place within TRACK_KM of it: on km()'s sphere two
+    points d apart at latitudes up to phi differ in longitude by at most 2 asin(sin(d / 2R) / cos phi). None near
+    the poles, where every longitude must be looked at."""
+    phi = math.radians(min(90.0, abs(lat) + 2 * BAND))
+    c = math.cos(phi)
+    x = math.sin(TRACK_KM / 12742.0) / c if c > 1e-9 else 2.0
+    if x >= 1.0:
+        return None
+    reach = 2 * math.degrees(math.asin(x)) * 1.01 + 1e-6
+    return None if reach >= 90 else int(reach / BAND) + 1
+
+
+def _named(t, places, h3):
+    """The place words of a track() row, worked out only for the rows written out (names cost a border lookup)."""
+    vic = []
+    for r, _n in t["victims"].most_common(3):
+        la, lo = h3.cell_to_latlng(r)
+        vic.append(_near(places, la, lo, 350) or _where(places, la, lo) or f"{la:.1f}, {lo:.1f}")
+    return {"near": _near(places, t["lat"], t["lon"], NEAR_KM), "where": _where(places, t["lat"], t["lon"], point=True),
+            "country": _country(t["lat"], t["lon"]), "victims": list(dict.fromkeys(vic))}
+
+
 def track(tdays, places=None):
     """Follow spoofed-to places across days: each day's clusters, largest first, join the followed place whose centre
     is within TRACK_KM (the place keeps its first centre), else start a new one."""
     import h3
     days = sorted(tdays)
     tracked = []
-    bands = defaultdict(list)           # latitude band (0.2 degrees, wider than TRACK_KM) -> [(index, place)], so the
-                                        # nearest place within TRACK_KM is found without comparing every place (20 Nov 2026:
-                                        # a year of days made the all-pairs search take over 15 minutes)
+    grid = defaultdict(list)            # (latitude band, longitude bin) -> [(index, place)], so the nearest place within
+                                        # TRACK_KM is found without comparing every place (20 Nov 2026: a year of days
+                                        # made the all-pairs search take over 15 minutes; 16 Dec: latitude bands alone
+                                        # still compared thousands of places a cluster)
     for d in days:
         for c in sorted(tdays[d]["clusters"], key=lambda c: -c["aircraft"]):
-            band = math.floor(c["lat"] / 0.2)
-            near = [x for b in (band - 1, band, band + 1) for x in bands.get(b, ())]
+            band = math.floor(c["lat"] / BAND)
+            reach = _lon_reach(c["lat"])
+            if reach is None:
+                near = [x for (b, _), xs in grid.items() if band - 1 <= b <= band + 1 for x in xs]
+            else:
+                lb = math.floor(c["lon"] / BAND) % LON_BINS
+                near = [x for b in (band - 1, band, band + 1)
+                        for k in {(lb + j) % LON_BINS for j in range(-reach, reach + 1)} for x in grid.get((b, k), ())]
+            # the nearest of these, first followed on ties; any place within TRACK_KM is among them, so the choice
+            # is the one a search of every place in the three latitude bands makes
             best = min(near, key=lambda x: (km(c["lat"], c["lon"], x[1]["lat"], x[1]["lon"]), x[0]), default=None)
             best = best[1] if best else None
             if best is None or km(c["lat"], c["lon"], best["lat"], best["lon"]) > TRACK_KM:
                 best = {"lat": c["lat"], "lon": c["lon"], "by_day": defaultdict(int), "victims": Counter()}
-                bands[math.floor(c["lat"] / 0.2)].append((len(tracked), best))
+                grid[(math.floor(c["lat"] / BAND), math.floor(c["lon"] / BAND) % LON_BINS)].append((len(tracked), best))
                 tracked.append(best)
             best["by_day"][d] += c["aircraft"]
             for cell, n, _ in c.get("victim_cells") or []:
@@ -282,18 +322,15 @@ def track(tdays, places=None):
         total = sum(t["by_day"].values())
         if total < TABLE_MIN_AIRCRAFT_DAYS and len(seen) < TABLE_MIN_DAYS:
             continue
-        vic, dist = [], None
-        for r, n in t["victims"].most_common(3):
+        dist = None
+        for r, _n in t["victims"].most_common(1):  # to the region holding most of its aircraft, as new_targets() measures it
             la, lo = h3.cell_to_latlng(r)
-            if dist is None:            # to the region holding most of its aircraft, as new_targets() measures it
-                dist = round(km(t["lat"], t["lon"], la, lo))
-            vic.append(_near(places, la, lo, 350) or _where(places, la, lo) or f"{la:.1f}, {lo:.1f}")
-        row = {"lat": t["lat"], "lon": t["lon"], "near": _near(places, t["lat"], t["lon"], NEAR_KM),
-               "where": _where(places, t["lat"], t["lon"], point=True), "country": _country(t["lat"], t["lon"]),
+            dist = round(km(t["lat"], t["lon"], la, lo))
+        row = {"lat": t["lat"], "lon": t["lon"], "near": None, "where": None, "country": None,
                "km_from_aircraft": dist,
                "first": seen[0], "last": seen[-1], "days": len(seen), "aircraft_days": total,
                "latest": t["by_day"].get(days[-1], 0), "series": [t["by_day"].get(d, 0) for d in recent],
-               "victims": list(dict.fromkeys(vic)), "usual": t["usual"], "level": t["level"]}
+               "victims": None, "usual": t["usual"], "level": t["level"], "_t": t}
         rows.append(row)
         if t["level"] == "above":
             today = Counter()               # where the newest day's aircraft at this place really were (res-2 regions)
@@ -304,6 +341,14 @@ def track(tdays, places=None):
             above.append(dict(row, regions=[[r, n] for r, n in today.most_common(3)]))
     rows.sort(key=lambda r: (-r["aircraft_days"], r["first"]))
     above.sort(key=lambda r: (-(r["latest"] - r["usual"]), r["first"]))
+    names = {}
+    for r in rows[:TABLE_ROWS] + above[:ABOVE_ROWS]:
+        t = r["_t"]
+        if id(t) not in names:
+            names[id(t)] = _named(t, places, h3)
+        r.update(names[id(t)])
+    for r in rows + above:
+        del r["_t"]
     totals = [sum(c["aircraft"] for c in tdays[d]["clusters"]) for d in days]
     t_usual, t_level = level(totals[-1], totals[-1 - USUAL_DAYS:-1]) if totals else (None, None)
     return {"from": days[0] if days else None, "to": days[-1] if days else None, "series_days": recent,
@@ -483,11 +528,27 @@ def add_regions(d, targets, sdays, places=None, tests=None):
     return d
 
 
+def day_key(code, fixed, base, day, targets, sdays, sorted_sdays):
+    """The build_cache key of one site day file: code and fixed inputs (place list, tests), the day file as
+    site_layers.py wrote it, the day's targets and the share2 of each day region_levels() and pooled() read for it."""
+    import bisect
+    import build_cache
+    used = {}
+    if day in sdays:
+        from datetime import date, timedelta
+        i = bisect.bisect_left(sorted_sdays, day)
+        first = (date.fromisoformat(day) - timedelta(days=POOL_DAYS - 1)).isoformat()
+        for d in sorted_sdays[max(0, i - USUAL_DAYS):i + 1] + [d for d in sorted_sdays[:i] if d >= first]:
+            used[d] = sdays[d]
+    return build_cache.key(code, fixed, base, day, targets, sorted(used.items()))
+
+
 def main():
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) not in (2, 3, 4):
         sys.exit(__doc__)
     release = sys.argv[1]
-    site = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, "site")
+    site = sys.argv[2] if len(sys.argv) >= 3 else os.path.join(ROOT, "site")
+    cache_dir = sys.argv[3] if len(sys.argv) == 4 else None
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     try:
         from board import Places
@@ -499,22 +560,45 @@ def main():
     os.makedirs(out, exist_ok=True)
     sdays = share_days(sorted(glob.glob(os.path.join(release, "*.spoof.json"))))
     tests = load_tests(release)
+    import build_cache
+    store = build_cache.Store(cache_dir, "spoof_site")
+    here = os.path.dirname(os.path.abspath(__file__))
+    code = build_cache.code_hash(os.path.join(here, "spoof_site.py"), os.path.join(here, "board.py"))
+    try:
+        with open(os.path.join(site, "data", "places.json"), "rb") as f:
+            fixed = [f.read(), tests]
+    except OSError:
+        fixed = [b"", tests]
+    fixed = build_cache.key(*fixed)
+    sorted_sdays = sorted(sdays)
     n = 0
     for day in sorted(set(tdays) | set(sdays)):
         p = os.path.join(out, f"{day}.json")
-        d = load(p)
+        try:
+            with open(p, "rb") as f:
+                base = f.read()
+            d = json.loads(base)
+        except (OSError, ValueError):
+            continue
         if not d:
             continue
-        add_regions(d, tdays.get(day), sdays, places, tests)
-        with open(p, "w", encoding="utf-8", newline="\n") as g:
-            json.dump(d, g, ensure_ascii=False, separators=(",", ":"))
+        k = day_key(code, fixed, base, day, tdays.get(day), sdays, sorted_sdays)
+        b = store.get(k, ".json")
+        if b is None:
+            add_regions(d, tdays.get(day), sdays, places, tests)
+            b = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            store.put(k, b, ".json")
+        with open(p, "wb") as g:
+            g.write(b)
         n += 1
+    store.prune()
     h = history(release, places, tdays, sdays, tests)
     with open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n") as g:
         json.dump(h, g, ensure_ascii=False, separators=(",", ":"))
     print(f"spoof_site: targets added to {n} day files; history {len(h['days'])} days, "
           f"{h['targets']['places']} followed places, {len((h['new'] or {}).get('new') or [])} new on "
-          f"{(h['new'] or {}).get('day')}")
+          f"{(h['new'] or {}).get('day')}"
+          + (f"; {store.hits} day files kept from the last deploy, {store.misses} built" if cache_dir else ""))
 
 
 if __name__ == "__main__":

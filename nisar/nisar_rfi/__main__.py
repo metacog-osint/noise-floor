@@ -131,8 +131,7 @@ def cmd_map(a):
 
 def _find(granule):
     import requests
-    for short in ("NISAR_L2_GCOV_PROVISIONAL_V1", "NISAR_L1_RSLC_PROVISIONAL_V1",
-                  "NISAR_L2_GCOV_BETA_V1", "NISAR_L1_RSLC_BETA_V1"):
+    for short in cmr.GCOV_COLLECTIONS + cmr.RSLC_COLLECTIONS + cmr.BETA_COLLECTIONS:
         r = requests.get(cmr.CMR, params={"short_name": short, "readable_granule_name": granule}, headers=cmr.UA, timeout=60)
         items = r.json().get("items", [])
         if items:

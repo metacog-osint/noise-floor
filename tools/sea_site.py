@@ -5,13 +5,16 @@
 
 Reads RELEASE_DIR/<day>.sea.json (tools/sea_job.py) for the newest DAYS days and writes one file with:
   latest     the newest capture window: when, ships heard, ships affected, each feed's status
-  by_hour    per UTC hour: capture windows, ships heard, ships with spoofed positions, ships that lost position
+  by_hour    per UTC hour: capture windows, ships heard, ships with false positions, ships that lost position
   by_day     the same per UTC day
   areas      where affected ships were (their last trusted position), named with tools/area_names.py
   shown_to   where their receivers put them, rounded to 0.1 degree, named the same way
   instances  every spoofing instance in the period: times, where the ship was and where it was shown, how far apart,
              top reported speed, which feeds heard it. No vessel identities: those are in Wake.
   cells      H3 res-3 cells: ships heard and ships affected, summed over the windows (the map's coverage layer)
+  by_area_day  per named sea (Natural Earth marine areas) and UTC day: ship-windows heard and affected (one ship in
+             one capture window is one ship-window), position-lost reports, hours of the day with data, and the res-3
+             cells the affected ships were in (else the busiest heard cell). Land cells are left out.
   sources    each feed: name, credit line, licence, windows with data
   baseline   the detector's false-alarm rate on a quiet US day (docs/validation/sea-baseline.json, written by
              tools/sea_baseline.py): ship-windows counted, hits, hits per 1,000 ship-windows and its 95% interval
@@ -87,8 +90,9 @@ SEA_NAME_KM = 50     # a ship's area takes a listed place only this close, else 
                      # at 150 km the Solent read "near London" and the Scheldt mouth "near Brussels" (3 Dec 2026)
 
 
-def namer(site):
-    """(lat, lon) -> words such as 'in the Gulf of Finland, 40 km SE of Kotka' (the board's naming rule)."""
+def namer(site, label=False):
+    """(lat, lon) -> words such as 'in the Gulf of Finland, 40 km SE of Kotka' (the board's naming rule); with
+    label=True the Today page's, 'in the Gulf of Finland (40 km SE of Kotka, Finland)'."""
     try:
         import area_names
         pl = (json.load(open(os.path.join(site, "data", "places.json"), encoding="utf-8")) or {}).get("places", [])
@@ -101,7 +105,8 @@ def namer(site):
         k = (round(lat, 1), round(lon, 1))
         if k not in cache:
             try:
-                w = area_names.where(pl, k[0], k[1], point=True, limit=SEA_NAME_KM)
+                w = (area_names.where(pl, k[0], k[1], point=True, limit=SEA_NAME_KM) if not label else
+                     area_names.page_name(pl, k[0], k[1], point=True, limit=SEA_NAME_KM)[1])
             except Exception:
                 w = None
             cache[k] = w
@@ -119,6 +124,63 @@ def cell_rows(cells):
     for c, (n, k) in sorted(cells.items()):
         la, lo = h3.cell_to_latlng(c)
         out.append([round(la, 2), round(lo, 2), n, k])
+    return out
+
+
+def area_days(windows, sea_of=None):
+    """[{day, sea, ship_windows, affected_windows, lost_reports, hours, affected_hours, feeds, cells}] from the
+    windows' res-3 cells ({cell: [heard, affected]}). sea_of(lat, lon) names the sea, default Natural Earth."""
+    try:
+        import h3
+        if sea_of is None:
+            import sea_areas
+            sea_of = sea_areas.sea_at
+    except ImportError:
+        return []
+    rows = {}
+    names = {}
+
+    def name_of(lat, lon):
+        k = (round(lat, 2), round(lon, 2))
+        if k not in names:
+            names[k] = sea_of(*k)
+        return names[k]
+
+    def row(day, sea):
+        return rows.setdefault((day, sea), {"ship_windows": 0, "affected_windows": 0, "lost_reports": 0,
+                                            "hours": set(), "affected_hours": set(), "feeds": set(), "cells": {},
+                                            "affected_cells": set()})
+
+    for w in windows:
+        day, hour = w["start"][:10], w["start"][11:13]
+        ok = [f for f, st in (w.get("sources") or {}).items() if st.get("status") == "ok"]
+        for c, (n, k) in (w.get("cells") or {}).items():
+            lat, lon = h3.cell_to_latlng(c)
+            sea = name_of(lat, lon)
+            if not sea:
+                continue
+            r = row(day, sea)
+            r["ship_windows"] += n
+            r["affected_windows"] += k
+            r["hours"].add(hour)
+            r["feeds"].update(ok)
+            r["cells"][c] = r["cells"].get(c, 0) + n
+            if k:
+                r["affected_hours"].add(hour)
+                r["affected_cells"].add(c)
+        for x in w.get("position_lost") or []:
+            at = x.get("at")
+            sea = name_of(*at) if at else None
+            if sea and (day, sea) in rows:
+                rows[(day, sea)]["lost_reports"] += 1
+
+    out = []
+    for (day, sea), r in sorted(rows.items()):
+        cells = sorted(r["affected_cells"]) or [max(sorted(r["cells"]), key=r["cells"].get)]
+        out.append({"day": day, "sea": sea, "ship_windows": r["ship_windows"],
+                    "affected_windows": r["affected_windows"], "lost_reports": r["lost_reports"],
+                    "hours": len(r["hours"]), "affected_hours": len(r["affected_hours"]),
+                    "feeds": sorted(r["feeds"]), "cells": cells[:60]})
     return out
 
 
@@ -162,7 +224,7 @@ def build(docs, site):
     windows = sorted((w for d in docs for w in d.get("windows", [])), key=lambda w: w["start"])
     if not windows:
         return None
-    name = namer(site)
+    name, full_name = namer(site), namer(site, label=True)
     hours = defaultdict(lambda: {"windows": 0, "ships": 0, "affected": 0, "lost": 0, "minutes": 0.0})
     days = defaultdict(lambda: {"windows": 0, "ships": 0, "affected": 0, "lost": 0, "minutes": 0.0})
     cells = defaultdict(lambda: [0, 0])
@@ -221,8 +283,9 @@ def build(docs, site):
     area_rows = []
     for k, a in sorted(areas.items(), key=lambda kv: -kv[1]["instances"]):
         n = a["instances"]
-        area_rows.append({"name": k, "instances": n, "days": len(a["days"]), "first": a["first"], "last": a["last"],
-                          "at": [round(a["lat"] / n, 2), round(a["lon"] / n, 2)] if not k.startswith("No trusted") else None})
+        spot = [round(a["lat"] / n, 2), round(a["lon"] / n, 2)] if not k.startswith("No trusted") else None
+        area_rows.append({"name": k, "label_where": full_name(*spot) if spot else None, "instances": n, "days": len(a["days"]),
+                          "first": a["first"], "last": a["last"], "at": spot})
     return {
         "version": VERSION,
         "generated": iso(datetime.now(timezone.utc)),
@@ -237,6 +300,7 @@ def build(docs, site):
         "shown_to": [{"lat": la, "lon": lo, "instances": n, "name": name(la, lo)} for (la, lo), n in shown.most_common(40)],
         "instances": instances,
         "cells": cell_rows(cells),
+        "by_area_day": area_days(windows),
         "sources": [source_row(f, meta, feed_windows.get(f, 0), at, relayed, left_out) for f, meta in FEEDS.items()],
         "baseline": baseline(),
         "licence": "Derived from the feeds listed in sources, each under its own licence; derived from Open Waters AIS, "

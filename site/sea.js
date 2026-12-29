@@ -2,7 +2,9 @@
    Data: /data/sea/sea.json (tools/sea_site.py, from the hourly capture windows of tools/sea_job.py).
    The map draws, for each instance, where its receiver put the ship (cross), where the ship last reported a trusted
    position (dot) and a dashed line between them; an optional grey layer shows ships heard by area. The period
-   buttons (24 h, 3 days, 14 days) filter the map and the instance table; the address bar keeps the choice. */
+   buttons (24 h, 3 days, 14 days) filter the map and the instance table; the address bar keeps the choice.
+   Under the hourly chart, one line counts the ships that lost position in the chosen period and, through
+   swx-hours.js, gives the space weather measured in the same hours: context, never given as a reason. */
 (function () {
   "use strict";
   var mapEl = document.getElementById("sea-map");
@@ -32,14 +34,14 @@
   function getJson(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
 
   var data = null, span = 24, colors = {};
-  var on = { shown: true, were: true, cov: false, borders: true };
+  var on = { shown: true, were: true, cov: false, off: false, borders: true };
   try { var saved = JSON.parse(localStorage.getItem("nf-sea2-layers") || "null"); if (saved) on = Object.assign(on, saved); } catch (e) { /* defaults */ }
   var h = /(?:^|[#&])span=(\d+)/.exec(location.hash);
   if (h) span = +h[1];
 
   function readColors() {
     colors = { ocean: css("--map-ocean"), land: css("--map-land"), coast: css("--map-coast"), border: css("--map-border"),
-               shown: css("--sea-shown") || css("--sea-gnss"), were: css("--sea-were") || css("--fg"), cov: css("--mut"),
+               shown: css("--sea-shown") || css("--sea-gnss"), were: css("--sea-were") || css("--fg"), cov: css("--mut"), off: css("--sea-off"),
                card: css("--card"), fg: css("--fg") };
     if (mapEl) mapEl.style.background = colors.ocean;
   }
@@ -57,12 +59,12 @@
 
   // ---------- map
   var map = null, canvas = null, landLayer = null, borderLayer = null;
-  var layers = { shown: null, were: null, cov: null };
+  var layers = { shown: null, were: null, cov: null, off: null };
   if (mapEl && window.L) {
     map = L.map(mapEl, { minZoom: 2, maxZoom: 11, zoomSnap: 0.5, preferCanvas: true, worldCopyJump: true });
     map.attributionControl.setPrefix(false);
     canvas = L.canvas({ padding: 0.3 });
-    layers.shown = L.layerGroup(); layers.were = L.layerGroup(); layers.cov = L.layerGroup();
+    layers.shown = L.layerGroup(); layers.were = L.layerGroup(); layers.cov = L.layerGroup(); layers.off = L.layerGroup([], { attribution: '<a href="https://globalfishingwatch.org">Powered by Global Fishing Watch</a>' });
     map.setView([50, 20], 3, { animate: false });
   }
   function styleBase() {
@@ -71,7 +73,7 @@
   }
   function applyLayers() {
     if (!map) return;
-    ["shown", "were", "cov"].forEach(function (k) { if (on[k]) layers[k].addTo(map); else map.removeLayer(layers[k]); });
+    ["shown", "were", "cov", "off"].forEach(function (k) { if (on[k]) layers[k].addTo(map); else map.removeLayer(layers[k]); });
     if (borderLayer) { if (on.borders) borderLayer.addTo(map); else map.removeLayer(borderLayer); }
     try { localStorage.setItem("nf-sea2-layers", JSON.stringify(on)); } catch (e) { /* private mode */ }
   }
@@ -101,7 +103,7 @@
     (data.cells || []).forEach(function (c) {
       var r = Math.max(2, Math.min(14, Math.sqrt(c[2]) * 1.2));
       layers.cov.addLayer(L.circleMarker([c[0], c[1]], { renderer: canvas, radius: r, stroke: false, fillColor: colors.cov,
-        fillOpacity: 0.35 }).bindTooltip(n(c[2]) + " ships heard" + (c[3] ? ", " + n(c[3]) + " with spoofed positions" : "") +
+        fillOpacity: 0.35 }).bindTooltip(n(c[2]) + " ships heard" + (c[3] ? ", " + n(c[3]) + " with false positions" : "") +
         " (summed over the capture windows)"));
     });
     applyLayers();
@@ -109,6 +111,26 @@
       drawMap.fitted = true;
       map.fitBounds(L.latLngBounds(pts).pad(0.4), { maxZoom: 6, animate: false });
     }
+  }
+
+  // ---------- ships that stopped reporting offshore (/data/sea/ais-off.json, tools/ais_off.py): its own 30 days
+  var offData = null;
+  function renderOff() {
+    if (!offData) return;
+    var w = offData.window || {};
+    $("off-asof").textContent = n(offData.total) + " events that ended in the " + w.days + " days before the last read, the newest on " +
+      both(w.newest_event_end) + "; " + n(offData.fishing) + " of them fishing vessels. The data run about four days behind.";
+    fill("off-areas", (offData.areas || []).map(function (a) {
+      return "<tr><td>" + esc(a.name.charAt(0).toUpperCase() + a.name.slice(1)) + "</td><td>" + n(a.events) + "</td><td>" + n(a.fishing) +
+        "</td><td>" + esc(both(a.last_end)) + "</td></tr>";
+    }).join(""), "No events in the data.", 4);
+    if (!map) return;
+    layers.off.clearLayers();
+    (offData.events || []).forEach(function (x) {
+      layers.off.addLayer(L.circleMarker(x.off, { renderer: canvas, radius: 3.5, color: colors.off, weight: 1.4, fillColor: colors.card,
+        fillOpacity: 0.8 }).bindTooltip("Last heard " + utc(x.t0) + (x.area ? " in " + x.area : "") + "; heard again " + utc(x.t1) + " at " +
+        ll(x.on) + ", " + n(Math.round(x.hours)) + " hours and " + n(Math.round(x.km)) + " km later"));
+    });
   }
 
   // ---------- tables and chart
@@ -135,7 +157,7 @@
       var i = Math.round((Date.parse(x.t) - t0) / H), bh = Math.max(x.affected ? 2 : 0.8, (x.affected / max) * (Ht - 10));
       out.push('<rect x="' + (28 + i * bw).toFixed(1) + '" y="' + (Ht - bh).toFixed(1) + '" width="' + Math.max(1, bw - 0.6).toFixed(1) +
         '" height="' + bh.toFixed(1) + '" fill="' + (x.affected ? colors.shown : colors.cov) + '" tabindex="0"><title>' +
-        esc(utc(x.t) + ": " + x.affected + " ships with spoofed positions of " + x.ships + " heard, " + x.minutes + " min captured") + "</title></rect>");
+        esc(utc(x.t) + ": " + x.affected + " ships with false positions of " + x.ships + " heard, " + x.minutes + " min captured") + "</title></rect>");
     });
     out.push('<text x="0" y="10" font-size="10" fill="' + colors.fg + '">' + max + "</text>");
     out.push('<text x="0" y="' + Ht + '" font-size="10" fill="' + colors.fg + '">0</text>');
@@ -152,7 +174,7 @@
         esc(x.were ? (x.were_name || ll(x.were)) : "no trusted position") + "</td><td>" + esc(x.shown_name || ll(x.shown)) + "</td><td>" +
         (x.km !== null && x.km !== undefined ? n(Math.round(x.km)) + " km" : "–") + "</td><td>" +
         (x.max_sog ? x.max_sog + " kn" : "–") + "</td><td>" + esc(heardBy(x.sources || [])) + "</td></tr>";
-    }).join(""), "No ships with spoofed positions in this period.", 8);
+    }).join(""), "No ships with false positions in this period.", 8);
     var shownN = $("sea-shown");
     if (shownN) shownN.textContent = rows.length + " instance" + (rows.length === 1 ? "" : "s") + " in this period.";
     fill("sea-areas", (data.areas || []).map(function (a) {
@@ -185,6 +207,20 @@
         esc(status) + "</td><td>" + (ok ? n(st.ships) : "–") + "</td><td>" + (ok ? n(st.affected) : "–") +
         "</td><td>" + n(s.windows_with_data) + "</td><td>" + esc(s.licence) + "</td></tr>";
     }).join(""), "", 7);
+    renderLost();
+  }
+  // Ships that lost position in the chosen period, and the space weather measured in the same hours (swx-hours.js)
+  var lostRun = 0;
+  function renderLost() {
+    var box = $("sea-lost");
+    if (!box || !data || !data.period) return;
+    var end = Date.parse(data.period.end), from = span ? end - span * 3600e3 : Date.parse(data.period.start), lost = 0, wins = 0, run = ++lostRun;
+    (data.by_hour || []).forEach(function (x) { if (Date.parse(x.t) + 3600e3 > from) { lost += x.lost || 0; wins += x.windows || 0; } });
+    var head = "Ships that lost position in " + (span === 24 ? "the last 24 hours of captures" : span ? "the last " + Math.round(span / 24) + " days of captures" : "all the captures shown") +
+      " (" + n(wins) + " capture window" + (wins === 1 ? "" : "s") + ", to " + both(data.period.end) + "): " + n(lost) + ".";
+    box.textContent = head;
+    if (!window.SwxHours || !isFinite(from) || !isFinite(end)) return;
+    window.SwxHours.span(from, end).then(function (res) { if (run === lostRun) box.innerHTML = esc(head) + " " + window.SwxHours.html(res); });
   }
   function renderHead() {
     var p = data.period, l = data.latest || {};
@@ -192,7 +228,7 @@
       " since " + utcDay(p.start) + ". Refreshed every hour.";
     var s = $("sea-summary");
     if (s) s.textContent = "In the newest window (" + Math.round(l.minutes || 0) + " minutes), the feeds heard " + n(l.ships) + " ships; " +
-      n(l.affected) + (l.affected === 1 ? " showed" : " showed") + " spoofed positions" +
+      n(l.affected) + " showed false positions" +
       (l.position_lost ? " and " + n(l.position_lost) + " lost their position" : "") + ".";
     var b = data.baseline, bl = $("sea-baseline");
     if (bl && b && b.ship_windows) {
@@ -212,7 +248,7 @@
     if (map) map.attributionControl.addAttribution((data.sources || []).filter(function (x) { return x.windows_with_data; })
       .map(function (x) { return esc(x.credit); }).join(" · ") + " · Derived data ODbL · Land: Natural Earth");
   }
-  function renderAll() { if (!data) return; renderHead(); renderChart(); renderTables(); drawMap(); }
+  function renderAll() { renderOff(); if (!data) return; renderHead(); renderChart(); renderTables(); drawMap(); }
 
   // ---------- downloads
   function csv() {
@@ -241,7 +277,7 @@
       renderTables(); drawMap();
     });
   });
-  [["shown", "lyr-shown"], ["were", "lyr-were"], ["cov", "lyr-cov"], ["borders", "lyr-borders"]].forEach(function (p) {
+  [["shown", "lyr-shown"], ["were", "lyr-were"], ["cov", "lyr-cov"], ["off", "lyr-off"], ["borders", "lyr-borders"]].forEach(function (p) {
     var el = $(p[1]);
     if (!el) return;
     el.checked = !!on[p[0]];
@@ -270,6 +306,10 @@
       styleBase(); applyLayers();
     }).catch(function () { /* the map works without borders */ });
   }
+  getJson(vdata("/data/sea/ais-off.json")).then(function (d) { offData = d; renderOff(); }).catch(function () {
+    $("off-asof").textContent = "These events could not be read at the last site update. They return at the next update.";
+    fill("off-areas", "", "Not available.", 4);
+  });
   getJson(vdata("/data/sea/sea.json")).then(function (d) { data = d; renderAll(); }).catch(function () {
     getJson("/data/board.json").then(function (b) {
       var failed = (b.stale || []).some(function (s) { return s.key === "sea"; });

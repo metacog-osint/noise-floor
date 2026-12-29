@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import swx_now as X  # noqa: E402
+import contracts  # noqa: E402
 
 FIX = os.path.join(ROOT, "tests", "fixtures", "swx_now")
 NOW = datetime(2026, 12, 11, 1, 53, 23, tzinfo=timezone.utc)
@@ -27,6 +28,11 @@ G, R, S = (cur["scales"][k] for k in "GRS")
 assert (G["now"], R["now"], S["now"]) == (0, 0, 0) and G["text"] == "below G1"
 assert G["kp_kind"] in ("observed", "estimated") and G["kp_window_end"] <= "2026-12-11T03:00:00Z", G
 assert [d["day"] for d in G["forecast"]] == ["2026-12-11", "2026-12-12", "2026-12-13"] and G["forecast"][2]["kp_max"] == 3.67
+assert [(d["p_active"], d["p_minor"], d["p_moderate"], d["p_strong_extreme"]) for d in G["forecast"]] == [
+    (15, 1, 1, 1), (15, 1, 1, 1), (35, 20, 5, 1)] and G["forecast_prob_issued"] == "2026-12-10T22:05:00Z"
+for bad in (None, raw["geomag"].split("NOAA Geomagnetic Activity")[0], raw["geomag"].replace("01/01/05", "01/01")):
+    g = X.build(dict(raw, geomag=bad), meta, NOW)["scales"]["G"]
+    assert "forecast_prob_issued" not in g and all(set(d) == {"day", "max", "kp_max"} for d in g["forecast"]), g
 assert R["forecast"][0] == {"day": "2026-12-11", "p_r1_r2": 15, "p_r3_plus": 1} and S["forecast"][0]["p_s1_plus"] == 1
 kp = cur["indices"]["kp_3h"]
 assert all(r["start"] <= cur["generated"] for r in kp) and {r["kind"] for r in kp} <= {"observed", "estimated"}
@@ -52,6 +58,7 @@ assert max(r["max"] for r in r3) == 0 and max(r["max"] for r in s3) == 0 and "pf
 assert r3[-1]["start"] == "2026-12-11T00:00:00Z" and r3[-1]["class_max"].startswith("B")
 ser = cur["particles"]["series"]
 assert ser[-1]["start"] == "2026-12-11T01:00:00Z" and ser[-1]["electrons_2mev_max"] > 100 and ser[-1]["protons_10mev_max"] < 10
+assert "protons_100mev_max" in ser[-1] and set(ser[-1]) == {"start", "protons_10mev_max", "protons_100mev_max", "electrons_2mev_max"}, ser[-1]
 assert cur["indices"]["ap"]["daily"][-1] == {"day": "2026-12-10", "ap": 6} and len(cur["indices"]["ap"]["daily"]) == 29
 assert cur["episodes"] == [] and cur["episodes_series"] == {"G": True, "R": True, "S": True} and "opens at the first sample" in cur["episodes_rule"]
 assert cur["scale_text"].endswith("/data/swx/scales.json") and "usual" not in cur
@@ -125,6 +132,7 @@ with tempfile.TemporaryDirectory() as t:
     X.SER.parse_history, keep = (lambda txt: rows * 120), X.SER.parse_history      # the reader refuses a short file
     h = X.load_history(t, NOW, getter=gfz)
     assert h["from"] == "2020-01-01" and h["source"]["licence"] == "CC BY 4.0" and len(calls) == 1
+    contracts.check("kp-history", h)
     assert X.load_history(t, NOW, getter=gfz)["generated"] == h["generated"] and len(calls) == 1      # young enough: not fetched again
     X.SER.parse_history = keep
     assert X.load_history(t, NOW.replace(day=12), getter=gfz)["generated"] == h["generated"] and len(calls) == 2   # 9 days: refused, old copy kept
@@ -167,11 +175,16 @@ with tempfile.TemporaryDirectory() as t:
     d8 = json.load(open(os.path.join(out, "days", "2026-12-08.json")))
     assert "marker" not in d8 and d8["rev"] == X.DAY_REV and "2026-12-08" in send and d8["episodes"] == [] and d8["ap"] == 5
     assert {"ap", "f107"} <= set(idx["days"][-1])
+    contracts.check("swx-index", idx)
+    strong = copy.deepcopy(raw)
+    strong["flares"][-1]["max_class"] = "M2.3"                          # the saved week had no flare that strong
+    contracts.check("swx-days", d8, *X.day_records(strong, NOW, cur).values())
     sc = json.load(open(os.path.join(out, "scales.json"), encoding="utf-8"))
     assert list(sc["levels"]) == [f"{a}{n}" for a in "GSR" for n in range(1, 6)] and sc["levels"]["G1"]["descriptor"] == "Minor"
     assert sc["levels"]["R3"]["effects"][0] == {"label": "HF Radio:", "text": "Wide area blackout of HF radio communication, loss of radio "
                                                  "contact for about an hour on sunlit side of Earth."}
     assert json.load(open(os.path.join(out, "current.json")))["contract"] == "nf-swx/1"
+    contracts.check("swx-scales", sc)
 
 # the ESA nowcast reader: derived sector values only, always labelled modelled
 grid = "lon,lat\n" + "".join(f"{lon},{lat}\n" for lat in (-45.0, 10.0, 65.0) for lon in (-100.0, 20.0, 120.0))
@@ -186,4 +199,15 @@ assert n["label"].startswith("Modelled S4 nowcast") and n["stale"] is False and 
 by = {s["sector"]: s for s in n["sectors"]}
 assert by["Asia and Pacific, high north latitudes"]["max_s4"] == 0.85 and by["Asia and Pacific, high north latitudes"]["cells_080"] == 1
 assert by["Europe and Africa, low north latitudes"]["cells_050"] == 1 and len(by) == 9
+# the fields other programs read (registry/contracts.json); test_swx_icao and test_swx_notices show the parts left out here.
+# An outage must not break the contract either, because a broken file stops the site update.
+contracts.check("swx-current", c2, X.build(raw, meta, NOW, nowcast=n), unseen=("advisories", "notices"))
+KEEP = contracts.load()
+for lost in [(k,) for k in raw] + [tuple(raw), ("scales", "flare_latest", "protons")]:
+    c = X.build({k: v for k, v in raw.items() if k not in lost},
+                {k: {"fetched": None, "error": "HTTP 503"} if k in lost else v for k, v in meta.items()}, NOW)
+    bad = contracts.errors(KEEP["swx-current"], c)
+    bad += [e for r in X.day_records({k: v for k, v in raw.items() if k not in lost}, NOW, c).values()
+            for e in contracts.errors(KEEP["swx-days"], r)]
+    assert not bad, (lost, bad)
 print("test_swx_now: ok")

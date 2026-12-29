@@ -7,6 +7,7 @@ build-and-deploy path instead of a second site, and the NISAR outputs it joins a
 
 Inputs (all private or gitignored; nothing here is published):
   data/ais/aisstream/<day>/locations*.parquet, metadata*.parquet    collectors/aisstream_ais.py (no published terms)
+  data/ais/openwaters/<day>/ (same files)                           collectors/openwaters_stream.py (includes AISHub: private)
   data/ais/digitraffic/<day>/locations*.parquet, metadata*.parquet  collectors/digitraffic_ais.py (CC BY 4.0)
   private/watch/maritime.json   vessel_watch.vessels (watch list, with reasons) and optional flags_of_interest
   data/vessels/sanctioned.json  official sanctions listings (tools/sanctions.py: OFAC SDN and the UK Sanctions List)
@@ -50,11 +51,13 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 AIS_DIRS = {"aisstream": os.path.join(REPO, "data", "ais", "aisstream"),
+            "openwaters": os.path.join(REPO, "data", "ais", "openwaters"),
             "digitraffic": os.path.join(REPO, "data", "ais", "digitraffic")}
 WATCH_CONFIG = os.path.join(REPO, "private", "watch", "maritime.json")
 SANCTIONED = os.path.join(REPO, "data", "vessels", "sanctioned.json")
 DEFAULT_OUT = os.path.join(REPO, "private", "maritime", "vessels")
 SOURCE_NOTES = {"aisstream": "aisstream.io (no published terms: private use only, never publish)",
+                "openwaters": "Open Waters AIS (https://openwaters.io/ais/), includes Data: AISHub contributors (https://www.aishub.net): private use only, never publish",
                 "digitraffic": "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"}
 FLAGS_OF_INTEREST = ("RU", "CN", "IR", "KP")     # override with "flags_of_interest" in the private maritime config
 NEAR_KM = 50.0

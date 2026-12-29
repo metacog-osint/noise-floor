@@ -8,7 +8,9 @@ SITE/data/land.json, and writes SITE/data/today-map.svg and today-map-dark.svg. 
 page's "jamming-scale loss" (site_src/map.js): share = 100 * max(bad - 1, 0) / aircraft over hexes with 5 or more
 aircraft, in classes 2-5, 5-10, 10-25 and 25% or more; quieter hexes are drawn faintly to show coverage. The view is
 Europe, the Middle East and Pakistan, where most interference is. Needs h3. Data: adsb.lol (ODbL 1.0) through the
-daily pipeline; land: Natural Earth (public domain).
+daily pipeline; land and borders (SITE/data/borders.json, the map page's own lines): Natural Earth (public domain).
+Country borders are drawn over the cells, disputed ones dashed as on the map page, and the LABELS name a few countries
+and seas for orientation; a label that would leave the frame or touch another is a test failure, not a layout rule.
 """
 import json
 import math
@@ -23,10 +25,40 @@ H = round(W * (LAT1 - LAT0) / ((LON1 - LON0) * K))
 BREAKS = [2, 5, 10, 25]
 THEMES = {   # the site's map tokens (style.css --map-*, --ramp-1..4)
     "today-map.svg": {"ocean": "#d6dfe9", "land": "#ffffff", "coast": "#b8c3cf", "quiet": "#5f6978", "quiet_op": 0.07,
+                      "border": "#66707d", "text": "#1f2730", "sea": "#3f5a78", "halo": "#ffffff",
                       "edge": "#ffffff", "ramp": ["#e3824c", "#c85f2a", "#a2441a", "#6e2c0f"]},
     "today-map-dark.svg": {"ocean": "#0b0e12", "land": "#1f252e", "coast": "#323a46", "quiet": "#a0aab9", "quiet_op": 0.07,
+                           "border": "#8a95a3", "text": "#eef2f6", "sea": "#a9c3de", "halo": "#0b0e12",
                            "edge": "#0b0e12", "ramp": ["#b04c1f", "#d8652b", "#f28a4a", "#ffbd8a"]},
 }
+
+
+FONT = 17                     # px in the 800-wide drawing
+# (name, lon, lat of the label's middle, kind): clear of one another at FONT, and off the places that are usually
+# coloured (the Baltic coast, the Black Sea, the Levant, the Gulf, northern Pakistan)
+LABELS = [("Spain", -3.9, 39.9, "land"), ("France", 2.4, 46.6, "land"), ("Germany", 10.3, 51.2, "land"),
+          ("Sweden", 14.4, 61.9, "land"), ("Italy", 12.4, 43.0, "land"), ("Ukraine", 31.6, 49.0, "land"),
+          ("Russia", 44.5, 56.5, "land"), ("Kazakhstan", 66.5, 48.3, "land"), ("Turkey", 35.6, 38.5, "land"),
+          ("Iran", 54.6, 32.6, "land"), ("Iraq", 43.2, 33.0, "land"), ("Saudi Arabia", 43.4, 25.0, "land"),
+          ("Egypt", 29.6, 26.6, "land"), ("Libya", 17.4, 27.2, "land"), ("Algeria", 2.8, 29.0, "land"),
+          ("Pakistan", 66.2, 28.2, "land"), ("Mediterranean Sea", 18.2, 34.9, "sea")]
+
+
+def label_box(name, lon, lat):
+    """(x0, y0, x1, y1) a label takes, from a generous 0.6 em a letter."""
+    x, y = xy(lon, lat)
+    w = 0.6 * FONT * len(name)
+    return x - w / 2, y - FONT * 0.8, x + w / 2, y + FONT * 0.3
+
+
+def border_paths(doc):
+    """(settled, disputed) border lines in view as path data. borders.json holds [latitude, longitude] pairs, unlike
+    land.json's GeoJSON order."""
+    out = ([], [])
+    for cls, line in doc.get("lines") or []:
+        if len(line) >= 2 and any(near_view(lo, la) for la, lo in line):
+            out[1 if cls else 0].append("M" + "L".join("%g,%g" % xy(lo, la) for la, lo in line))
+    return out
 
 
 def xy(lon, lat, nd=1):
@@ -74,7 +106,7 @@ def hex_paths(day):
     return quiet, hot
 
 
-def svg(theme, land, quiet, hot, day):
+def svg(theme, land, quiet, hot, day, borders=((), ())):
     t = THEMES[theme]
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
              f"<title>Aircraft GPS loss, {day} (UTC)</title>",
@@ -84,6 +116,17 @@ def svg(theme, land, quiet, hot, day):
     for k, ps in enumerate(hot):
         if ps:
             parts.append(f'<path d="{"".join(ps)}" fill="{t["ramp"][k]}" stroke="{t["edge"]}" stroke-width="0.4" stroke-opacity="0.6"/>')
+    for lines, dash in zip(borders, ("", ' stroke-dasharray="4 3"')):
+        if lines:
+            parts.append(f'<path d="{"".join(lines)}" fill="none" stroke="{t["border"]}" stroke-width="0.9" '
+                         f'stroke-linejoin="round"{dash}/>')
+    parts.append(f'<g font-family="system-ui, Segoe UI, Roboto, Arial, sans-serif" font-size="{FONT}" font-weight="600" '
+                 f'text-anchor="middle" stroke="{t["halo"]}" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">')
+    for name, lon, lat, kind in LABELS:
+        x, y = xy(lon, lat)
+        parts.append(f'<text x="{x:g}" y="{y:g}" fill="{t["sea" if kind == "sea" else "text"]}"'
+                     + (' font-style="italic"' if kind == "sea" else "") + f">{name}</text>")
+    parts.append("</g>")
     parts.append("</svg>")
     return "".join(parts)
 
@@ -97,9 +140,14 @@ def main():
     cells = json.load(open(os.path.join(data, "gnss", f"{day}.json"), encoding="utf-8"))
     land = land_paths(json.load(open(os.path.join(data, "land.json"), encoding="utf-8")))
     quiet, hot = hex_paths(cells)
+    try:
+        with open(os.path.join(data, "borders.json"), encoding="utf-8") as f:
+            borders = border_paths(json.load(f))
+    except (OSError, ValueError):             # the map is still worth drawing without them
+        borders = ((), ())
     for name in THEMES:
         with open(os.path.join(data, name), "w", encoding="utf-8", newline="\n") as f:
-            f.write(svg(name, land, quiet, hot, day))
+            f.write(svg(name, land, quiet, hot, day, borders))
     print(f"map thumbnail {day}: {sum(len(h) for h in hot)} hexes at 2% or more, {len(quiet)} quieter; "
           f"{os.path.getsize(os.path.join(data, 'today-map.svg')) // 1024} KB each")
 

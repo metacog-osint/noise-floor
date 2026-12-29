@@ -27,8 +27,8 @@ def load_config(path=None):
         cfg[k] = os.path.normpath(os.path.join(REPO, cfg.get(k, d)))     # relative to the repo root
     if cfg.get("emitters_file"):                                          # known emitters for the map (private)
         cfg["emitters_file"] = os.path.normpath(os.path.join(REPO, cfg["emitters_file"]))
-    # tables need tone-rank (PROVISIONAL); BETA products only support the image method
-    cols = cfg.get("collections", ["NISAR_L2_GCOV_PROVISIONAL_V1"])
+    # tables need tone-rank (PROVISIONAL and V1); BETA products only support the image method
+    cols = cfg.setdefault("collections", list(cmr.GCOV_COLLECTIONS))
     cfg.setdefault("method", "image" if any("BETA" in c for c in cols) else "tables")
     return cfg
 
@@ -383,7 +383,7 @@ def run(cfg, local_dir=None, seed=False, max_granules=None, days=None, now=None,
             look = days or cfg.get("lookback_days", 10)
             t0, t1 = start or now - timedelta(days=look), end or now
             found = []
-            for short in cfg.get("collections", ["NISAR_L2_GCOV_PROVISIONAL_V1"]):
+            for short in cfg.get("collections", cmr.GCOV_COLLECTIONS):
                 found += cmr.search(short, aoi.bounds, t0, t1)
         found = [g for g in found if g.get("footprint") and Polygon(g["footprint"]).intersects(aoi)]
         if cfg.get("full_frame_only", False):

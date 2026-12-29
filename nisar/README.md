@@ -115,10 +115,10 @@ One-time setup by the owner, kept out of this repo:
 The pages also send `noindex` and `no-store` headers.
 
 **Vessel page (optional, private).** With `"vessels": true` in the `view` config (or `{"days": 2, "near_km": 50}`), the build adds `vessels.html` and `vessels.json`, made by `vessels.py`:
-- Vessels of interest from the private AIS collections (aisstream and Digitraffic), with identifiers, sanctions listings, reporting patterns and 5-minute tracks. Records use the public vessel tab's own record builder (`tools/vessels_build.py`).
+- Vessels of interest from the private AIS collections (aisstream, Open Waters and Digitraffic), with identifiers, sanctions listings, reporting patterns and 5-minute tracks. Records use the public vessel tab's own record builder (`tools/vessels_build.py`).
 - The private watch list.
 - NISAR detections on the same UTC day within 50 km of a vessel, shown as "near" (proximity, not attribution).
-- `python -m nisar_rfi vessels` builds the page alone into `private/maritime/vessels/` and never deploys. aisstream-derived data must stay on this private site.
+- `python -m nisar_rfi vessels` builds the page alone into `private/maritime/vessels/` and never deploys. Data from aisstream and AISHub (through Open Waters) must stay on this private site.
 
 **Config keys for the table method:**
 - `method`: `tables` or `image`. The default is `image` if any collection is BETA, otherwise `tables`.
@@ -162,7 +162,7 @@ Everything the run writes is private: it is watch output.
 - **Positions are block-scale.** Blocks are about 3 km in range and 1–2 km along track. The centroid sits where received power peaks, which a strong emitter's sidelobes can smear. Terrain height matters (see `tables.height_m`).
 - **Frame-wide interference.** A strong emitter can light up most of a frame; such candidates are flagged `widespread`, and their position is the power peak only.
 - **The instrument-tone list is empirical.** Two tones from five passes in two regions. Re-check it if detections cluster at one frequency everywhere.
-- **The table method needs tone-rank,** so it covers PROVISIONAL products only.
+- **The table method needs tone-rank,** so it covers PROVISIONAL products (17 Jun - 21 Oct 2026) and V1 products (21 Oct 2026 on), not BETA ones. The two later sets don't overlap; the search reads both.
 - **Broadband needs the cross-pol signature.** Tone-rank misses noise jammers, and the broadband detector covers them through the HV channel (`docs/validation/nisar.md` §4–5). It has no frequency detail, and it under-detects horizontally polarized sources, which raise HH more than HV.
 - **Radars hop.** Long-range L-band radars hop across 1215–1400 MHz, and NISAR's 25 MHz of slices catch only part of that. A quiet radar site is expected often.
 

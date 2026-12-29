@@ -1,0 +1,24 @@
+:Data_list: stats.txt
+:Created: 2026 Dec 11 0014 UTC
+#
+# Prepared by the U.S. Dept. of Commerce, NOAA, Space Weather Prediction Center.
+# Please send comments and suggestions to SWPC.Webmaster@noaa.gov
+#
+#         Relativistic Electron Forecast Model - Performance Statistics
+#             Based on observed solar wind speed from ACE spacecraft
+#                           (ACE mode, 00 UTC Model Run)
+#
+# See documentation for details: http://www.sec.noaa.gov/refm/doc/REFMDoc.html
+#
+# Statistics based on REFM output from: 12/10/2025 - 12/10/2026 
+#
+# Missing data: -9.99
+#
+#-------------------------------------------------------------------------------
+# Forecast  --------- Complete Stats ---------- ---- Stats for Last 30 Days ----
+# Lead Time Prediction  --- Skill Score vs --- Prediction --- Skill Score vs ---
+#  (Days)   Efficiency  Persistence Recurrence Efficiency Persistence Recurrence
+#-------------------------------------------------------------------------------
+    + 1        0.25        -0.48       0.44       0.25       -1.56       0.61
+    + 2       -2.00        -1.77      -1.28      -4.46       -6.06      -1.80
+    + 3       -2.10        -1.04      -1.31      -4.50       -2.98      -1.82

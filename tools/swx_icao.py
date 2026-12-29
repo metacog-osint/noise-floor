@@ -14,6 +14,15 @@ or SATCOM effect at ICAO's moderate (MOD) or severe (SEV) level over an area. Ad
 NR RPLC (the advisory each one replaces), so an event runs from its first observation to the advisory that ends it
 ("NO SWX EXP"). A forecast is always labelled a forecast, never shown as observed. Test advisories are counted and
 left out.
+
+The words for the sunlit and dark halves of the Earth. Bulletins in the format in use since Amendment 82 to ICAO
+Annex 3 (November 2025) write DAYSIDE and NIGHTSIDE; the earlier template wrote DAYLIGHT SIDE and had no word for the
+night side. Source: ICAO Meteorology Panel, Space Weather User Workshop, Rome, 20 October 2025, presentation SP04
+"Space Weather Advisory", slide "Amendment 82 (November 2025)": '"DAYLIGHT SIDE" replaced with "DAYSIDE" and
+"NIGHTSIDE"', and 'MOD and SEV directly linked to the affected region instead of being reported in a separate line'
+(https://www.icao.int/sites/default/files/METP/Event%20and%20Workshop/SWX%20User%20Workshop%202025/METP-SWX-User-Workshop-SP04-Space-Weather-Advisory.pdf,
+read 11 Dec 2026). The template itself is Table A7-4 of ICAO's PANS-MET (Doc 10157), Appendix 7; before Amendment 82
+it was Table A2-3 of Annex 3, Appendix 2. All three wordings are read, so a kept bulletin of either format keeps its area.
 """
 import os
 import re
@@ -34,6 +43,9 @@ NR = re.compile(r"\b(\d{4}/\d{1,4})\b")
 LEVELS = ("MOD", "SEV")
 LEVEL_WORD = {"MOD": "moderate", "SEV": "severe"}
 EFFECT_NAME = {"GNSS": "GNSS", "HF COM": "HF radio", "RADIATION": "radiation", "SATCOM": "SATCOM"}
+# the sunlit and the dark half of the Earth, as the advisory template writes them: DAYSIDE and NIGHTSIDE since Amendment 82
+# to Annex 3 (November 2025), DAYLIGHT SIDE before it
+SIDES = ((r"\bDAYSIDE\b|\bDAYLIGHT\s+SIDE\b", "dayside"), (r"\bNIGHTSIDE\b", "nightside"))
 # ICAO's latitude bands: high, middle and equatorial latitudes of each hemisphere
 BANDS = {"HNH": (60, 90), "MNH": (30, 60), "EQN": (0, 30), "EQS": (-30, 0), "MSH": (-60, -30), "HSH": (-90, -60)}
 
@@ -143,8 +155,8 @@ def _lon(w, e):
 
 
 def area(text):
-    """An ICAO area: a polygon of points, latitude bands with a longitude range, or DAYSIDE / NIGHTSIDE, with an
-    optional flight-level limit. -> {"raw", "text", "kind", "lat": [lo, hi] or None, "lon": [west, east] or None}."""
+    """An ICAO area: a polygon of points, latitude bands with a longitude range, or DAYSIDE / NIGHTSIDE (DAYLIGHT SIDE
+    in bulletins of the format before Amendment 82; see the module's opening text), with an optional flight-level limit. -> {"raw", "text", "kind", "lat": [lo, hi] or None, "lon": [west, east] or None}."""
     t = " ".join((text or "").split())
     out = {"raw": t, "text": t, "kind": None, "lat": None, "lon": None}
     fl = re.search(r"\b(ABV FL\d{3}|FL\d{3}\s*-\s*\d{3})\b", t)
@@ -171,9 +183,9 @@ def area(text):
                 lon_txt = f"{_lon1(w)} to {_lon1(e)}"
         out["text"] = f"{_lat(lo, hi) if whole else ' and '.join(_lat(*BANDS[b]) for b in bands)}, {lon_txt}{flt}"
         return out
-    for side in ("DAYSIDE", "NIGHTSIDE"):
-        if side in t:
-            out.update(kind=side.lower(), text=f"the {side.lower()}{flt}")
+    for words, side in SIDES:
+        if re.search(words, t):
+            out.update(kind=side, text=f"the {side}{flt}")
             return out
     return out
 

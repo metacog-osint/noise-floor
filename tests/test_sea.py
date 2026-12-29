@@ -13,6 +13,7 @@ import ais_nmea  # noqa: E402
 import openwaters_ais as OW  # noqa: E402
 import sea_ais as S  # noqa: E402
 import sea_site  # noqa: E402
+import contracts  # noqa: E402
 
 T0 = 1_796_000_000
 CLEAN, SPOOF, SHARED = 230000001, 273000002, 244000003
@@ -72,12 +73,38 @@ def test_site(tmp, rec):
     w = {"start": "2026-12-02T10:00:00Z", "end": "2026-12-02T10:10:00Z", "minutes": 10, **rec}
     w2 = {**w, "start": "2026-12-02T11:00:00Z", "end": "2026-12-02T11:10:00Z"}
     json.dump({"day": "2026-12-02", "windows": [w, w2]}, open(os.path.join(rel, "2026-12-02.sea.json"), "w"))
+    contracts.check("sea-day", {"day": "2026-12-02", "windows": [w, w2]})
     out = sea_site.build(sea_site.load_days(rel), os.path.join(ROOT, "site"))
     assert out["period"]["windows"] == 2 and len(out["by_hour"]) == 2 and out["by_day"][0]["affected"] == 2
     assert len(out["instances"]) == 2 and out["areas"][0]["instances"] == 2
     assert out["shown_to"][0]["lat"] == 57.7 and out["latest"]["start"] == "2026-12-02T11:00:00Z"
     assert {s["id"] for s in out["sources"]} == set(S.FEEDS)
+    contracts.check("sea-page", out)
+    assert out["by_area_day"] and all(r["day"] == "2026-12-02" and r["hours"] == 2 for r in out["by_area_day"])
     assert sea_site.build([], ROOT) is None
+
+
+def test_area_feed():
+    """One routine sea item per named sea for the newest complete day; land cells and the unfinished day left out."""
+    import h3
+    import feed_v2
+    from datetime import datetime, timezone
+    hormuz, inland = h3.latlng_to_cell(26.4, 56.5, 3), h3.latlng_to_cell(46.9, -96.8, 3)
+    w = {"start": "2026-12-14T10:00:00Z", "cells": {hormuz: [120, 9], inland: [3, 0]},
+         "sources": {"openwaters": {"status": "ok"}, "digitraffic": {"status": "no data"}}, "position_lost": []}
+    rows = sea_site.area_days([w, {**w, "start": "2026-12-15T00:00:00Z"}])
+    assert [r["day"] for r in rows] == ["2026-12-14", "2026-12-15"] and rows[0]["ship_windows"] == 120
+    assert rows[0]["feeds"] == ["openwaters"]
+    sea = {"by_area_day": rows, "sources": [{"id": "openwaters", **sea_site.FEEDS["openwaters"]}],
+           "baseline": {"rate_per_1000": 0.18}}
+    got = []
+    feed_v2.sea_items(sea, lambda g, p: got.append((g, p)), "2026-12-15T01:00:00Z",
+                      datetime(2026, 12, 15, 1, tzinfo=timezone.utc))
+    assert len(got) == 1
+    geom, p = got[0]
+    assert p["tier"] == "routine" and "baseline_ref" not in p and p["measure"]["value"] == 9
+    assert p["measures"]["ship_windows_heard"] == 120 and "OM" in p["countries"]
+    assert geom["type"] == "MultiPolygon" and not {"mmsi", "imo"} & set(p)
 
 
 def test_closed(tmp, rec):
@@ -498,6 +525,7 @@ def main():
         test_nmea()
         rec = test_detect(tmp)
         test_site(tmp, rec)
+        test_area_feed()
         test_closed(tmp, rec)
         test_pack()
         test_licence(tmp, rec)

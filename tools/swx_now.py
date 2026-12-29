@@ -51,9 +51,13 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swx_series as SER  # noqa: E402
 import swx_icao as ICAO  # noqa: E402
+import swx_radiation as RAD  # noqa: E402
+import swx_ground as GROUND  # noqa: E402
 import swx_drag as DRAG  # noqa: E402
 import swx_dlr_roti as DLR  # noqa: E402
 import swx_hf as HF  # noqa: E402
+import swx_geo as GEO  # noqa: E402
+import swx_notices as NOTICES  # noqa: E402
 
 CONTRACT = "nf-swx/1"
 UTC = timezone.utc
@@ -241,6 +245,34 @@ def parse_ap(txt):
     return out
 
 
+GEOMAG_PROB = (("p_active", "Active"), ("p_minor", "Minor storm"), ("p_moderate", "Moderate storm"),
+               ("p_strong_extreme", "Strong-Extreme storm"))
+
+
+def parse_geomag_prob(txt):
+    """SWPC's Geomagnetic Forecast -> (issued, {day: {p_active, p_minor, p_moderate, p_strong_extreme}}), the
+    percentages as printed. (None, {}) if the issue time or any part of the block is missing or malformed."""
+    m = re.search(r":Issued:\s+(\d{4} \w{3} \d+ \d{4}) UTC", txt or "")
+    h = re.search(r"NOAA Geomagnetic Activity Probabilities\s+(\d+) (\w{3})-", txt or "")
+    if not (m and h):
+        return None, {}
+    try:
+        issued = datetime.strptime(m[1], "%Y %b %d %H%M").replace(tzinfo=UTC)
+        d0 = min((datetime.strptime(f"{y} {h[2]} {h[1]}", "%Y %b %d").date()
+                  for y in (issued.year - 1, issued.year, issued.year + 1)), key=lambda d: abs((d - issued.date()).days))
+    except ValueError:
+        return None, {}
+    days = [(d0 + timedelta(days=i)).isoformat() for i in range(3)]
+    out = {d: {} for d in days}
+    for key, label in GEOMAG_PROB:
+        row = re.search(rf"^{label}[ \t]+(\d{{1,3}})/(\d{{1,3}})/(\d{{1,3}})[ \t\r]*$", txt[h.end():], re.M)
+        if not row or any(int(v) > 100 for v in row.groups()):
+            return None, {}
+        for d, v in zip(days, row.groups()):
+            out[d][key] = int(v)
+    return iso(issued), out
+
+
 def parse_27day(txt):
     m = re.search(r":Issued:\s+(\d{4}) (\w{3}) (\d+) (\d{4}) UTC", txt or "")
     rows = [{"day": datetime.strptime(f"{a} {b} {c}", "%Y %b %d").date().isoformat(), "f107": int(d), "ap": int(e), "kp_max": int(f)}
@@ -321,7 +353,33 @@ def own_day_files(release_dir):
         out[key] = {"day": day, "label": label, "note": note,
                     "file": f"https://github.com/{REPO}/releases/download/swx-data-{day[:7]}/{day}.{kind}.json",
                     "map": f"{SITE_URL}/data/{'limbs4' if key == 'limb_s4' else 'roti'}/{day}.json"}
+        if key == "roti":
+            cov = roti_coverage(names[-1])
+            if cov:
+                out[key]["coverage"] = cov
     return out
+
+
+def roti_coverage(path):
+    """The stations of a ROTI day file by region, for the Space page: {stations, regions: [{region, places}],
+    missing: [places]}; None if the file can't be read."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        import ground_roti as R
+    except Exception:  # noqa: BLE001
+        return None
+    read = {s["id"] for s in d.get("stations") or []}
+    regions = []
+    for region, ids in R.REGIONS.items():
+        places = [R.STATIONS[s][0] for s in ids if s in read]
+        if places:
+            regions.append({"region": region, "places": places})
+    other = sorted(s for s in read if s not in R.REGION_OF)
+    if other:
+        regions.append({"region": "Other", "places": other})
+    return {"stations": len(read), "regions": regions,
+            "missing": [R.STATIONS[s][0] if s in R.STATIONS else s for s in d.get("missing") or []]}
 
 
 # ---- the current file
@@ -392,16 +450,18 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
     if g24 is None and kp24:
         g24 = g_level(max(kp24))
     gfc = []
+    prob_issued, probs = parse_geomag_prob(raw.get("geomag"))
     for k, d in fdays:
         vals = [f["kp"] for f in fut if f["start"][:10] == d]
         gfc.append({"day": d, "max": nscale(k, "G") if nscale(k, "G") is not None else (g_level(max(vals)) if vals else None),
-                    "kp_max": max(vals) if vals else None})
+                    "kp_max": max(vals) if vals else None, **probs.get(d, {})})
     G = {"now": g_now, "text": scale_text("G", g_now) if g_now is not None else None,
          "kp": last_kp["kp"] if last_kp else None, "kp_kind": last_kp["kind"] if last_kp else None,
          "kp_window_end": iso(ts(last_kp["start"]) + timedelta(hours=3)) if last_kp else None,
          "kp_estimated_now": {"kp": _num(k1.get("estimated_kp")), "time": iso(ts(k1["time_tag"]))} if k1 else None,
          "max_24h": g24, "kp_max_24h": max(kp24) if kp24 else None,
          "forecast": gfc, "forecast_issued": fc3["issued"],
+         **({"forecast_prob_issued": prob_issued} if any("p_active" in r for r in gfc) else {}),
          "kp_edges": [{"g": i + 1, "kp_min": b} for i, b in enumerate(G_KP)],
          "kp_edges_note": "NOAA's G level for a 3-hour Kp: G1 from 5- (4.67), G2 from 6- (5.67), G3 from 7- (6.67), "
                           "G4 from 8- (7.67) up to and including 9- (8.67), G5 at 9o (9.0). The g on each kp_3h row follows it."}
@@ -472,8 +532,9 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
                         "electrons_2mev_pfu": _num(e2["flux"], 1) if e2 else None, "electrons_time": iso(ts(e2["time_tag"])) if e2 else None,
                         "electrons_alert_pfu": 1000, "satellite": f"GOES-{(pnow or e2)['satellite']}" if (pnow or e2) else None,
                         # the highest value in each UTC hour of the last 7 days, for a line against NOAA's levels
-                        "series": SER.hourly(pr, el, now),
+                        "series": SER.hourly(pr, el, now, protons100=SER.particle_samples(raw.get("protons"), ">=100 MeV")),
                         "series_note": "Highest GOES value in each UTC hour: protons at 10 MeV and above against 10 pfu (S1), "
+                                       "protons at 100 MeV and above (the radiation part's rule reads these), "
                                        "electrons at 2 MeV and above against NOAA's alert level"}
     cur["episodes"] = SER.episodes(kp_rows, xr, pr)
     cur["episodes_rule"] = SER.RULE
@@ -797,26 +858,40 @@ def main(argv):
     history = load_history(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     icao = collect_icao(args[0], now, "--upload" in opt) if not opt.get("--raw") else None
     cur = build(raw, meta, now, nowcast, err, own_day_files(args[0]), history, icao)
+    RAD.attach(cur, args[1], now, opt.get("--raw"), opt.get("--save-raw"))     # radiation: neutron monitors, modelled dose
     # drag drivers (tools/swx_drag.py): key "drag", its sources, and every 45-day and 27-day issue kept
     drag = None if opt.get("--raw") else DRAG.collect(args[0], now, raw.get("outlook_27d"), "--upload" in opt)
     DRAG.attach(cur, drag)
     roti_1hz = DLR.collect(now, (BANDS, LONS)) if not opt.get("--raw") else None   # DLR's one-minute ROTI, reduced to cells
     DLR.attach(cur, roti_1hz, SITE_URL)
+    if not opt.get("--raw"):          # measured S4 at single ground receivers (INGV eSWua): scintillation.ground_s4
+        import swx_eswua
+        swx_eswua.attach(cur, now)    # never stops the run; a failure leaves the key there with stale true
     if not opt.get("--raw"):          # HF radio as modelled (D-RAP) and as observed (WSPR), kept apart: tools/swx_hf.py
         try:
-            cur["hf"], hf_src = HF.block(now)
+            cur["hf"], hf_src = HF.block(now, release_dir=args[0], site_dir=args[1], upload="--upload" in opt)
             cur["sources"] += hf_src
         except Exception as e:  # noqa: BLE001
             print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
+    geo = GEO.attach(cur, raw, now, opt.get("--raw"), opt.get("--save-raw"))     # conditions at geostationary orbit (key geo)
+    GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")))   # aurora and geoelectric field (NOAA models)
+    import swx_geomag            # geomagnetic indices from other sources: the added key geomag; never stops the run
+    swx_geomag.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
+    import swx_cme               # forecast CME arrivals (model forecasts) and the kept record: the added key cme_forecasts
+    swx_cme.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
+    # other authorities' notices as issued (own key `notices`, own file notices.json); never stops this file
+    notices = NOTICES.run(args[0], cur, now, "--upload" in opt, get) if not opt.get("--raw") else None
 
     def icao_gnss(day):
         t0 = datetime.fromisoformat(day).replace(tzinfo=UTC)
         return any("GNSS" in ev["effect"] and ICAO.overlaps(ev, t0, t0 + timedelta(days=1), now) for ev in icao["events"])
-    out, send = write_site(args[0], args[1], cur, day_records(raw, now, cur), icao_gnss if icao and not icao["error"] else None)
+    out, send = write_site(args[0], args[1], cur, GEO.add_days(day_records(raw, now, cur), geo), icao_gnss if icao and not icao["error"] else None)
+    GEO.write(out, geo)
     if history:
         json.dump(history, open(os.path.join(out, "history.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     DRAG.patch_days(out, send, drag)
     DLR.write_layer(out, roti_1hz[1] if roti_1hz else None)
+    NOTICES.write(out, notices)
     if "--upload" in opt:
         upload_days(out, send)
     bad = [n for n, m in meta.items() if m["error"]]

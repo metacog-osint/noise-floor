@@ -14,7 +14,7 @@ Outputs go to data/pnt/analysis/<day>.{sbas,anomalies,bursts}.json (gitignored).
 Usage
   python pipeline/pnt_analysis.py 2025-10-23 [--kp]     # all three analyses for one day
 """
-import argparse, json, os, statistics, urllib.request
+import argparse, json, os, statistics, time, urllib.request
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 
@@ -78,12 +78,15 @@ def parent(cell):
 
 def kp_hours(day):
     """GFZ Kp (CC BY 4.0) for the day as {hour: kp}, None if unreachable."""
-    try:
-        url = f"https://kp.gfz.de/app/json/?start={day}T00:00:00Z&end={day}T23:59:59Z&index=Kp"
-        d = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "noise-floor (research)"}), timeout=30))
-        return {int(t[11:13]) + i: k for t, k in zip(d["datetime"], d["Kp"]) for i in range(3)}
-    except Exception:
-        return None
+    for attempt in range(3):
+        try:
+            url = f"https://kp.gfz.de/app/json/?start={day}T00:00:00Z&end={day}T23:59:59Z&index=Kp"
+            d = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "noise-floor (research)"}), timeout=30))
+            return {int(t[11:13]) + i: k for t, k in zip(d["datetime"], d["Kp"]) for i in range(3)}
+        except Exception:
+            if attempt < 2:
+                time.sleep(5 * (attempt + 1))
+    return None
 
 
 _AS = {}
@@ -394,6 +397,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("days", nargs="+")
     ap.add_argument("--no-kp", action="store_true")
+    ap.add_argument("--sbas-only", action="store_true", help="stop after the SBAS flags (days in date order: each reads the days before)")
     ap.add_argument("--daily", help="folder of pnt_daily outputs (default data/pnt/daily)")
     ap.add_argument("--out", help="folder for the analysis files (default data/pnt/analysis)")
     a = ap.parse_args()
@@ -405,12 +409,19 @@ def main():
     def sbas_cache(d):
         if d not in cache:
             p = os.path.join(OUT, f"{d}.sbas.json")
-            cache[d] = json.load(open(p)) if os.path.exists(p) else sbas(d, not a.no_kp, prior=sbas_cache)
-            json.dump(cache[d], open(p, "w"), indent=1)
+            if os.path.exists(p):
+                cache[d] = json.load(open(p))
+            else:
+                cache[d] = sbas(d, not a.no_kp, prior=sbas_cache)
+                with open(p, "w") as f:
+                    json.dump(cache[d], f, indent=1)
         return cache[d]
 
     for day in a.days:
         sb = sbas_cache(day)
+        if a.sbas_only:
+            print(json.dumps({"day": day, "kp": bool(sb.get("kp_source")), "flagged": sum(v["flagged_hours"] for v in sb["areas"].values())}), flush=True)
+            continue
         an = anomalies(day, sbas_cache)
         bu = bursts(day)
         json.dump(an, open(os.path.join(OUT, f"{day}.anomalies.json"), "w"), indent=1)

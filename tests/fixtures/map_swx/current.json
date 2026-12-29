@@ -1,0 +1,516 @@
+{
+ "_about": "Test fixture in the shape of /data/swx/current.json (contract nf-swx/1). The advisories are made up in the advisory format (the bulletins of tests/test_swx_icao.py and one day-side advisory, through tools/swx_icao.py); none is a real advisory. The S4 values are made up.",
+ "contract": "nf-swx/1",
+ "generated": "2026-12-11T01:53:23Z",
+ "valid_for_s": 10800,
+ "advisories": [
+  {
+   "id": "SWPC-2026/41",
+   "centre": "SWPC",
+   "centre_name": "NOAA Space Weather Prediction Center (SWPC), ICAO space weather centre",
+   "effect": "HF COM",
+   "effect_name": "HF radio",
+   "level": "SEV",
+   "level_name": "severe",
+   "forecast_level": null,
+   "observed": true,
+   "status": "in force",
+   "area": "the dayside",
+   "area_box": {
+    "lat": null,
+    "lon": null,
+    "kind": "dayside"
+   },
+   "area_icao": "DAYSIDE",
+   "valid_from": "2026-12-11T01:13:00Z",
+   "valid_to": null,
+   "issued": "2026-12-11T01:13:00Z",
+   "updated": "2026-12-11T01:13:00Z",
+   "next_due": null,
+   "nr": "2026/41",
+   "advisories": [
+    "2026/41"
+   ],
+   "files": [
+    "https://github.com/metacog-osint/noise-floor/releases/download/swx-advisories-2026-12/fnxx02.kwnp_20261211T0030Z.txt"
+   ],
+   "replaces_missing": [],
+   "text": "SWPC observed severe (SEV) HF radio effects over the dayside from 01:13 UTC 11 Dec 2026, in force (advisory 2026/41).",
+   "in_force": true
+  },
+  {
+   "id": "CRC-2026/55",
+   "centre": "CRC",
+   "centre_name": "CRC consortium (China and Russia), ICAO space weather centre",
+   "effect": "SATCOM",
+   "effect_name": "SATCOM",
+   "level": null,
+   "level_name": null,
+   "forecast_level": "MOD",
+   "observed": false,
+   "status": "in force",
+   "area": null,
+   "area_box": null,
+   "area_icao": null,
+   "valid_from": "2026-12-11T01:13:00Z",
+   "valid_to": null,
+   "issued": "2026-12-11T01:13:00Z",
+   "updated": "2026-12-11T01:13:00Z",
+   "next_due": null,
+   "nr": "2026/55",
+   "advisories": [
+    "2026/55"
+   ],
+   "files": [
+    "https://github.com/metacog-osint/noise-floor/releases/download/swx-advisories-2026-12/fnxx01.zbbb_20261211T0100Z.txt"
+   ],
+   "replaces_missing": [],
+   "text": "CRC forecast moderate (MOD) SATCOM effects at 01:13 UTC 11 Dec 2026 and observed none, in force (advisory 2026/55).",
+   "in_force": true
+  },
+  {
+   "id": "ACFJ-2026/300",
+   "centre": "ACFJ",
+   "centre_name": "ACFJ consortium (Australia, Canada, France and Japan), ICAO space weather centre",
+   "effect": "HF COM",
+   "effect_name": "HF radio",
+   "level": "MOD",
+   "level_name": "moderate",
+   "forecast_level": null,
+   "observed": true,
+   "status": "in force",
+   "area": "0-90°N, 120°E to 60°W",
+   "area_box": {
+    "lat": [
+     0,
+     90
+    ],
+    "lon": [
+     120,
+     -60
+    ],
+    "kind": "bands"
+   },
+   "area_icao": "HNH MNH EQN E120 - W060",
+   "valid_from": "2026-12-11T01:13:00Z",
+   "valid_to": null,
+   "issued": "2026-12-11T01:13:00Z",
+   "updated": "2026-12-11T01:13:00Z",
+   "next_due": null,
+   "nr": "2026/300",
+   "advisories": [
+    "2026/300"
+   ],
+   "files": [
+    "https://github.com/metacog-osint/noise-floor/releases/download/swx-advisories-2026-12/fnxx02.ymmc_20261211T0025Z.txt"
+   ],
+   "replaces_missing": [],
+   "text": "ACFJ observed moderate (MOD) HF radio effects over 0-90°N, 120°E to 60°W from 01:13 UTC 11 Dec 2026, in force (advisory 2026/300).",
+   "in_force": true
+  },
+  {
+   "id": "PECASUS-2026/201",
+   "centre": "PECASUS",
+   "centre_name": "PECASUS consortium, led by the Finnish Meteorological Institute, ICAO space weather centre",
+   "effect": "GNSS",
+   "effect_name": "GNSS",
+   "level": "SEV",
+   "level_name": "severe",
+   "forecast_level": null,
+   "observed": true,
+   "status": "ended",
+   "area": "15-30°S, 55-75°W",
+   "area_box": {
+    "lat": [
+     -30,
+     -15
+    ],
+    "lon": [
+     -75,
+     -55
+    ],
+    "kind": "polygon"
+   },
+   "area_icao": "S15 W075 - S15 W055 - S30 W055 - S30 W075 - S15 W075",
+   "valid_from": "2026-12-10T02:16:00Z",
+   "valid_to": "2026-12-10T06:26:00Z",
+   "issued": "2026-12-10T02:27:00Z",
+   "updated": "2026-12-10T06:27:00Z",
+   "next_due": null,
+   "nr": "2026/201",
+   "advisories": [
+    "2026/201",
+    "2026/202"
+   ],
+   "files": [
+    "https://github.com/metacog-osint/noise-floor/releases/download/swx-advisories-2026-12/fnxx01.efkl_20261210T0228Z.txt",
+    "https://github.com/metacog-osint/noise-floor/releases/download/swx-advisories-2026-12/fnxx01.efkl_20261210T0630Z.txt"
+   ],
+   "replaces_missing": [],
+   "text": "PECASUS observed severe (SEV) GNSS effects over 15-30°S, 55-75°W from 02:16 UTC 10 Dec 2026, ended 06:26 UTC 10 Dec 2026 (advisories 2026/201 and 2026/202).",
+   "in_force": false
+  }
+ ],
+ "advisories_meta": {
+  "listing_read": "2026-12-11T01:53:23Z",
+  "bulletins_on_file": 5,
+  "tests_left_out": 0,
+  "complete_from": "2026-12-11",
+  "note": "What each ICAO space weather centre stated, from its advisories on NOAA's bulletin server, tests left out. The server keeps only the latest bulletin per office and this file reads it at each run, so an advisory replaced between two runs is missing; status 'no later advisory on file' marks an event whose next advisory was due and was not kept. A level is one the centre observed; forecast_level is a forecast and is never shown as observed."
+ },
+ "scintillation": {
+  "s4_nowcast": {
+   "label": "Modelled S4 nowcast (ESA Space Weather Service, ISM model): a model output, not a measurement",
+   "credit": "Data provided by the European Space Agency (ESA) as part of its Space Safety Programme (S2P). (c) ESA",
+   "valid": "2026-12-11T01:00:00Z",
+   "captured": "2026-12-11T01:40:00Z",
+   "global_max": 0.82,
+   "cells_050": 6,
+   "cells_080": 1,
+   "thresholds_note": "0.5 and 0.8 are ICAO's moderate and severe thresholds for amplitude scintillation; counts of model cells at or above them, not a measured effect",
+   "sectors": [
+    {
+     "sector": "Americas, high north latitudes",
+     "lat": [
+      60,
+      90
+     ],
+     "lon": [
+      -130,
+      -30
+     ],
+     "max_s4": 0.05,
+     "at": [
+      60.0,
+      -32.5
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Europe and Africa, high north latitudes",
+     "lat": [
+      60,
+      90
+     ],
+     "lon": [
+      -30,
+      60
+     ],
+     "max_s4": 0.08,
+     "at": [
+      60.0,
+      5.0
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Asia and Pacific, high north latitudes",
+     "lat": [
+      60,
+      90
+     ],
+     "lon": [
+      60,
+      -130
+     ],
+     "max_s4": 0.12,
+     "at": [
+      60.0,
+      60.0
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Americas, mid north latitudes",
+     "lat": [
+      30,
+      60
+     ],
+     "lon": [
+      -130,
+      -30
+     ],
+     "max_s4": 0.09,
+     "at": [
+      40.0,
+      -32.5
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Europe and Africa, mid north latitudes",
+     "lat": [
+      30,
+      60
+     ],
+     "lon": [
+      -30,
+      60
+     ],
+     "max_s4": 0.15,
+     "at": [
+      42.5,
+      32.5
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Asia and Pacific, mid north latitudes",
+     "lat": [
+      30,
+      60
+     ],
+     "lon": [
+      60,
+      -130
+     ],
+     "max_s4": 0.22,
+     "at": [
+      30.0,
+      107.5
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Americas, low north latitudes",
+     "lat": [
+      0,
+      30
+     ],
+     "lon": [
+      -130,
+      -30
+     ],
+     "max_s4": 0.31,
+     "at": [
+      30.0,
+      -32.5
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Europe and Africa, low north latitudes",
+     "lat": [
+      0,
+      30
+     ],
+     "lon": [
+      -30,
+      60
+     ],
+     "max_s4": 0.27,
+     "at": [
+      30.0,
+      57.5
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Asia and Pacific, low north latitudes",
+     "lat": [
+      0,
+      30
+     ],
+     "lon": [
+      60,
+      -130
+     ],
+     "max_s4": 0.66,
+     "at": [
+      25.0,
+      107.5
+     ],
+     "cells_050": 3,
+     "cells_080": 0
+    },
+    {
+     "sector": "Americas, low south latitudes",
+     "lat": [
+      -30,
+      0
+     ],
+     "lon": [
+      -130,
+      -30
+     ],
+     "max_s4": 0.44,
+     "at": [
+      -25.0,
+      -60.0
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Europe and Africa, low south latitudes",
+     "lat": [
+      -30,
+      0
+     ],
+     "lon": [
+      -30,
+      60
+     ],
+     "max_s4": 0.35,
+     "at": [
+      -27.5,
+      45.0
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Asia and Pacific, low south latitudes",
+     "lat": [
+      -30,
+      0
+     ],
+     "lon": [
+      60,
+      -130
+     ],
+     "max_s4": 0.82,
+     "at": [
+      0.0,
+      100.0
+     ],
+     "cells_050": 3,
+     "cells_080": 1
+    },
+    {
+     "sector": "Americas, mid south latitudes",
+     "lat": [
+      -60,
+      -30
+     ],
+     "lon": [
+      -130,
+      -30
+     ],
+     "max_s4": 0.11,
+     "at": [
+      -30.0,
+      -65.0
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Europe and Africa, mid south latitudes",
+     "lat": [
+      -60,
+      -30
+     ],
+     "lon": [
+      -30,
+      60
+     ],
+     "max_s4": 0.07,
+     "at": [
+      -30.0,
+      42.5
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Asia and Pacific, mid south latitudes",
+     "lat": [
+      -60,
+      -30
+     ],
+     "lon": [
+      60,
+      -130
+     ],
+     "max_s4": 0.19,
+     "at": [
+      -30.0,
+      60.0
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Americas, high south latitudes",
+     "lat": [
+      -90,
+      -60
+     ],
+     "lon": [
+      -130,
+      -30
+     ],
+     "max_s4": 0.04,
+     "at": [
+      -60.0,
+      -130.0
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Europe and Africa, high south latitudes",
+     "lat": [
+      -90,
+      -60
+     ],
+     "lon": [
+      -30,
+      60
+     ],
+     "max_s4": 0.03,
+     "at": [
+      -60.0,
+      57.5
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    },
+    {
+     "sector": "Asia and Pacific, high south latitudes",
+     "lat": [
+      -90,
+      -60
+     ],
+     "lon": [
+      60,
+      -130
+     ],
+     "max_s4": 0.06,
+     "at": [
+      -70.0,
+      97.5
+     ],
+     "cells_050": 0,
+     "cells_080": 0
+    }
+   ],
+   "stale": false
+  }
+ },
+ "sources": [
+  {
+   "id": "esa-swe-scint",
+   "stale": false
+  },
+  {
+   "id": "icao-swx-advisories",
+   "publisher": "ICAO space weather centres (SWPC, PECASUS, ACFJ, CRC), through NOAA's National Weather Service bulletin server",
+   "licence": "SWPC: US Government work, public domain. PECASUS, ACFJ and CRC: no terms stated for the advisories; facts credited to the issuing centre",
+   "credit": "NOAA Space Weather Prediction Center (SWPC), ICAO space weather centre; PECASUS consortium, led by the Finnish Meteorological Institute, ICAO space weather centre; ACFJ consortium (Australia, Canada, France and Japan), ICAO space weather centre; CRC consortium (China and Russia), ICAO space weather centre",
+   "url": "https://tgftp.nws.noaa.gov/data/raw/fn/",
+   "fetched": "2026-12-11T01:53:23Z",
+   "stale": false,
+   "error": null
+  }
+ ]
+}

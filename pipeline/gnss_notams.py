@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""gnss_notams.py: GPS/GNSS NOTAMs from Launch's published files, archived to a release and shown on the map.
+"""gnss_notams.py: GPS/GNSS NOTAMs from Cordon's published files, archived to a release and shown on the map.
 
-Launch (the suite's launch program) reads the FAA NOTAM Management Service API (NMS-API) and publishes the GNSS
-subset at https://launch.theintelligence.company/data/gnss-notams/: index.json, active.json and one <day>.json per
-ended UTC day (schema and selection rule in Launch's launch/gnss.py, rule gnss-1.0). Launch keeps 14 days and may
-rewrite a day file for 48 hours after the day ends (`revised_at`, set when a late cancel changes it). Noisefloor
-keeps every day:
+Cordon (the suite's notices program) reads the FAA NOTAM Management Service API (NMS-API) and publishes the GNSS
+subset at https://cordon.theintelligence.company/data/gnss-notams/: index.json, active.json, all.json and one
+<day>.json per ended UTC day (schema and selection rule in Cordon's cordon/gnss.py, rule gnss-1.0). Cordon may
+rewrite a day file for 48 hours after the day ends (`revised_at`, set when a late cancel changes it). Launch
+published the same files from 18 Nov to 16 Dec 2026 (launch/gnss.py); Cordon carried them over as published, so
+their written_at is unchanged and no day is copied twice for the move. Until Cordon's index answers, archive reads
+Launch's (FALLBACK_BASE). Noisefloor keeps every day:
 
   python pipeline/gnss_notams.py archive [--upload]   # new or rewritten day files to DIR (and the declared-data release)
   python pipeline/gnss_notams.py site RELEASE_DIR SITE # SITE/data/notams/<day>.json and index.json, for the map
 
-archive compares each day in Launch's index with the archive's own index (gnss-notams-index.json): a day is fetched
-again when Launch's written_at or revised_at differs from the copy kept. Day files are kept exactly as Launch
-published them (<day>.gnss-notams.json); a day Launch has dropped stays in the archive.
+archive compares each day in the source's index with the archive's own index (gnss-notams-index.json): a day is
+fetched again when its written_at or revised_at differs from the copy kept. Day files are kept exactly as published
+(<day>.gnss-notams.json); a day the source has dropped stays in the archive.
 
-Wording (the FAA NMS-API terms and Launch's source_note): never "FAA data"; NMS is not the authoritative source for
-NOTAMs issued outside the United States. Every file Noisefloor writes carries Launch's source_note word for word.
+Wording (the FAA NMS-API terms and the source_note): never "FAA data"; NMS is not the authoritative source for
+NOTAMs issued outside the United States. Every file Noisefloor writes carries the source_note word for word.
 
 Geometry comes from each NOTAM's Q line (notam.coordinates, ddmmN dddmmE, and notam.radius in NM), never from the
 NMS GeoJSON geometry, which is sometimes empty or a point at 0,0. A notice without a Q line (US domestic notices,
@@ -38,15 +40,17 @@ import urllib.request
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASE = "https://launch.theintelligence.company/data/gnss-notams/"
+BASE = "https://cordon.theintelligence.company/data/gnss-notams/"
+FALLBACK_BASE = "https://launch.theintelligence.company/data/gnss-notams/"   # the source until 16 Dec 2026
+PROGRAMS = ("cordon", "launch")
 DIR = os.path.join(ROOT, "data", "declared", "gnss-notams")
 RELEASE = "declared-data"
 INDEX = "gnss-notams-index.json"
 DAY_FILE = "{day}.gnss-notams.json"
 DAY_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.gnss-notams\.json$")
 UA = {"User-Agent": "noise-floor (research; github.com/metacog-osint/noise-floor)"}
-SOURCE_FALLBACK = ("NOTAMs read through the FAA NOTAM Management Service API (NMS-API). Not FAA data as published "
-                   "by Launch, and not the authoritative source for NOTAMs issued outside the United States.")
+SOURCE_FALLBACK = ("NOTAMs read through the FAA NOTAM Management Service API (NMS-API) by Cordon. Not FAA data as "
+                   "published by Cordon, and not the authoritative source for NOTAMs issued outside the United States.")
 WHOLE_FIR_NM = 999
 
 # Q line: 4054N02919E (degrees and minutes); text: 333921N1063127W (degrees, minutes, seconds)
@@ -100,10 +104,10 @@ def write(path, obj, compact=False):
 
 
 def valid_day(d, day):
-    """A Launch day file as the schema promises, else the reason it isn't."""
+    """A Cordon (or, before 17 Dec 2026, Launch) day file as the schema promises, else the reason it isn't."""
     if not isinstance(d, dict):
         return "not an object"
-    if d.get("program") != "launch" or d.get("dataset") != "gnss-notams":
+    if d.get("program") not in PROGRAMS or d.get("dataset") != "gnss-notams":
         return f"program/dataset {d.get('program')}/{d.get('dataset')}"
     if d.get("day") != day:
         return f"day {d.get('day')} in the file for {day}"
@@ -115,7 +119,7 @@ def valid_day(d, day):
 
 
 def changed(entry, kept):
-    """Launch's index entry differs from the archived copy (a new day, a rewrite or a revision)."""
+    """The source's index entry differs from the archived copy (a new day, a rewrite or a revision)."""
     return not kept or (entry.get("written_at"), entry.get("revised_at")) != (kept.get("written_at"), kept.get("revised_at"))
 
 
@@ -128,13 +132,18 @@ def archive(out_dir=DIR, upload=False, fetch=get_json, now=None):
         gh("release", "download", RELEASE, "-p", INDEX, "-D", out_dir, "--clobber", check=False)
     idx = load(idx_path, {}) or {}
     days = idx.setdefault("days", {})
-    launch = fetch(BASE + "index.json")
+    base = BASE
+    try:
+        launch = fetch(BASE + "index.json")
+    except Exception as exc:  # noqa: BLE001 - Cordon not yet published: Launch's copy, the same files
+        print(f"gnss_notams: Cordon's index unreadable ({type(exc).__name__}); reading Launch's", file=sys.stderr)
+        launch, base = fetch(FALLBACK_BASE + "index.json"), FALLBACK_BASE
     wrote = []
     for e in launch.get("days") or []:
         day = e.get("day")
         if not day or not changed(e, days.get(day)):
             continue
-        d = fetch(e.get("url") or BASE + f"{day}.json")
+        d = fetch(e.get("url") or base + f"{day}.json")
         bad = valid_day(d, day)
         if bad:
             print(f"gnss_notams: {day} skipped: {bad}", file=sys.stderr)
@@ -149,11 +158,12 @@ def archive(out_dir=DIR, upload=False, fetch=get_json, now=None):
                      "sha256": sha, "archived_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
                      "copies": (was or {}).get("copies", 0) + 1}
         wrote.append(day)
-    idx.update({"program": "noisefloor", "dataset": "gnss-notams-archive", "from": BASE,
+    idx.update({"program": "noisefloor", "dataset": "gnss-notams-archive", "from": base,
                 "source_note": launch.get("source_note") or SOURCE_FALLBACK, "rule": launch.get("rule"),
                 "checked_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "note": ("Day files as Launch published them (launch/gnss.py), kept beyond Launch's 14 days. A day is "
-                         "copied again when Launch's written_at or revised_at changes; copies counts the copies.")})
+                "note": ("Day files as published by Cordon (cordon/gnss.py; by Launch until 16 Dec 2026), kept for "
+                         "good. A day is copied again when its written_at or revised_at changes; copies counts the "
+                         "copies.")})
     idx["days"] = dict(sorted(days.items()))
     write(idx_path, idx)
     if upload and wrote:
@@ -243,7 +253,7 @@ def slim(x):
 
 
 def site_day(d):
-    """The map's file for one Launch day file: groups of copies, newest issue first within each reading group."""
+    """The map's file for one published day file: groups of copies, newest issue first within each reading group."""
     groups = {}
     for x in d.get("notices") or []:
         s = slim(x)

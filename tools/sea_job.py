@@ -89,8 +89,8 @@ NOFIX_AREAS = (                       # docs/validation/sea-baseline.md, "Digitr
 
 
 def nofix(cap):
-    """Ships reporting no GNSS fix (UTC second 62 or 63) in the window's Digitraffic REST polls, by area. Counts
-    only: rows, flagged rows (by second), ships and flagged ships, plus the collector's poll attempts and failures
+    """Ships whose latest position (any age) carried no GNSS fix (UTC second 62 or 63) in the window's Digitraffic REST
+    polls, by area. Counts only: rows, flagged rows (by second), ships and flagged ships, plus the collector's poll attempts and failures
     (rest_tried, rest_failures) so a failed poll can be told from a quiet window. None when the window has no
     polls and no poll was attempted."""
     files = sorted(glob.glob(os.path.join(cap, "digitraffic", "????-??-??", "fixflags*.parquet")))

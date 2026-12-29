@@ -1,0 +1,303 @@
+{
+ "name": "swx-storm-days check 1.0",
+ "written": "2026-12-11",
+ "question": "Were Noisefloor's daily severe-share series, or its position-loss series, different on geomagnetic storm days?",
+ "span": {
+  "from": "2025-10-01",
+  "to": "2026-12-10"
+ },
+ "sources": {
+  "swx_history": "https://noisefloor.theintelligence.company/data/swx/history.json",
+  "swx_index": "https://noisefloor.theintelligence.company/data/swx/index.json",
+  "note": "history.json: one row per UTC day from GFZ Potsdam's Kp (CC BY 4.0); g_max is NOAA's G level of the day's highest 3-hour Kp (G3 from Kp 7- = 6.67, G4 from 8- = 7.67, G5 at 9o). index.json: icao_gnss is true or false from the first day on which every ICAO space weather advisory was kept, null before. Both read 11 Dec 2026."
+ },
+ "data": {
+  "severe": {
+   "url": "https://github.com/metacog-osint/noise-floor/releases/download/pnt-data-{month}/{day}.map.json",
+   "from": "2025-10-01",
+   "to": "2026-12-10",
+   "count": "aircraft",
+   "bad": "bad_live"
+  },
+  "loss": {
+   "url": "https://github.com/metacog-osint/noise-floor/releases/download/pnt-data-{month}/{day}.loss_daily.parquet",
+   "from": "2026-10-11",
+   "to": "2026-12-10",
+   "count": "heard",
+   "bad": "mlat_only"
+  }
+ },
+ "regions": {
+  "global": null,
+  "kaliningrad": [
+   54.0,
+   55.6,
+   19.0,
+   23.0
+  ],
+  "gulf_of_finland": [
+   58.5,
+   60.5,
+   24.0,
+   32.0
+  ],
+  "southern_black_sea": [
+   41.3,
+   42.5,
+   34.0,
+   41.0
+  ],
+  "western_black_sea": [
+   42.0,
+   45.5,
+   27.0,
+   30.0
+  ],
+  "caucasus": [
+   40.0,
+   43.5,
+   41.0,
+   49.0
+  ],
+  "cyprus_levant": [
+   32.0,
+   36.0,
+   32.0,
+   36.5
+  ],
+  "hormuz": [
+   24.0,
+   27.0,
+   56.0,
+   60.0
+  ],
+  "high_latitude": [
+   60.0,
+   72.0,
+   -30.0,
+   20.0
+  ]
+ },
+ "measures": [
+  {
+   "id": "severe_global",
+   "label": "Share of aircraft with severe GPS error (worse than 93 m), all cells worldwide",
+   "data": "severe",
+   "region": "global",
+   "role": "primary",
+   "min_shift": 0.1
+  },
+  {
+   "id": "severe_high_latitude",
+   "label": "Share of aircraft with severe GPS error (worse than 93 m), high latitude (60 to 72° N, 30° W to 20° E)",
+   "data": "severe",
+   "region": "high_latitude",
+   "role": "primary",
+   "min_shift": 0.1
+  },
+  {
+   "id": "loss_global",
+   "label": "Share of aircraft heard that sent no GNSS position, all cells worldwide",
+   "data": "loss",
+   "region": "global",
+   "role": "primary",
+   "min_shift": 0.1
+  },
+  {
+   "id": "loss_high_latitude",
+   "label": "Share of aircraft heard that sent no GNSS position, high latitude (60 to 72° N, 30° W to 20° E)",
+   "data": "loss",
+   "region": "high_latitude",
+   "role": "primary",
+   "min_shift": 0.1
+  },
+  {
+   "id": "severe_kaliningrad",
+   "label": "Share of aircraft with severe GPS error (worse than 93 m), Kaliningrad and approaches",
+   "data": "severe",
+   "region": "kaliningrad",
+   "role": "reported only"
+  },
+  {
+   "id": "severe_gulf_of_finland",
+   "label": "Share of aircraft with severe GPS error (worse than 93 m), Gulf of Finland / Estonia–Russia border",
+   "data": "severe",
+   "region": "gulf_of_finland",
+   "role": "reported only"
+  },
+  {
+   "id": "severe_southern_black_sea",
+   "label": "Share of aircraft with severe GPS error (worse than 93 m), Southern Black Sea offshore Turkey",
+   "data": "severe",
+   "region": "southern_black_sea",
+   "role": "reported only"
+  },
+  {
+   "id": "severe_western_black_sea",
+   "label": "Share of aircraft with severe GPS error (worse than 93 m), Western Black Sea coast",
+   "data": "severe",
+   "region": "western_black_sea",
+   "role": "reported only"
+  },
+  {
+   "id": "severe_caucasus",
+   "label": "Share of aircraft with severe GPS error (worse than 93 m), Caucasus",
+   "data": "severe",
+   "region": "caucasus",
+   "role": "reported only"
+  },
+  {
+   "id": "severe_cyprus_levant",
+   "label": "Share of aircraft with severe GPS error (worse than 93 m), Cyprus–Levant",
+   "data": "severe",
+   "region": "cyprus_levant",
+   "role": "reported only"
+  },
+  {
+   "id": "severe_hormuz",
+   "label": "Share of aircraft with severe GPS error (worse than 93 m), Strait of Hormuz / Gulf of Oman",
+   "data": "severe",
+   "region": "hormuz",
+   "role": "reported only"
+  }
+ ],
+ "storm_lists": [
+  {
+   "id": "g3",
+   "role": "primary",
+   "label": "UTC days whose highest NOAA G level was G3 or above",
+   "rule": "every day in the span with g_max >= 3 in history.json (generated 2026-12-11T03:01:23Z)",
+   "g_min": 3,
+   "days": [
+    "2025-10-02",
+    "2025-11-06",
+    "2025-11-12",
+    "2025-11-13",
+    "2025-12-03",
+    "2026-01-19",
+    "2026-01-20",
+    "2026-01-21",
+    "2026-03-21",
+    "2026-03-22",
+    "2026-07-04",
+    "2026-10-10"
+   ],
+   "measures": [
+    "severe_global",
+    "severe_high_latitude",
+    "loss_global",
+    "loss_high_latitude",
+    "severe_kaliningrad",
+    "severe_gulf_of_finland",
+    "severe_southern_black_sea",
+    "severe_western_black_sea",
+    "severe_caucasus",
+    "severe_cyprus_levant",
+    "severe_hormuz"
+   ]
+  },
+  {
+   "id": "icao_gnss",
+   "role": "primary",
+   "label": "UTC days with an ICAO GNSS space weather advisory",
+   "rule": "every day in the span with icao_gnss true in index.json; null is no record, never 'no advisory'. The record's first complete day is 2026-12-11, after the last day of the span, so the list is empty.",
+   "field": "icao_gnss",
+   "known_from": "2026-12-11",
+   "days": [],
+   "measures": [
+    "severe_global",
+    "severe_high_latitude",
+    "loss_global",
+    "loss_high_latitude",
+    "severe_kaliningrad",
+    "severe_gulf_of_finland",
+    "severe_southern_black_sea",
+    "severe_western_black_sea",
+    "severe_caucasus",
+    "severe_cyprus_levant",
+    "severe_hormuz"
+   ]
+  },
+  {
+   "id": "g2",
+   "role": "reported only",
+   "label": "UTC days whose highest NOAA G level was G2 or above",
+   "rule": "every day in the span with g_max >= 2 in history.json; run on the two severe-share measures only, with no mark",
+   "g_min": 2,
+   "days": [
+    "2025-10-01",
+    "2025-10-02",
+    "2025-10-18",
+    "2025-11-05",
+    "2025-11-06",
+    "2025-11-08",
+    "2025-11-12",
+    "2025-11-13",
+    "2025-12-03",
+    "2025-12-10",
+    "2025-12-11",
+    "2026-01-10",
+    "2026-01-19",
+    "2026-01-20",
+    "2026-01-21",
+    "2026-02-16",
+    "2026-03-13",
+    "2026-03-14",
+    "2026-03-20",
+    "2026-03-21",
+    "2026-03-22",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-05-04",
+    "2026-05-15",
+    "2026-05-16",
+    "2026-06-05",
+    "2026-07-04",
+    "2026-08-02",
+    "2026-08-08",
+    "2026-10-04",
+    "2026-10-10",
+    "2026-10-31"
+   ],
+   "measures": [
+    "severe_global",
+    "severe_high_latitude"
+   ]
+  }
+ ],
+ "gaps": {
+  "drop_days": {
+   "2025-12-31": "no adsb.lol archive",
+   "2026-05-05": "archive empty",
+   "2026-05-06": "no adsb.lol archive",
+   "2026-05-07": "about 6 hours missing"
+  },
+  "low_count_region": "global",
+  "low_count_window_days": 14,
+  "low_count_frac": 0.7,
+  "min_count": 50,
+  "rule": "A listed day has no value. A day whose worldwide aircraft-cell count is under 70% of the median of the other days within 14 days has no value in any region (a source gap). A region's day needs 50 aircraft-cells."
+ },
+ "comparison": {
+  "step_days": 7,
+  "window_days": 28,
+  "min_ref_each_side": 2,
+  "buffer_days": 2,
+  "episode_gap_days": 2,
+  "statistic": "median",
+  "rule": "storm day minus the median of the same weekday 1 to 4 weeks before and after it, leaving out storm days and the 2 days each side of one; at least 2 such days before and 2 after; storm days at most 2 days apart are one episode (mean of its days); statistic = median over episodes"
+ },
+ "test": {
+  "draws": 10000,
+  "seed": 20261211,
+  "alpha": 0.025,
+  "placebo_window_days": 56,
+  "rule": "each real episode is replaced by one of the same shape on ordinary days, the same weekday, within 8 weeks of it; two-sided p = (1 + placements with |statistic| at or above the real one) / (1 + draws); 0.025 for each of two tested measures"
+ },
+ "minimum_episodes": 7,
+ "outcomes": {
+  "too few storm days to say": "fewer than 7 usable episodes: no shift, p or limit is given; the count and the days are",
+  "moved": "p <= 0.025 and the median shift is at least the mark (0.1 percentage points): the series was different on storm days by that much; this check cannot say why",
+  "did not move": "anything else: the shift, p and the smallest shift the test would have called are given"
+ }
+}

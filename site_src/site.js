@@ -17,12 +17,22 @@
     for (var k = 0; k < links.length; k++) {
       links[k].addEventListener("click", function (ev) {
         ev.preventDefault();
-        howto.scrollIntoView({ behavior: "smooth", block: "start" });
+        howto.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
         var h = howto.querySelector("h2");
         if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
       });
     }
   }
+  // a link to a closed row, or to something inside one, opens it (Validation and Methods keep each entry in <details>)
+  function openTarget() {
+    var id = location.hash.slice(1), t = null;
+    try { t = id && document.getElementById(decodeURIComponent(id)); } catch (e) { return; }
+    if (!t || !t.closest("details.check")) return;
+    for (var d = t.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
+    t.scrollIntoView({ block: "start" });
+  }
+  openTarget();
+  window.addEventListener("hashchange", openTarget);
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   // a daily UTC time written as <span data-utc-daily="06:00">06:00 UTC</span> gets the viewer's own zone beside it
   var daily = document.querySelectorAll("[data-utc-daily]");

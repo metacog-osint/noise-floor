@@ -28,14 +28,24 @@
   }
   function emeasure() { return state.measure === "acc" ? "acc" : "jam"; }    // events and the strip follow 93 m for chg
   var state = { day: null, measure: "jam", raw: false, ev: null, evShow: true, ntShow: false, nt: null, evAll: { anom: false, burst: false }, evFocus: null,
-                iu: -1, iun: -1, playing: false, hist: null };
+                iu: -1, iun: -1, playing: false, playEnd: -1, hotShow: true, hot: null, hotHr: null, hotFocus: null, hist: null, hour: -1, hourShown: -1, hourData: null, sel: null, selSum: null };
   var EV_ROWS = { anom: 15, burst: 10 };
   var TIER = { major: "Major", notable: "Notable", minor: "Minor" };
+  // The map's hour (state.hour, -1 the whole day) is offered on every day. On days with an hour file (/data/hours/<day>.json,
+  // tools/site_hours.py) the cells follow it: the day's cells are kept in dayCells/dayCellList while cells/cellList hold
+  // one hour's; a cell-hour with fewer than HOUR_FLOOR aircraft is hatched, not coloured
+  var hourIdx = null, hourCache = {}, dayCells = {}, dayCellList = [], HOUR_FLOOR = 5;
   var days = [], cells = {}, cellList = [], land = [], colors = {}, borders = [], places = [], areas = [];
-  var layersOn = { borders: true, places: true, areas: false, thin: true };
+  var layersOn = { borders: true, places: true, areas: false, thin: true, standing: true };
+  // Standing interference (tools/standing.py, /data/standing.json): every judged day's list of areas about 300 km across
+  // whose 30-day median severe-error share stays high; drawn as dashed outlines on the day shown
+  var standingAll = null;
+  function standingFor(day) { return standingAll && standingAll.days ? standingAll.days[day] || null : null; }
   // Thin coverage: the rule of tools/feeder_coverage.py (<day>.coverage.json), applied to the day's own cells, which all
   // have 3+ aircraft: an H3 res-2 area with fewer than THIN_MIN of its 49 res-4 cells covered is thin. Keep the two equal.
-  var THIN_MIN = 10, thinPattern = null;
+  // Not covered (coverage/2): fewer than NC_MIN of an area's cells had 5 or more aircraft, so the jamming-scale test
+  // can't fire there (tools/feeder_coverage.py NC_HEXES, NC_AIRCRAFT). Keep equal too.
+  var THIN_MIN = 10, NC_MIN = 3, thinPattern = null;
   var imagery = { on: false, want: false, key: null, layer: null };   // Esri World Imagery under the hexes (not remembered between visits)
   var BASE_MAX_ZOOM = 7, IMG_MAX_ZOOM = 10;                            // imagery is worth a closer look
   // Sentinel-1 radar imagery for the selected day (imagery.js); its tiles start at zoom 10 and are 10 m pixels
@@ -44,6 +54,22 @@
   try { var savedLayers = JSON.parse(localStorage.getItem("nf-map-layers") || "null"); if (savedLayers) layersOn = Object.assign(layersOn, savedLayers); } catch (e) { /* defaults */ }
   var mapEl = document.getElementById("map");
   if (!mapEl || !window.L || !window.h3) return;
+  var swx = window.NFMapSwx && window.NFMapSwx.attach ? window.NFMapSwx : null;   // map-swx.js: modelled S4 sectors, ICAO advisory areas, the day-night line
+  var hot = window.NFHot || null;                       // map-hot.js: the notable places (tools/hotspots.py)
+  // With an hour chosen on a day with an hour file, the places are that hour's (/data/hotspots/hours/<day>.json,
+  // state.hotHr: null not loaded, false none); otherwise the day's (state.hot).
+  function hotFollows() { return state.hour >= 0 && !!(state.hotHr && state.hotHr.day === state.day && state.hotHr.hours); }
+  function hotNow() {
+    return hotFollows() ? { places: state.hotHr.hours[state.hour] || [], baseline_days: state.hotHr.baseline_days, hour: state.hour } : state.hot;
+  }
+  function hotAt(pt) { var f = state.hotShow && hot ? hotNow() : null; return f ? hot.at(hot.marks(f.places, cp), pt) : null; }
+  var sxm = window.NFSondeSites || null;               // map-sondesites.js: weather balloon launch sites, scored (sonde-sites.json)
+  function sxAt(pt) { return state.sxShow && state.sx && sxm ? sxm.at(sxm.marks(sxm.sites(state.sx), cp, map.getZoom()), pt) : null; }
+  function swxTip(ev) {                                // these layers' rows for a point with no cell under it; none over the map's controls
+    var t = ev.originalEvent && ev.originalEvent.target, ll = ev.latlng;
+    var x = swx && !(t && t.closest && t.closest(".leaflet-control")) ? swx.lines(ll.lat, ll.lng) : [];
+    return x.length ? [["", where(ll.lat, ll.lng)]].concat(x) : null;
+  }
 
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function readColors() {
@@ -51,8 +77,8 @@
                low: css("--map-low"), ramp: [css("--ramp-1"), css("--ramp-2"), css("--ramp-3"), css("--ramp-4")],
                focus: css("--fg"), event: css("--map-event"), ring: css("--map-ocean"), test: css("--ink-2"),
                border: css("--map-border"), label: css("--map-label"), halo: css("--map-halo"), area: css("--map-area"),
-               spoof: css("--map-spoof"), cyg: css("--map-cyg"), nisar: css("--map-nisar"), s6: css("--map-s6"), smap: css("--map-smap"), c2: css("--map-c2"), s1: css("--map-s1"),
-               ls4: css("--map-ls4"), roti: css("--map-roti"), thin: css("--map-thin"), notam: css("--map-notam") };
+               spoof: css("--map-spoof"), cyg: css("--map-cyg"), nisar: css("--map-nisar"), s6: css("--map-s6"), swm: css("--map-swm"), smap: css("--map-smap"), c2: css("--map-c2"), s1: css("--map-s1"),
+               ls4: css("--map-ls4"), roti: css("--map-roti"), sonde: css("--map-sonde"), thin: css("--map-thin"), notam: css("--map-notam"), standing: css("--map-standing") };
     mapEl.style.background = colors.ocean;
     thinPattern = null;                                // rebuilt in the new colour on the next draw
   }
@@ -179,46 +205,22 @@
         land.forEach(function (ring) { if (onScreen(ring.mb)) trace(g, ring.m, true); });
         g.fill(); g.stroke();
       }
+      if (swx) swx.under(g);
       // one choice per view: a resolution-4 hex is about 45 km across (0.00112 of the equator), wider in Mercator nearer
       // the poles; under 6 pixels at the view's centre, every hex is drawn as a rectangle
       var useRects = 0.00112 / Math.max(0.2, Math.cos(m.getCenter().lat * Math.PI / 180)) * vw.k < 6;
       var byCls = { low: [], quiet: [], 0: [], 1: [], 2: [], 3: [] };
+      var under = [];                                  // hour replay: cell-hours under the aircraft floor
       cellList.forEach(function (cl) {
         if (!onScreen(cl.s.mb)) return;
+        if (cellHour() >= 0 && cl.d[1] < HOUR_FLOOR) { under.push(cl); return; }
         var e = evaluate(cl.d); if (!e) return;
         byCls[e.cls].push(cl);
       });
-      [["low", colors.low], ["quiet", colors.quiet], [0, colors.ramp[0]], [1, colors.ramp[1]], [2, colors.ramp[2]], [3, colors.ramp[3]]]
-        .forEach(function (pair) {
-          g.fillStyle = pair[1]; g.beginPath();
-          // over imagery: quiet and low-coverage hexes faint, the interference classes still strong
-          g.globalAlpha = !underImagery() ? 1 : pair[0] === "low" || pair[0] === "quiet" ? 0.22 : 0.72;
-          var small = [];
-          byCls[pair[0]].forEach(function (cl) {
-            if (useRects) small.push(cl);              // hexes a few pixels across: rectangles look the same
-            else trace(g, cl.s.m, true);
-          });
-          g.fill();
-          small.forEach(function (cl) {                // filling thousands of tiny polygons is slow; rectangles aren't
-            var bx = cl.s.mb, x0 = Math.floor(bx[0] * vw.k + vw.ox), y0 = Math.floor(bx[1] * vw.k + vw.oy);
-            g.fillRect(x0, y0, Math.max(1, Math.ceil(bx[2] * vw.k + vw.ox) - x0), Math.max(1, Math.ceil(bx[3] * vw.k + vw.oy) - y0));   // whole pixels: no seams
-          });
-        });
-      g.globalAlpha = 1;
-      if (layersOn.thin && state.thin && state.measure !== "spf") {   // thin coverage: diagonal hatching over the area
-        if (!thinPattern) {                                          // one pattern, anchored to the canvas: no seams
-          var pc = document.createElement("canvas"); pc.width = pc.height = 8;
-          var pg = pc.getContext("2d"); pg.strokeStyle = colors.thin; pg.lineWidth = 1;
-          pg.beginPath(); pg.moveTo(0, 8); pg.lineTo(8, 0); pg.moveTo(-2, 2); pg.lineTo(2, -2); pg.moveTo(6, 10); pg.lineTo(10, 6); pg.stroke();
-          thinPattern = g.createPattern(pc, "repeat");
-        }
-        g.save(); g.fillStyle = thinPattern; g.globalAlpha = m.getZoom() < 3.5 ? 0.3 : 0.45; g.beginPath();   // light: a caveat, not data
-        Object.keys(state.thin).forEach(function (r) {
-          var sh = shapeOf(r);
-          if (!sh.wrap && onScreen(sh.mb)) trace(g, sh.m, true);
-        });
-        g.fill(); g.restore();
-      }
+      drawCells(g, byCls, useRects);
+      if (under.length) drawUnder(g, under);
+      if (layersOn.thin && state.thin && state.measure !== "spf") drawThin(g, m.getZoom());
+      if (layersOn.standing && state.measure !== "spf") drawStanding(g);
       if (state.focus && cells[state.focus]) {
         g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath();
         trace(g, cells[state.focus].s.m, true); g.stroke();
@@ -252,6 +254,7 @@
           labels.push({ text: p[0], x: q.x + 5, y: q.y + 4, dot: q, at: { x: q.x, y: q.y, off: 5 }, cap: !!p[4], kind: "place" });
         });
       }
+      if (swx) swx.over(g, labels, obs);
       if (state.smapShow && state.smap) {                           // SMAP: busy regions (faint) and stand-out emitter cells
         g.save(); g.fillStyle = colors.smap; g.strokeStyle = colors.smap;
         g.globalAlpha = 0.12; g.beginPath();                        // one path: no seams between neighbouring regions
@@ -334,8 +337,8 @@
       if (state.rtShow && state.rt && state.rt.stations) {          // ground ROTI at IGS stations
         g.save(); g.strokeStyle = colors.roti; g.fillStyle = colors.roti;
         state.rt.stations.forEach(function (st) {
-          if (st.max_p95 == null) return;
-          var q = cp(st.lat, st.lon), top = cp(st.lat + 550 / 111.32, st.lon), lv = rotiLevel(st.max_p95);
+          var pk = rotiVal(st); if (!pk) return;
+          var q = cp(st.lat, st.lon), top = cp(st.lat + 550 / 111.32, st.lon), lv = rotiLevel(pk.v);
           if (!inView(q)) return;
           g.globalAlpha = 0.5; g.lineWidth = 1; g.setLineDash([2, 3]);   // where its 30-degree pierce points fall
           g.beginPath(); g.arc(q.x, q.y, Math.abs(q.y - top.y), 0, 2 * Math.PI); g.stroke(); g.setLineDash([]);
@@ -343,7 +346,37 @@
           g.fillStyle = colors.halo; g.fill(); g.fillStyle = colors.roti;
           g.globalAlpha = 0.25 + 0.15 * lv; g.fill(); g.globalAlpha = 1; g.lineWidth = 1.8; g.stroke();
           if (state.rtFocus === st.id) { g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 9 + lv * 1.3, 0, 2 * Math.PI); g.stroke(); g.strokeStyle = colors.roti; }
-          labels.push({ text: st.max_p95.toFixed(2), x: q.x + 7 + lv * 1.3, y: q.y + 4, kind: "area" });
+          labels.push({ text: pk.v.toFixed(2), x: q.x + 7 + lv * 1.3, y: q.y + 4, kind: "area" });
+        });
+        g.restore();
+      }
+      if (state.sxShow && state.sx && sxm)                          // weather balloon launch sites, sized by value
+        sxm.draw(g, sxm.marks(sxm.sites(state.sx), cp, map.getZoom()), { color: colors.sonde, halo: colors.halo, focusColor: colors.focus, focus: state.sxFocus,
+                                                         inView: function (m) { return inView(m); } });
+      if (state.sdShow && state.sd && state.sd.flights) {           // weather balloons (radiosondes, SondeHub)
+        g.save(); g.strokeStyle = colors.sonde; g.fillStyle = colors.sonde;
+        sondeMarks().forEach(function (m) {
+          var q = cp(m.lat, m.lon);
+          if (!inView(q)) return;
+          var foc = state.sdFocus === m.key;
+          if (m.kind === "launch") {                                 // a launch site: a small ring, filled grey when every flight was clean
+            g.globalAlpha = 1; g.lineWidth = 1.4; g.beginPath(); g.arc(q.x, q.y, 4, 0, 2 * Math.PI);
+            g.fillStyle = colors.halo; g.fill(); g.fillStyle = colors.sonde; g.stroke();
+          } else if (m.kind === "loss") {                            // where the fix was lost: a filled dot with its altitude
+            g.globalAlpha = 0.85; g.beginPath(); g.arc(q.x, q.y, 5, 0, 2 * Math.PI); g.fill();
+            labels.push({ text: (m.f.fix_loss[0].onset_alt_m / 1000).toFixed(0) + " km", x: q.x + 8, y: q.y + 4, kind: "area" });
+          } else if (m.kind === "spoof") {                           // a spoofed-to point: a diamond, joined to where the sonde was
+            if (m.before) {
+              var b = cp(m.before[0], m.before[1]);
+              g.globalAlpha = 0.7; g.lineWidth = 1.2; g.setLineDash([4, 3]);
+              g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(q.x, q.y); g.stroke(); g.setLineDash([]);
+            }
+            g.globalAlpha = 1; g.lineWidth = 1.6; g.beginPath();
+            g.moveTo(q.x, q.y - 6); g.lineTo(q.x + 6, q.y); g.lineTo(q.x, q.y + 6); g.lineTo(q.x - 6, q.y); g.closePath();
+            g.fillStyle = colors.halo; g.fill(); g.fillStyle = colors.sonde; g.globalAlpha = m.p.moving ? 0 : 0.55; g.fill(); g.globalAlpha = 1; g.stroke();
+            if (m.p.adsb && m.p.adsb.matched) { g.lineWidth = 1.2; g.beginPath(); g.arc(q.x, q.y, 9, 0, 2 * Math.PI); g.stroke(); }
+          }
+          if (foc) { g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 11, 0, 2 * Math.PI); g.stroke(); g.strokeStyle = colors.sonde; }
         });
         g.restore();
       }
@@ -364,6 +397,25 @@
         }
         g.globalAlpha = 0.9; g.lineWidth = 1.2;
         strong.forEach(function (sh) { g.beginPath(); trace(g, sh.m, true); g.stroke(); });
+        g.restore();
+      }
+      if (state.swmShow && state.swm && state.swm.cells) {          // Swarm: 8-day mean drop (H3 res 2): raised, can't tell, strong
+        g.save(); g.strokeStyle = colors.swm;
+        var wk = { 1: [], 2: [], 3: [] };
+        state.swm.cells.forEach(function (c) {
+          var sh = shapeOf(c[0]);
+          if (!sh.wrap && onScreen(sh.mb)) wk[c[2]].push(sh);
+        });
+        var fillAll = function (list, style, alpha) {
+          g.fillStyle = style; g.globalAlpha = alpha; g.beginPath();
+          list.forEach(function (sh) { trace(g, sh.m, true); });
+          g.fill();
+        };
+        fillAll(wk[2], swarmHatch(g), 0.55);
+        fillAll(wk[1].concat(wk[3]), colors.swm, 0.2);
+        fillAll(wk[3], colors.swm, 0.2);
+        g.globalAlpha = 0.8; g.lineWidth = 0.8;
+        wk[1].concat(wk[3]).forEach(function (sh) { g.beginPath(); trace(g, sh.m, true); g.stroke(); });
         g.restore();
       }
       if (state.cygShow && state.cyg && state.cyg.cells) {          // CYGNSS: raised noise-floor cells (H3 res 3)
@@ -522,6 +574,8 @@
           } else outline(state.evFocus);
         }
       }
+      var hotF = state.hotShow && hot ? hotNow() : null, hotMarks = hotF ? hot.marks(hotF.places, cp) : [];   // notable places: drawn last, on top
+      hotMarks.forEach(function (mk) { obs.circles.push([mk.x, mk.y, mk.r + 2, true]); });
       // labels last, with a halo, skipping any that would overlap one already drawn or touch an outline or mark (obs);
       // a label with a mark (at) tries right, left, below and above it, and is left out if all four touch
       if (labels.length) {
@@ -551,39 +605,317 @@
         });
         g.restore();
       }
+      if (hotMarks.length) hot.draw(g, hotMarks, { fill: colors.focus, text: colors.ring, halo: colors.halo, focus: state.hotFocus });
     }
   });
+  function drawCells(g, byCls, useRects) {
+    [["low", colors.low], ["quiet", colors.quiet], [0, colors.ramp[0]], [1, colors.ramp[1]], [2, colors.ramp[2]], [3, colors.ramp[3]]]
+      .forEach(function (pair) {
+        g.fillStyle = pair[1]; g.beginPath();
+        // over imagery: quiet and low-coverage hexes faint, the interference classes still strong
+        g.globalAlpha = !underImagery() ? 1 : pair[0] === "low" || pair[0] === "quiet" ? 0.22 : 0.72;
+        var small = [];
+        byCls[pair[0]].forEach(function (cl) {
+          if (useRects) small.push(cl);              // hexes a few pixels across: rectangles look the same
+          else trace(g, cl.s.m, true);
+        });
+        g.fill();
+        small.forEach(function (cl) {                // filling thousands of tiny polygons is slow; rectangles aren't
+          var bx = cl.s.mb, x0 = Math.floor(bx[0] * vw.k + vw.ox), y0 = Math.floor(bx[1] * vw.k + vw.oy);
+          g.fillRect(x0, y0, Math.max(1, Math.ceil(bx[2] * vw.k + vw.ox) - x0), Math.max(1, Math.ceil(bx[3] * vw.k + vw.oy) - y0));   // whole pixels: no seams
+        });
+      });
+    g.globalAlpha = 1;
+  }
+  function hatch(g) {                                  // one pattern, anchored to the canvas: no seams
+    if (!thinPattern) {
+      var pc = document.createElement("canvas"); pc.width = pc.height = 8;
+      var pg = pc.getContext("2d"); pg.strokeStyle = colors.thin; pg.lineWidth = 1;
+      pg.beginPath(); pg.moveTo(0, 8); pg.lineTo(8, 0); pg.moveTo(-2, 2); pg.lineTo(2, -2); pg.moveTo(6, 10); pg.lineTo(10, 6); pg.stroke();
+      thinPattern = g.createPattern(pc, "repeat");
+    }
+    return thinPattern;
+  }
+  var swarmPattern = null, swarmInk = "";
+  function swarmHatch(g) {                             // the Swarm layer's "can't be judged", leaning the other way from thin coverage
+    if (!swarmPattern || swarmInk !== colors.swm) {
+      var pc = document.createElement("canvas"); pc.width = pc.height = 8;
+      var pg = pc.getContext("2d"); pg.strokeStyle = swarmInk = colors.swm; pg.lineWidth = 1;
+      pg.beginPath(); pg.moveTo(0, 0); pg.lineTo(8, 8); pg.moveTo(-2, 6); pg.lineTo(2, 10); pg.moveTo(6, -2); pg.lineTo(10, 2); pg.stroke();
+      swarmPattern = g.createPattern(pc, "repeat");
+    }
+    return swarmPattern;
+  }
+  function drawUnder(g, list) {                       // hour replay: under the floor, hatched and outlined, never coloured
+    g.save(); g.fillStyle = hatch(g); g.strokeStyle = colors.thin; g.lineWidth = 0.6; g.globalAlpha = 0.85; g.beginPath();
+    list.forEach(function (cl) { trace(g, cl.s.m, true); });
+    g.fill(); g.stroke(); g.restore();
+  }
+  function drawThin(g, zoom) {                         // thin coverage: diagonal hatching over the area
+    g.save(); g.fillStyle = hatch(g); g.globalAlpha = zoom < 3.5 ? 0.16 : 0.28; g.beginPath();   // lighter still: a caveat, not data
+    Object.keys(state.thin).forEach(function (r) {
+      var sh = shapeOf(r);
+      if (!sh.wrap && onScreen(sh.mb)) trace(g, sh.m, true);
+    });
+    g.fill(); g.restore();
+  }
+  function drawStanding(g) {                          // standing interference: dashed outlines of the areas listed that day
+    var sd = standingFor(state.day);
+    if (!sd) return;
+    g.save(); g.setLineDash([6, 4]); g.strokeStyle = colors.standing; g.lineWidth = 1.8; g.beginPath();
+    Object.keys(sd).forEach(function (r) {
+      var sh = shapeOf(r);
+      if (!sh.wrap && onScreen(sh.mb)) trace(g, sh.m, true);
+    });
+    g.stroke(); g.restore();
+  }
   var layer = new Canvas();
+
+  // ---------- export the current view (map-export.js)
+  function exportRows() {
+    var X = window.NFExport, b = map.getBounds(), rows = [];
+    cellList.forEach(function (cl) {
+      var ll = h3.cellToLatLng(cl.h);
+      if (!b.contains(ll)) return;
+      var r = X.row(state.measure, cl.h, ll, evaluate(cl.d));
+      if (r) rows.push(r);
+    });
+    return rows.sort(function (p, q) { return p.h3 < q.h3 ? -1 : p.h3 > q.h3 ? 1 : 0; });
+  }
+  function exportMeta() {
+    var raw = state.measure === "jam" && state.raw;
+    return { day: state.day, measure: state.measure,
+             label: MEASURES[state.measure].label + (raw ? ", counting aircraft still degraded from earlier" : "") +
+                    (cellHour() >= 0 ? ", hour containing " + pad(cellHour()) + ":00–" + pad(cellHour()) + ":59 UTC" : ""),
+             note: state.measure === "miss"
+               ? "Not an alert. Only cells with a usual count of " + MISS_MIN + " or more aircraft. Weekends, holidays, airspace closures and receiver outages also lower counts."
+               : "A lower bound, not an alert: cells with fewer than 5 aircraft are left out, and aircraft that stop sending a position are not counted." };
+  }
+  function exportPicture(meta) {
+    var m = map, size = m.getSize(), shown = { low: [], quiet: [], 0: [], 1: [], 2: [], 3: [] };
+    var thin = layersOn.thin && state.thin;
+    var items = [["quiet", MEASURES[state.measure].classes[0]]]
+      .concat(MEASURES[state.measure].classes.slice(1).map(function (t, i) { return [i, t]; }))
+      .map(function (it) { return { colour: it[0] === "quiet" ? colors.quiet : colors.ramp[it[0]], text: it[1] }; });
+    if (thin) items.push({ colour: colors.land, text: "Thin coverage (few aircraft heard)", pattern: function (g) { thinPattern = null; var p = hatch(g); thinPattern = null; return p; } });
+    return window.NFExport.picture({
+      width: size.x, height: size.y, title: "Noisefloor: " + meta.label, sub: fmtDay(meta.day) + " (UTC day) · cells about 45 km across",
+      legend: items, note: meta.note + " Automatic measurement from aircraft position reports; it shows effects, not who caused them.",
+      colours: { bg: css("--bg") || "#fff", fg: css("--fg") || "#000", mut: css("--mut") || "#555" },
+      drawMap: function (g) {
+        setView(m); thinPattern = null;
+        g.fillStyle = colors.ocean; g.fillRect(0, 0, size.x, size.y);
+        g.fillStyle = colors.land; g.strokeStyle = colors.coast; g.lineWidth = 0.6; g.beginPath();
+        land.forEach(function (ring) { if (onScreen(ring.mb)) trace(g, ring.m, true); });
+        g.fill(); g.stroke();
+        cellList.forEach(function (cl) {
+          if (!onScreen(cl.s.mb)) return;
+          var e = evaluate(cl.d);
+          if (e && e.cls !== "low") shown[e.cls].push(cl);
+        });
+        var img = imagery.on, rad = radar.on;              // the picture has no imagery under it: full-strength cells
+        imagery.on = radar.on = false;
+        drawCells(g, shown, 0.00112 / Math.max(0.2, Math.cos(m.getCenter().lat * Math.PI / 180)) * vw.k < 6);
+        imagery.on = img; radar.on = rad;
+        if (thin) drawThin(g, m.getZoom());
+        g.lineWidth = 0.9; g.strokeStyle = colors.border;
+        [0, 1].forEach(function (cls) {
+          g.setLineDash(cls ? [3, 3] : []); g.beginPath();
+          borders.forEach(function (l) { if (l.cls === cls && onScreen(l.mb)) trace(g, l.m, false); });
+          g.stroke();
+        });
+        g.setLineDash([]); thinPattern = null;
+      }
+    });
+  }
+  function runExport(kind) {
+    var X = window.NFExport, msg = document.getElementById("mx-msg");
+    if (!X || state.measure === "spf") return;
+    if (state.cellsDay !== state.day) { msg.textContent = "The day is still loading; try again in a moment."; return; }
+    var meta = exportMeta(), name = X.fileName(meta, kind);
+    if (kind === "png") {
+      exportPicture(meta).toBlob(function (blob) {
+        if (!blob) { msg.textContent = "This browser could not make the picture."; return; }
+        X.save(name, blob); msg.textContent = "Saved " + name + ".";
+      }, "image/png");
+      return;
+    }
+    var rows = exportRows();
+    if (!rows.length) { msg.textContent = "No cells to export in this view."; return; }
+    var text = kind === "csv" ? X.csv(meta, rows) : X.geojson(meta, rows, function (h) { return h3.cellToBoundary(h, true); });
+    X.save(name, new Blob([text], { type: kind === "csv" ? "text/csv" : "application/geo+json" }));
+    msg.textContent = "Saved " + name + " (" + rows.length.toLocaleString() + " cells).";
+  }
+  ["geojson", "csv", "png"].forEach(function (kind) {
+    var b = document.getElementById("mx-" + kind);
+    if (b) b.addEventListener("click", function () { runExport(kind); });
+  });
+
+  // ---------- select an area: a box and a counts-only summary of the day inside it (map-select.js)
+  var selRect = null, selDraw = { on: false, start: null, rect: null, just: false };
+  function selCells() {                                // the day's cells (not the replayed hour's), 93 m live
+    return dayCellList.map(function (cl) {
+      if (!cl.ll) cl.ll = h3.cellToLatLng(cl.h);
+      return { h: cl.h, lat: cl.ll[0], lon: cl.ll[1], n: cl.d[1], bad: cl.d[2] };
+    });
+  }
+  function selShape() {
+    if (selRect) { map.removeLayer(selRect); selRect = null; }
+    if (!state.sel) return;
+    var b = state.sel;
+    selRect = L.rectangle([[b.s, b.w], [b.n, b.e]], { interactive: false, fill: false, color: css("--fg") || "#000", weight: 1.5, dashArray: "5 4" }).addTo(map);
+  }
+  function selText(el, list) {
+    el.textContent = "";
+    list.forEach(function (l) {
+      var dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = l[0]; dd.textContent = l[1]; el.appendChild(dt); el.appendChild(dd);
+    });
+  }
+  function selEventText(list) {
+    if (!list.length) return "None";
+    var seen = {}, names = [];                         // one name per place, with how many events it had
+    list.forEach(function (e) { var w = evWhere(e); if (!seen[w]) { seen[w] = 0; names.push(w); } seen[w]++; });
+    var shown = names.slice(0, 3).map(function (w) { return seen[w] > 1 ? w + " (" + seen[w] + ")" : w; });
+    return list.length + ": " + shown.join("; ") + (names.length > 3 ? "; and " + (names.length - 3) + " more places" : "");
+  }
+  function renderSel() {
+    var S = window.NFSelect, sec = document.getElementById("sel");
+    if (!sec || !S) return;
+    sec.hidden = !state.sel;
+    if (!state.sel) return;
+    var b = state.sel, day = state.day, list = document.getElementById("sel-list");
+    document.getElementById("sel-sub").textContent = fmtDay(day) + " (UTC day) · box from " + ll2(b.s, b.w) + " to " + ll2(b.n, b.e) +
+      " · severe GPS error (worse than 93 m), whichever measure the map shows";
+    document.getElementById("sel-note").textContent = S.NOTE;
+    document.getElementById("sel-msg").textContent = "";
+    if (state.cellsDay !== day) { selText(list, [["Cells", "Loading…"]]); return; }
+    var s = S.summarise(b, selCells()), out = S.lines(s);
+    state.selSum = s;
+    if (s.cells) {
+      var parents = {};
+      s.rows.forEach(function (c) { parents[h3.cellToParent(c.h, 2)] = true; });
+      var ev = state.ev;
+      if (ev) {
+        out.push(["Anomaly events (93 m)", selEventText(S.touching(ev.anomalies.filter(function (e) { return e.m === "jam"; }), parents))]);
+        out.push(["Bursts", selEventText(S.touching(ev.bursts, parents))]);
+      } else out.push(["Events", state.evLoading ? "Loading…" : "No event file for this day"]);
+      var hourLine = ["Peak hour", "Not published for this day: hour files cover recent days with a major event or a burst"];
+      if (hasHours(day)) {
+        hourLine[1] = "Loading…";
+        var inside = {};
+        s.rows.forEach(function (c) { inside[c.h] = true; });
+        fetchHours(day).then(function (j) {
+          if (state.day !== day || state.sel !== b) return;
+          var p = S.peakHour(j.hours, function (h) { return !!inside[h]; });
+          hourLine[1] = p ? "Hour containing " + when(day, p.hour * 60, p.hour * 60 + 59)[1] + ": " + p.bad.toLocaleString("en-US") +
+            " aircraft-cell visits with severe GPS error (cell-hours with " + S.FLOOR + " or more aircraft)" : "No hour with severe GPS error in a cell-hour with " + S.FLOOR + " or more aircraft";
+          selText(list, out);
+        }, function () { hourLine[1] = "The hour file did not load"; selText(list, out); });
+      }
+      out.push(hourLine);
+    }
+    selText(list, out);
+  }
+  function setSel(bx) {
+    state.sel = bx && window.NFSelect && window.NFSelect.valid(bx) ? bx : null; state.selSum = null;
+    selShape(); renderSel(); writeHash();
+    if (state.sel) document.getElementById("sel").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+  }
+  function selHint(t) { var el = document.getElementById("sel-hint"); if (el) el.textContent = t; }
+  function stopDraw() {
+    selDraw.on = false; selDraw.start = null; map.dragging.enable(); mapEl.classList.remove("nf-drawing");
+    if (selDraw.rect) { map.removeLayer(selDraw.rect); selDraw.rect = null; }
+    var btn = document.getElementById("sel-draw"); if (btn) btn.setAttribute("aria-pressed", "false");
+  }
+  function startDraw() {
+    selDraw.on = true; map.dragging.disable(); mapEl.classList.add("nf-drawing"); state.pinned = false; tip.hidden = true;
+    document.getElementById("sel-draw").setAttribute("aria-pressed", "true");
+    selHint("Press and drag on the map to draw a box; Esc cancels.");
+  }
+  map.on("mousedown", function (ev) {
+    if (!selDraw.on) return;
+    selDraw.start = ev.latlng;
+    selDraw.rect = L.rectangle([ev.latlng, ev.latlng], { interactive: false, fill: false, color: css("--fg") || "#000", weight: 1, dashArray: "3 3" }).addTo(map);
+  });
+  map.on("mousemove", function (ev) { if (selDraw.on && selDraw.start && selDraw.rect) selDraw.rect.setBounds([selDraw.start, ev.latlng]); });
+  map.on("mouseup", function (ev) {
+    if (!selDraw.on || !selDraw.start) return;
+    var a = selDraw.start, p0 = map.latLngToContainerPoint(a), p1 = ev.containerPoint;
+    stopDraw(); selDraw.just = true; setTimeout(function () { selDraw.just = false; }, 0);
+    if (Math.abs(p0.x - p1.x) < 6 || Math.abs(p0.y - p1.y) < 6) { selHint("The box was too small; try again."); return; }
+    selHint("");
+    setSel(window.NFSelect.box([a.lat, a.lng], [ev.latlng.lat, ev.latlng.lng]));
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && selDraw.on) { stopDraw(); selHint(""); } });
+  (function () {
+    var d = document.getElementById("sel-draw"), v = document.getElementById("sel-view"), c = document.getElementById("sel-clear");
+    if (d) d.addEventListener("click", function () { if (selDraw.on) { stopDraw(); selHint(""); } else startDraw(); });
+    if (v) v.addEventListener("click", function () {
+      var bb = map.getBounds(); selHint("");
+      setSel(window.NFSelect.box([bb.getSouth(), bb.getWest()], [bb.getNorth(), bb.getEast()]));
+    });
+    if (c) c.addEventListener("click", function () { setSel(null); });
+    ["csv", "geojson"].forEach(function (kind) {
+      var btn = document.getElementById("sel-" + kind);
+      if (btn) btn.addEventListener("click", function () { selExport(kind); });
+    });
+  })();
+  function selExport(kind) {
+    var X = window.NFExport, S = window.NFSelect, msg = document.getElementById("sel-msg"), s = state.selSum;
+    if (!X || !S || !state.sel) return;
+    if (!s || state.cellsDay !== state.day) { msg.textContent = "The day is still loading; try again in a moment."; return; }
+    if (!s.rows.length) { msg.textContent = "No cells to download in this box."; return; }
+    var b = state.sel;
+    var meta = { day: state.day, measure: "jam",
+                 label: "Severe GPS error (worse than 93 m), cells in the box " + b.s + " to " + b.n + " latitude, " + b.w + " to " + b.e + " longitude",
+                 cells: "H3 resolution 4 with " + S.FLOOR + " or more aircraft and the centre in the box; lat and lon are the cell centre",
+                 note: S.NOTE };
+    var rows = s.rows.map(function (c) {
+      return X.row("jam", c.h, [c.lat, c.lon], { cls: 0, share: 100 * Math.max(c.bad - 1, 0) / c.n, n: c.n, bad: c.bad });
+    });
+    var text = kind === "csv" ? X.csv(meta, rows) : X.geojson(meta, rows, function (h) { return h3.cellToBoundary(h, true); });
+    var name = S.fileName(state.day, kind);
+    X.save(name, new Blob([text], { type: kind === "csv" ? "text/csv" : "application/geo+json" }));
+    msg.textContent = "Saved " + name + " (" + rows.length.toLocaleString() + " cells).";
+  }
 
   // ---------- tooltip / readout
   var tip = document.getElementById("map-tip");
-  function describe(h) {
-    var c = cells[h]; if (!c) return null;
-    var e = evaluate(c.d), d = c.d, ll = h3.cellToLatLng(h);
-    var lines = [];
-    var ref = placeRef(ll[0], ll[1]);                 // a place first, coordinates after it (or alone, far from any place)
+  function describeHour(h) {                          // hour replay: one cell in one hour
+    var c = cells[h], d = c.d, ll = h3.cellToLatLng(h), ref = placeRef(ll[0], ll[1]), lines = [];
     lines.push(["", ref ? ref + " · " + ll2(ll[0], ll[1]) : ll2(ll[0], ll[1])]);
-    if (state.measure !== "acc") {
-      lines.push(["Aircraft", d[1]]);
-      lines.push(["Worse than 93 m", (state.raw ? d[3] : d[2]) + (state.raw ? "" : " (live)")]);
-      if (!state.raw && d[3] !== d[2]) lines.push(["Incl. earlier exposure", d[3]]);
-    } else {
-      lines.push(["10 m-capable aircraft", d[4]]);
-      lines.push(["Worse than 10 m", d[5]]);
-    }
-    if (state.measure === "miss") {
-      lines.push(["Usual aircraft (14-day median)", e ? e.usual : "under " + MISS_MIN + " or not enough history"]);
-      if (e) lines.push(["Change", e.share >= 0 ? Math.round(e.share) + "% fewer" : Math.round(-e.share) + "% more"]);
-    } else if (state.measure === "chg" && e && e.share !== null) {
-      lines.push(["Share today", e.today.toFixed(1) + "%"]);
-      lines.push(["Usual (14-day median)", e.usual.toFixed(1) + "%"]);
-      lines.push(["Change", (e.share >= 0 ? "+" : "") + e.share.toFixed(1) + " points"]);
-    } else {
-      lines.push(["Share", e && e.share !== null ? e.share.toFixed(1) + "%" + (e.bad > 0 ? " (" + (e.bad - 1) + " of " + e.n + ": one degraded aircraft is not counted, so a single faulty receiver can't colour a cell)" : "") :
-        (e && e.nobase ? "no usual level yet (fewer than 5 earlier days)" : e ? "low coverage (3–4 aircraft)" : "too few aircraft")]);
-    }
-    var tr2 = state.thin ? state.thin[h3.cellToParent(h, 2)] : undefined;
-    if (tr2 !== undefined) lines.push(["Coverage", "thin: few aircraft heard in this area (" + tr2 + " of its 49 cells have 3 or more), so most of it goes unmeasured"]);
+    lines.push(["Hour containing", hourText(state.day, cellHour())]);
+    lines.push(["Aircraft", d[1]]);
+    lines.push(["Worse than 93 m", d[2] + " (live)"]);
+    var e = d[1] >= HOUR_FLOOR ? evaluate(d) : null;
+    lines.push(["Share", e && e.share !== null ? e.share.toFixed(1) + "% (" + (e.bad - 1) + " of " + e.n + ": one degraded aircraft is not counted)"
+                                               : "fewer than " + HOUR_FLOOR + " aircraft this hour: hatched, not coloured"]);
+    lines = lines.concat(coverLines(h));
+    lines.push(["", "Replay of a finished day, not live. Click for this area's history"]);
+    return lines;
+  }
+  // the day's coverage class of the area about 300 km across that holds cell h, and the calibration flags that touch
+  // the measure shown (tools/feeder_coverage.py; docs/validation/coverage-flag.md)
+  function coverLines(h) {
+    var r = h3.cellToParent(h, 2), out = [], k = state.cls ? state.cls[r] : null, n = state.thin ? state.thin[r] : undefined;
+    if (k === "not_covered") out.push(["Coverage", "not covered that day: fewer than " + NC_MIN + " cells in this area about 300 km across had 5 or more aircraft, so Noisefloor can't see interference across most of it; an empty or clear cell here means not seen, not quiet"]);
+    else if (n !== undefined) out.push(["Coverage", "thin that day: few aircraft heard in this area (" + n + " of its 49 cells had 3 or more), so most of it goes unmeasured"]);
+    var sd = layersOn.standing ? standingFor(state.day) : null, sv = sd && sd[r];
+    if (sv) out.push(["Standing", "GPS interference day after day: over the 30 days to this day the median share of aircraft with severe GPS error in this area was " +
+                      sv[0] + "% (background 1%); listed since " + fmtDay(sv[1]) + (sv[1] === standingAll.first_judged ? " or earlier (the data begin on " + fmtDay(standingAll.first_day) + ")" : "")]);
+    (state.cal && state.cal[r] || []).forEach(function (f) {
+      if (f.id === "position_loss" && state.measure !== "miss")
+        out.push(["Reads low", Math.round(f.share) + "% of the aircraft heard in this area sent no GNSS position, so they drop out of the count and the share with severe GPS error reads low"]);
+      else if (f.id === "sbas" && state.measure === "acc")
+        out.push(["Reads high", "the " + f.area + " augmentation service was flagged in " + f.hours.length + " hour" + (f.hours.length === 1 ? "" : "s") + " that day: the 10 m measure reads high then"]);
+    });
+    return out;
+  }
+  // what the area layers that are on say at res-4 cell h (its parents for the coarser layers) and point ll: the cell
+  // tip and the click card share it
+  function areaLines(h, ll) {
+    var lines = [];
     if (state.spoofShow && state.spoof && state.spoof.cells) {
       var sc = state.spoof.cells.filter(function (c) { return c[0] === h; })[0];
       if (sc) lines.push(["Spoofing", sc[1] + " active episode" + (sc[1] === 1 ? "" : "s") + " (aircraft really here)"]);
@@ -614,7 +946,13 @@
       var p2 = h3.cellToParent(h, 2), s6c = state.s6.cells.filter(function (c) { return c[0] === p2; })[0];
       if (s6c) lines.push(["Sentinel-6", "receiver signal drop, region score " + s6c[1].toFixed(2) + (state.s6.day !== state.day ? " (" + state.s6.day + ")" : "")]);
     }
-    lines.push(["", "Click for this area's history"]);
+    if (state.swmShow && state.swm && state.swm.cells) {
+      var pw = h3.cellToParent(h, 2), swc = state.swm.cells.filter(function (c) { return c[0] === pw; })[0];
+      if (swc) lines.push(["Swarm", (swc[2] === 2 ? "can't be judged here: within " + state.swm.reach_km.toLocaleString() + " km of a strong area"
+        : (swc[2] === 3 ? "strong" : "raised") + " noise in the GPS bands, signal down " + swc[1].toFixed(1) + " dB") +
+        " (average of " + state.swm.days.length + " days to " + fmtDay(state.swm.day) + ")"]);
+    }
+    if (swx) lines = lines.concat(swx.lines(ll[0], ll[1]));
     if (state.evShow && state.ev) {
       var r2 = h3.cellToParent(h, 2);
       evRows().anom.forEach(function (a) {
@@ -632,12 +970,43 @@
     }
     return lines;
   }
+  function describe(h) {
+    var c = cells[h]; if (!c) return null;
+    if (cellHour() >= 0) return describeHour(h);
+    var e = evaluate(c.d), d = c.d, ll = h3.cellToLatLng(h);
+    var lines = [];
+    var ref = placeRef(ll[0], ll[1]);                 // a place first, coordinates after it (or alone, far from any place)
+    lines.push(["", ref ? ref + " · " + ll2(ll[0], ll[1]) : ll2(ll[0], ll[1])]);
+    if (state.measure !== "acc") {
+      lines.push(["Aircraft", d[1]]);
+      lines.push(["Worse than 93 m", (state.raw ? d[3] : d[2]) + (state.raw ? "" : " (live)")]);
+      if (!state.raw && d[3] !== d[2]) lines.push(["Incl. earlier exposure", d[3]]);
+    } else {
+      lines.push(["10 m-capable aircraft", d[4]]);
+      lines.push(["Worse than 10 m", d[5]]);
+    }
+    if (state.measure === "miss") {
+      lines.push(["Usual aircraft (14-day median)", e ? e.usual : "under " + MISS_MIN + " or not enough history"]);
+      if (e) lines.push(["Change", e.share >= 0 ? Math.round(e.share) + "% fewer" : Math.round(-e.share) + "% more"]);
+    } else if (state.measure === "chg" && e && e.share !== null) {
+      lines.push(["Share today", e.today.toFixed(1) + "%"]);
+      lines.push(["Usual (14-day median)", e.usual.toFixed(1) + "%"]);
+      lines.push(["Change", (e.share >= 0 ? "+" : "") + e.share.toFixed(1) + " points"]);
+    } else {
+      lines.push(["Share", e && e.share !== null ? e.share.toFixed(1) + "%" + (e.bad > 0 ? " (" + (e.bad - 1) + " of " + e.n + ": one degraded aircraft is not counted, so a single faulty receiver can't colour a cell)" : "") :
+        (e && e.nobase ? "no usual level yet (fewer than 5 earlier days)" : e ? "low coverage (3–4 aircraft)" : "too few aircraft")]);
+    }
+    lines = lines.concat(coverLines(h));
+    lines = lines.concat(areaLines(h, ll));
+    lines.push(["", "Click for this area's history"]);
+    return lines;
+  }
   function showTip(h, pt) { renderTip(describe(h), pt); }
   function renderTip(lines, pt) {
     if (!lines) { tip.hidden = true; return; }
-    tip.textContent = "";
+    tip.textContent = ""; tip.classList.toggle("tip-prose", !!lines.prose);   // sentences, left-aligned (map-hot.js)
     lines.forEach(function (l, i) {
-      var row = document.createElement("div"); row.className = i ? "r" : "h";
+      var row = document.createElement("div"); row.className = l[2] === "s" ? "s" : i ? "r" : "h";   // "s": a card's section heading
       if (l[0]) { var k = document.createElement("span"); k.textContent = l[0]; row.appendChild(k); }
       var v = document.createElement("b");
       if (l[1] && l[1].strip) {                        // NISAR pass strip: a filled box per pass that saw the site
@@ -653,10 +1022,17 @@
   }
   map.on("mousemove", function (ev) {
     if (state.pinned) return;
+    tip.classList.remove("tip-card");
+    var hm = hotAt(ev.containerPoint);                 // a notable place's mark wins over everything under it
+    if (hm) { renderTip(hot.describe(hm.p), ev.containerPoint); return; }
     var v = nisAt(ev.containerPoint);                  // a NISAR site under the pointer wins over the hex
     if (v) { renderTip(describeSite(v), ev.containerPoint); return; }
     var rs = rotiAt(ev.containerPoint);                // then a ROTI station
     if (rs) { renderTip(describeRoti(rs), ev.containerPoint); return; }
+    var sm = sondeAt(ev.containerPoint);               // then a weather balloon mark
+    if (sm) { renderTip(describeSonde(sm), ev.containerPoint); return; }
+    var sx = sxAt(ev.containerPoint);                  // then a launch site
+    if (sx) { renderTip(sxm.describe(sx.s, state.sx), ev.containerPoint); return; }
     var st = spoofAt(ev.containerPoint);               // then a spoofed-to place
     if (st !== null) { renderTip(describeTarget(st), ev.containerPoint); return; }
     if (state.measure === "spf") {                     // the spoofing view: the region under the pointer
@@ -666,40 +1042,100 @@
     }
     var h = h3.latLngToCell(ev.latlng.lat, ev.latlng.lng, 4);
     if (cells[h]) showTip(h, ev.containerPoint);
-    else if (lsCell(h3.cellToParent(h, 1))) renderTip(lsLines(h3.cellToParent(h, 1), true), ev.containerPoint);
+    else if (lsCell(h3.cellToParent(h, 1))) renderTip(lsLines(h3.cellToParent(h, 1), true).concat(swx ? swx.lines(ev.latlng.lat, ev.latlng.lng) : []), ev.containerPoint);
     else if (rnCell(ev.latlng)) renderTip(rnLines(rnCell(ev.latlng), true), ev.containerPoint);
-    else tip.hidden = true;
+    else renderTip(swxTip(ev), ev.containerPoint);
   });
   map.on("mouseout", function () { if (!state.pinned) tip.hidden = true; });
-  map.on("click", function (ev) {
-    var v = nisAt(ev.containerPoint);
-    if (v) { state.pinned = true; state.focus = null; state.nisFocus = v.s.id; renderTip(describeSite(v), ev.containerPoint); layer.redraw(); return; }
-    state.nisFocus = null;
-    var rs = rotiAt(ev.containerPoint);
-    if (rs) { state.pinned = true; state.focus = null; state.rtFocus = rs.id; renderTip(describeRoti(rs), ev.containerPoint); layer.redraw(); return; }
-    state.rtFocus = null;
-    var st = spoofAt(ev.containerPoint);
-    if (st !== null) { state.pinned = true; state.focus = null; state.spsFocus = null; state.spoofFocus = st; renderTip(describeTarget(st), ev.containerPoint); layer.redraw(); return; }
-    state.spoofFocus = null;
-    if (state.measure === "spf") {
-      var rg = regionAt(ev.latlng);
-      if (rg) { state.pinned = true; state.focus = null; state.spsFocus = rg; renderTip(describeRegion(rg), ev.containerPoint); }
-      else { state.pinned = false; state.spsFocus = null; tip.hidden = true; }
-      layer.redraw(); return;
+  // ---------- a click: one card with what every layer that is on says there (map-card.js). The mark clicked (a
+  // notable place, a NISAR site, a ROTI station, a weather balloon mark or launch site, a spoofed-to place) comes
+  // first, then the cell or region and the area layers at that point, the notable place its area belongs to, and the
+  // nearest mark of each other kind within a few pixels.
+  function markAt(pt) {                                // the mark under a point, in the hover order: {kind, key, rows, focus}
+    var hm = hotAt(pt);
+    if (hm) return { kind: "hot", key: hm.p.rank, rows: hot.describe(hm.p), focus: function () { state.hotFocus = hm.p.rank; } };
+    var v = nisAt(pt);
+    if (v) return { kind: "nis", key: v.s.id, rows: describeSite(v), focus: function () { state.nisFocus = v.s.id; } };
+    var rs = rotiAt(pt);
+    if (rs) return { kind: "rt", key: rs.id, rows: describeRoti(rs), focus: function () { state.rtFocus = rs.id; } };
+    var sm = sondeAt(pt);
+    if (sm) return { kind: "sd", key: sm.key, rows: describeSonde(sm), focus: function () { state.sdFocus = sm.key; } };
+    var sx = sxAt(pt);
+    if (sx) return { kind: "sx", key: sx.s.p.wmo, rows: sxm.describe(sx.s, state.sx), focus: function () { state.sxFocus = sx.s.p.wmo; } };
+    var st = spoofAt(pt);
+    if (st !== null) return { kind: "sp", key: st, rows: describeTarget(st), focus: function () { state.spoofFocus = st; } };
+    return null;
+  }
+  function pointMarks(ll, hit) {                       // every point layer's marks, for "Nearby": text on demand
+    var out = [], km = function (lat, lon) { return " (" + Math.round(h3.greatCircleDistance(ll, [lat, lon], "km")) + " km)"; };
+    function add(kind, key, label, lat, lon, text) {
+      var q = map.latLngToContainerPoint([lat, lon]);
+      out.push({ kind: kind, label: label, x: q.x, y: q.y, skip: !!hit && hit.kind === kind && hit.key === key,
+                 text: function () { return text() + km(lat, lon); } });
     }
-    var h = h3.latLngToCell(ev.latlng.lat, ev.latlng.lng, 4);
-    var r2c = h3.cellToParent(h, 2);
-    state.spsFocus = state.spsShow && sentFrom(r2c).length ? r2c : null;   // with the share layer on, its aircraft's false positions too
-    if (cells[h]) { state.pinned = true; state.focus = h; showTip(h, ev.containerPoint); layer.redraw(); openHistory(h); }
-    else { state.pinned = false; state.focus = null; state.spsFocus = null; tip.hidden = true; layer.redraw(); }
+    if (state.hotShow && hot && hotNow()) (hotNow().places || []).forEach(function (p) { add("hot", p.rank, "Notable place", p.lat, p.lon, function () { return p.rank + " · " + hot.name(p); }); });
+    if (state.nisShow && state.nis) nisVisible().forEach(function (v) { add("nis", v.s.id, "NISAR site", v.s.lat, v.s.lon, function () { return describeSite(v)[0][1]; }); });
+    if (state.rtShow && state.rt && state.rt.stations) state.rt.stations.forEach(function (st) {
+      var pk = rotiVal(st);
+      if (pk) add("rt", st.id, "ROTI station", st.lat, st.lon, function () { return st.id + ", " + pk.v.toFixed(2) + " TECU/min" + (pk.whole ? "" : " in the hour chosen"); });
+    });
+    if (state.sdShow && state.sd) sondeMarks().forEach(function (m) { add("sd", m.key, "Weather balloon", m.lat, m.lon, function () { return describeSonde(m)[0][1]; }); });
+    if (state.sxShow && state.sx && sxm) sxm.sites(state.sx).forEach(function (s) {
+      add("sx", s.p.wmo, "Launch site", s.lat, s.lon, function () { return s.p.name + ", value " + Math.round(s.p.value || 0); });
+    });
+    if (state.spoofShow && state.spoof && state.spoof.targets) state.spoof.targets.forEach(function (t, i) {
+      add("sp", i, "False position", t[0], t[1], function () { return (t[7] ? "near " + t[7] : ll2(t[0], t[1])) + ", " + t[2] + " aircraft"; });
+    });
+    return out;
+  }
+  function clickCard(ev, hit, h) {
+    var ll = [ev.latlng.lat, ev.latlng.lng], r2 = h3.cellToParent(h, 2), here = null, parts = [];
+    if (hit) parts.push({ rows: hit.rows });
+    if (state.measure === "spf") { var rg = regionAt(ev.latlng); if (rg) here = describeRegion(rg).concat(areaLines(h, ll)); }
+    else if (cells[h]) here = describe(h).filter(function (r) { return r[1] !== "Click for this area's history"; });
+    var area = here ? [] : areaLines(h, ll);
+    if (!here && (area.length || hit)) here = [["", (placeRef(ll[0], ll[1]) || where(ll[0], ll[1])) + " · " + ll2(ll[0], ll[1])],
+                                               ["Aircraft", state.measure === "spf" ? "no spoofing region here" : "too few heard here this day"]].concat(area);
+    if (here) parts.push({ title: "At this point", rows: hit ? here.slice(1) : here });
+    if (state.hotShow && hot && hotNow() && !(hit && hit.kind === "hot")) {
+      var hr = NFCard.hotRow(hotNow().places, r2, hot.kinds);
+      if (hr) parts.push({ title: "Notable places", rows: [hr] });
+    }
+    var near = NFCard.nearby(pointMarks(ll, hit), ev.containerPoint);
+    if (near.length) parts.push({ title: "Nearby", rows: near });
+    if (!parts.length) return null;
+    if (!hit && !here) parts.unshift({ rows: [["", (placeRef(ll[0], ll[1]) || where(ll[0], ll[1])) + " · " + ll2(ll[0], ll[1])]] });
+    var out = NFCard.compose(parts);
+    if (out && hit && hit.rows.prose) out.prose = true;   // a notable place's sentences: the whole card reads as prose
+    return out;
+  }
+  map.on("click", function (ev) {
+    if (selDraw.on || selDraw.just) return;            // the end of a drawn box, not a click on a cell
+    var pt = ev.containerPoint, hit = markAt(pt), h = h3.latLngToCell(ev.latlng.lat, ev.latlng.lng, 4);
+    state.hotFocus = state.nisFocus = state.rtFocus = state.sdFocus = state.sxFocus = state.spoofFocus = null;
+    state.focus = null; state.spsFocus = null;
+    if (hit) hit.focus();
+    else if (state.measure === "spf") state.spsFocus = regionAt(ev.latlng) || null;
+    else {
+      var r2c = h3.cellToParent(h, 2);
+      state.spsFocus = state.spsShow && sentFrom(r2c).length ? r2c : null;   // with the share layer on, its aircraft's false positions too
+      if (cells[h]) { state.focus = h; openHistory(h); }
+    }
+    var rows = window.NFCard ? clickCard(ev, hit, h) : hit ? hit.rows : cells[h] ? describe(h) : swxTip(ev);
+    state.pinned = !!rows;
+    tip.classList.toggle("tip-card", !!rows);
+    renderTip(rows, pt);
+    layer.redraw();
   });
 
   // ---------- table twin: worst hexes for the selected day and measure
   var CELL_HEAD = null;
+  function tableSum(text) { document.getElementById("map-table-sum").textContent = text; }   // the closed row's line
   function renderRegionTable(body) {                   // the spoofing view: regions with the most spoofed aircraft-hours
     var sm = spsMap(), lv = spsLevels();
     var rows = sm ? Object.keys(sm).map(function (r) { return sm[r]; }).filter(function (c) { return c[2] > 0; })
       .sort(function (a, b) { return b[2] - a[2] || b[2] / b[1] - a[2] / a[1]; }).slice(0, 25) : [];
+    tableSum(rows.length ? rows.length + " regions. The most: " + (function (l) { return where(l[0], l[1], true); })(h3.cellToLatLng(rows[0][0])) + "." : sm ? "No spoofing in any region." : "No regional file for this day.");
     rows.forEach(function (c) {
       var ll = h3.cellToLatLng(c[0]), tr = document.createElement("tr"), l = lv && lv[c[0]], tt = spsTests(c[0]);
       [where(ll[0], ll[1]), c[1].toLocaleString(), c[2].toLocaleString(), fmtShare(c[2] / c[1]),
@@ -708,7 +1144,7 @@
       });
       var td = document.createElement("td"), btn = document.createElement("button");
       btn.type = "button"; btn.className = "linkish"; btn.textContent = "Show";
-      btn.addEventListener("click", function () { state.spsFocus = c[0]; state.pinned = false; map.setView(ll, 4.5); layer.redraw(); mapEl.scrollIntoView({ behavior: "smooth", block: "center" }); });
+      btn.addEventListener("click", function () { state.spsFocus = c[0]; state.pinned = false; map.setView(ll, 4.5); layer.redraw(); mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); });
       td.appendChild(btn); tr.appendChild(td); body.appendChild(tr);
     });
     document.getElementById("map-table-note").textContent = rows.length ? "Ranked by aircraft-hours in active spoofing episodes" +
@@ -724,11 +1160,25 @@
     var spf = state.measure === "spf";
     head.innerHTML = spf ? "<th>Region</th><th>Aircraft-hours</th><th>Spoofed</th><th>Share</th><th>Against usual</th><th></th>" : CELL_HEAD.row;
     if (th) th.textContent = spf ? "Regions with the most spoofing" + (spsPooled() ? ", 7 days" : " on this day") : CELL_HEAD.h;
-    if (spf) { body.textContent = ""; renderRegionTable(body); return; }
+    document.getElementById("map-table-rule").hidden = spf;
+    var sw = document.getElementById("map-table-swx"), sl = document.getElementById("map-table-swx-line");
+    if (sw) sw.hidden = true;
+    if (spf) {
+      body.textContent = ""; renderRegionTable(body);
+      if (sw && window.SwxHours && state.day && body.rows.length) {   // every row is the same UTC day (or the 7 days to it): one line for the table
+        var d1 = Date.parse(state.day + "T00:00:00Z") + 86400000, pooled = spsPooled();
+        ["data-swx-day", "data-swx-start", "data-swx-end"].forEach(function (a) { sl.removeAttribute(a); });
+        if (pooled) { sl.setAttribute("data-swx-start", new Date(d1 - 7 * 86400000).toISOString()); sl.setAttribute("data-swx-end", new Date(d1).toISOString()); }
+        else sl.setAttribute("data-swx-day", state.day);
+        window.SwxHours.fillAll(sw).then(function () { sw.hidden = state.measure !== "spf"; });
+      }
+      return;
+    }
     var rows = cellList.map(function (c) { return { c: c, e: evaluate(c.d) }; })
       .filter(function (x) { return x.e && x.e.share !== null && x.e.share > 0; })
       .sort(function (a, b) { return b.e.share - a.e.share || b.e.n - a.e.n; }).slice(0, 25);
     body.textContent = "";
+    tableSum(rows.length ? rows.length + " cells. The highest: " + (function (l) { return where(l[0], l[1], true); })(h3.cellToLatLng(rows[0].c.h)) + "." : "None reached the first class on this measure.");
     rows.forEach(function (x) {
       var ll = h3.cellToLatLng(x.c.h), tr = document.createElement("tr");
       var shareText = state.measure === "chg" ? "+" + x.e.share.toFixed(1) + " pts (" + x.e.today.toFixed(0) + "% vs " + x.e.usual.toFixed(0) + "%)"
@@ -738,7 +1188,7 @@
       });
       var td = document.createElement("td"), btn = document.createElement("button");
       btn.type = "button"; btn.className = "linkish"; btn.textContent = "Show";
-      btn.addEventListener("click", function () { state.focus = x.c.h; state.pinned = false; map.setView(ll, 5); layer.redraw(); mapEl.scrollIntoView({ behavior: "smooth", block: "center" }); });
+      btn.addEventListener("click", function () { state.focus = x.c.h; state.pinned = false; map.setView(ll, 5); layer.redraw(); mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); });
       td.appendChild(btn); tr.appendChild(td); body.appendChild(tr);
     });
     document.getElementById("map-table-note").textContent = rows.length ? "" : "No cell reached the first class on this day for this measure.";
@@ -754,6 +1204,7 @@
   function evWhere(e) {                  // an event's words from the deploy (tools/area_names.py), as on the Today page
     return e.where ? e.where.charAt(0).toUpperCase() + e.where.slice(1) : where(e.lat, e.lon);
   }
+  function evPlace(e) { return e.where || where(e.lat, e.lon, true); }   // the same words inside a sentence
   function where(lat, lon, lower) {      // the nearest well-known place within 350 km, else coordinates
     var best = 350, name = null, r = Math.PI / 180;
     places.forEach(function (p) {
@@ -806,15 +1257,23 @@
     poly(e).forEach(function (loops) { loops.forEach(function (loop) { pts = pts.concat(loop); }); });
     if (pts.length) map.fitBounds(L.latLngBounds(pts), { maxZoom: 5, padding: [40, 40] });
     else map.setView([e.lat, e.lon], 5);
-    layer.redraw(); mapEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    layer.redraw(); mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   }
   function cell(tr, text, cls) { var td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; }
-  function heavyCell(tr, hs) {     // A350/A380 share of the event's degraded aircraft (null before 25 Oct 2026)
-    if (hs === null || hs === undefined) return cell(tr, "–", "mut num");
-    var td = cell(tr, "", "num"), txt = Math.round(hs * 100) + "%";
-    if (hs >= 0.5) { var b = document.createElement("strong"); b.textContent = txt; td.appendChild(b); td.title = "Mostly A350/A380 reports"; }
-    else td.textContent = txt;
-    return td;
+  // Under an event's place, a second line: the A350/A380 share of its degraded aircraft (null before 25 Oct 2026) and
+  // the announced test it fits. Nothing is added when there is neither.
+  function eventNote(td, hs, test) {
+    var has = hs !== null && hs !== undefined;
+    if (!has && !test) return;
+    var s = document.createElement("span"); s.className = "ev-note";
+    if (has) {
+      s.appendChild(document.createTextNode("A350/A380: "));
+      var v = document.createElement(hs >= 0.5 ? "strong" : "span"); v.textContent = Math.round(hs * 100) + "%";
+      if (hs >= 0.5) v.title = "Mostly A350/A380 reports";
+      s.appendChild(v);
+    }
+    if (test) s.appendChild(document.createTextNode((has ? " · " : "") + "Fits announced test " + test));
+    td.appendChild(s);
   }
   function showButton(tr, e, label) {
     var td = document.createElement("td"), btn = document.createElement("button");
@@ -828,7 +1287,8 @@
     b.textContent = state.evAll[kind] ? "Show fewer" : "Show all " + total + " " + label;
   }
   // ---------- GNSS NOTAMs in force that day (Launch's NMS-API files, archived by pipeline/gnss_notams.py)
-  var NT_OPEN = { test: true, interference: true };
+  var NT_SHORT = { test: "about announced GPS tests", interference: "about interference", satellite: "about satellite outages",
+                   equipment: "about ground equipment and procedures", other: "on other GNSS matters" };
   function ntTestUrl(id) {               // the FAA flight advisory for an announced test the NOTAM names, if that day has it
     var t = id && state.ev && (state.ev.tests || []).filter(function (x) { return x.id.replace(/ REV \d+$/, "") === id; })[0];
     return t ? t.url : null;
@@ -866,12 +1326,47 @@
     return name;
   }
   function ntDate(s) { return !s ? "–" : s === "PERM" ? "permanent" : fmtDay(s.slice(0, 10)); }
+  function ntStamp(s) { return !s ? "a time not given" : /^\d{4}-\d\d-\d\dT/.test(s) ? fmtDay(s.slice(0, 10)) + " " + s.slice(11, 16) + " UTC" : ntDate(s); }
   var ntIndex = null;                                 // the days with a NOTAM file (index.json); files start 18 Nov 2026
   function notamDays() {
     if (!ntIndex) ntIndex = fetch("/data/notams/index.json").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { return j && j.days ? j.days.map(function (d) { return d.day; }) : null; })
       .catch(function () { return null; });                   // no index: ask for the day's file as before
     return ntIndex;
+  }
+  // One notice: a closed line with its place, what it says in plain words and its dates. The notice in full is inside.
+  function noticeRow(r, dayEnd) {
+    function span(parent, text, title, cls) {
+      var e = document.createElement("span"); e.textContent = text; if (title) e.title = title; if (cls) e.className = cls;
+      parent.appendChild(e); return e;
+    }
+    var it = document.createElement("details"); it.className = "nt-item";
+    var sm = document.createElement("summary"), near = r.lat != null ? nearName(r.lat, r.lon) : null, code = r.location || r.fir;
+    var at = r.lat != null ? ll2(r.lat, r.lon) + (r.radius_nm ? ", radius " + (r.radius_nm >= 999 ? "999 NM (the whole region)" : r.radius_nm + " NM") : "") +
+        (r.geo === "text" ? " (from the notice's text; it has no Q line)" : " (Q line)") + (r.fir ? "; FIR " + r.fir : "")
+      : "No position in the notice" + (r.fir ? "; FIR " + r.fir : "");
+    span(sm, r.kind === "satellite" ? "GPS satellites" + (code ? " (" + code + ")" : "") : near ? "Near " + near + (code ? " (" + code + ")" : "") : code || "No location", at, "nt-place");
+    span(sm, NFNotams.phrase(r), null, "nt-phrase");
+    var dates = span(sm, r.ended_at ? "Ended " + ntDate(r.ended_at) : r.end === "PERM" ? "Permanent" : "In force to " + ntDate(r.end), null, "nt-dates");
+    if (r.issued && Date.parse(r.issued) >= dayEnd - 7 * 86400000) span(dates, " new this week", null, "nt-new");
+    it.appendChild(sm);
+    var hd = document.createElement("p"); hd.className = "nt-head";
+    var num = document.createElement("b"); num.textContent = r.number || "–";
+    num.title = ({ N: "New notice", R: "Replaces an earlier notice", C: "Cancels an earlier notice" }[r.type] || "Notice") +
+      (r.q_code ? "; Q-code " + r.q_code : "");
+    hd.appendChild(num);
+    if (r.copies.length) span(hd, " and " + r.copies.length + " cop" + (r.copies.length === 1 ? "y" : "ies"),
+      "Also issued as " + r.copies.map(function (c) { return c.number + " (" + c.location + ")"; }).join(", "));
+    span(hd, " · issued " + ntDate(r.issued) + " · from " + ntStamp(r.start) + " to " + ntStamp(r.end) + (r.schedule ? "; schedule " + r.schedule : "") +
+      (r.cancelled_by ? "; cancelled by " + r.cancelled_by : "") + (r.replaced_by ? "; replaced by " + r.replaced_by : ""));
+    var url = r.kind === "test" && ntTestUrl(r.test);
+    if (url) {
+      hd.appendChild(document.createTextNode(" · "));
+      var a = document.createElement("a"); a.href = url; a.rel = "noopener"; a.textContent = "FAA flight advisory " + r.test; hd.appendChild(a);
+    }
+    it.appendChild(hd);
+    var tx = document.createElement("div"); tx.className = "nt-text"; tx.textContent = r.text || ""; it.appendChild(tx);
+    return it;
   }
   function renderNotams() {
     var wrap = document.getElementById("nt-wrap"), nt = state.nt;
@@ -882,65 +1377,35 @@
     var dayEnd = Date.parse(nt.day + "T00:00:00Z") + 86400000;
     document.getElementById("nt-summary").textContent = nt.n + " NOTAM" + (nt.n === 1 ? "" : "s") + " that name GNSS were in force on " +
       fmtDay(nt.day) + (nt.groups < nt.n ? " (" + nt.groups + " once copies sent to several US centres count once)" : "") +
-      ". Newest first in each group; dates are UTC. Many are long-standing: a notice issued years ago and marked permanent still counts while it is in force." +
+      ". The newest come first in each group, and dates are in UTC. Many are old: a notice marked permanent counts for as long as it is in force. Open a line to read the notice in full." +
       (nt.lane_status && nt.lane_status !== "ok" ? " Launch's reading of the NOTAM service was not complete that day (" + nt.lane_status + ")." : "");
+    document.getElementById("nt-sum").textContent = ["test", "interference", "satellite", "equipment", "other"].map(function (k) {
+      var c = nt.notices.filter(function (r) { return r.kind === k; }).length;
+      return c ? c + " " + NT_SHORT[k] : "";
+    }).filter(Boolean).join(", ") + ".";
     var box = document.getElementById("nt-groups"); box.textContent = "";
     Object.keys(nt.kinds).forEach(function (k) {
       var rows = nt.notices.filter(function (r) { return r.kind === k; });
       if (!rows.length) return;
-      var det = document.createElement("details"); det.className = "nt-group"; det.open = !!NT_OPEN[k];
+      var det = document.createElement("details"); det.className = "nt-group";
       var sm = document.createElement("summary"); sm.textContent = nt.kinds[k] + " (" + rows.length + ")"; det.appendChild(sm);
       var list = document.createElement("div"); list.className = "nt-list"; list.id = "nt-list-" + k;
       list.setAttribute("data-tic-fold", "");  // a window about ten notices tall, with "Show all N" (tic-fold.js)
       list.setAttribute("aria-label", nt.kinds[k]);
-      function span(parent, text, title, cls) {
-        var e = document.createElement("span"); e.textContent = text; if (title) e.title = title; if (cls) e.className = cls;
-        parent.appendChild(e); return e;
-      }
-      rows.forEach(function (r, i) {
-        var it = document.createElement("div"); it.className = "nt-item";
-        var hd = document.createElement("div"); hd.className = "nt-head";
-        var b = document.createElement("b"); b.textContent = r.number || "–";
-        b.title = ({ N: "New notice", R: "Replaces an earlier notice", C: "Cancels an earlier notice" }[r.type] || "Notice") +
-          (r.q_code ? "; Q-code " + r.q_code : "");
-        hd.appendChild(b);
-        if (r.copies.length) span(hd, " and " + r.copies.length + " cop" + (r.copies.length === 1 ? "y" : "ies"),
-          "Also issued as " + r.copies.map(function (c) { return c.number + " (" + c.location + ")"; }).join(", "));
-        var near = r.lat != null ? nearName(r.lat, r.lon) : null;
-        span(hd, " · " + (r.location || r.fir || "no location") + (near ? ", near " + near : ""),
-          r.lat != null ? ll2(r.lat, r.lon) + (r.radius_nm ? ", radius " + (r.radius_nm >= 999 ? "999 NM (the whole region)" : r.radius_nm + " NM") : "") +
-            (r.geo === "text" ? " (from the notice's text; it has no Q line)" : " (Q line)") + (r.fir ? "; FIR " + r.fir : "")
-          : "No position in the notice" + (r.fir ? "; FIR " + r.fir : ""));
-        span(hd, " · issued " + ntDate(r.issued));
-        if (r.issued && Date.parse(r.issued) >= dayEnd - 7 * 86400000) span(hd, " new this week", null, "nt-new");
-        span(hd, " · " + (r.ended_at ? "ended " + ntDate(r.ended_at) : r.end === "PERM" ? "permanent" : "in force to " + ntDate(r.end)),
-          "From " + (r.start || "–") + " to " + (r.end || "–") + (r.schedule ? "; schedule " + r.schedule : "") +
-          (r.cancelled_by ? "; cancelled by " + r.cancelled_by : "") + (r.replaced_by ? "; replaced by " + r.replaced_by : ""));
-        var url = r.kind === "test" && ntTestUrl(r.test);
-        if (url) {
-          hd.appendChild(document.createTextNode(" · "));
-          var a = document.createElement("a"); a.href = url; a.rel = "noopener"; a.textContent = "FAA flight advisory " + r.test; hd.appendChild(a);
-        }
-        it.appendChild(hd);
-        var t = (r.text || "").replace(/\s+/g, " ").trim(), tx;
-        if (t.length <= 160) { tx = document.createElement("div"); tx.textContent = t; }
-        else {
-          tx = document.createElement("details");
-          var s = document.createElement("summary"); s.textContent = t.slice(0, 140).replace(/\s+\S*$/, "") + " …"; tx.appendChild(s);
-          tx.appendChild(document.createTextNode(r.text));
-        }
-        tx.className = "nt-text"; it.appendChild(tx);
-        list.appendChild(it);
-      });
       det.appendChild(list);
+      det.addEventListener("toggle", function () {          // a group's notices are drawn when it is first opened
+        if (det.open && !list.children.length) rows.forEach(function (r) { list.appendChild(noticeRow(r, dayEnd)); });
+      });
       box.appendChild(det);
     });
     var note = document.getElementById("nt-note"); note.textContent = nt.source_note + " ";
-    note.appendChild(document.createTextNode("The groups are Noisefloor's reading aid from each notice's own words, not an FAA or ICAO category. "));
-    var l1 = document.createElement("a"); l1.href = nt.from; l1.rel = "noopener"; l1.textContent = "Launch's file for the day"; note.appendChild(l1);
+    note.appendChild(document.createTextNode("The groups and the short phrases are Noisefloor's reading aid, drawn from each notice's own words. They are not FAA or ICAO categories. "));
+    var l1 = document.createElement("a"); l1.href = nt.from; l1.rel = "noopener"; l1.textContent = "Cordon's file for the day"; note.appendChild(l1);
     note.appendChild(document.createTextNode(" (how notices are chosen) and "));
     var l2 = document.createElement("a"); l2.href = "https://github.com/metacog-osint/noise-floor/releases/tag/declared-data"; l2.textContent = "Noisefloor's archive copy";
-    note.appendChild(l2); note.appendChild(document.createTextNode("."));
+    note.appendChild(l2); note.appendChild(document.createTextNode(". Where the notices come from: "));
+    var l3 = document.createElement("a"); l3.href = "https://cordon.theintelligence.company/"; l3.textContent = "Cordon"; note.appendChild(l3);
+    note.appendChild(document.createTextNode(" reads the FAA NOTAM service and keeps the ones that name GNSS, and Noisefloor copies Cordon's day files."));
   }
   function renderEvents() {
     var ev = state.ev, rows = evRows(), jam = emeasure() === "jam";
@@ -948,8 +1413,9 @@
         burstBody = document.querySelector("#ev-burst tbody"), sbasEl = document.getElementById("ev-sbas");
     document.getElementById("ev-day").textContent = fmtDay(state.day);
     document.getElementById("ev-anom-h").textContent = jam ? "Anomalies, severe GPS error (93 m)" : "Anomalies, accuracy (10 m)";
-    document.getElementById("ev-burst-wrap").hidden = !jam;
-    document.getElementById("ev-sbas-wrap").hidden = jam;
+    document.getElementById("anomaly-list").hidden = !ev;
+    document.getElementById("burst-list").hidden = !ev || !jam;
+    document.getElementById("ev-sbas-wrap").hidden = !ev || jam;
     anomBody.textContent = ""; burstBody.textContent = ""; sbasEl.textContent = "";
     document.getElementById("ev-body").hidden = !ev;
     if (!ev) { sum.textContent = state.evLoading ? "Loading events…" : "No event data for this day."; return; }
@@ -958,11 +1424,18 @@
     rows.anomAll.forEach(function (e) { n[e.tier]++; });
     var parts = [];
     if (ev.anomaly_note) parts.push("Anomalies need at least 5 earlier days for a baseline; this day has " + ev.baseline_days + ".");
-    else parts.push("Compared with the same hour on " + ev.baseline_days + " earlier days: " + n.major + " major, " + n.notable +
-                    " notable and " + n.minor + " minor anomaly events on this measure.");
-    if (jam) parts.push(ev.bursts.length + " bursts" + (ev.burst_basis === "within day" ? " (judged against the day's own level: fewer than 5 earlier days)." : "."));
+    else parts.push("Compared with the same hour on " + ev.baseline_days + " earlier days, there were " + n.major + " major, " + n.notable +
+                    " notable and " + n.minor + " minor events on this measure.");
+    if (jam) parts.push("There " + (ev.bursts.length === 1 ? "was 1 short burst" : "were " + ev.bursts.length + " short bursts") + (ev.burst_basis === "within day" ? ", judged against the day's own level because fewer than 5 earlier days are on file." : "."));
     else { var nS = sbasSplit(ev.sbas).main.length; parts.push(nS ? "SBAS flags: " + nS + "." : "No SBAS flags."); }
     sum.textContent = parts.join(" ");
+    // each closed row says how many it holds and which one leads
+    var topA = rows.anomAll[0], topB = rows.burstAll[0], nMost = sbasSplit(ev.sbas).main.length;
+    document.getElementById("ev-anom-sum").textContent = !topA ? (ev.anomaly_note ? "No baseline yet for this day." : "None on this measure.")
+      : rows.anomAll.length + (rows.anomAll.length === 1 ? " event: " : " events. The largest: ") + evPlace(topA) + ", up to " + topA.peak.toFixed(0) + "% of aircraft.";
+    document.getElementById("ev-burst-sum").textContent = !topB ? "None on this day."
+      : rows.burstAll.length + (rows.burstAll.length === 1 ? " burst: " : " bursts. The largest: ") + evPlace(topB) + ", " + topB.peak + " aircraft at once.";
+    document.getElementById("ev-sbas-sum").textContent = nMost ? nMost + (nMost === 1 ? " flag" : " flags") + " on this day." : "None outside the areas flagged on most days.";
     var testsEl = document.getElementById("ev-tests"); testsEl.textContent = "";
     if (ev.tests && ev.tests.length) {
       testsEl.appendChild(document.createTextNode("Announced GPS tests this day (FAA flight advisories): "));
@@ -978,10 +1451,9 @@
 
     rows.anom.forEach(function (e) {
       var tr = document.createElement("tr"), w = when(state.day, e.h0 * 60, e.h1 * 60 + 59);
-      cell(tr, TIER[e.tier]); cell(tr, w[1]); cell(tr, evWhere(e)).title = ll2(e.lat, e.lon);
+      cell(tr, TIER[e.tier]); cell(tr, w[1]);
+      var at = cell(tr, evWhere(e)); at.title = ll2(e.lat, e.lon); eventNote(at, e.m === "jam" ? e.hs : null, e.test);
       cell(tr, e.regions, "num"); cell(tr, e.peak.toFixed(0) + "%", "num"); cell(tr, "+" + e.excess.toFixed(0) + " pts", "num");
-      heavyCell(tr, e.m === "jam" ? e.hs : null);
-      cell(tr, e.test || "–", e.test ? "" : "mut");
       showButton(tr, e, TIER[e.tier] + " anomaly at " + w[0]); anomBody.appendChild(tr);
     });
     var shown = state.evAll.anom ? rows.anomAll.length : rows.anom.length;
@@ -992,13 +1464,17 @@
 
     rows.burst.forEach(function (e) {
       var tr = document.createElement("tr"), w = when(state.day, mins(e.t0), mins(e.t1));
-      cell(tr, w[1]); cell(tr, evWhere(e)).title = ll2(e.lat, e.lon); cell(tr, e.peak, "num"); cell(tr, e.regions, "num");
-      heavyCell(tr, e.hs);
-      cell(tr, e.test || "–", e.test ? "" : "mut");
+      cell(tr, w[1]); var at = cell(tr, evWhere(e)); at.title = ll2(e.lat, e.lon); eventNote(at, e.hs, e.test);
+      cell(tr, e.peak, "num"); cell(tr, e.regions, "num");
       showButton(tr, e, "burst at " + w[0]); burstBody.appendChild(tr);
     });
     document.getElementById("ev-burst-note").textContent = rows.burstAll.length ? "Ranked by peak aircraft." : "No bursts on this day.";
     moreButton("ev-burst-more", "burst", rows.burst.length, rows.burstAll.length, "bursts");
+    var swx = document.getElementById("ev-swx"), swxLine = document.getElementById("ev-swx-line");
+    if (window.SwxHours && swx && swxLine) {          // one line for the day: every event on this list is from the same UTC day
+      swxLine.setAttribute("data-swx-day", state.day);
+      window.SwxHours.fillAll(swx).then(function () { swx.hidden = false; });
+    }
 
     if (!jam) {
       var sp = sbasSplit(ev.sbas), rk = Object.keys(sp.routine);
@@ -1060,12 +1536,39 @@
     var r = document.querySelector('input[name="measure"][value="' + v + '"]');
     if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
   }
+  function keyLayers(el) {                             // the other layers that are on, each with its panel swatch (map-layers.js)
+    if (!window.NFLayers) return;
+    var own = { "lyr-sps": 1, "lyr-sn": 1, "lyr-ia": 1, "lyr-dn": 1 };   // these draw their own rows above (spsLegend, map-swx.js)
+    var rows = NFLayers.keyRows(document, state.hour >= 0, function (l) { return l.hour === true || (l.box === "lyr-hot" && hotFollows()); })
+      .filter(function (r) { return !own[r.box]; });
+    if (!rows.length) return;
+    var br = document.createElement("span"); br.className = "lg-break"; el.appendChild(br);
+    rows.forEach(function (r) {
+      var s = document.createElement("span"); s.className = "lg-lyr"; s.appendChild(r.swatch); s.appendChild(document.createTextNode(r.name)); el.appendChild(s);
+    });
+  }
+  function hourKey(el) {                               // with an hour chosen: which hour, and whether the cells follow it
+    if (state.hour < 0 || !state.day) return;
+    var hd = document.createElement("span"); hd.className = "lg-h";
+    hd.textContent = "Hour containing " + hourText(state.day, state.hour) + ". Rows marked “whole day” do not follow the hour.";
+    el.appendChild(hd);
+    var w = cellWhy(), n = document.createElement("span"); n.className = "lg-note";
+    n.textContent = state.measure === "spf" ? "Spoofing regions and crosses: whole day (no hour files)."
+      : cellHour() >= 0 ? "Aircraft cells: this hour." : "Aircraft cells: whole day" + (w ? ", " + w : "") + ".";
+    el.appendChild(n);
+    var br = document.createElement("span"); br.className = "lg-break"; el.appendChild(br);
+  }
   function renderLegend() {
     var m = MEASURES[state.measure], el = document.getElementById("map-legend");
     panelSummary();
     el.textContent = "";
+    var mx = document.getElementById("map-export");
+    if (mx) { mx.hidden = state.measure === "spf"; document.getElementById("mx-msg").textContent = ""; }
+    hourKey(el);
     if (state.measure === "spf") {
       spsLegend(el, null);
+      if (swx) swx.legend(el);
+      keyLayers(el);
       document.getElementById("map-measure-note").textContent = "Spoofing view: the GPS-error colours are off. Each region about 300 km " +
         "across is shaded by the share of its aircraft-hours spent in active spoofing episodes" + (spsPooled() ? " over the 7 days to the day shown" : "") +
         ", counted where the aircraft really were. A bold dashed outline marks a region above its own usual level (at least twice its median " +
@@ -1073,19 +1576,24 @@
         "region for its numbers; click it to draw lines to where its aircraft were shown. The timeline below still counts GPS-error cells.";
       return;
     }
-    var items = (state.measure === "miss" ? [] : [["low", "Low coverage (3–4 aircraft)"]])
+    var items = (state.measure === "miss" ? [] : cellHour() >= 0 ? [["under", "Fewer than 5 aircraft this hour (hatched)"]] : [["low", "Low coverage (3–4 aircraft)"]])
       .concat([["quiet", m.classes[0]]]).concat(m.classes.slice(1).map(function (t, i) { return [i, t]; }));
     items.forEach(function (it) {
       var s = document.createElement("span"), sw = document.createElement("i");
-      sw.style.background = it[0] === "low" ? colors.low : it[0] === "quiet" ? colors.quiet : colors.ramp[it[0]];
+      if (it[0] === "under") sw.className = "sw-under";
+      else sw.style.background = it[0] === "low" ? colors.low : it[0] === "quiet" ? colors.quiet : colors.ramp[it[0]];
       s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); el.appendChild(s);
     });
-    if (state.spsShow && spsRows()) spsLegend(el, "Spoofed share of aircraft-hours" + (spsPooled() ? ", 7 days" : "") + ":");
+    if (state.spsShow && spsRows()) spsLegend(el, "Spoofed share of aircraft-hours" + (spsPooled() ? ", 7 days" : state.hour >= 0 ? ", whole day" : "") + ":");
+    if (swx) swx.legend(el);
+    keyLayers(el);
     var cap = document.getElementById("map-measure-note");
     cap.textContent = state.measure === "miss"
       ? "Aircraft in the cell today against its median over its previous 14 days (days without traffic count as zero; shown where that median is 10 or more). Strong jamming can stop aircraft sending a position at all, so they vanish instead of showing as degraded. Weekends, holidays, airspace closures and receiver outages also lower counts."
       : state.measure === "chg"
       ? "Today's share with severe GPS error minus the cell's own median over its previous 14 days with traffic. Persistent hotspots fade; new or growing activity stands out."
+      : state.measure === "jam" && cellHour() >= 0
+      ? "Replay by hour: cells where at least one aircraft had severe GPS error in the hour shown, live aircraft only. A lower bound, never an alert."
       : state.measure === "jam"
       ? (state.raw ? "Raw: includes aircraft still degraded after leaving interference (comparable with GPSJam)."
                    : "Live: aircraft still degraded after leaving interference elsewhere are left out.")
@@ -1174,6 +1682,14 @@
       return;
     }
     var drawn = cellList.filter(function (c) { var e = evaluate(c.d); return e && e.share !== null; }).length;
+    if (cellHour() >= 0) {                             // hour replay: what this hour shows
+      var hu = cellList.filter(function (c) { return c.d[1] < HOUR_FLOOR; }).length;
+      el.textContent = "Hour containing " + pad(cellHour()) + ":00–" + pad(cellHour()) + ":59 UTC: " + cellList.length.toLocaleString() +
+        " cells with severe GPS error · " + drawn.toLocaleString() + " with 5 or more aircraft · " + hu.toLocaleString() + " under that, hatched";
+      var ah = document.getElementById("map-download"); ah.href = "/data/hours/" + state.day + ".json"; ah.textContent = "Download hours " + state.day + " (JSON, ODbL)";
+      document.getElementById("map-day-note").textContent = "Replay, not live";
+      return;
+    }
     var hot = cellList.filter(function (c) { var e = evaluate(c.d); return e && typeof e.cls === "number" && e.cls >= 2; }).length;
     el.textContent = drawn.toLocaleString() + (state.measure === "miss" ? " cells with a usual count of " + MISS_MIN + " or more" : " cells with 5 or more aircraft") +
       " · " + hot.toLocaleString() + " in the top two classes";
@@ -1184,8 +1700,8 @@
   function hashFor() {
     var c = map.getCenter();
     return "#day=" + state.day + "&m=" + state.measure + (state.raw ? "&raw=1" : "") + (imagery.on ? "&img=esri" : "") + (radar.on ? "&rad=1" : "") +
-           (state.spoofShow ? "&sp=1" : "") + (state.spsShow ? "&ss=1" : "") + (state.sps7 ? "&s7=1" : "") + (state.cygShow ? "&cy=1" : "") + (state.nisShow ? "&ni=1" : "") + (state.s6Show ? "&s6=1" : "") + (state.smapShow ? "&sm=1" : "") + (state.c2Show ? "&c2=1" : "") + (state.s1Show ? "&s1=1" : "") +
-           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.rnShow ? "&rn=1" : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
+           (state.hotShow ? "" : "&ht=0") + (state.spoofShow ? "&sp=1" : "") + (state.spsShow ? "&ss=1" : "") + (state.sps7 ? "&s7=1" : "") + (state.cygShow ? "&cy=1" : "") + (state.nisShow ? "&ni=1" : "") + (state.s6Show ? "&s6=1" : "") + (state.swmShow ? "&sw=1" : "") + (state.smapShow ? "&sm=1" : "") + (state.c2Show ? "&c2=1" : "") + (state.s1Show ? "&s1=1" : "") +
+           (state.lsShow ? "&ls=1" : "") + (state.rtShow ? "&rt=1" : "") + (state.rnShow ? "&rn=1" : "") + (state.sdShow ? "&sd=1" : "") + (state.sxShow ? "&sx=1" : "") + (state.hour >= 0 ? "&hr=" + state.hour : "") + (state.sel && window.NFSelect ? "&sel=" + window.NFSelect.toHash(state.sel) : "") + (swx ? swx.hash() : "") + "&v=" + c.lat.toFixed(2) + "," + c.lng.toFixed(2) + "," + map.getZoom();
   }
   function writeHash() { if (state.day) history.replaceState(null, "", hashFor()); }
 
@@ -1215,27 +1731,49 @@
   }
 
   var layerIndex = {};                                 // days with spoofing / CYGNSS / NISAR files (data/<kind>/index.json)
-  function layerFor(kind, day) {                       // the day's file, or for CYGNSS the newest day up to 3 days before
+  function pickDay(kind, day) {                        // the day's file, or for CYGNSS the newest day up to 3 days before
     var idx = layerIndex[kind] || [];
     var pick = idx.indexOf(day) >= 0 ? day : null;
     if (!pick && kind === "nisar" && idx.length) {     // NISAR files are snapshots of every site so far: the newest one
       var before = idx.filter(function (d) { return d <= day; });   // up to the day, else the oldest (it holds the history)
       pick = before.length ? before[before.length - 1] : idx[0];
     }
-    if (!pick && (kind === "cygnss" || kind === "s6" || kind === "smap" || kind === "cosmic2" || kind === "limbs4" || kind === "roti")) {   // they run days behind: the newest file up to 3 days before
+    if (!pick && (kind === "cygnss" || kind === "s6" || kind === "smap" || kind === "cosmic2" || kind === "limbs4" || kind === "roti" || kind === "sonde")) {   // they run days behind: the newest file up to 3 days before
       for (var k = 1; k <= 3 && !pick; k++) {
         var d = new Date(Date.parse(day + "T00:00:00Z") - k * 86400000).toISOString().slice(0, 10);
         if (idx.indexOf(d) >= 0) pick = d;
       }
     }
-    if (!pick && kind === "s1") {                      // 28-day windows: the newest file up to 7 days before
+    if (!pick && (kind === "s1" || kind === "swarm")) {   // 28-day and 8-day windows: the newest file up to 7 days before
       for (var k1 = 1; k1 <= 7 && !pick; k1++) {
         var d1 = new Date(Date.parse(day + "T00:00:00Z") - k1 * 86400000).toISOString().slice(0, 10);
         if (idx.indexOf(d1) >= 0) pick = d1;
       }
     }
+    return pick;
+  }
+  // layer-cache: begin (tests/test_map_layer_cache.mjs runs this block)
+  // One request per layer file: loadLayers() runs again as each layer's index arrives (about a dozen times on
+  // opening the page) and on every day, hour or layer change, so the file's promise is kept and shared. A file that
+  // was missing or failed is asked for again next time; a kept file is read again after 10 minutes (today's files
+  // grow during the day). At most 60 files are kept.
+  var LAYER_KEEP_MS = 10 * 60 * 1000, LAYER_KEEP_MAX = 60, layerFiles = {}, layerFileOrder = [];
+  function layerFile(url) {
+    var now = Date.now(), hit = layerFiles[url];
+    if (hit && now - hit.at < LAYER_KEEP_MS) return hit.p;
+    var p = fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    layerFiles[url] = { p: p, at: now };
+    var at = layerFileOrder.indexOf(url); if (at >= 0) layerFileOrder.splice(at, 1);
+    layerFileOrder.push(url);
+    while (layerFileOrder.length > LAYER_KEEP_MAX) delete layerFiles[layerFileOrder.shift()];
+    p.then(function (j) { if (j === null && layerFiles[url] && layerFiles[url].p === p) delete layerFiles[url]; });
+    return p;
+  }
+  // layer-cache: end
+  function layerFor(kind, day) {
+    var pick = pickDay(kind, day);
     if (!pick) return Promise.resolve(null);
-    return fetch("/data/" + kind + "/" + pick + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    return layerFile("/data/" + kind + "/" + pick + ".json");
   }
   // ---------- NISAR sites: repeat L-band emitter sites from nisar_rfi export (leads, not attribution)
   var NIS_WINDOW_DAYS = 30, NIS_MIN_RING_KM = 10, nisCache = { doc: null, day: null, list: [] };
@@ -1425,22 +1963,109 @@
     if (!state.rtShow || !state.rt || !state.rt.stations) return null;
     var best = null, bd = 81;
     state.rt.stations.forEach(function (st) {
-      if (st.max_p95 == null) return;
+      if (!rotiVal(st)) return;
       var q = map.latLngToContainerPoint([st.lat, st.lon]), d = (q.x - pt.x) * (q.x - pt.x) + (q.y - pt.y) * (q.y - pt.y);
       if (d < bd) { bd = d; best = st; }
     });
     return best;
   }
+  // a station's value for the map's hour (map-swx.js rotiPick): that hour's 95th percentile, or with no hour the day's highest
+  function rotiVal(st) {
+    var S = window.NFMapSwx;
+    return S && S.rotiPick ? S.rotiPick(st, state.hour) : st && st.max_p95 != null ? { v: st.max_p95, hour: st.hour, whole: true } : null;
+  }
   function describeRoti(st) {
     var day = state.rt.day, out = [["", "IGS station " + st.id + (st.place ? " · " + st.place : "")]];
-    out.push(["ROTI (95th pct)", st.max_p95.toFixed(2) + " TECU/min, highest hour" + (day !== state.day ? " (" + fmtDay(day) + ")" : "")]);
-    out.push(["Hour", hourText(day, st.hour)]);
-    if (st.lst != null) out.push(["Local solar time", "about " + solarText(st.lst)]);
+    var pk = rotiVal(st) || { v: st.max_p95, hour: st.hour, whole: true };
+    out.push(["ROTI (95th pct)", pk.v.toFixed(2) + " TECU/min, " + (pk.whole ? "highest hour" : "the hour chosen") + (day !== state.day ? " (" + fmtDay(day) + ")" : "")]);
+    out.push(["Hour", hourText(day, pk.hour)]);
+    if (!pk.whole && st.max_p95 != null) out.push(["Day's highest", st.max_p95.toFixed(2) + " TECU/min, " + hourText(day, st.hour)]);
+    if (st.lst != null) out.push(["Local solar time", "about " + solarText(((st.lst + pk.hour - st.hour) % 24 + 24) % 24)]);   // lst is for the day's highest hour
     var hrs = st.p95.map(function (v, i) { return v == null ? null : [i, v]; }).filter(Boolean)
       .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4).sort(function (a, b) { return a[0] - b[0]; });
     out.push(["Highest hours (UTC)", hrs.map(function (x) { return pad(x[0]) + "h " + x[1].toFixed(2); }).join(", ")]);
     out.push(["Hours with values", st.hours + " of 24"]);
     out.push(["", "A TEC fluctuation index, not an S4 value; dashed ring: about 550 km"]);
+    return out;
+  }
+  // ---------- weather balloons (radiosondes): tools/sonde_daily.py, from SondeHub (CC BY-SA 2.0). A launch ring per site,
+  // a dot where a climbing sonde lost its GPS fix, a diamond where a spoofed sonde was told it was, dashed back to where
+  // it last had a trusted fix (hollow when the false position kept moving: its median); a ring round a diamond: matched to an
+  // aircraft spoofing cluster of about the same time (within 1 km, or the cluster's own 90% radius if larger).
+  function sondeMarks() {
+    if (!state.sd || !state.sd.flights) return [];
+    if (state.sd.marks) return state.sd.marks;
+    var out = [], sites = {};
+    state.sd.flights.forEach(function (f, i) {
+      var k = f.site;
+      if (!sites[k]) { sites[k] = { kind: "launch", key: "L" + k, lat: f.launch_at[0], lon: f.launch_at[1], flights: [] }; out.push(sites[k]); }
+      sites[k].flights.push(f);
+      if (f.fix_loss && f.fix_loss.length) out.push({ kind: "loss", key: "F" + i, lat: f.fix_loss[0].at[0], lon: f.fix_loss[0].at[1], f: f });
+      (f.spoofing || []).forEach(function (e, j) {
+        if (e.type !== "spoofed") return;               // a held episode (frozen where the fix was lost) counts as jamming, not spoofing
+        e.points.forEach(function (p, n) {
+          if (!p.held) out.push({ kind: "spoof", key: "S" + i + "." + j + "." + n, lat: p.lat, lon: p.lon, f: f, e: e, p: p, before: e.before });
+        });
+        if (!e.points.length)                           // the false position kept moving: one hollow diamond at its median
+          out.push({ kind: "spoof", key: "S" + i + "." + j + ".m", lat: e.false_at[0], lon: e.false_at[1], f: f, e: e, before: e.before,
+                     p: { moving: true, frames: e.frames, gps_alt_m: (e.gps_alt_m[0] + e.gps_alt_m[1]) / 2, adsb: e.adsb } });
+      });
+    });
+    state.sd.marks = out;
+    return out;
+  }
+  function sondeAt(pt) {                               // the weather balloon mark within 9 px of a container point
+    if (!state.sdShow) return null;
+    var best = null, bd = 81;
+    sondeMarks().forEach(function (m) {
+      var q = map.latLngToContainerPoint([m.lat, m.lon]), d = (q.x - pt.x) * (q.x - pt.x) + (q.y - pt.y) * (q.y - pt.y);
+      if (d <= bd) { bd = d; best = m; }                // later marks (losses, spoof points) win over the launch ring
+    });
+    return best;
+  }
+  function sondeFlightLine(f) {
+    var cls = { clean: "clean", jammed: "GPS fix lost", spoofed: "spoofed", unusable: "too few frames", flagged: "flagged, track not read" }[f["class"]] || f["class"];
+    return [f.sounding + " " + f.serial, cls + (f.jammed && f.spoofed ? " and GPS fix lost" : "") + ", top " + (f.max_alt_m / 1000).toFixed(1) + " km" +
+      (f.top_sats != null ? ", " + f.top_sats + " satellites there" : "")];
+  }
+  function describeSonde(m) {
+    var day = state.sd.day, out = [];
+    if (m.kind === "launch") {
+      var f0 = m.flights[0];
+      out.push(["", "Weather balloon site " + f0.site_name + (f0.role === "control" ? " (control site)" : "") + " · " + fmtDay(day)]);
+      m.flights.forEach(function (f) { out.push(sondeFlightLine(f)); });
+      return out;
+    }
+    var f = m.f;
+    out.push(["", "Weather balloon from " + f.site_name + (f.role === "control" ? " (control site)" : "")]);
+    out.push(sondeFlightLine(f));
+    if (m.kind === "loss") {
+      var l = f.fix_loss[0];
+      out.push(["GPS fix lost", l.start.slice(11, 16) + " UTC at about " + (l.onset_alt_m / 1000).toFixed(1) + " km (" + (l.onset_from === "pressure" ? "from its pressure" : "GPS") +
+        "), " + l.sats_before + " satellites before, for " + Math.round(l.seconds / 60) + " min"]);
+      if (f.fix_loss.length > 1) out.push(["Later losses", (f.fix_loss.length - 1) + ""]);
+      out.push(["", "At that height its radio horizon is about " + Math.round(4.12 * Math.sqrt(l.onset_alt_m)) + " km"]);
+      return out;
+    }
+    var e = m.e, p = m.p, ks = Object.keys(e.kinds).map(function (k) {
+      return { pressure: "GPS height against its own pressure", cold_low: "stratospheric cold near the ground", warm_high: "warm air high up",
+               jump: "a jump faster than any wind", frozen: "a frozen position while it climbed" }[k] || k; });
+    out.push(["Told it was here", e.first.slice(11, 16) + "–" + e.last.slice(11, 16) + " UTC, " + p.frames + (p.moving ? " frames; the false position kept moving, this is its median" : " frames at this point") +
+      ", GPS height " + (p.gps_alt_m / 1000).toFixed(1) + " km"]);
+    if (m.before) {                                    // this point's own distance (an episode can hold several points)
+      var R = Math.PI / 180, a1 = m.before[0] * R, a2 = m.lat * R, dl = (m.lon - m.before[1]) * R,
+          dk = 6371 * Math.acos(Math.min(1, Math.sin(a1) * Math.sin(a2) + Math.cos(a1) * Math.cos(a2) * Math.cos(dl)));
+      out.push(["Distance", (dk < 10 ? dk.toFixed(1) : Math.round(dk)) + " km from its last trusted fix"]);
+    }
+    if (e.pressure_alt_m) out.push(["Pressure says", (e.pressure_alt_m[0] / 1000).toFixed(1) + "–" + (e.pressure_alt_m[1] / 1000).toFixed(1) + " km"]);
+    if (e.temp_c) out.push(["Temperature", e.temp_c[0] + " to " + e.temp_c[1] + " °C"]);
+    out.push(["Why it is false", ks.join("; ")]);
+    var km = function (d) { return d < 10 ? d.toFixed(1) : Math.round(d) + ""; };
+    if (p.adsb) out.push(["Aircraft spoofing", p.adsb.matched ? (p.adsb.dist_km < 0.05 ? "inside" : "within " + km(p.adsb.dist_km) + " km of") + " a cluster (" + p.adsb.cluster_episodes +
+      (p.adsb.cluster_episodes === 1 ? " episode" : " episodes") +
+      (p.adsb.lead_min != null ? "; the balloon " + (p.adsb.lead_min >= 0 ? p.adsb.lead_min + " min before the first aircraft" : -p.adsb.lead_min + " min after the first aircraft") : "") + ")"
+      : "nearest cluster " + km(p.adsb.dist_km) + " km away"]);
+    out.push(["", "Dashed line: back to where it last had a trusted fix"]);
     return out;
   }
   function nisAt(pt) {                                 // the visible site within 9 px of a container point
@@ -1568,16 +2193,25 @@
     if (state.s6Show) parts.push(state.s6 ? "Sentinel-6 " + fmtDay(state.s6.day) + ": " + state.s6.raised_cells + " cells raised (score " +
       state.s6.threshold.toFixed(2) + " or more). Each cell, about 300 km across, is scored by how often the Sentinel-6A satellite's own GPS receiver " +
       "lost signal strength on all its links at once while it could see the cell, from up to 3,800 km away. Shading deepens with the score; outlined cells score 0.4 or more. It shows regions, not a transmitter site, " +
-      "and reaches 66°N. On 21 test days it separated jammed from clean areas about as well as CYGNSS does, but it rated the Gulf raised all year " +
-      "and did not show the spring 2026 rise there (see Validation). Source: Copernicus Sentinel-6A (PO.DAAC); contains modified Copernicus Sentinel data."
+      "and reaches 66°N. Read it as a map of where interference usually is. It says little about this particular day: on 23 test days, an average of " +
+      "the other days matched aircraft reports better than the day's own map did. It almost never marks Myanmar, where aircraft often find interference, " +
+      "and it did not show the Gulf's spring 2026 rise (see Validation). Source: Copernicus Sentinel-6A (PO.DAAC); contains modified Copernicus Sentinel data."
       : "No Sentinel-6 file within 3 days of this day (it runs about three days behind)." + nearest("s6", state.day));
+    if (state.swmShow) parts.push(state.swm ? "Swarm, " + state.swm.days.length + " days to " + fmtDay(state.swm.day) + ": " + state.swm.strong_cells +
+      " cells where GPS signals were " + state.swm.strong_db + " dB or more weaker than usual (darker) and " + state.swm.raised_cells + " where they were " + state.swm.raised_db +
+      " to " + state.swm.strong_db + " dB weaker. Each cell averages the passes of ESA's three Swarm satellites within " + state.swm.radius_km.toLocaleString() + " km, so it shows " +
+      "regions, not a transmitter site. It measures added noise in the GPS bands (L1, L2 or both) and can't tell a jammer from a radar. Hatched cells are within " +
+      state.swm.reach_km.toLocaleString() + " km of a strong area and can't be judged. Unmarked areas may still have weaker interference: in tests it missed the jamming aircraft " +
+      "reported near Myanmar (see Validation). Data provided by the European Space Agency (ESA). © ESA " + state.swm.day.slice(0, 4) + "."
+      : "No Swarm file within 7 days of this day (it runs about three days behind, and earlier days are only partly filled)." + nearest("swarm", state.day));
     if (state.c2Show) parts.push(state.c2 ? "COSMIC-2 " + fmtDay(state.c2.day) + ": " + state.c2.raised_cells + " cells raised (score " +
       state.c2.threshold.toFixed(2) + " or more). Each cell, about 300 km across, is scored by how often the interference index UCAR computes " +
       "for the COSMIC-2 satellites' GPS navigation antennas was raised while a satellite could see the cell, from up to 2,500 km away " +
       "(the forward antenna counts cells ahead, the backward one cells behind). Shading deepens with the score; outlined cells score 0.35 or more. " +
       "It covers about 45°S to 45°N and shows regions, not transmitter sites; north of the orbit (24°) a region can sit too far north or south. " +
-      "On 21 test days it separated jammed from clean areas well and followed the Gulf's spring 2026 rise, but within " +
-      "a region it doesn't track which days aircraft see interference (see Validation). " +
+      "Read it as a map of where interference usually is. It says little about this particular day: on 23 test days, an average of the other days " +
+      "matched aircraft reports as well as the day's own map did. Its scores rose in the Gulf when aircraft were jammed there in 2026, but it also marks " +
+      "the Gulf on most clean days. It misses most of the interference north of about 32°N (see Validation). " +
       "Source: UCAR COSMIC-2 (CDAAC), CC BY 4.0."
       : "No COSMIC-2 file within 3 days of this day (it runs about a day behind)." + nearest("cosmic2", state.day));
     if (state.lsShow) parts.push(state.ls ? "Limb S4 " + fmtDay(state.ls.day) + ": limb S4 measured along radio-occultation paths, which reads higher than a " +
@@ -1590,7 +2224,9 @@
       : "No limb S4 file within 3 days of this day (it runs about a day behind)." + nearest("limbs4", state.day));
     if (state.rtShow) parts.push(state.rt ? "Ground ROTI " + fmtDay(state.rt.day) + ": ROTI, a measured TEC fluctuation index at fixed stations, " +
       "in TECU/min: a proxy for ionospheric irregularities, not an S4 value and never read against S4 alert levels. Each dot is an IGS station " +
-      "with its highest hourly 95th percentile; larger, darker dots mark 0.25, 0.5, 1 and 2 TECU/min (display steps, not alert levels). " +
+      (state.hour >= 0 ? "with its 95th percentile in the hour chosen (" + pad(state.hour) + ":00–" + pad(state.hour) + ":59 UTC" +
+        (state.rt.day !== state.day ? " on " + fmtDay(state.rt.day) : "") + "; a station with no value in that hour is left off)"
+        : "with its highest hourly 95th percentile") + "; larger, darker dots mark 0.25, 0.5, 1 and 2 TECU/min (display steps, not alert levels). " +
       "The dashed ring is about where its GPS and Galileo paths above 30° cross 350 km. Checked against INGV eSWua ground receivers on " +
       "25 held-out days (AUC 0.887; see Validation)." + ((state.rt.missing || []).length ? " Not posted in time: " + state.rt.missing.join(", ") + "." : "") +
       " Source: International GNSS Service (IGS) and the station operators, via BKG."
@@ -1604,6 +2240,17 @@
       : state.rn ? "1 Hz ROTI: no current reading. Noisefloor's file has no one-minute window from the last 90 minutes" +
         (state.rn.end ? " (the newest ended " + String(state.rn.end).slice(11, 16) + " UTC on " + fmtDay(String(state.rn.end).slice(0, 10)) + ")" : "") +
         ". That is not a quiet reading." : "1 Hz ROTI: loading.");
+    if (state.sdShow) parts.push(state.sd ? "Weather balloons " + fmtDay(state.sd.day) +
+      (state.sd.partial ? " so far (to " + state.sd.through.slice(11, 16) + " UTC; the whole day replaces it the next morning)" : "") +
+      ": " + state.sd.counts.flights + " radiosonde flights from " +
+      state.sd.sites.filter(function (x) { return x.flights; }).length + " sites heard by SondeHub's receivers; " + (state.sd.counts.with_fix_loss || 0) +
+      " lost their GPS fix while climbing (dots, with the height) and " + (state.sd.counts.spoofed || 0) + " spoofed (diamonds: where they were told they were, " +
+      "dashed back to their last trusted fix, hollow where the false position kept moving; a ring: matched to an aircraft spoofing cluster of about the same time). " +
+      "A sonde checks itself: its pressure, " +
+      "temperature and climb rule out positions it can't have. Only sites SondeHub hears are shown (no Russian, Belarusian or Iranian sondes), " +
+      "one or two flights a day each. See Validation. Source: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0."
+      : "No weather balloon file within 3 days of this day." + nearest("sonde", state.day));
+    if (state.sxShow && sxm) parts.push(state.sx === false ? "Weather balloon launch sites: the file could not be loaded." : sxm.note(state.sx));
     if (state.s1Show) parts.push(state.s1 ? "Sentinel-1, 28 days to " + fmtDay(state.s1.day) + ": shaded cells, about 110 km across, are where " +
       "the Copernicus Sentinel-1 radar satellites reported interference in their own band (C-band, 5.4 GHz) on at least a quarter of their passes; " +
       "darker means half or three quarters of passes. Cells passed over fewer than 4 times are left out. This band is not GPS: it shows radars " +
@@ -1636,7 +2283,38 @@
           ". Source: NASA-ISRO NISAR (ASF DAAC), NASA open data.");
       }
     }
+    if (swx) parts = parts.concat(swx.notes());
     note.textContent = parts.join(" ");
+  }
+  // ---------- the "Notable places" list under the map (map-hot.js); hidden with its layer
+  var HOT_FIRST = 6;                                   // two rows of cards; the button shows the rest
+  function renderHot() {
+    var sec = document.getElementById("hot"); if (!sec || !hot) return;
+    sec.hidden = !state.hotShow;
+    if (!state.hotShow) return;
+    var follows = hotFollows();
+    document.getElementById("hot-day").textContent = fmtDay(state.day) + (follows ? ", hour containing " + hourText(state.day, state.hour)
+      : state.hour >= 0 ? " (whole day" + (hasHours(state.day) && state.hotHr !== false ? ": loading the hour's places)" : ": no hour file for this day)") : "");
+    var known = "hotspots" in layerIndex, shown = hotNow(),
+        file = shown !== null ? shown : known && !pickDay("hotspots", state.day) ? null : undefined;
+    var more = document.getElementById("hot-more"), n = hot.list(document.getElementById("hot-list"), document, shown, function (p) {
+      state.hotFocus = p.rank; state.pinned = true; state.focus = null;
+      map.setView([p.lat, p.lon], Math.max(map.getZoom(), 4.5), { animate: false });
+      layer.redraw();
+      var q = map.latLngToContainerPoint([p.lat, p.lon]);
+      renderTip(hot.describe(p), q);
+      mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    }, state.hotAll ? 0 : HOT_FIRST);
+    more.hidden = n <= HOT_FIRST;
+    more.textContent = state.hotAll ? "Show the first " + HOT_FIRST : "Show all " + n + " places";
+    var msg = document.getElementById("hot-empty");
+    msg.textContent = n ? "" : file === undefined ? "Loading…" : hot.empty(document, file);
+    msg.hidden = !!n;
+  }
+  var sxFile = null;                                   // sonde-sites.json: one file for every day (the newest scoring)
+  function loadSondeSites() {
+    sxFile = sxFile || fetch("/data/sonde-sites.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function () { return false; });
+    sxFile.then(function (j) { if (!state.sxShow) return; state.sx = j; layerNote(); layer.redraw(); });
   }
   function loadLayers(day) {
     if (state.spoofShow) layerFor("spoof", day).then(function (j) { if (state.day !== day) return; state.spoof = j; focusTarget(); layerNote(); layer.redraw(); });
@@ -1648,43 +2326,135 @@
     if (state.cygShow) layerFor("cygnss", day).then(function (j) { if (state.day !== day) return; state.cyg = j; layerNote(); layer.redraw(); });
     if (state.nisShow) layerFor("nisar", day).then(function (j) { if (state.day !== day) return; state.nis = j; layerNote(); layer.redraw(); });
     if (state.s6Show) layerFor("s6", day).then(function (j) { if (state.day !== day) return; state.s6 = j; layerNote(); layer.redraw(); });
+    if (state.swmShow) layerFor("swarm", day).then(function (j) { if (state.day !== day) return; state.swm = j; layerNote(); layer.redraw(); });
     if (state.c2Show) layerFor("cosmic2", day).then(function (j) { if (state.day !== day) return; state.c2 = j; layerNote(); layer.redraw(); });
     if (state.s1Show) layerFor("s1", day).then(function (j) { if (state.day !== day) return; state.s1 = j; layerNote(); layer.redraw(); });
     if (state.lsShow) layerFor("limbs4", day).then(function (j) { if (state.day !== day) return; state.ls = j; layerNote(); layer.redraw(); });
     if (state.rtShow) layerFor("roti", day).then(function (j) { if (state.day !== day) return; state.rt = j; layerNote(); layer.redraw(); });
     if (state.rnShow) loadRn();
+    if (state.sdShow) layerFor("sonde", day).then(function (j) { if (state.day !== day) return; state.sd = j; layerNote(); layer.redraw(); });
+    if (state.sxShow && !state.sx) loadSondeSites();
     if (state.smapShow) layerFor("smap", day).then(function (j) { if (state.day !== day) return; state.smap = j; layerNote(); layer.redraw(); });
+    if (state.hotShow) layerFor("hotspots", day).then(function (j) { if (state.day !== day) return; state.hot = j; renderHot(); layer.redraw(); });
+    loadHotHours(day);
+    renderHot();
+    if (swx) swx.load();
     layerNote();
+    if (window.NFLayers) NFLayers.fresh(function (k) { return pickDay(k, day); }, day, function (k) { return k in layerIndex; });   // map-layers.js: each layer's data day
   }
 
+  // ---------- the map's hour: one UTC hour of the day shown (state.hour, -1 the whole day; link key hr=), on every day.
+  // Following it: the aircraft cells, on days with an hour file (recent event days; the 93 m measure only); ROTI stations
+  // (that hour's 95th percentile); ICAO advisory areas in force in that hour and the day-night line (map-swx.js, through
+  // attach's hour()). Every other layer stays daily, and the key says so.
+  function hasHours(day) { return !!(hourIdx && hourIdx.days.indexOf(day) >= 0); }
+  var hotHrCache = {};
+  function loadHotHours(day) {                         // the day's notable places by hour (tools/hotspots.py), on hour-file days
+    if (!state.hotShow || !hasHours(day) || (state.hotHr && state.hotHr.day === day)) return;
+    if (!hotHrCache[day]) {
+      hotHrCache[day] = fetch("/data/hotspots/hours/" + day + ".json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; });
+    }
+    hotHrCache[day].then(function (j) {
+      if (state.day !== day) return;
+      state.hotHr = j && j.day === day ? j : false;
+      if (state.hour >= 0) { state.hotFocus = null; renderHot(); renderLegend(); layer.redraw(); }
+    });
+  }
+  function cellHour() { return state.hourData ? state.hourShown : -1; }   // the hour the cells show; -1: the day's cells
+  function cellsDaily() { cells = dayCells; cellList = dayCellList; state.hourData = null; state.hourShown = -1; }
+  function cellWhy() {                                // why the cells stay daily with an hour chosen ("" when they follow it)
+    if (state.hour < 0 || cellHour() === state.hour || state.measure === "spf") return "";
+    if (!hourIdx) return "loading the list of hour files";
+    if (!hasHours(state.day)) return "no hour file for this day";
+    if (state.measure !== "jam") return "the hour files carry the severe GPS error measure only";
+    return "loading the hour file";
+  }
+  function fetchHours(day) {
+    if (!hourCache[day]) {
+      hourCache[day] = fetch("/data/hours/" + day + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+      hourCache[day].catch(function () { delete hourCache[day]; });
+    }
+    return hourCache[day];
+  }
+  function hourReadout() {
+    if (state.hour < 0 || !state.day) return "The whole day is shown. Choose an hour to see the aircraft cells (on days with an hour file), ROTI stations, " +
+      "ICAO advisory areas and the day-night line for one UTC hour.";
+    var h = cellHour(), s = h >= 0 && state.hourData.summary ? state.hourData.summary[h] : null, w = cellWhy();
+    return "Hour containing " + hourText(state.day, state.hour) + (s ? " · " + s.bad.toLocaleString() + " of " + s.aircraft.toLocaleString() +
+      " aircraft with severe GPS error (each counted once in every area of about 300 km it flew through)" : w ? " · aircraft cells: whole day, " + w : "");
+  }
+  function hourUI() {
+    var bar = document.getElementById("map-hour"); if (bar) bar.value = String(state.hour);
+    var on = document.getElementById("hr-on"), sl = document.getElementById("hr-slider");
+    if (on && sl) { on.checked = state.hour >= 0; sl.disabled = state.hour < 0; if (state.hour >= 0) sl.value = state.hour; }
+    var rd = document.getElementById("hr-read"); if (rd) rd.textContent = hourReadout();
+  }
+  function hourRefresh() {
+    state.focus = null; state.pinned = false; tip.hidden = true;
+    if (swx) swx.load();
+    state.hotFocus = null; renderHot();
+    layerNote(); layer.redraw(); renderLegend(); renderStats(); renderTable(); writeHash(); hourUI();
+  }
+  function setHour(h) {                               // from the bar, the slider or the link
+    h = h >= 0 && h <= 23 ? Math.floor(h) : -1;
+    if (h === state.hour) { hourUI(); return; }
+    state.hour = h; hourRefresh(); hourCells();
+  }
+  function hourCells() {                              // the cells for the map's hour: that hour's where a file has it, else the day's
+    var day = state.day, h = state.hour;
+    if (!(h >= 0 && state.measure === "jam" && hasHours(day) && state.cellsDay === day)) {
+      if (state.hourData) { cellsDaily(); hourRefresh(); } else { renderLegend(); hourUI(); }
+      return;
+    }
+    if (cellHour() === h) return;
+    fetchHours(day).then(function (j) {
+      if (state.day !== day || state.cellsDay !== day || state.hour !== h || state.measure !== "jam") return;
+      state.hourData = j; state.hourShown = h; cells = {}; cellList = [];
+      (j.hours[h] || []).forEach(function (r) {
+        var sh = shapeOf(r[0]);
+        if (sh.wrap) return;
+        var c = { h: r[0], d: [r[0], r[1], r[2], r[2], null, null], s: sh }; cells[r[0]] = c; cellList.push(c);
+      });
+      hourRefresh();
+    }, function () { if (state.day === day && state.hourData) cellsDaily(); if (state.day === day) hourRefresh(); });
+  }
   function loadDay(day) {
+    if (state.hourData) cellsDaily();                // the hour stays; the new day's cells follow it once they are in
+    hourUI();
     state.day = day; state.focus = null; state.pinned = false; tip.hidden = true; state.nisFocus = null;
     if (radar.on && radar.M) radar.M.showDay(day);
-    state.spoof = null; state.sps = null; state.spoofFocus = null; state.spsFocus = null; state.cyg = null; state.nis = null; state.s6 = null; state.smap = null; state.c2 = null; state.s1 = null; state.ls = null; state.rt = null; state.rtFocus = null; loadLayers(day);
+    state.spoof = null; state.sps = null; state.spoofFocus = null; state.spsFocus = null; state.cyg = null; state.nis = null; state.s6 = null; state.swm = null; state.smap = null; state.c2 = null; state.s1 = null; state.ls = null; state.rt = null; state.rtFocus = null; state.sd = null; state.sdFocus = null; state.hot = null; state.hotHr = null; state.hotFocus = null; loadLayers(day);
     state.ev = null; state.evFocus = null; state.evAll = { anom: false, burst: false }; state.evLoading = true;
     state.nt = null; renderNotams();
     notamDays().then(function (days) {
       if (days && days.indexOf(day) < 0) return null;  // no file for this day: don't ask (and log a 404)
       return fetch("/data/notams/" + day + ".json").then(function (r) { return r.ok ? r.json() : null; });
     }).catch(function () { return null; })
-      .then(function (nt) { if (state.day !== day) return; state.nt = nt; renderNotams(); if (state.ntShow) layer.redraw(); });
+      .then(function (nt) { if (state.day !== day) return; state.nt = window.NFNotams ? NFNotams.shown(nt) : nt; renderNotams(); if (state.ntShow) layer.redraw(); });
     syncTimeline();
     fetch("/data/events/" + day + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-      .then(function (ev) { if (state.day !== day) return; state.ev = ev; state.evLoading = false; renderEvents(); renderNotams(); layer.redraw(); });
+      .then(function (ev) { if (state.day !== day) return; state.ev = ev; state.evLoading = false; renderEvents(); renderNotams(); layer.redraw(); renderSel(); });
     renderEvents();
     mapEl.classList.add("loading");
     return fetchDay(day).then(function (j) {
       if (state.day !== day) return;                  // a later choice won
-      cells = {}; cellList = [];
+      cells = {}; cellList = []; state.cellsDay = day;
       j.cells.forEach(function (d) {
         var sh = shapeOf(d[0]);
         if (sh.wrap) return;
         var c = { h: d[0], d: d, s: sh }; cells[d[0]] = c; cellList.push(c);
       });
-      var cov = {};                                   // covered res-4 cells per res-2 area (every cell here has 3+ aircraft)
-      j.cells.forEach(function (d) { if (d[1] >= 3) { var r = h3.cellToParent(d[0], 2); cov[r] = (cov[r] || 0) + 1; } });
-      state.thin = {};
-      Object.keys(cov).forEach(function (r) { if (cov[r] < THIN_MIN) state.thin[r] = cov[r]; });
+      dayCells = cells; dayCellList = cellList; state.hourData = null; state.hourShown = -1;
+      var cov = {}, c5 = {};                          // covered res-4 cells per res-2 area (every cell here has 3+ aircraft)
+      j.cells.forEach(function (d) {
+        if (d[1] >= 3) { var r = h3.cellToParent(d[0], 2); cov[r] = (cov[r] || 0) + 1; if (d[1] >= 5) c5[r] = (c5[r] || 0) + 1; }
+      });
+      state.thin = {}; state.cls = {};
+      Object.keys(cov).forEach(function (r) {
+        if (cov[r] < THIN_MIN) state.thin[r] = cov[r];
+        state.cls[r] = (c5[r] || 0) < NC_MIN ? "not_covered" : cov[r] < THIN_MIN ? "thin" : "covered";
+      });
+      state.cal = (j.coverage && j.coverage.calibration) || {};     // calibration flags, from the day file (site_days.py)
       state.iu = (j.cols || []).indexOf("usual");
       document.getElementById("mp-chg-wrap").classList.toggle("off", state.iu < 0);
       document.querySelector('input[name="measure"][value="chg"]').disabled = state.iu < 0;
@@ -1693,21 +2463,36 @@
       document.querySelector('input[name="measure"][value="miss"]').disabled = state.iun < 0;
       mapEl.classList.remove("loading");
       layer.redraw(); renderStats(); renderTable(); writeHash(); if (state.hist) drawHistory();
+      hourUI(); hourCells(); renderSel();
       setTimeout(function () { prefetchAround(day); }, 300);
     });
   }
 
   // ---------- play through the days (waits for each day to load; any other control stops it)
+  // "Play the 30 days to this day" starts 29 days back and stops on the day shown when Play was pressed; the hour
+  // chosen (if any) stays on every day, as it does when stepping by hand.
   function setPlaying(on) {
+    var wasOn = state.playing;
     state.playing = on;
     var b = document.getElementById("tl-play");
     b.textContent = on ? "❚❚" : "▶"; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "Pause" : "Play through the days");
-    if (on) playStep();
+    if (!on) { state.playEnd = -1; return; }
+    if (wasOn) return;
+    var i = dayIndex(state.day), span = document.getElementById("tl-span");
+    if (span && span.value === "30" && i > 0) {
+      state.playEnd = i;
+      var start = Math.max(0, i - 29);
+      document.getElementById("map-day").value = days[start].day;
+      loadDay(days[start].day).then(function () { setTimeout(playStep, 900); }, function () { setPlaying(false); });
+      return;
+    }
+    state.playEnd = -1;
+    playStep();
   }
   function playStep() {
     if (!state.playing) return;
-    var i = dayIndex(state.day);
-    if (i >= days.length - 1) { setPlaying(false); return; }
+    var i = dayIndex(state.day), last = state.playEnd >= 0 ? state.playEnd : days.length - 1;
+    if (i >= last) { setPlaying(false); return; }
     var next = days[i + 1].day;
     if (days[i + 2]) fetch("/data/gnss/" + days[i + 2].day + ".json");     // warm the cache for the step after
     document.getElementById("map-day").value = next;
@@ -1806,6 +2591,9 @@
 
   function refresh() { state.evFocus = null; layer.redraw(); renderLegend(); renderStats(); renderTable(); renderEvents(); renderTimeline(); writeHash(); }
 
+  fetch("/data/standing.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    standingAll = j; layer.redraw();
+  }).catch(function () { /* the map works without the standing list */ });
   fetch("/data/borders.json").then(function (r) { return r.json(); }).then(function (j) {
     borders = j.lines.map(function (l) { var mm = mercArr(l[1]); return { cls: l[0], m: mm, mb: mercBox(mm) }; });
     layer.redraw();
@@ -1820,7 +2608,22 @@
     });
   }).catch(function () { /* the map works without labels */ });
 
-  ["spoof", "cygnss", "nisar", "s6", "smap", "cosmic2", "s1", "limbs4", "roti"].forEach(function (k) {
+  fetch("/data/hours/index.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    .then(function (j) { hourIdx = { days: (j && j.days) || [] }; hourUI(); if (state.cellsDay === state.day) hourCells(); renderSel(); if (state.day) { loadHotHours(state.day); renderHot(); } });
+  (function () {                                      // the hour: a menu beside the day, and a switch and slider under the strip
+    var bar = document.getElementById("map-hour"), on = document.getElementById("hr-on"), sl = document.getElementById("hr-slider"), t = null;
+    if (bar && bar.options.length < 2) {
+      for (var h = 0; h < 24; h++) { var o = document.createElement("option"); o.value = String(h); o.textContent = pad(h) + ":00–" + pad(h) + ":59 UTC"; bar.appendChild(o); }
+    }
+    if (bar) bar.addEventListener("change", function () { setHour(+bar.value); });
+    if (!on || !sl) return;
+    on.addEventListener("change", function () { setHour(on.checked ? +sl.value : -1); });
+    sl.addEventListener("input", function () {
+      document.getElementById("hr-read").textContent = "Hour containing " + hourText(state.day, +sl.value);
+      clearTimeout(t); t = setTimeout(function () { setHour(+sl.value); }, 120);
+    });
+  })();
+  ["spoof", "cygnss", "nisar", "s6", "swarm", "smap", "cosmic2", "s1", "limbs4", "roti", "sonde", "hotspots"].forEach(function (k) {
     fetch("/data/" + k + "/index.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (j) { layerIndex[k] = (j && j.days) || []; if (state.day) loadLayers(state.day); });
   });
@@ -1868,23 +2671,28 @@
       var v = (hp.v || "").split(",").map(Number);
       state.view = v.length === 3 && v.every(function (x) { return isFinite(x); }) ? v : null;
       imagery.want = hp.img === "esri"; radar.want = hp.rad === "1";
-      state.spoofShow = hp.sp === "1"; state.spsShow = hp.ss === "1" || state.measure === "spf"; state.sps7 = hp.s7 === "1"; state.cygShow = hp.cy === "1"; state.nisShow = hp.ni === "1"; state.s6Show = hp.s6 === "1"; state.smapShow = hp.sm === "1"; state.c2Show = hp.c2 === "1"; state.s1Show = hp.s1 === "1";
-      state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1";
-      state.rnShow = hp.rn === "1";
+      state.spoofShow = hp.sp === "1"; state.spsShow = hp.ss === "1" || state.measure === "spf"; state.sps7 = hp.s7 === "1"; state.cygShow = hp.cy === "1"; state.nisShow = hp.ni === "1"; state.s6Show = hp.s6 === "1"; state.swmShow = hp.sw === "1"; state.smapShow = hp.sm === "1"; state.c2Show = hp.c2 === "1"; state.s1Show = hp.s1 === "1";
+      state.lsShow = hp.ls === "1"; state.rtShow = hp.rt === "1"; state.rnShow = hp.rn === "1"; state.sdShow = hp.sd === "1"; state.sxShow = hp.sx === "1"; state.hotShow = hp.ht !== "0";
+      state.hour = /^([01]?[0-9]|2[0-3])$/.test(hp.hr || "") ? +hp.hr : -1;
+      if (swx) swx.fromHash(hp);
       var st = (hp.st || "").split(",").map(Number);
       state.stWant = st.length === 2 && st.every(function (x) { return isFinite(x); }) ? st : null;
       if (state.stWant) state.spoofShow = true;
+      state.selWant = window.NFSelect && hp.sel ? window.NFSelect.fromHash(hp.sel) : null;
       return d;
     }
     var day = fromHash();
+    if (state.selWant) { state.sel = state.selWant; selShape(); }
     window.addEventListener("hashchange", function () {
       if (location.hash === hashFor()) return;         // our own replaceState
-      var d = fromHash(); renderLegend();
+      var hrWas = state.hour, d = fromHash(), hrNow = state.hour; state.hour = hrWas; renderLegend();
       setImagery(imagery.want); setRadar(radar.want);
       if (state.view) map.setView([state.view[0], state.view[1]], state.view[2], { animate: false });
-      if (d !== state.day) loadDay(d);
+      if (d !== state.day) { state.hour = hrNow; loadDay(d); }
       else {
         refresh();
+        if ((state.selWant && window.NFSelect.toHash(state.selWant)) !== (state.sel && window.NFSelect.toHash(state.sel))) setSel(state.selWant);
+        setHour(hrNow);
         if (state.stWant) { if (state.spoof) { focusTarget(); layer.redraw(); } else loadLayers(d); }   // a new st= on the same day
       }
     });
@@ -1892,6 +2700,7 @@
     document.querySelectorAll('input[name="measure"]').forEach(function (r) {
       r.addEventListener("change", function () {
         state.measure = r.value; document.getElementById("map-raw-wrap").hidden = state.measure !== "jam";
+        if (state.hour >= 0) hourCells();              // the hour files carry the 93 m measure only: other measures show the day
         if (state.measure === "spf") {                 // the spoofing view turns on the regions and the false positions
           var load = !state.spsShow || !state.spoofShow;
           state.spsShow = state.spoofShow = true;
@@ -1910,6 +2719,7 @@
     ntBox2.addEventListener("change", function () { setNotams(ntBox2.checked); });
     var tlResize;
     window.addEventListener("resize", function () { clearTimeout(tlResize); tlResize = setTimeout(renderTimeline, 150); });
+    document.getElementById("hot-more").addEventListener("click", function () { state.hotAll = !state.hotAll; renderHot(); });
     [["ev-anom-more", "anom"], ["ev-burst-more", "burst"]].forEach(function (p) {
       document.getElementById(p[0]).addEventListener("click", function () {
         state.evAll[p[1]] = !state.evAll[p[1]]; state.evFocus = null; renderEvents(); layer.redraw();
@@ -1918,7 +2728,7 @@
     if (state.view) map.setView([state.view[0], state.view[1]], state.view[2], { animate: false });
     else map.setView([35, 15], window.innerWidth < 700 ? 1.5 : 2.5);
     map.on("moveend", writeHash);
-    ["borders", "places", "areas", "thin"].forEach(function (k) {
+    ["borders", "places", "areas", "thin", "standing"].forEach(function (k) {
       var box = document.getElementById("lyr-" + k);
       box.checked = layersOn[k];
       box.addEventListener("change", function () {
@@ -1998,7 +2808,16 @@
     function setPanel(open) { panel.classList.toggle("closed", !open); ptoggle.setAttribute("aria-expanded", open); }
     setPanel(false);                                     // closed on load: the map first; the button says what is on
     ptoggle.addEventListener("click", function () { setPanel(panel.classList.contains("closed")); });
-    panel.addEventListener("change", function () { setTimeout(panelSummary, 0); });
+    panel.addEventListener("change", function () { setTimeout(function () { panelSummary(); renderLegend(); }, 0); });
+    // the key: on the map (bottom left), folded on a phone; it lists only what the map shows
+    var keyEl = document.getElementById("map-key");
+    if (keyEl) {
+      var kctl = L.control({ position: "bottomleft" });
+      kctl.onAdd = function () { L.DomEvent.disableClickPropagation(keyEl); L.DomEvent.disableScrollPropagation(keyEl); return keyEl; };
+      kctl.addTo(map);
+      keyEl.hidden = false;
+      if (window.matchMedia && window.matchMedia("(max-width: 34rem)").matches) keyEl.open = false;
+    }
     var spfAdded = [];                                   // spoofing layers the Spoofing button turned on, turned off again by GPS error
     document.getElementById("mb-gps").addEventListener("click", function () {
       if (state.measure !== "spf") return;
@@ -2015,10 +2834,10 @@
     document.getElementById("mp-prev").addEventListener("click", function () { setPlaying(false); stepTo(dayIndex(state.day) - 1, true); });
     document.getElementById("mp-next").addEventListener("click", function () { setPlaying(false); stepTo(dayIndex(state.day) + 1, true); });
     document.getElementById("tl-play").addEventListener("click", function () { setPlaying(!state.playing); });
-    ["mp-prev", "mp-next", "map-day"].forEach(function (id) {
+    ["mp-prev", "mp-next", "map-day", "tl-span"].forEach(function (id) {
       document.getElementById(id).addEventListener("pointerdown", function () { setPlaying(false); });
     });
-    [["spoof", "spoof"], ["sps", "sps"], ["cyg", "cyg"], ["nis", "nis"], ["s6", "s6"], ["smap", "smap"], ["c2", "c2"], ["s1", "s1"], ["ls", "ls"], ["rt", "rt"]].forEach(function (k) {
+    [["spoof", "spoof"], ["sps", "sps"], ["cyg", "cyg"], ["nis", "nis"], ["s6", "s6"], ["swm", "swm"], ["smap", "smap"], ["c2", "c2"], ["s1", "s1"], ["ls", "ls"], ["rt", "rt"], ["sd", "sd"], ["sx", "sx"], ["hot", "hot"]].forEach(function (k) {
       var box = document.getElementById("lyr-" + k[0]);
       if (!box) return;
       box.checked = !!state[k[0] + "Show"];
@@ -2043,6 +2862,10 @@
       rnBox.checked = !!state.rnShow;
       rnBox.addEventListener("change", function () { state.rnShow = rnBox.checked; state.rn = null; loadLayers(state.day); layer.redraw(); writeHash(); });
     }
+    if (swx) swx.attach({ day: function () { return state.day; }, hour: function () { return state.hour; }, isLatest: function () { return !!state.day && state.day === latest; },
+                          changed: function () { layerNote(); renderLegend(); layer.redraw(); writeHash(); }, legend: renderLegend,
+                          mercArr: mercArr, trace: trace, cp: cp, view: function () { return vw; }, time: utcAndLocal, fmtDay: fmtDay,
+                          ll: function (x, y) { return map.containerPointToLatLng([x, y]); } });
     var s7 = document.getElementById("lyr-sps7");
     if (s7) {
       s7.checked = !!state.sps7;
@@ -2072,6 +2895,7 @@
       if (v.length === 3) map.setView([v[0], v[1]], v[2], { animate: false });   // instant: animations stall in hidden tabs
       jump.value = "";
     });
+    if (window.NFLayers && NFLayers.sync) NFLayers.sync();   // the panel's open groups and View match the layers the link turned on
     layer.addTo(map); renderLegend();
     loadDay(day);
     renderTimeline();

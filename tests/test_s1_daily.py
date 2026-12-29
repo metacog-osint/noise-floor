@@ -9,6 +9,7 @@ import pyarrow.parquet as pq
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import s1_daily as D  # noqa: E402
+import contracts  # noqa: E402
 
 
 def week_file(rows):
@@ -34,6 +35,7 @@ def test_cuts_and_order():
     assert s["cells"][0] == ["a", 1.0, 10]
     assert [(b["lat"], b["lon"]) for b in s["busiest"]] == [(33.0, 44.0), (26.0, 52.0)]
     assert s["window"] == ["2026-10-02", "2026-10-29"]
+    contracts.check("sentinel1", s)
     assert "Copernicus Sentinel data 2026" in s["credit"][0]
 
 

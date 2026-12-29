@@ -174,6 +174,28 @@ def where(places, lat, lon, cells=(), event=False, limit=NAME_KM, point=False):
     return w
 
 
+def page_name(places, lat, lon, cells=(), event=False, limit=NAME_KM, point=False):
+    """(name, words) for the Today page, one way to name every place: a city carries its country, and a country or
+    sea its distance from a named city, in brackets so that a list of names stays readable. 'Chandigarh (India)',
+    'India (200 km S of Varanasi)', 'the Arabian Sea (360 km E of Muscat, Oman)'; the words add "near" or "in", and
+    for a wide event the countries as where() does. (None, None) when unnamed."""
+    name, at, kind, cc = _area(places, lat, lon, cells, limit, point)
+    if not name:
+        return None, None
+    if kind in IN_KINDS:
+        note = ref(places, lat, lon, cc or "-")          # "-" is no country: a sea's city always names its own
+    else:
+        at = at or nearest(places, lat, lon, SEA_KM)[1]
+        note = plain_country(_place_country(at[0], at[1])) if at else None
+    full = f"{name} ({note})" if note and note != name else name
+    words = ("in " if kind in IN_KINDS else "near ") + full
+    if event and len(set(cells or [])) >= SPREAD_REGIONS:
+        n = spread(cells)
+        if n >= SPREAD_MIN:
+            words = f"across {n} countries, centred {words}"
+    return full, words
+
+
 @functools.lru_cache(maxsize=4096)
 def _place_country(lat, lon):
     """feed_v2.place_country, cached: the same listed places come up for event after event."""
@@ -263,7 +285,7 @@ def _count_countries(cell):
         return {}
     seen = {}
     for la, lo in pts:
-        cc = feed_v2.geo.country_at(la, lo)
+        cc = feed_v2.geo.country_at(la, lo, within_km=5)
         if cc:
             seen[cc] = seen.get(cc, 0) + 1
     return seen
@@ -327,7 +349,7 @@ def _area(places, lat, lon, cells=(), limit=NAME_KM, point=False):
     for c in dict.fromkeys(cells or []):
         for cc, k in _cell_countries(c).items():
             seen[cc] = seen.get(cc, 0) + k
-    here = feed_v2.geo.country_at(lat, lon)
+    here = feed_v2.geo.country_at(lat, lon, within_km=5)
     land = None
     if not here:                                        # the kit's 5 km outlines miss some coastal points
         land = _on_land(lat, lon)

@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import layer_release as LR  # noqa: E402
 OUT = os.path.join(ROOT, "data", "s6rfi", "daily")
 REPO = "metacog-osint/noise-floor"
 TAG = "s6-data"
@@ -152,6 +153,8 @@ def main(argv=None):
         return 0
     today = datetime.now(timezone.utc).date()
     days = [a.day] if a.day else [(today - timedelta(days=k)).isoformat() for k in range(LOOKBACK, 1, -1)]
+    if not a.day and not LR.adopt_or_stop(TAG, OUT, ".s6.json", days):
+        return 1
     for day in days:
         if os.path.exists(os.path.join(OUT, f"{day}.s6.json")) and not a.day:
             continue

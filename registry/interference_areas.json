@@ -1,0 +1,16 @@
+{
+  "note": "Areas where GNSS interference is known or suspected, used by tools/sonde_site_rank.py to rank radiosonde launch sites. Coarse boxes (south, west, north, east in degrees), drawn wide on purpose. They weigh less in the score than interference Noisefloor measured itself, and they are suspected areas, not findings. basis: the public source read for each, with the date read; UNVERIFIED where none was read for this list.",
+  "areas": [
+    {"id": "baltic", "name": "Baltic Sea and Kaliningrad", "box": [53.0, 13.0, 61.0, 30.0], "basis": "EASA, GNSS outages and alterations page (names the Baltic Sea), read 16 Dec 2026; Noisefloor's own aircraft readings"},
+    {"id": "black-sea", "name": "Black Sea", "box": [40.5, 27.0, 47.5, 42.0], "basis": "EASA, GNSS outages and alterations page (names the Black Sea), read 16 Dec 2026"},
+    {"id": "east-med", "name": "Eastern Mediterranean", "box": [30.0, 25.0, 37.5, 36.5], "basis": "EASA, GNSS outages and alterations page (names the Mediterranean), read 16 Dec 2026; Noisefloor's own aircraft readings"},
+    {"id": "levant-iraq", "name": "Levant, Iraq and western Iran", "box": [29.0, 35.0, 38.0, 50.0], "basis": "EASA, GNSS outages and alterations page (names the Middle East), read 16 Dec 2026"},
+    {"id": "gulf", "name": "Gulf and Strait of Hormuz", "box": [22.0, 47.0, 30.5, 60.0], "basis": "EASA page (names the Middle East), read 16 Dec 2026; Noisefloor's own aircraft and radiosonde readings, Dec 2026"},
+    {"id": "caucasus", "name": "Caucasus", "box": [38.5, 40.0, 44.0, 50.5], "basis": "UNVERIFIED for this list"},
+    {"id": "horn", "name": "Horn of Africa and the Red Sea's south", "box": [2.0, 36.0, 18.0, 52.0], "basis": "Suspected; few aircraft to measure. UNVERIFIED for this list"},
+    {"id": "sahel", "name": "Sahel", "box": [10.0, -17.0, 20.0, 24.0], "basis": "Suspected; few aircraft to measure. UNVERIFIED for this list"},
+    {"id": "libya", "name": "Libya", "box": [19.5, 9.0, 33.5, 25.0], "basis": "Suspected; few aircraft to measure. UNVERIFIED for this list"},
+    {"id": "myanmar", "name": "Myanmar", "box": [9.5, 92.0, 28.5, 101.5], "basis": "UNVERIFIED for this list"},
+    {"id": "korea", "name": "Korean peninsula", "box": [33.0, 124.0, 43.0, 131.0], "basis": "UNVERIFIED for this list"}
+  ]
+}

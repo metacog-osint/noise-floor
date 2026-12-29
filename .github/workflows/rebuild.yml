@@ -1,0 +1,336 @@
+name: rebuild
+# Remakes published days under a changed method, beside the live releases (tools/rebuild_days.py). Manual only, one step
+# at a time, so each step's result can be checked before the next:
+#   archive   the published files, zipped by month into release superseded and checked against GitHub's SHA-256
+#   build     both table sets from one read of each raw day (workflow artifacts; no release is touched)
+#   analyse   SBAS flags in date order, then anomalies, bursts and coverage side by side (artifacts); control_days are
+#             also analysed from the published tables, as a check on the analysis code
+#   stage     the new and the unchanged files into releases staging-pnt-YYYY-MM, which no deploy reads, slowly enough to
+#             stay under GitHub's content-creation limits
+#   check     the staging releases read back and compared with the live ones
+#   report    every day, old against new
+#   swap      renames the releases (seconds a month), with the daily job and deploys held, then redeploys the site
+#   unswap    the reverse
+# runs: the ids of the earlier build and analyse runs whose artifacts a step needs, space-separated.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        type: choice
+        required: true
+        options: [archive, build, analyse, stage, check, report, swap, unswap]
+      start:
+        description: "First day (YYYY-MM-DD)"
+        required: true
+      end:
+        description: "Last day (YYYY-MM-DD)"
+        required: true
+      runs:
+        description: "Earlier run ids whose artifacts this step needs"
+        default: ""
+      control_days:
+        description: "analyse: days to analyse from the published tables too"
+        default: ""
+permissions:
+  contents: write    # releases and their assets
+  actions: read      # artifacts of earlier runs; the deploy job looks up the newest commit that passed CI
+concurrency:
+  # the swap waits for the daily job and holds it; the other steps touch no live release
+  group: ${{ (inputs.step == 'swap' || inputs.step == 'unswap') && 'pnt-data-release' || format('rebuild-{0}', inputs.step) }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      chunks: ${{ steps.p.outputs.chunks }}
+      months: ${{ steps.p.outputs.months }}
+    steps:
+      - id: p
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import json, os
+          from datetime import date, timedelta
+          a, b = date.fromisoformat(os.environ["START"]), date.fromisoformat(os.environ["END"])
+          chunks, d = [], a
+          while d <= b:                # half-months
+              nxt = d.replace(day=16) if d.day < 16 else (d.replace(day=1) + timedelta(days=32)).replace(day=1)
+              chunks.append({"name": str(d), "days": f"{d}:{min(b, nxt - timedelta(days=1))}"})
+              d = nxt
+          print("chunks=" + json.dumps(chunks))
+          print("months=" + json.dumps(sorted({c["name"][:7] for c in chunks})))
+          EOF
+          cat "$GITHUB_OUTPUT"
+  build:
+    needs: plan
+    if: inputs.step == 'build'
+    name: build ${{ matrix.chunk.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ matrix.chunk.days }}
+        run: python tools/rebuild_days.py build "$DAYS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: build-${{ matrix.chunk.name }}
+          path: |
+            data/rebuild/new
+            data/rebuild/compare
+          compression-level: 1
+          retention-days: 30
+  archive:
+    needs: plan
+    if: inputs.step == 'archive'
+    name: archive ${{ matrix.month }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        month: ${{ fromJSON(needs.plan.outputs.months) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MONTH: ${{ matrix.month }}
+        run: python tools/rebuild_days.py archive "$MONTH"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: archive-${{ matrix.month }}
+          path: |
+            data/rebuild/compare/*
+          if-no-files-found: ignore
+          compression-level: 1
+          retention-days: 30
+  sbas:
+    needs: plan
+    if: inputs.step == 'analyse'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.runs }}
+          ONLY: build-*
+        run: python tools/rebuild_days.py collect $RUNS --only "$ONLY"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.start }}:${{ inputs.end }}
+        run: python tools/rebuild_days.py sbas "$DAYS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ success() }}
+        with:
+          name: sbas
+          path: |
+            data/rebuild/new/*.sbas.json
+          if-no-files-found: ignore
+          compression-level: 1
+          retention-days: 30
+  analyse:
+    needs: [plan, sbas]
+    if: ${{ !cancelled() && needs.sbas.result == 'success' }}
+    name: analyse ${{ matrix.chunk.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: sbas
+          path: data/rebuild/new
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.runs }}
+          ONLY: build-*
+        run: python tools/rebuild_days.py collect $RUNS --only "$ONLY"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ matrix.chunk.days }}
+        run: python tools/rebuild_days.py analyse "$DAYS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ success() }}
+        with:
+          name: analysis-${{ matrix.chunk.name }}
+          path: |
+            data/rebuild/new/*.anomalies.json
+            data/rebuild/new/*.bursts.json
+            data/rebuild/new/*.coverage.json
+          if-no-files-found: ignore
+          compression-level: 1
+          retention-days: 30
+  control:
+    needs: plan
+    if: inputs.step == 'analyse' && inputs.control_days != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.control_days }}
+        run: python tools/rebuild_days.py control $DAYS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: control
+          path: |
+            data/rebuild/compare/*
+          if-no-files-found: ignore
+          compression-level: 1
+          retention-days: 30
+  stage:
+    needs: plan
+    if: inputs.step == 'stage'
+    name: stage ${{ matrix.month }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        month: ${{ fromJSON(needs.plan.outputs.months) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.runs }}
+          ONLY: build-* sbas analysis-*
+        run: python tools/rebuild_days.py collect $RUNS --only "$ONLY"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MONTH: ${{ matrix.month }}
+        run: python tools/rebuild_days.py stage "$MONTH" --per-hour 200
+  check:
+    needs: plan
+    if: inputs.step == 'check'
+    name: check ${{ matrix.month }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        month: ${{ fromJSON(needs.plan.outputs.months) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MONTH: ${{ matrix.month }}
+        run: python tools/rebuild_days.py check "$MONTH"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: check-${{ matrix.month }}
+          path: |
+            data/rebuild/compare/*
+          if-no-files-found: ignore
+          compression-level: 1
+          retention-days: 30
+  report:
+    needs: plan
+    if: inputs.step == 'report'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.runs }}
+          ONLY: build-* archive-* check-* control
+        run: python tools/rebuild_days.py collect $RUNS --only "$ONLY"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/rebuild_days.py report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: report
+          path: |
+            data/rebuild/report
+          if-no-files-found: ignore
+          compression-level: 1
+          retention-days: 30
+  swap:
+    needs: plan
+    if: inputs.step == 'swap' || inputs.step == 'unswap'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-site      # no deploy reads the releases halfway through
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          STEP: ${{ inputs.step }}
+          MONTHS: ${{ needs.plan.outputs.months }}
+        run: python tools/rebuild_days.py "$STEP" $(echo "$MONTHS" | jq -r '.[]')
+  deploy:
+    needs: swap
+    if: ${{ needs.swap.result == 'success' }}
+    uses: ./.github/workflows/deploy-site.yml
+    secrets: inherit

@@ -1,0 +1,110 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://noisefloor.theintelligence.company/data/catalog.schema.json",
+ "title": "Noisefloor data catalog",
+ "type": "object",
+ "required": ["version", "schema", "built_utc", "program", "home", "about", "datasets", "not_listed", "uncatalogued"],
+ "additionalProperties": false,
+ "properties": {
+  "version": {"type": "string", "pattern": "^nf-catalog/1(\\.\\d+)?$"},
+  "schema": {"type": "string"},
+  "built_utc": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+  "program": {"type": "string"},
+  "home": {"type": "string"},
+  "about": {"type": "string"},
+  "uncatalogued": {"type": "array", "items": {"type": "string"}},
+  "not_listed": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["where", "why"],
+    "additionalProperties": false,
+    "properties": {"where": {"type": "string", "pattern": "^(release:|site:/)"}, "why": {"type": "string"}}
+   }
+  },
+  "datasets": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["id", "title", "group", "status", "meaning", "cannot_see", "kind", "url_template", "format", "files", "newest",
+                 "first_day", "last_day", "days_missing", "cadence", "usual_publish", "freshness", "licence", "credit", "sources", "fields"],
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+     "title": {"type": "string"},
+     "group": {"enum": ["aircraft", "spoofing", "satellites", "ionosphere", "balloons", "sea", "notices", "military", "space-weather", "checks", "orbit", "site", "reference"]},
+     "status": {"enum": ["live", "fixed", "ended"]},
+     "meaning": {"type": "string"},
+     "cannot_see": {"type": "string"},
+     "kind": {"enum": ["release", "site"]},
+     "url_template": {"type": "string", "pattern": "^https://"},
+     "release_template": {"type": "string"},
+     "format": {"type": "string"},
+     "copy_of": {"type": "string"},
+     "files": {"type": "integer"},
+     "newest": {
+      "type": ["object", "null"],
+      "required": ["url", "day", "bytes", "published"],
+      "additionalProperties": false,
+      "properties": {
+       "url": {"type": "string", "pattern": "^https://"},
+       "day": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+       "bytes": {"type": "integer"},
+       "published": {"type": ["string", "null"]}
+      }
+     },
+     "first_day": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+     "last_day": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+     "days_missing": {"type": "integer"},
+     "missing": {"type": "array", "items": {"type": "string"}},
+     "cadence": {"enum": ["hourly", "daily", "weekly", "as issued", "site update", "fixed", "ended"]},
+     "usual_publish": {
+      "type": ["object", "null"],
+      "required": ["hours_after_day_end_median", "hours_after_day_end_p90", "usual_time_utc", "days_measured", "measured_from", "measured_to"],
+      "additionalProperties": false,
+      "properties": {
+       "hours_after_day_end_median": {"type": "number"},
+       "hours_after_day_end_p90": {"type": "number"},
+       "usual_time_utc": {"type": "string", "pattern": "^\\d{2}:\\d{2}$"},
+       "days_measured": {"type": "integer"},
+       "measured_from": {"type": "string"},
+       "measured_to": {"type": "string"}
+      }
+     },
+     "freshness": {
+      "type": ["object", "null"],
+      "required": ["key", "state", "newest", "age", "allowed", "unit"],
+      "properties": {
+       "key": {"type": "string"},
+       "state": {"enum": ["ok", "stale", "missing"]},
+       "newest": {"type": ["string", "null"]},
+       "age": {"type": ["integer", "null"]},
+       "allowed": {"type": "integer"},
+       "unit": {"enum": ["days", "hours"]}
+      }
+     },
+     "licence": {"type": "string"},
+     "credit": {"type": "string"},
+     "sources": {"type": "array", "items": {"type": "string"}},
+     "method": {"type": "string", "pattern": "^https://"},
+     "row_order": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": ["name", "type", "unit", "what"],
+       "additionalProperties": false,
+       "properties": {
+        "name": {"type": "string"},
+        "type": {"enum": ["string", "integer", "number", "boolean", "date", "datetime", "list", "object"]},
+        "unit": {"type": ["string", "null"]},
+        "what": {"type": "string"},
+        "optional": {"type": "boolean"}
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

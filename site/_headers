@@ -33,17 +33,65 @@
   Cache-Control: public, max-age=31536000, immutable
 /imagery.js
   Cache-Control: public, max-age=31536000, immutable
+/map-export.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-select.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-layers.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-hot.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-notams.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-sondesites.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-card.js
+  Cache-Control: public, max-age=31536000, immutable
 /sunoutage.js
   Cache-Control: public, max-age=31536000, immutable
 /sun.js
   Cache-Control: public, max-age=31536000, immutable
 /space.js
   Cache-Control: public, max-age=31536000, immutable
+/space-radiation.js
+  Cache-Control: public, max-age=31536000, immutable
 /space-hf.js
   Cache-Control: public, max-age=31536000, immutable
 /dash.js
   Cache-Control: public, max-age=31536000, immutable
 /board.js
+  Cache-Control: public, max-age=31536000, immutable
+/space-notices.js
+  Cache-Control: public, max-age=31536000, immutable
+/space-cme.js
+  Cache-Control: public, max-age=31536000, immutable
+/space-parts.js
+  Cache-Control: public, max-age=31536000, immutable
+/charts-swx.js
+  Cache-Control: public, max-age=31536000, immutable
+/swx-hours.js
+  Cache-Control: public, max-age=31536000, immutable
+/space-ground-s4.js
+  Cache-Control: public, max-age=31536000, immutable
+/space-more.js
+  Cache-Control: public, max-age=31536000, immutable
+/map-swx.css
+  Cache-Control: public, max-age=31536000, immutable
+/map-swx.js
+  Cache-Control: public, max-age=31536000, immutable
+/tic-related.js
+  Cache-Control: public, max-age=31536000, immutable
+/tic-related.css
+  Cache-Control: public, max-age=31536000, immutable
+/tic-swx.js
+  Cache-Control: public, max-age=31536000, immutable
+/tic-swx.css
+  Cache-Control: public, max-age=31536000, immutable
+/balloons.js
+  Cache-Control: public, max-age=31536000, immutable
+/balloons-history.js
+  Cache-Control: public, max-age=31536000, immutable
+/blind-spots.js
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
@@ -82,5 +130,13 @@
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
 /data/today-map-dark.svg
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
+/data/catalog.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/data/catalog.schema.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
 /feed.xml
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+/feeds/*
   Cache-Control: public, max-age=300, stale-while-revalidate=3600

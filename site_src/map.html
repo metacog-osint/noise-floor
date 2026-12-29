@@ -1,4 +1,4 @@
-<!--{"title": "Map · Noisefloor", "description": "Interactive world map of GNSS degradation from aircraft ADS-B reports, per H3 cell, updated daily.", "nav": "map", "layout": "wide", "head": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css\" integrity=\"sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"><script defer src=\"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js\" integrity=\"sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"></script><script defer src=\"https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js\" integrity=\"sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"></script><script defer src=\"/imagery.js\"></script><script defer src=\"/map.js\"></script>"}-->
+<!--{"title": "Map · Noisefloor", "description": "Interactive world map of GNSS degradation from aircraft ADS-B reports, per H3 cell, updated daily.", "nav": "map", "layout": "wide", "head": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css\" integrity=\"sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"><script defer src=\"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js\" integrity=\"sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"></script><script defer src=\"https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js\" integrity=\"sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=\" crossorigin=\"anonymous\" referrerpolicy=\"no-referrer\"></script><link rel=\"stylesheet\" href=\"/map-swx.css\"><script defer src=\"/imagery.js\"></script><script defer src=\"/swx-hours.js\"></script><script defer src=\"/map-swx.js\"></script><script defer src=\"/map-export.js\"></script><script defer src=\"/map-select.js\"></script><script defer src=\"/map-layers.js\"></script><script defer src=\"/map-hot.js\"></script><script defer src=\"/map-sondesites.js\"></script><script defer src=\"/map-card.js\"></script><script defer src=\"/map-notams.js\"></script><script defer src=\"/map.js\"></script><script defer src=\"/blind-spots.js\"></script>"}-->
 <div class="page-head map-head">
   <div>
     <h1>Where aircraft lost GPS</h1>
@@ -13,6 +13,7 @@
     <label class="mb-sel"><span class="sr-only">Day</span><select id="map-day" aria-label="Day"></select></label>
     <button type="button" class="tl-btn" id="mp-next" aria-label="Next day">›</button>
   </div>
+  <label class="mb-sel mb-hour" title="One UTC hour of the day shown. Aircraft cells follow it on days with an hour file; ROTI stations, ICAO advisory areas and the day-night line on every day."><span class="sr-only">Hour</span><select id="map-hour" aria-label="Hour of the day shown (UTC)"><option value="-1">Whole day</option></select></label>
   <div class="mb-view" role="radiogroup" aria-label="What the map shows">
     <button type="button" class="mb-seg" id="mb-gps" role="radio" aria-checked="true">GPS error</button>
     <button type="button" class="mb-seg" id="mb-spf" role="radio" aria-checked="false">Spoofing</button>
@@ -27,7 +28,7 @@
   <div id="map-panel" class="map-panel closed">
     <button type="button" class="mp-toggle" id="mp-toggle" aria-expanded="false" aria-controls="mp-body">Map options <span aria-hidden="true">▾</span><small id="mp-sum" class="mp-sum"></small></button>
     <div id="mp-body" class="mp-body">
-      <fieldset class="mp-group"><legend>Measure</legend>
+      <fieldset class="mp-group"><legend>Colour the cells by</legend>
         <label><input type="radio" name="measure" value="jam" checked> Severe error (93 m)</label>
         <label class="mp-sub" id="map-raw-wrap"><input type="checkbox" id="map-raw"> Also count aircraft still degraded from interference they left earlier</label>
         <label><input type="radio" name="measure" value="acc"> Accuracy (10 m)</label>
@@ -43,18 +44,25 @@
         <label id="lyr-imagery-opt" hidden><input type="checkbox" id="lyr-imagery"> Satellite imagery (Esri)</label>
       </details>
       <details class="mp-fold" open><summary>Events and notices <span class="mp-n"></span></summary>
-        <label><input type="checkbox" id="lyr-events" checked> Events and announced tests</label>
-        <label><input type="checkbox" id="lyr-notams"> GNSS NOTAM circles</label>
+        <label><input type="checkbox" id="lyr-hot" checked> Notable places <span class="lyr-key lyr-key-hot" aria-hidden="true">1</span></label>
+        <label><input type="checkbox" id="lyr-events" checked> Events and announced tests <span class="lyr-key lyr-key-ev" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-standing" checked> Standing interference (day after day) <span class="lyr-key lyr-key-standing" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-notams"> GNSS NOTAM circles <span class="lyr-key lyr-key-notam" aria-hidden="true"></span></label>
       </details>
       <details class="mp-fold"><summary>Spoofing <span class="mp-n"></span></summary>
         <label><input type="checkbox" id="lyr-spoof"> Where receivers were told they were <span class="lyr-key lyr-key-spoof" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-sps"> Spoofed share of aircraft (regions) <span class="lyr-key lyr-key-sps" aria-hidden="true"></span></label>
         <label class="mp-sub"><input type="checkbox" id="lyr-sps7"> Pool the last 7 days</label>
       </details>
+      <details class="mp-fold"><summary>Weather balloons <span class="mp-n"></span></summary>
+        <label><input type="checkbox" id="lyr-sd"> Radiosondes: GPS lost or spoofed <span class="lyr-key lyr-key-sonde" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-sx"> Launch sites: where a balloon would add most <span class="lyr-key lyr-key-sx" aria-hidden="true"></span><span class="lyr-key lyr-key-sx-o" aria-hidden="true"></span></label>
+      </details>
       <details class="mp-fold"><summary>From orbit <span class="mp-n"></span></summary>
         <label><input type="checkbox" id="lyr-cyg"> CYGNSS noise floor <span class="lyr-key lyr-key-cyg" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-c2"> COSMIC-2 GPS receivers <span class="lyr-key lyr-key-c2" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-s6"> Sentinel-6 GPS receiver <span class="lyr-key lyr-key-s6" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-swm"> Swarm GPS receivers, 8 days <span class="lyr-key lyr-key-swm" aria-hidden="true"></span><span class="lyr-key lyr-key-swm-o" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-smap"> L-band radars and other emitters (SMAP) <span class="lyr-key lyr-key-smap" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-s1"> C-band radar activity (Sentinel-1) <span class="lyr-key lyr-key-s1" aria-hidden="true"></span></label>
         <label id="lyr-radar-opt"><input type="checkbox" id="lyr-radar"> Radar imagery (Sentinel-1), this day</label>
@@ -64,6 +72,9 @@
         <label><input type="checkbox" id="lyr-ls"> Ionospheric scintillation: limb S4 (COSMIC-2) <span class="lyr-key lyr-key-ls4" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-rt"> Ionospheric irregularities: ground ROTI (IGS stations) <span class="lyr-key lyr-key-roti" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-rn"> Ionospheric irregularities now: 1 Hz ROTI (DLR), newest minute <span class="lyr-key lyr-key-rn" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-sn"> Modelled S4 nowcast by sector (ESA model, not a measurement) <span class="lyr-key lyr-key-s4m" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-ia"> ICAO space weather advisory areas <span class="lyr-key lyr-key-icao" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-dn"> Day-night line <span class="lyr-key lyr-key-night" aria-hidden="true"></span></label>
       </details>
       <p id="lyr-note" class="small"></p>
       <p id="map-img-note" class="img-note" aria-live="polite" hidden></p>
@@ -85,6 +96,13 @@
     </div>
   </div>
 </div>
+<section id="hot" class="hot" aria-labelledby="hot-h">
+  <h2 id="hot-h">Notable places on <span id="hot-day"></span></h2>
+  <p class="small mut">These places moved furthest from their own usual level that day. This is a ranked list of measurements. It is not a warning or a prediction. <a href="/methods#notable-places">How places are ranked</a></p>
+  <ol id="hot-list" class="hot-list"></ol>
+  <p class="hot-more"><button type="button" class="linkish" id="hot-more" hidden></button></p>
+  <p class="small" id="hot-empty" hidden></p>
+</section>
 <section id="hist" class="hist" hidden aria-labelledby="hist-h">
   <div class="hist-head"><h2 id="hist-h">History of this area</h2><button type="button" class="linkish" id="hist-close">Close</button></div>
   <p class="small" id="hist-sub"></p>
@@ -92,7 +110,26 @@
   <p class="small" id="hist-note"></p>
   <div class="small" id="hist-img"></div>
 </section>
-<div class="legend-row"><div id="map-legend" class="map-legend" aria-label="Legend"></div></div>
+<section id="sel" class="hist sel" hidden aria-labelledby="sel-h">
+  <div class="hist-head"><h2 id="sel-h">Selected area</h2><button type="button" class="linkish" id="sel-clear">Clear</button></div>
+  <p class="small" id="sel-sub"></p>
+  <dl class="sel-list small" id="sel-list"></dl>
+  <p class="small">Download the cells in the box:
+    <button type="button" class="linkish" id="sel-csv">CSV</button> ·
+    <button type="button" class="linkish" id="sel-geojson">GeoJSON</button>
+    <span id="sel-msg" class="mut" aria-live="polite"></span></p>
+  <p class="small mut" id="sel-note"></p>
+</section>
+<details class="map-key" id="map-key" open hidden><summary>Key</summary><div id="map-legend" class="map-legend" aria-label="Key: what the colours and marks on the map mean"></div></details>
+<p class="small map-export" id="map-export">Export this view:
+  <button type="button" class="linkish" id="mx-geojson">GeoJSON</button> ·
+  <button type="button" class="linkish" id="mx-csv">CSV</button> ·
+  <button type="button" class="linkish" id="mx-png">PNG picture</button>
+  <span id="mx-msg" class="mut" aria-live="polite"></span></p>
+<p class="small map-export" id="map-select">Sum up an area:
+  <button type="button" class="linkish" id="sel-draw" aria-pressed="false">Draw a box</button> ·
+  <button type="button" class="linkish" id="sel-view">Use this view</button>
+  <span id="sel-hint" class="mut" aria-live="polite"></span></p>
 <p class="small" id="map-measure-note"></p>
 <p class="small map-line"><span id="map-day-note" class="tagnote"></span> <span id="map-stats"></span></p>
 <div class="timeline" id="timeline">
@@ -100,83 +137,129 @@
   <div class="tl-strip" id="tl-strip"></div>
   <div class="tl-row">
     <button type="button" class="tl-btn tl-play" id="tl-play" aria-label="Play through the days" aria-pressed="false">▶</button>
+    <select id="tl-span" class="small" aria-label="Days to play">
+      <option value="on">Play on to the latest day</option>
+      <option value="30">Play the 30 days to this day</option>
+    </select>
     <span class="tl-day small" id="tl-day" aria-live="polite"></span>
     <span class="small mut">Click a bar to open that day.</span>
+  </div>
+  <div class="tl-row tl-hours" id="tl-hours">
+    <label class="small"><input type="checkbox" id="hr-on"> By hour</label>
+    <input type="range" id="hr-slider" min="0" max="23" step="1" value="0" disabled aria-label="Hour of the selected day (UTC)">
+    <span class="small mut">Replay of a finished day, not live.</span>
+    <span class="tl-day small" id="hr-read" aria-live="polite"></span>
   </div>
 </div>
 
 <section id="events" aria-labelledby="ev-h">
 <h2 id="ev-h">What stood out on <span id="ev-day"></span></h2>
-<p class="small">Changes against each region's own recent history, from the same daily run. The measure buttons on the map switch this list too. Persistent hotspots are part of their own baseline, so they show here only when they grow or move.</p>
 <p id="ev-summary"></p>
 <div id="ev-body">
-<label class="ctl check"><input type="checkbox" id="ev-show" checked> Outline these on the map <span class="ev-key" aria-hidden="true"><i class="ev-area"></i> anomaly <i class="ev-dot"></i> burst <i class="ev-test"></i> announced test</span></label>
 <div id="ev-tests" class="small"></div>
+<label class="ctl check"><input type="checkbox" id="ev-show" checked> Outline these on the map <span class="ev-key" aria-hidden="true"><i class="ev-area"></i> anomaly <i class="ev-dot"></i> burst <i class="ev-test"></i> announced test</span></label>
+<p class="small" id="ev-swx" hidden><span id="ev-swx-line" data-swx-nolink></span> It is given beside the events and not as a reason for them. <a href="/methods#space-weather-same-hours">What these levels mean</a></p>
+</div>
 
-<div id="nt-wrap" hidden>
-<h3 id="nt-h">GNSS notices to airmen (NOTAMs)</h3>
+<div class="checks checks-full">
+<details class="check" id="anomaly-list">
+<summary class="check-row check-two"><span class="check-name" id="ev-anom-h">Anomalies</span><span id="ev-anom-sum">Hours when an area was well above its own usual level.</span></summary>
+<div class="check-body">
+<p class="small">Each event is compared with the same hour on up to 14 earlier days. An area with interference every day is listed only when it grows or moves. <a href="/methods#anomalies">How events are found and graded</a></p>
+<div class="tw"><table data-tic-fold id="ev-anom"><thead><tr><th>Level</th><th>Time</th><th>Where</th><th>Regions</th><th>Peak share</th><th>Above usual</th><th></th></tr></thead><tbody></tbody></table></div>
+<p class="small"><span id="ev-anom-note"></span> <button type="button" class="linkish" id="ev-anom-more" hidden></button></p>
+<p class="small"><strong>A350/A380</strong> is the share of an event's degraded aircraft that were of those two types. They report poor accuracy more readily than others, so an event with 50% or more (in bold) is weaker evidence. Days before 25 Oct 2026 show no figure. <a href="/methods#adsb">Method</a></p>
+</div>
+</details>
+<details class="check" id="burst-list">
+<summary class="check-row check-two"><span class="check-name">Bursts</span><span id="ev-burst-sum">Minutes when many aircraft in one area had severe GPS error at once.</span></summary>
+<div class="check-body">
+<p class="small">A burst lasts 3 minutes or more. Tests, short-lived jammers and the start of a spoofing episode show here. <a href="/methods#anomalies">How bursts are found</a></p>
+<div class="tw"><table data-tic-fold id="ev-burst"><thead><tr><th>Time</th><th>Where</th><th>Peak aircraft</th><th>Regions</th><th></th></tr></thead><tbody></tbody></table></div>
+<p class="small"><span id="ev-burst-note"></span> <button type="button" class="linkish" id="ev-burst-more" hidden></button></p>
+</div>
+</details>
+<details class="check" id="ev-sbas-wrap" hidden>
+<summary class="check-row check-two"><span class="check-name">Correction-service (SBAS) flags</span><span id="ev-sbas-sum"></span></summary>
+<div class="check-body">
+<p class="small">These are hours when most aircraft able to report 10 m accuracy lost it at once across the service area of a satellite correction service. A service outage or a storm does this. These hours are left out of the 10 m anomalies.</p>
+<div id="ev-sbas"></div>
+</div>
+</details>
+<details class="check" id="nt-wrap" hidden>
+<summary class="check-row check-two"><span class="check-name" id="nt-h">GNSS notices to airmen (NOTAMs)</span><span id="nt-sum"></span></summary>
+<div class="check-body">
 <p class="small" id="nt-summary"></p>
 <label class="ctl check"><input type="checkbox" id="nt-show"> Draw their circles on the map <span class="ev-key" aria-hidden="true"><i class="ev-notam"></i> NOTAM area</span></label>
 <div id="nt-groups"></div>
 <p class="small" id="nt-note"></p>
 </div>
-
-<div id="ev-sbas-wrap" hidden>
-<h3>SBAS service flags</h3>
-<p class="small">Hours when most 10 m-capable aircraft across a whole SBAS service area lost 10 m at once: an augmentation outage or a storm, not local interference. These hours are left out of the 10 m anomalies.</p>
-<div id="ev-sbas"></div>
-</div>
-
-<h3 id="ev-anom-h">Anomalies</h3>
-<div class="tw"><table data-tic-fold id="ev-anom"><thead><tr><th>Level</th><th>Time</th><th>Where</th><th>Regions</th><th>Peak share</th><th>Above usual</th><th title="Share of the event's degraded aircraft that were A350s or A380s">A350/A380</th><th>Announced test</th><th></th></tr></thead><tbody></tbody></table></div>
-<p class="small"><span id="ev-anom-note"></span> <button type="button" class="linkish" id="ev-anom-more" hidden></button></p>
-
-<div id="ev-burst-wrap">
-<h3>Bursts</h3>
-<div class="tw"><table data-tic-fold id="ev-burst"><thead><tr><th>Time</th><th>Where</th><th>Peak aircraft</th><th>Regions</th><th title="Share of the burst's degraded aircraft that were A350s or A380s">A350/A380</th><th>Announced test</th><th></th></tr></thead><tbody></tbody></table></div>
-<p class="small"><span id="ev-burst-note"></span> <button type="button" class="linkish" id="ev-burst-more" hidden></button></p>
-</div>
-<p class="small" id="ev-heavy-note"><strong>A350/A380:</strong> the share of an event's degraded aircraft that were A350s or A380s. These types flag their accuracy as poor far more readily than others and stay degraded longer, so an event resting mostly on them (shown in bold, 50% or more) is weaker evidence of interference on its own. Inside real jamming they are also among the best witnesses, because they keep reporting while other types go dark. Recorded from 25 Oct 2026; earlier days show "–". <a href="/methods#adsb">Method</a></p>
-</div>
-
-<details class="ev-how">
-<summary>How these are found</summary>
-<ul>
-  <li><strong>Anomaly:</strong> an H3 resolution-2 region (about 87,000 km²) in one UTC hour where the share of degraded aircraft is well above the same hour on up to 14 earlier days. It needs 50 or more aircraft-cell-hours, a binomial z of 4 or more against the usual rate, and an excess of at least 2 percentage points (93 m) or 10 points (10 m) and 4 times the usual spread. Neighbouring regions and hours join into one event.</li>
-  <li><strong>Level</strong> is the largest excess in the event: major 25 points or more, notable 10–25, minor under 10. "Peak share" is the highest share in any of its region-hours.</li>
-  <li><strong>Burst:</strong> 3 or more minutes in which the number of aircraft with a severe-error report in a region rises above its usual level for that 15-minute slot on earlier days (at least 5 aircraft, and 5 times the usual spread). Short, sharp events show here: tests, short-lived jammers, the start of a spoofing episode.</li>
-  <li>Aircraft still degraded after leaving interference elsewhere are left out of both. With fewer than 5 earlier days there are no anomalies, and bursts are judged against the day's own level.</li>
-  <li><strong>Announced tests:</strong> US GPS interference tests announced in the FAA's public flight advisories. An event is tagged when it overlaps a test window and lies within the test's widest radius (the one for aircraft at FL400). The dashed circle shows the radius at FL250. A tag means the event fits an announced test, not that the test caused it.</li>
-  <li>Automatic and not reviewed by a person. An event is an effect, not attribution: storms, SBAS problems and avionics faults can cause them too. Code: <a href="https://github.com/metacog-osint/noise-floor/blob/main/pipeline/pnt_analysis.py">pnt_analysis.py</a>.</li>
-</ul>
 </details>
-</section>
-
-<h2 id="map-table-h">Worst cells on this day</h2>
-<p class="small">Top 25 by share, cells with 5 or more aircraft. "Show" centres the map on the cell. <a id="map-download" href="#">Download</a></p>
+<details class="check" id="worst-cells">
+<summary class="check-row check-two"><span class="check-name" id="map-table-h">Worst cells on this day</span><span id="map-table-sum">The 25 cells with the highest share of affected aircraft.</span></summary>
+<div class="check-body">
+<p class="small"><span id="map-table-rule">Cells need 5 or more aircraft to be listed.</span> "Show" centres the map on the place. <a id="map-download" href="#">Download</a></p>
 <div class="tw"><table data-tic-fold id="map-table"><thead><tr><th>Where</th><th>Aircraft</th><th>Degraded</th><th>Share</th><th></th></tr></thead><tbody></tbody></table></div>
 <p class="small" id="map-table-note"></p>
+<p class="small" id="map-table-swx" hidden><span id="map-table-swx-line" data-swx-nolink></span> It is given beside the table and not as a reason for the spoofing counted. <a href="/methods#space-weather-same-hours">What these levels mean</a></p>
+</div>
+</details>
+<details class="check" id="blind-spots">
+<summary class="check-row check-two"><span class="check-name">Places Noisefloor can't score</span><span>Regions where another map, GPSJam, saw interference and too few aircraft were heard here. The list covers every day since 1 October 2025.</span></summary>
+<div class="check-body">
+<p id="blind-spots-summary">These are the regions where GPSJam's map showed GPS interference at jamming scale and Noisefloor heard too few aircraft to score it.</p>
+<p>Each such day is counted as a blind day for that region, which is about 300 km across. A quiet map there means "not seen". It does not mean that there was no interference. The regions with the most blind days come first, and the last column names the other Noisefloor measurements that cover each one. The list takes in every day since 1 October 2025, whatever day the map shows.</p>
+<div class="tw"><table class="check-table" id="blind-spots-table">
+  <thead><tr><th>Rank and place</th><th>Blind days</th><th>With almost no aircraft</th><th>In the last 90 days</th><th>Latest blind day</th><th>Other Noisefloor measurements</th></tr></thead>
+  <tbody><tr><td colspan="6">The list loads from <a href="/data/blind-spots/index.json">/data/blind-spots/index.json</a>.</td></tr></tbody>
+</table></div>
+<p><strong>Regions that no other Noisefloor measurement covers.</strong> A new source would add the most here.</p>
+<div class="tw"><table class="check-table" id="blind-spots-none">
+  <thead><tr><th>Rank and place</th><th>Blind days</th><th>With almost no aircraft</th><th>In the last 90 days</th><th>Latest blind day</th></tr></thead>
+  <tbody><tr><td colspan="5">The list loads from <a href="/data/blind-spots/index.json">/data/blind-spots/index.json</a>.</td></tr></tbody>
+</table></div>
+<p><strong>What counts as another measurement</strong></p>
+<ul>
+  <li><strong>Weather balloons:</strong> a launch site is within 300 km of the region's centre. A dated report <a href="/reports/balloon-sites">ranks the launch sites</a> by how much a balloon there would add.</li>
+  <li><strong>Amateur pico balloons:</strong> the region's centre is inside one of the areas read once for 17 Sep – 16 Dec 2026. This is not a daily measurement.</li>
+  <li><strong>Ground stations:</strong> an IGS station that Noisefloor reads daily is within 200 km. A ground antenna hears only emitters in its line of sight, which is tens of kilometres for one on the ground.</li>
+  <li><strong>NISAR:</strong> the region's centre is inside one of NISAR's <a href="/methods#nisar-map">public watch areas</a>.</li>
+  <li><strong>Satellites (Sentinel-6A, CYGNSS, COSMIC-2):</strong> the satellite flagged the area on at least one of the blind days. Sentinel-6A and COSMIC-2 read areas about 2,000 km across, so their flag says only that interference was somewhere near.</li>
+</ul>
+<p><strong>Limits.</strong> GPSJam is another map made from aircraft broadcasts, and it does not prove that interference was there. A measurement named here covers the place, but it does not confirm the interference on the blind days. "Almost no aircraft" means that fewer than 3 of the region's 49 cells had 5 or more. On the other blind days, fewer than 10 cells had 3 or more.</p>
+<p class="small">Comparison: GPSJam (gpsjam.org, John Wiseman), built from airplanes.live and ADS-B Exchange data. The files carry counts of region-days only, never GPSJam's cell values. Radiosonde sites: NOAA NCEI IGRA2 and SondeHub (CC BY-SA 2.0); pico balloons: SondeHub Amateur (CC BY-SA 2.0). Rebuilt at each update: <a href="/data/blind-spots/index.json">the latest list</a> and <a href="/data/blind-spots/blind-spots.csv">every region as a CSV file</a> (<a href="/data#site-files">Data</a>). <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/blind-spots.md">The rules and the first run in full</a></p>
+</div>
+</details>
+</div>
+</section>
 
 <section id="howto" class="howto" aria-labelledby="howto-h">
 <h2 id="howto-h">How to read this map</h2>
-<p>The share of aircraft in each cell whose own GPS accuracy degraded that day, from their ADS-B position-quality reports. It shows effects, not who caused them. A new day appears each morning: adsb.lol publishes each UTC day at about 03:30 UTC the next day, and the map updates by about 06:00 UTC (1 am CDT, midnight CST). The map covers every day since 1 October 2025: use ‹ and › beside the day, pick a day from the list (notable days first), or click a bar in the strip under the map. Daily runs are automatic and not reviewed by a person; the 20 validated test days are marked.</p>
+<p>Each coloured cell is about 40 km across. Its colour is the share of aircraft there that reported severe GPS error that day, which means a position that could be off by 93 m or more. A new day appears each morning by about <span data-utc-daily="06:00">06:00 UTC</span>. The map shows effects on receivers and does not say who caused them. The daily runs are automatic and are not reviewed by a person, apart from the 20 validated test days marked in the day list.</p>
 <ul>
-  <li><strong>Click a cell</strong> to see the history of the area around it (an H3 resolution-3 cell, about 12,000 km²): its share for every day since 1 October 2025, with the days an anomaly event covered it. Click a point on that chart to open the day.</li>
-  <li><strong>Satellite imagery</strong> (Map options → Base map → Satellite imagery) puts Esri World Imagery under the cells: quiet cells turn faint, the coloured ones stay strong, and the map zooms closer (to zoom 10) to show what lies under a hotspot. It is offered only where Esri's terms allow (see the <a href="/terms#imagery">terms of use</a>) and stops if the site's free monthly allowance runs out.</li>
-  <li><strong>Radar imagery</strong> (Map options → From orbit → Radar imagery) puts the Copernicus Sentinel-1 radar passes of the selected day under the cells, from zoom 10 (about 100 km across). Strong interference in the radar's own band shows as bright bands or stripes across a pass. Turn on <em>C-band radar activity (Sentinel-1)</em> too to see which areas the satellite itself flagged. Sentinel-1 passes most places every few days; when it missed the map centre that day, the note under the options names the nearest passes. Radar imagery and Esri imagery take turns: turning one on turns the other off. Free Copernicus data, read through Microsoft Planetary Computer, whose tile service is a preview and can be slow.</li>
-  <li><strong>Change from usual</strong> colours each cell by how far today's share sits above its own median over its previous 14 days with traffic. Persistent hotspots fade, so new or growing activity stands out. Cells with fewer than 5 such days show as low coverage.</li>
-  <li><strong>Fewer aircraft than usual</strong> compares each cell's aircraft count with its median over the previous 14 days. Strong jamming can stop aircraft sending a position at all, and then they vanish from the map instead of showing as degraded: on 9 May 2026 three in four aircraft crossing the southern Baltic lost their ADS-B position (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/phase1.md">validation notes</a>, verdict 34). Weekends, holidays, airspace closures and receiver outages lower counts too, so read it alongside the other views. Try 2026-05-09.</li>
-  <li><strong>Spoofing</strong> (the Spoofing button above the map, or Map options → Measure → Spoofing) turns off the GPS-error colours and shades each region about 300 km across by the share of its aircraft-hours spent in active spoofing episodes, counted where the aircraft really were. A bold dashed outline marks a region above its own usual level: at least twice its median over up to 30 earlier days, and 5 or more spoofed aircraft-hours over it. That compares the region with its own normal; it is not a warning. Crosses mark where receivers were told they were. Hover a region to see where its aircraft were shown; click it to draw lines there. "Pool the last 7 days" adds up the week, which settles single-day noise in regions with little traffic. The table under the map then lists the regions with the most spoofing.</li>
-  <li><strong>Limb S4</strong> (Map options → Space weather): limb S4 measured along radio-occultation paths, which reads higher than a ground receiver's S4. The COSMIC-2 satellites compute S4, a scintillation index, every 10 seconds for GPS signals that pass edge-on through the ionosphere below them. Each cell, about 840 km across, shows its highest hourly 95th percentile that UTC day; hover for the hour, the local solar time and how many values it rests on. Along the ray the place is uncertain by up to about 2,000 km. The shading steps are display choices: limb S4 is never compared with the alert levels used for ground S4. A dashed outline means most of that hour's values came while UCAR's interference index was raised, so interference, not the ionosphere, may have raised them. About 45°S to 45°N; only some COSMIC-2 satellites deliver these files, and the note says which. Checked against INGV ground scintillation receivers on 25 held-out days (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/cosmic2-limb-s4.md">validation</a>, AUC 0.834). Full hourly files: the swx-data <a href="https://github.com/metacog-osint/noise-floor/releases">releases</a>, CC BY 4.0, from UCAR COSMIC-2 (CDAAC).</li>
-  <li><strong>Ground ROTI</strong> (Map options → Space weather): ROTI, a measured TEC fluctuation index at fixed stations, in TECU per minute. It measures how fast the electron content along each GPS and Galileo path changes, a proxy for ionospheric irregularities; it is not an S4 value and is never read against S4 alert levels. Each dot is an IGS station with its highest hourly 95th percentile that day; the dashed ring shows roughly where its paths above 30° cross 350 km. Hover for the hour and the station's other high hours. Irregularities at these latitudes usually follow sunset, so check the local solar time. Checked against INGV ground scintillation receivers on 25 held-out days (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/ground-roti.md">validation</a>, AUC 0.887). Full hourly files: the swx-data releases, CC BY 4.0, from IGS station data via BKG (credit the IGS and the station operators).</li>
-  <li><strong>1 Hz ROTI now</strong> (Map options → Space weather): a measured TEC fluctuation index along receiver-to-satellite paths, for the newest one-minute window in Noisefloor's file, whatever day the map shows. ROTI is the spread of the rate of change of TEC (total electron content, the number of electrons along a signal's path) over a short window; it is a proxy for ionospheric irregularities, not an S4 value, and is never read against S4 alert levels. These values come from 1-second GPS data, so they do not compare with the 30-second ground ROTI above. Each shaded cell, 2 degrees across, was seen by at least two stations and shows the median station; an unshaded cell has no reading, which is not quiet. The window's time is in the note under the options, and a window older than 90 minutes is not drawn. ROTI data: Ionosphere Monitoring and Prediction Center (IMPC), operated by the German Aerospace Center (DLR) at the Neustrelitz location; we thank DLR who is maintaining the IMPC services. Reduced to cells by Noisefloor, not an official DLR product (<a href="https://impc.dlr.de/about/license-agreement">IMPC licence</a>, <a href="/methods#roti-1hz">method</a>).</li>
-  <li><strong>Play</strong> (▶ beside the strip) steps through the days one by one; any other control stops it.</li>
-  <li><strong>Cells</strong> are H3 resolution 4, about 1,770 km² each. A cell is coloured only when 5 or more aircraft were in it that day; 3–4 show as low coverage, and 1–2 are left out.</li>
-  <li><strong>Thin coverage</strong> (grey diagonal hatching, on by default under Layers) marks areas about 300 km across (H3 resolution 2) where fewer than 10 of their 49 cells had 3 or more aircraft that day. Few aircraft were heard there, so the area can look quieter than it is. Areas with no cells at all are left blank. The same flag is published each day as <code>&lt;day&gt;.coverage.json</code> with the day's data files in the GitHub releases.</li>
-  <li><strong>Share</strong> follows the formula GPSJam publishes: one bad aircraft is subtracted, so a single faulty receiver never colours a cell.</li>
-  <li><strong>Severe GPS error</strong> means a reported position uncertainty of 93 m or worse (NACp below 8). "Live" leaves out aircraft still degraded after leaving interference elsewhere; tick "Also count aircraft still degraded…" under Map options → Measure to include them.</li>
-  <li><strong>Accuracy</strong> counts only aircraft that showed 10 m accuracy at least once that day. Storms and SBAS outages show here, rarely on the 93 m measure.</li>
-  <li><strong>Days to try:</strong> 2025-10-14 (EGNOS outage; accuracy measure over Europe), 2025-11-12 (G4 storm; accuracy measure over North America), 2026-09-22 (California GPS loss).</li>
+  <li><strong>Which cells are coloured.</strong> A cell needs 5 or more aircraft. One affected aircraft is subtracted first, so a single faulty receiver never colours a cell.</li>
+  <li id="howto-thin"><strong>Grey hatching</strong> marks areas where few aircraft were heard. A clear cell there means "not seen". It does not mean that GPS was working.</li>
+  <li id="howto-hot"><strong>Notable places</strong> are the areas that moved furthest from their own usual level. A place that is always jammed is listed only when it changes. <a href="/methods#notable-places">How places are ranked</a></li>
+  <li><strong>Spoofing</strong>, the button above the map, shades areas by the share of aircraft time spent at false positions, counted where the aircraft really were. Crosses mark where receivers were told they were. <a href="/guide#spoofing">How spoofing shows</a></li>
+  <li><strong>Click a cell</strong> to see its readings and its history since 1 October 2025.</li>
+  <li><strong>Map options</strong> holds the other measures and layers. When a layer is on, its source and limits are written at the foot of the panel.</li>
 </ul>
-<p class="small">Method: <a href="/methods#adsb">how it works</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/method-card.md">method card</a>. Data: <a href="https://www.adsb.lol/">adsb.lol</a> daily archive, ODbL 1.0; the cell data here is published under ODbL with attribution. Full daily outputs (per cell, per hour, per minute, and the anomaly and burst lists): <a href="https://github.com/metacog-osint/noise-floor/releases">monthly data releases</a>. Land: Natural Earth (public domain).</p>
+<p>The Guide describes <a href="/guide#map-layers">every layer</a> and <a href="/guide#map-controls">every control</a>, and lists <a href="/guide#map-days">three days worth opening</a>. Methods has <a href="/methods#adsb">the full rules</a>.</p>
+<p class="small">Data: <a href="https://www.adsb.lol/">adsb.lol</a> daily archive (ODbL 1.0). The cell data here is published under ODbL with attribution, and the full daily files are in the <a href="https://github.com/metacog-osint/noise-floor/releases">monthly data releases</a>. Weather balloon readings: SondeHub and its receiver operators (CC BY-SA 2.0). Land: Natural Earth (public domain). <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/method-card.md">Method card</a></p>
 </section>
+
+<p class="small terms-caveat">Everything here is measured from public data and is a reading, not a verdict; each place is compared with its own usual level. <a href="/methods">How it works</a></p>
+<details class="more-detail terms-block" id="terms">
+  <summary>Terms on this page</summary>
+  <ul class="small">
+  <li><strong>GNSS / GPS.</strong> Global navigation satellite systems; GPS is the US one. Interference here means anything that stops a receiver getting a correct position. The satellites themselves are on Orbit's map: <a href="https://orbit.theintelligence.company/?con=gps#sat-map">GPS</a>, <a href="https://orbit.theintelligence.company/?con=glonass#sat-map">GLONASS</a>, <a href="https://orbit.theintelligence.company/?con=galileo#sat-map">Galileo</a>, <a href="https://orbit.theintelligence.company/?con=beidou#sat-map">BeiDou</a>.</li>
+  <li><strong>ADS-B.</strong> The signal aircraft broadcast with their own position and a self-reported quality. Cells are drawn from it.</li>
+  <li><strong>Severe GPS error.</strong> An aircraft reported that its position could be off by 93 m or more.</li>
+  <li><strong>Cell.</strong> A hexagonal patch of the map about 40 km across; shares are counted per cell and hour.</li>
+  <li><strong>NOTAM.</strong> Notice to Airmen: an official notice to pilots. GNSS NOTAM circles are areas where an authority warned of GPS interference or tests.</li>
+  <li><strong>SBAS.</strong> Satellite-based augmentation, such as EGNOS in Europe: a service that corrects GPS for aircraft. Its flags show when it was reported down.</li>
+  <li><strong>COSMIC-2, CYGNSS.</strong> Satellite programmes whose receivers measure GPS signals from orbit; they see raised radio noise or signal flicker.</li>
+  <li><strong>ROTI, TEC, S4.</strong> Measures of the upper atmosphere that can disturb GPS: ROTI is how fast the electron content changes, TEC is the electron content, S4 is signal flicker.</li>
+  <li><strong>ODbL.</strong> The open data licence the published cell data is released under, with attribution.</li>
+  </ul>
+</details>

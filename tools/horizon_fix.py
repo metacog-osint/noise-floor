@@ -44,25 +44,31 @@ def bearing(a, b):
 def events(day, min_alt, gap_s, h_tx, nacp_only=False, scale=1.0):
     """[(lat, lon, radius_km, heading_deg, kind, t)] where kind is 'onset' (jammer ahead) or 'recovery' (behind).
     nacp_only: only NACp drops and recoveries between consecutive positions, not gaps (coverage gaps look like gaps)."""
-    if nacp_only:
-        gap_s = float("inf")
     out = []
     with gzip.open(os.path.join(TRACES, f"{day}.jsonl.gz"), "rt", encoding="utf-8") as f:
         for line in f:
-            a = json.loads(line)
-            pts = sorted((p for p in a["pts"] if p[4] == "a" and p[5] is not None and isinstance(p[3], (int, float))
-                          and p[3] >= min_alt), key=lambda p: p[0])
-            for i in range(1, len(pts) - 1):
-                p, q = pts[i], pts[i + 1]
-                good_p, good_q = p[5] >= 8, q[5] >= 8
-                lost = good_p and (q[0] - p[0] > gap_s or not good_q)
-                back = good_q and (q[0] - p[0] > gap_s or not good_p)
-                if lost and pts[i - 1][5] >= 8:
-                    hdg = bearing(pts[i - 1][1:3], p[1:3])
-                    out.append((p[1], p[2], scale * 4.12 * (math.sqrt(p[3] * 0.3048) + math.sqrt(h_tx)), hdg, "onset", p[0]))
-                if back and i + 2 < len(pts) and pts[i + 2][5] >= 8:
-                    hdg = bearing(q[1:3], pts[i + 2][1:3])
-                    out.append((q[1], q[2], scale * 4.12 * (math.sqrt(q[3] * 0.3048) + math.sqrt(h_tx)), hdg, "recovery", q[0]))
+            out += track_events(json.loads(line)["pts"], min_alt, gap_s, h_tx, nacp_only, scale)
+    return out
+
+
+def track_events(pts, min_alt, gap_s, h_tx, nacp_only=False, scale=1.0):
+    """One aircraft's points [[t, lat, lon, alt, src, nacp, nic], ...] -> its events, as events() describes."""
+    if nacp_only:
+        gap_s = float("inf")
+    out = []
+    pts = sorted((p for p in pts if p[4] == "a" and p[5] is not None and isinstance(p[3], (int, float))
+                  and p[3] >= min_alt), key=lambda p: p[0])
+    for i in range(1, len(pts) - 1):
+        p, q = pts[i], pts[i + 1]
+        good_p, good_q = p[5] >= 8, q[5] >= 8
+        lost = good_p and (q[0] - p[0] > gap_s or not good_q)
+        back = good_q and (q[0] - p[0] > gap_s or not good_p)
+        if lost and pts[i - 1][5] >= 8:
+            hdg = bearing(pts[i - 1][1:3], p[1:3])
+            out.append((p[1], p[2], scale * 4.12 * (math.sqrt(p[3] * 0.3048) + math.sqrt(h_tx)), hdg, "onset", p[0]))
+        if back and i + 2 < len(pts) and pts[i + 2][5] >= 8:
+            hdg = bearing(q[1:3], pts[i + 2][1:3])
+            out.append((q[1], q[2], scale * 4.12 * (math.sqrt(q[3] * 0.3048) + math.sqrt(h_tx)), hdg, "recovery", q[0]))
     return out
 
 
@@ -93,15 +99,17 @@ def heading_weights(evs, sectors=12):
     return w * len(w) / w.sum()
 
 
-def fit(evs, grid, step, cone, kmin=0.3, kmax=1.3, dk=0.02, win=0.05, both=False, score="count", balance=False):
+def fit(evs, grid, step, cone, kmin=0.3, kmax=1.3, dk=0.02, win=0.05, both=False, score="count", balance=False,
+        lon_factor=1.6):
     """Reach estimated from the data. For each candidate cell, take the events whose heading points at it (onsets
     ahead, recoveries behind, +-cone) and the ratio q = distance / radio horizon of each; the reach fraction k is the
     value most of them agree on (the fullest window of +-win in q). The cell's score is how many agree. No reach is
     assumed: a horizon-limited jammer gives k near 1, a power-limited one less.
     both: score on the smaller of the onset and recovery counts at one k. Off by default: receivers take time to
-    recover after leaving jamming, so recoveries sit farther out than onsets and the two don't share a k."""
+    recover after leaving jamming, so recoveries sit farther out than onsets and the two don't share a k.
+    lon_factor: longitude step = step * lon_factor (1.6 gives roughly square cells at 55-60N; 1 / cos(lat) elsewhere)."""
     lat = np.arange(grid[0], grid[1] + 1e-9, step)
-    lon = np.arange(grid[2], grid[3] + 1e-9, step * 1.6)
+    lon = np.arange(grid[2], grid[3] + 1e-9, step * lon_factor)
     E = np.array([(math.radians(e[0]), math.radians(e[1]), e[2], (e[3] if e[4] == "onset" else e[3] + 180) % 360,
                    e[4] == "onset") for e in evs]) if evs else np.zeros((0, 5))
     p1, l1, r, want, ons = (E[:, k] for k in range(5))

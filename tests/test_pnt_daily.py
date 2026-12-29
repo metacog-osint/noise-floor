@@ -95,6 +95,25 @@ def near(rows, lat, lon):
     return [r for r in rows if abs(r["lat"] - lat) < 0.3 and abs(r["lon"] - lon) < 0.3]
 
 
+def test_archive_without_aircraft_fails_the_day():
+    """A whole, readable archive that holds no aircraft stops the day: it must not be published as a day with 0 aircraft."""
+    tmp = tempfile.mkdtemp()
+    try:
+        tarfile.open(os.path.join(tmp, "v2025.10.16-planes-readsb-prod-0.tar.aa"), "w").close()
+        for reading in ("carried", "near"):
+            out = os.path.join(tmp, reading)
+            os.makedirs(out)
+            try:
+                P.run("2025-10-16", tmp, out, workers=1, reading=reading)
+            except ValueError as e:
+                assert "no usable aircraft" in str(e), e
+            else:
+                raise AssertionError(f"{reading}: a day with no aircraft was accepted")
+            assert os.listdir(out) == [], os.listdir(out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_day():
     import hashlib, pyarrow.parquet as pq
     tmp = tempfile.mkdtemp()
@@ -139,7 +158,7 @@ def test_day():
         assert len(lp_min) == 60 and all(r["bad_nacp"] == 1 and r["latched"] == 1 for r in lp_min), "latched minutes"
         q_cell = q["h3"]
         assert not [r for r in m if r["h3"] == q_cell], "dropped suspect leaves no bad minutes"
-        assert json.load(open(os.path.join(out, "2025-10-16.summary.json")))["method_version"] == "1.4"
+        assert json.load(open(os.path.join(out, "2025-10-16.summary.json")))["method_version"] == P.METHOD_VERSION
     finally:
         shutil.rmtree(tmp)
 
@@ -252,6 +271,67 @@ def test_position_loss():
         shutil.rmtree(tmp)
 
 
+def test_reading_rules():
+    """The two reading rules: the carried set is untouched; the near one grades a report only by a reading within a minute of it."""
+    import h3
+    import pyarrow.parquet as pq
+    # one record: severe at 0 s, silent for an hour, then a report 20 s before a good reading, then nothing for 10 minutes
+    far, late = (52.0, 13.0), (45.0, 0.0)
+    d = trace("fffff1", [(0, 50.0, 10.0, 35000, BAD), (40, 50.0, 10.0, 35000, None), (3600, *far, 35000, None),
+                         (3620, *far, 35000, GOOD), (3640, *far, 35000, None), (4300, *late, 35000, None)])
+    H = lambda p: h3.str_to_int(h3.latlng_to_cell(*p, 4))
+    f = {}
+    cells, meta, _ = P.score_trace(json.dumps(d).encode(), DAY0, None, f)
+    assert cells == P.score_trace(json.dumps(d).encode(), DAY0)[0]                       # the main record doesn't change
+    assert cells[(H(far), 1)][P.R] == 2 and cells[(H(far), 1)][P.G] == 1, cells          # the hour-old severe value counts
+    fc, fm, _ = f["rec"]
+    assert fc[(H((50.0, 10.0)), 0)] == [2, 2, 2, 2] and fc[(H(far), 1)] == [2, 0, 0, 0], fc    # the next value replaces it
+    assert f["unknown"] == {H(late)} and (H(late), 1) not in fc and fm[0] == meta[0] - 1 == 4, (f["unknown"], fm)
+    c = f["check"]
+    assert c["0-1 min"][:2] == [3, 2] and c["over 30 min"] == [1, 1, 1, 0, 0, 0] and c["5-15 min"][0] == 1, c
+    assert P.reading_near([(0, 7), (100, 9)], 1, 61) == 9 and P.reading_near([(0, 7), (100, 9)], 1, 60) == 7
+    assert P.reading_near([(0, 7), (200, 9)], 1, 100) is None and P.reading_near([(0, 7)], 1, 61) is None
+    # after a break: old severe, first reading severe, next one good
+    b = P.reading_check([(0, 0), (500, 0), (530, 10)], [], 0, 86400)["after_break"]
+    assert b == [1, 1, 0, 0, 1, 1], b
+    # a whole day: every aircraft-hex of the main set is either graded or unknown in the second (apart from suspects)
+    tmp = tempfile.mkdtemp()
+    try:
+        build_day(tmp, "2025-10-16")
+        off, on, fresh = (os.path.join(tmp, x) for x in ("off", "on", "fresh"))
+        P.run("2025-10-16", tmp, off, workers=2, reading="carried")
+        s = P.run("2025-10-16", tmp, on, workers=2, position_loss=True, reading="carried", other_out=fresh)
+        for name in ("2025-10-16.parquet", "2025-10-16.hourly.parquet", "2025-10-16.minute.parquet", "2025-10-16.region_hourly.parquet"):
+            assert pq.read_table(os.path.join(off, name)).equals(pq.read_table(os.path.join(on, name))), name
+        assert "reading_age" not in s and s["method_version"] == "1.4" and s["method"]["reading_rule"] == "carried"
+        s1 = json.load(open(os.path.join(fresh, "2025-10-16.summary.json")))
+        assert s1["method_version"] == "1.6" and s1["method"]["reading_max_s"] == 60 and s1["reading_age"]["max_s"] == 60, s1
+        main = {r["h3"]: r["aircraft"] for r in pq.read_table(os.path.join(on, "2025-10-16.parquet")).to_pylist()}
+        got = {r["h3"]: r["aircraft"] for r in pq.read_table(os.path.join(fresh, "2025-10-16.parquet")).to_pylist()}
+        unk = {r["h3"]: r["unknown"] for r in pq.read_table(os.path.join(fresh, "2025-10-16.unknown.parquet")).to_pylist()}
+        if s["avionics_suspects"] == s1["avionics_suspects"]:
+            assert {k: got.get(k, 0) + unk.get(k, 0) for k in set(got) | set(unk)} == main, (main, got, unk)
+        # the near rule as the main set, alone and with the other rule beside it: the same tables either way
+        near, old = os.path.join(tmp, "near"), os.path.join(tmp, "old")
+        s2 = P.run("2025-10-16", tmp, near, workers=2, position_loss=True, reading="near")
+        assert s2["method_version"] == "1.6" and s2["position_loss"] == s["position_loss"], s2
+        P.run("2025-10-16", tmp, near + "2", workers=2, reading="near", other_out=old)
+        for name in ("parquet", "hourly.parquet", "minute.parquet", "region_hourly.parquet", "unknown.parquet"):
+            t = pq.read_table(os.path.join(fresh, f"2025-10-16.{name}"))
+            assert t.equals(pq.read_table(os.path.join(near, f"2025-10-16.{name}"))) and t.equals(pq.read_table(os.path.join(near + "2", f"2025-10-16.{name}"))), name
+            if name != "unknown.parquet":
+                assert pq.read_table(os.path.join(old, f"2025-10-16.{name}")).equals(pq.read_table(os.path.join(off, f"2025-10-16.{name}"))), name
+        assert not os.path.exists(os.path.join(old, "2025-10-16.unknown.parquet"))
+        try:
+            P.run("2025-10-16", tmp, on, workers=1, other_out=on)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("the second set may not overwrite the main one")
+    finally:
+        shutil.rmtree(tmp)
+
+
 def test_short_read_fails_the_day():
     tmp = tempfile.mkdtemp()
     try:
@@ -296,9 +376,13 @@ if __name__ == "__main__":
     print("PASS test_damaged_stretch_is_skipped_and_recorded")
     test_short_read_fails_the_day()
     print("PASS test_short_read_fails_the_day")
+    test_archive_without_aircraft_fails_the_day()
+    print("PASS test_archive_without_aircraft_fails_the_day")
     test_day()
     print("PASS test_day")
     test_heavy_apart()
     print("PASS test_heavy_apart")
     test_position_loss()
     print("PASS test_position_loss")
+    test_reading_rules()
+    print("PASS test_reading_rules")

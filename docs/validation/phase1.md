@@ -295,7 +295,7 @@ that artefact without losing real detections? Seven variants were run on the 20 
 
 # Full-year lead tests (22 Oct 2026)
 
-**Data:** the published history from 1 Oct 2025 to 21 Oct 2026: 383 days with tables. Three days have none: adsb.lol published no archive for 31 Dec 2025 or 6 May 2026, and its 5 May 2026 archive holds no trace files (an empty table). 7 May 2026 covers only 6 hours (adsb.lol's archive for it is about a third of a normal day). **Measure:** the share of aircraft-hexes worse than 93 m per named box, on live counts (post-exposure aircraft removed). **Tool:** `tools/leads_year.py` (boxes and windows are in the script; `baltic`, `coverage`, `malay`, `north02`, `night`, `kurils`, `jammertest`). Figures are from a run on 22 Oct 2026; later runs include more days.
+**Data:** the published history from 1 Oct 2025 to 21 Oct 2026: 383 days with tables. Three days had none: adsb.lol published no archive for 6 May 2026, its 5 May 2026 archive holds no trace files (an empty table), and 31 Dec 2025, which adsb.lol posted in its 2026 repository, was not published here until 28 Dec 2026, so these figures leave it out. 7 May 2026 covers only 6 hours (adsb.lol's archive for it is about a third of a normal day). **Measure:** the share of aircraft-hexes worse than 93 m per named box, on live counts (post-exposure aircraft removed). **Tool:** `tools/leads_year.py` (boxes and windows are in the script; `baltic`, `coverage`, `malay`, `north02`, `night`, `kurils`, `jammertest`). Figures are from a run on 22 Oct 2026; later runs include more days.
 
 ## Bottom line
 

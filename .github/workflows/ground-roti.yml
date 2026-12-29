@@ -2,7 +2,9 @@ name: ground-roti
 # Ground ROTI day job (tools/ground_roti_job.py): ROTI, a measured TEC fluctuation index at fixed stations, per IGS
 # station and UTC hour, from the stations' daily 30 s RINEX files at the BKG GNSS Data Center (about 5 MB each, nothing
 # kept) -> <day>.ground-roti.json on the release swx-data-YYYY-MM, beside the COSMIC-2 limb S4 files. Method and
-# validation: docs/validation/ground-roti.md. A proxy for irregularities, never an S4 value.
+# validation: docs/validation/ground-roti.md. A proxy for irregularities, never an S4 value. The same read of each file
+# also makes <day>.ground-interference.json (pilot, tools/ground_interference.py, docs/validation/ground-interference.md):
+# GPS L1 drops at a station while L5 held, against the 7 published days before; nine stations are read for it only.
 # BKG lists day D's station files between about 00:05 and 13:00 UTC on D+1. The day file is due by 14:00 UTC on D+1.
 # Before 09:00 UTC the day is published only once every station is in; from 09:00 a run waits up to 30 minutes for
 # missing stations and then publishes what is in; until the end of D+3 a later start remakes the day when a missing
@@ -44,7 +46,10 @@ jobs:
           cache: pip
       # hatanaka decompresses the compact (Hatanaka) RINEX files
       - run: pip install -r requirements.txt "hatanaka>=2.8"
+      # The step stops at its own limit, inside the job's, so a run that runs out of time still reaches the private
+      # archive step below with the files it made (a step that times out fails; it is not cancelled).
       - name: Ground ROTI day files
+        timeout-minutes: 320
         env:
           GH_TOKEN: ${{ github.token }}
           # NASA Earthdata token: files BKG can't deliver come from CDDIS instead (unset: BKG only)
@@ -52,3 +57,23 @@ jobs:
           DAYS: ${{ inputs.days }}
           FORCE: ${{ inputs.force && '--force' || '' }}
         run: python tools/ground_roti_job.py $DAYS $FORCE --wait-minutes 30 --publish-hour 9 --deadline-hour 13 --refresh-days 2
+      # Private archive: the ROTI day files this run wrote (data/swx) also go to the PRIVATE repo
+      # metacog-osint/tic-archive (tools/tic_archive.py, lane roti: release noisefloor-roti-YYYY-MM, a snapshot per run
+      # that made a file, only new content uploaded, nothing replaced or deleted). swx-data-YYYY-MM holds one copy
+      # of each day, which the two-day refresh and a forced remake replace; the archive keeps every version. Not the
+      # RINEX files the job read (data/stations/raw), which BKG and CDDIS keep. data/ is not in git, so the folder
+      # holds only this run's files. A missing token or a failed put turns the run red.
+      - name: Private archive (day files made this run, to tic-archive)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: |
+          mkdir -p data/swx
+          if [ -z "$(find data/swx -type f -name '*.json' -print -quit)" ]; then
+            echo "roti: this run made no day file, so nothing was archived"; exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so this run's day files did not reach the private archive"; exit 1
+          fi
+          python tools/tic_archive.py put --program noisefloor --lane roti --src data/swx --exclude 'raw/*'

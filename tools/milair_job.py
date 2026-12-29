@@ -3,8 +3,9 @@
 
   python tools/milair_job.py [DAYS ...] [--force] [--no-upload --out DIR]
 
-DAYS are YYYY-MM-DD or START:END. With none, the job looks at the last three complete UTC days and makes any whose
-file is not yet in the release (adsb.lol posts a day's archive about 03:25 UTC the next morning).
+DAYS are YYYY-MM-DD or START:END. With none, the job looks at the last 21 complete UTC days and makes any whose
+file is not yet in the release (adsb.lol posts a day's archive about 03:25 UTC the next morning; in January it has come
+12 days late, tools/adsblol_archive.py).
 
 Each day streams the adsb.lol archive parts (adsblol/globe_history_YYYY, tag vYYYY.MM.DD-planes-readsb-prod-0,
 about 3.7 GB) straight from their public download links into tools/milair.py's scan: nothing is written to disk but
@@ -22,6 +23,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import adsblol_archive as AR  # noqa: E402
 import milair  # noqa: E402
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "metacog-osint/noise-floor")
@@ -35,7 +37,7 @@ def log(msg):
     print(f"{datetime.now(timezone.utc):%H:%M:%SZ} {msg}", flush=True)
 
 
-def days_from(args, today, back=3):
+def days_from(args, today, back=AR.LOOKBACK):
     out = []
     for a in args or []:
         if ":" in a:
@@ -50,10 +52,6 @@ def data_tag(day):
     return f"milair-data-{day[:4]}"
 
 
-def upstream(day):
-    return f"adsblol/globe_history_{day[:4]}", f"v{day.replace('-', '.')}-planes-readsb-prod-0"
-
-
 def gh(*args, check=True):
     r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8")
     if check and r.returncode:
@@ -62,12 +60,12 @@ def gh(*args, check=True):
 
 
 def release_assets(repo, tag):
-    """{name: size}, or None when there is no such release. Network errors are retried three times."""
+    """{name: size}, or None when there is no such release (or no such repository yet). Network errors are retried three times."""
     for attempt in range(4):
         r = gh("release", "view", tag, "-R", repo, "--json", "assets", check=False)
         if not r.returncode:
             return {a["name"]: a["size"] for a in json.loads(r.stdout)["assets"]}
-        if "not found" in (r.stderr or "").lower():
+        if AR.absent(r.stderr):
             return None
         if attempt == 3:
             raise RuntimeError(f"gh release view {tag} -R {repo}: {r.stderr.strip()[:300]}")
@@ -76,10 +74,8 @@ def release_assets(repo, tag):
 
 def archive_parts(day):
     """Download URLs of the day's archive parts in order, or [] when adsb.lol has not posted it."""
-    repo, tag = upstream(day)
-    have = release_assets(repo, tag) or {}
-    names = sorted(n for n in have if n.startswith(tag + ".tar"))
-    return [f"https://github.com/{repo}/releases/download/{tag}/{n}" for n in names]
+    repo, parts = AR.parts(day, release_assets)
+    return [f"https://github.com/{repo}/releases/download/{AR.tag(day)}/{n}" for n in sorted(parts)]
 
 
 REMAKE_DAYS = 3     # a published day this recent is remade when it was short or adsb.lol has since added parts
@@ -158,7 +154,7 @@ def run(days, force=False, no_upload=False, out=None, today=None):
                 log(f"{day}: adsb.lol archive not posted"); missing.append(day); continue
             log(f"{day}: {len(parts)} archive parts")
             doc = milair.run_day(day, [milair.url_opener(u) for u in parts],
-                                 {"archive": upstream(day)[1], "parts": len(parts)})
+                                 {"archive": AR.tag(day), "parts": len(parts)})
         except Exception as e:          # a dropped download: log it, carry on, fail the run at the end
             log(f"{day}: failed: {type(e).__name__}: {str(e)[:200]}"); failed.append(day); continue
         path = os.path.join(out, name)

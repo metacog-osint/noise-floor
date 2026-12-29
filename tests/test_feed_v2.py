@@ -1,5 +1,6 @@
 """Contract v2 feed (tools/feed_v2.py) from a small board: every item passes the doctrine kit's tradecraft linter.
 Run as a plain script: python tests/test_feed_v2.py"""
+import copy
 import os
 import sys
 from datetime import datetime, timezone
@@ -7,6 +8,7 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import feed_v2  # noqa: E402
+import contracts  # noqa: E402
 
 BOARD = {
     "built_utc": "2026-10-30T06:10Z",
@@ -19,6 +21,11 @@ BOARD = {
                            "share7_pct": 0.4, "min_aircraft": 900}],
                 "below": [{"region": "825367fffffffff", "lat": 27.71, "lon": 49.21, "near": "Manama", "days_in_prior30": 11,
                            "share7_pct": 2.11, "min_aircraft": 5067}]},
+    "standing": {"day": "2026-10-29", "count": 1, "reference_pct": 1.0, "enter_pct": 10.0, "first_day": "2025-10-01",
+                 "rule": "test standing rule",
+                 "rows": [{"region": "821f07fffffffff", "lat": 54.9, "lon": 21.0, "near": "Kaliningrad",
+                           "share30_pct": 15.2, "aircraft_day": 539, "days_counted": 30, "listed_since": "2025-10-30",
+                           "since_first_read": True, "days_over": 26, "window_days": 30}]},
     "hotspots": {"day": "2026-10-29", "areas": [
         {"name": "Gulf of Finland / Estonia–Russia border", "box": [58.5, 60.5, 24.0, 32.0], "today": 41.0, "median30": 30.0, "change": 11.0},
         {"name": "Caucasus", "box": [40.0, 43.5, 41.0, 49.0], "today": 2.0, "median30": 1.0, "change": 1.0}]},
@@ -33,21 +40,46 @@ DAYS = [{"day": f"2026-10-{d:02d}", "hexes": 20000} for d in range(1, 29)] + [{"
 
 def main():
     feed = feed_v2.build(BOARD, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+    contracts.check("feed", feed)
     ids = [f["properties"]["id"] for f in feed["features"]]
-    assert len(ids) == 7, ids                      # summary, 1 new, 1 ended, 1 below, 1 rise (Caucasus below threshold), 1 event, 1 spoof
+    assert len(ids) == 8, ids                      # summary, 1 new, 1 ended, 1 below, 1 standing, 1 rise (Caucasus below threshold), 1 event, 1 spoof
     assert len(set(ids)) == len(ids), "ids must be unique"
     problems = feed_v2.check(feed)
     assert not problems, problems
     by = {f["properties"]["id"]: f["properties"] for f in feed["features"]}
+    links = {i: (p.get("visual") or {}).get("url") for i, p in by.items()}
+    assert all(links.values()), links                                          # every item links to a page
+    assert links["noisefloor-standing-821f07fffffffff-2026-10-29"].startswith(f"{feed_v2.SITE_URL}/map#day=2026-10-29&v=")
+    assert all("&sp=1&v=" in u for i, u in links.items() if "-spoof-" in i), links
     below = by["noisefloor-below-825367fffffffff-2026-10-29"]                  # suite review Mistake 2: never "stopped"
     assert below["title"] == "GPS interference fell below jamming scale near Manama", below["title"]
     assert "2.11% of 5,067+ aircraft-cells a day" in below["summary"] and "not an end" in below["summary"], below["summary"]
     assert by["noisefloor-ended-822d27fffffffff-2026-10-29"]["title"] == "GPS interference ended"
+    sd = by["noisefloor-standing-821f07fffffffff-2026-10-29"]                 # stated against background, never "rose"
+    assert sd["title"] == "Standing GPS interference near Kaliningrad" and sd["tier"] == "routine", sd["title"]
+    assert sd["baseline_ref"]["type"] == "both" and sd["last_change"] == "none" and "signal" not in sd, sd
+    assert sd["measure"] == {"name": "median_severe_share_pct_30d", "value": 15.2, "expected": 1.0}, sd["measure"]
+    assert sd["summary"].startswith("On 26 of the last 30 days, 10% or more of aircraft here had severe GPS error"), sd["summary"]
+    assert "15.2%" in sd["summary"] and "539 aircraft-cells a day" in sd["summary"], sd["summary"]
+    assert "on the standing list since 30 Oct 2025 or earlier: the data begin on 1 Oct 2025" in sd["summary"], sd["summary"]
+    assert "rose" not in sd["summary"], sd["summary"]
     rise = next(p for i, p in by.items() if i.startswith("noisefloor-rise-"))
     assert {"EE", "RU"} <= set(rise["countries"]), rise["countries"]
     assert rise["tier"] == "anomaly" and rise["baseline_ref"]["type"] == "rolling"
     new = next(p for i, p in by.items() if i.startswith("noisefloor-new-"))
     assert new["indicator_id"] == "NF-IND-1" and new["indicator_state"] == "present"
+    # first seen where too few aircraft were heard before: an observation with nothing to compare it with
+    b = copy.deepcopy(BOARD)
+    b["changes"]["first_seen"] = [{"region": "823cdffffffffff", "near": "Sittwe", "days_in_last7": 1, "testable_before": 2}]
+    for k, says in ((2, "On only 2 of the 30 days before were enough"), (0, "On none of the 30 days before were enough")):
+        b["changes"]["first_seen"][0]["testable_before"] = k
+        out = feed_v2.build(b, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+        assert not feed_v2.check(out), feed_v2.check(out)
+        fs = next(f["properties"] for f in out["features"] if f["properties"]["id"] == "noisefloor-first-seen-823cdffffffffff-2026-10-29")
+        assert fs["tier"] == "routine" and fs["measure"] == {"name": "days_at_jamming_scale_last7", "value": 1}, fs
+        assert not {"signal", "baseline_ref", "indicator_id", "hypothesis_id", "direction"} & set(fs), fs
+        assert says in fs["summary"] and "may have begun earlier" in fs["summary"], fs["summary"]
+        assert "started" not in fs["title"] + fs["summary"] and "newly" not in fs["title"], fs["title"]
     assert all(p["coverage_fraction"] == 0.75 for p in by.values()), "coverage = 15000 / median 20000"
     assert all(p["us_person_data"] == "none" and p["kind"] == "observation" for p in by.values())
     ev = next(f for f in feed["features"] if f["properties"]["id"].startswith("noisefloor-event-"))
@@ -62,6 +94,7 @@ def main():
             continue
         assert p["data_as_of_precision"] == "day", i
         assert p["data_as_of"] == "2026-10-29T00:00:00Z", (i, p["data_as_of"])
+    coverage_fields()
     country_tags()
     event_tiers()
     event_place_unit_time()
@@ -69,6 +102,37 @@ def main():
     rev21_fields()
     history_across_days()
     print("test_feed_v2: all passed")
+
+
+def coverage_fields():
+    """Additive coverage fields: the summary item's `coverage`, a region item's `coverage_class`, an event's
+    `calibration`, and a below item that says when its region was not covered."""
+    import copy
+    b = copy.deepcopy(BOARD)
+    b["coverage"] = {"day": "2026-10-29", "version": "coverage/2", "rule": "r", "country_rule": "c", "line": "No aircraft data over Ethiopia.",
+                     "not_covered": [{"cc": "ET", "name": "Ethiopia"}], "thin": [{"cc": "IR", "name": "Iran"}],
+                     "cities_not_covered": [{"name": "Riyadh"}], "file": "/data/gnss/2026-10-29.json",
+                     "calibration": [{"id": "position_loss", "measure": "bad_live", "direction": "under", "text": "t",
+                                      "where": ["Kaliningrad"]}]}
+    b["changes"]["below"][0]["coverage"] = "not_covered"
+    b["changes"]["new"][0]["coverage"] = "covered"
+    b["standing"]["rows"][0]["coverage"] = "thin"
+    b["top_events"]["events"][0]["calibration"] = [{"id": "position_loss", "text": "reads low", "affects": True}]
+    feed = feed_v2.build(b, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+    assert not feed_v2.check(feed)
+    by = {f["properties"]["id"]: f["properties"] for f in feed["features"]}
+    cov = by["noisefloor-summary-2026-10-29"]["coverage"]
+    assert cov["not_covered_countries"] == ["ET"] and cov["thin_countries"] == ["IR"] and cov["cities_not_covered"] == ["Riyadh"]
+    assert cov["file"] == "https://noisefloor.theintelligence.company/data/gnss/2026-10-29.json"
+    assert cov["calibration"][0]["where"] == ["Kaliningrad"]
+    below = by["noisefloor-below-825367fffffffff-2026-10-29"]
+    assert below["coverage_class"] == "not_covered" and "(not covered)" in below["summary"], below["summary"]
+    assert next(p for i, p in by.items() if i.startswith("noisefloor-new-"))["coverage_class"] == "covered"
+    assert by["noisefloor-standing-821f07fffffffff-2026-10-29"]["coverage_class"] == "thin"
+    ev = next(p for i, p in by.items() if i.startswith("noisefloor-event-"))
+    assert ev["calibration"] == [{"id": "position_loss", "text": "reads low"}]
+    plain = feed_v2.build(BOARD, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
+    assert all("coverage" not in f["properties"] and "coverage_class" not in f["properties"] for f in plain["features"])
 
 
 def event_tiers():
@@ -106,6 +170,9 @@ def country_tags():
     # Coastal and divided-city points the kit's thinned outlines miss fall back to the commonest country nearby.
     assert feed_v2.place_country([26.24, 50.58]) == "BH" and feed_v2.place_country([35.17, 33.37]) == "CY"
     assert feed_v2.place_country([0.0, -30.0]) is None       # open ocean: nothing
+    # a coast town the thinned outlines miss still gets its country (kit 0.6.30 within_km); open sea stays empty
+    assert feed_v2.geo.country_at(35.34, 33.32, within_km=5) == "CY" and feed_v2.place_country([35.34, 33.32]) == "CY"
+    assert feed_v2.geo.country_at(34.0, 32.0, within_km=5) is None
 
 
 def event_place_unit_time():
@@ -161,7 +228,7 @@ def same_titles_and_swx_names():
 def rev21_fields():
     """Contract revision 2.1 (feed-contract step 4.4): dateless subjects, event times, seas, place basis, lanes, health."""
     feed = feed_v2.build(BOARD, DAYS, now=datetime(2026, 10, 30, 6, 12, tzinfo=timezone.utc))
-    assert feed["contract_rev"] == "2.1" and feed["kit"] and not feed_v2.check(feed)
+    assert feed["contract_rev"] == "2.2" and feed["kit"] and not feed_v2.check(feed)
     by = {f["properties"]["id"]: f["properties"] for f in feed["features"]}
     for i, p in by.items():
         assert p["subject_id"].startswith("noisefloor:") and "2026" not in p["subject_id"], (i, p["subject_id"])

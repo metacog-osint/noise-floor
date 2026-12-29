@@ -14,12 +14,15 @@ station (points), each at its highest UTC hour. Those are routine observations w
 is used for them until a baseline is set and stated, and neither is read against S4 alert levels. Military air
 (tools/milair.py, SITE/data/milair/reading.json, from 18 Nov 2026): one routine observation per region, military
 aircraft-hours against the same UTC hours of the 28 days before, every count a lower bound, each item carrying the
-lane's `health`; tier routine whatever the level. Warnings (judged, with likelihood and confidence) come later through doctrine/indicators.json.
+lane's `health`; tier routine whatever the level. Ships at sea (tools/sea_site.py, SITE/data/sea/sea.json
+"by_area_day"): one routine observation per named sea with a flagged ship, for the newest complete UTC day, ship-windows heard and affected,
+no baseline_ref and no ship identities. Warnings (judged, with likelihood and confidence) come later through doctrine/indicators.json.
 
 The doctrine kit's tradecraft linter (doctrine/kit) checks the feed before it is written. A feed that fails is not
 written, the reason is printed, and the deploy carries on.
 """
 import json
+import math
 import os
 import statistics
 import sys
@@ -38,7 +41,7 @@ NEW_SPOOF_ITEMS = 5                                   # new spoofed-to places pe
 ABOVE_SPOOF_ITEMS = 5                                 # spoofed-to places above their usual level, biggest rise first
 ABOVE_REGION_ITEMS = 5                                # regions (where aircraft were) above their usual level, biggest rise first
 NCF = ["provide_pnt", "transport_by_air"]           # doctrine/ncf_map.json, product gnss-aircraft
-ADSBLOL = {"id": "adsblol-archive", "publisher": "adsb.lol", "url": "https://github.com/adsblol/globe_history_2026",
+ADSBLOL = {"id": "adsblol-archive", "publisher": "adsb.lol", "url": "https://github.com/adsblol",   # adsblol(day): its year
            "licence": "ODbL 1.0", "grade": "B2", "independence_group": "adsb-feeders", "source_type": "dataset",
            "descriptor": "Crowd-fed ADS-B receiver archive (readsb traces with navigation-accuracy fields); daily file "
                          "posted the next morning; evaluated by Noisefloor's validation days."}
@@ -138,7 +141,7 @@ def place_country(at):
     if not at:
         return None
     lat, lon = at
-    cc = geo.country_at(lat, lon)
+    cc = geo.country_at(lat, lon, within_km=5)
     if cc:
         return cc
     import math
@@ -148,7 +151,7 @@ def place_country(at):
             a = math.radians(30 * k)
             la = lat + r_km / 111.2 * math.cos(a)
             lo = lon + r_km / (111.2 * max(math.cos(math.radians(lat)), 0.01)) * math.sin(a)
-            c = geo.country_at(la, lo)
+            c = geo.country_at(la, lo, within_km=5)
             if c:
                 seen[c] = seen.get(c, 0) + 1
         if seen:
@@ -210,14 +213,51 @@ def tags(points, extra=None, near_at=None):
 DAY_ONLY = {"data_as_of_precision": "day"}
 
 
-def build(board, days, now=None, milair=None):
+# Coverage (tools/feeder_coverage.py, coverage/2): a region's class on the newest map day, in words for a summary.
+COVER_WORDS = {"not_covered": "too few aircraft were heard there to see interference (not covered)",
+               "thin": "few aircraft were heard there (thin coverage)"}
+
+
+def cover_props(r):
+    """coverage_class and calibration notes of a board row, when it has them (additive item properties)."""
+    out = {}
+    if r.get("coverage"):
+        out["coverage_class"] = r["coverage"]
+    if r.get("calibration"):
+        out["calibration"] = [{"id": c["id"], "text": c["text"]} for c in r["calibration"]]
+    return out
+
+
+def coverage_summary(board):
+    """The summary item's `coverage` property: where Noisefloor could not see on the newest map day (board.coverage)."""
+    c = board.get("coverage") or {}
+    if not c.get("day"):
+        return {}
+    return {"coverage": {
+        "day": c["day"], "version": c.get("version"), "rule": c.get("rule"), "country_rule": c.get("country_rule"),
+        "line": c.get("line"), "not_covered_countries": [x["cc"] for x in c.get("not_covered") or []],
+        "thin_countries": [x["cc"] for x in c.get("thin") or []],
+        "cities_not_covered": [x["name"] for x in c.get("cities_not_covered") or []],
+        "calibration": [{"id": x["id"], "measure": x["measure"], "direction": x["direction"], "text": x["text"],
+                         "where": x.get("where") or []} for x in c.get("calibration") or []],
+        "file": SITE_URL + c["file"] if c.get("file") else None}}
+
+
+def adsblol(day):
+    """The adsb.lol source row for a day, linking the year's archive repository that holds it."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import adsblol_archive
+    return {**ADSBLOL, "url": adsblol_archive.page(day)}
+
+
+def build(board, days, now=None, milair=None, sea=None):
     now = now or datetime.now(timezone.utc)
     day = (board.get("freshness") or {}).get("aircraft_day")
     if not day:
         raise ValueError("board has no aircraft day")
     as_of, published = f"{day}T23:59:59Z", utc(now)   # as_of: the feed header only; items are date-only (DAY_ONLY)
     cov = coverage(days, day)
-    src = [{**ADSBLOL, "accessed_at": published}]
+    src = [{**adsblol(day), "accessed_at": published}]
     base = {**COMMON, "data_as_of": f"{day}T00:00:00Z", **DAY_ONLY, "published_at": published, "sources": src, "status_class": "assessed"}
     if cov is not None:
         base["coverage_fraction"] = cov
@@ -238,7 +278,7 @@ def build(board, days, now=None, milair=None):
         "title": board.get("summary") or f"GPS interference picture for {day}",
         "summary": board.get("brief") or "", "countries": [], "precision_class": "none",
         "requirement_ids": ["NF-PIR-1", "NF-PIR-2"], "ncf": NCF, "sector": vocab.derive_sectors(NCF),
-        "visual": {"type": "map", "url": f"{SITE_URL}/map"}})
+        "visual": {"type": "map", "url": f"{SITE_URL}/map"}, **coverage_summary(board)})
 
     ch = board.get("changes") or {}
     rule = ch.get("rule", "")
@@ -256,7 +296,23 @@ def build(board, days, now=None, milair=None):
                              "version": "1", "rule": rule},
             "requirement_ids": ["NF-PIR-2"], "warning_problem_id": "NF-WP-1", "indicator_id": "NF-IND-1",
             "hypothesis_id": "NF-WP-1-H1", "direction": "supports", "indicator_state": "present",
-            **tags(pts, near_at=r.get("near_at"))})
+            **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
+    # First seen this week, with too few aircraft before to say it started (board.NEW_MIN_TESTABLE): an observation with
+    # nothing to compare it with, so it is routine and carries no expected value, signal, baseline or indicator.
+    for r in ch.get("first_seen") or []:
+        geom, pts = h3_polygon(r["region"])
+        k = r.get("testable_before") or 0
+        add(geom, {
+            "id": f"noisefloor-first-seen-{r['region']}-{day}", "subject_id": f"noisefloor:region:{r['region']}",
+            "last_change": "new", "kind": "observation", "tier": "routine",
+            "product_category": "current", "precision_class": "area",
+            "title": f"GPS interference first seen{where(r)}, where few aircraft were heard before",
+            "summary": f"At jamming scale on {r['days_in_last7']} of the last 7 days. "
+                       + (f"On only {k} of the 30 days before were enough aircraft heard here to show interference at that scale"
+                          if k else "On none of the 30 days before were enough aircraft heard here to show interference at that scale")
+                       + ", so it may have begun earlier.",
+            "measure": {"name": "days_at_jamming_scale_last7", "value": r["days_in_last7"]},
+            "requirement_ids": ["NF-PIR-2"], **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
     for key in ("ended", "below"):      # ended passes board.ended_check(); below only dropped under the 3-cell mark
         for r in ch.get(key) or []:
             geom, pts = h3_polygon(r["region"])
@@ -267,8 +323,10 @@ def build(board, days, now=None, milair=None):
                 title, says = "ended", (f"{seen}, at background level with enough aircraft to tell. Check position loss "
                                         "before reading this as an easing (assumption NF-AS-3).")
             else:
-                title, says = "fell below jamming scale", (f"{seen}; that is not yet background level, or too few aircraft "
-                                                           "were seen to tell, so this is not an end.")
+                title, says = "fell below jamming scale", (f"{seen}, lower than over the 30 days before but not shown to be at "
+                                                           "background level, so this is not an end.")
+                if r.get("coverage") in COVER_WORDS:
+                    says += f" On {plain_day(day)} {COVER_WORDS[r['coverage']]}."
             add(geom, {
                 "id": f"noisefloor-{key}-{r['region']}-{day}", "subject_id": f"noisefloor:region:{r['region']}",
                 "last_change": "ended" if key == "ended" else "lowered", "kind": "observation", "tier": "routine",
@@ -276,7 +334,32 @@ def build(board, days, now=None, milair=None):
                 "title": f"GPS interference {title}{where(r)}",
                 "summary": f"At jamming scale on {r['days_in_prior30']} of the 30 days before last week, and on none of "
                            f"the last 7. {says}",
-                "requirement_ids": ["NF-PIR-2"], **tags(pts, near_at=r.get("near_at"))})
+                "requirement_ids": ["NF-PIR-2"], **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
+    # Standing interference (board["standing"], tools/standing.py): a region that stays high reads "near its usual
+    # level" against its own 30-day median, so it is stated against a fixed background level instead. Routine, no
+    # signal: it says how long the region has stayed at this level, never that anything rose.
+    st = board.get("standing") or {}
+    for r in st.get("rows") or []:
+        geom, pts = h3_polygon(r["region"])
+        sday = st.get("day") or day
+        since = (f"since {plain_day(r['listed_since'])} or earlier: the data begin on {plain_day(st['first_day'])}"
+                 if r.get("since_first_read") and st.get("first_day") else f"since {plain_day(r['listed_since'])}")
+        add(geom, {
+            "id": f"noisefloor-standing-{r['region']}-{sday}", "subject_id": f"noisefloor:region:{r['region']}",
+            "last_change": "none", "kind": "observation", "tier": "routine",
+            "product_category": "current", "precision_class": "area", "data_as_of": f"{sday}T00:00:00Z",
+            "title": f"Standing GPS interference{where(r)}",
+            "summary": f"On {r['days_over']} of the last {r.get('window_days', 30)} days, {st.get('enter_pct', 10):g}% or "
+                       f"more of aircraft here had severe GPS error (position off by 93 m or more). The median share over "
+                       f"those days was {r['share30_pct']:g}%, against a background level of "
+                       f"{st.get('reference_pct', 1):g}%, from a median of {r['aircraft_day']:,} aircraft-cells a day. "
+                       f"It has been on the standing list {since}. Against its own 30-day median it reads near its usual "
+                       "level, because it stays high.",
+            "measure": {"name": "median_severe_share_pct_30d", "value": r["share30_pct"],
+                        "expected": st.get("reference_pct", 1)},
+            "baseline_ref": {"id": "noisefloor-standing", "window": "30 map days to the day, against a fixed "
+                             "background level", "type": "both", "version": "1", "rule": st.get("rule", "")},
+            "requirement_ids": ["NF-PIR-2"], **cover_props(r), **tags(pts, near_at=r.get("near_at"))})
 
     hs = board.get("hotspots") or {}
     for a in hs.get("areas") or []:
@@ -336,7 +419,7 @@ def build(board, days, now=None, milair=None):
                              "version": "1"},
             **({"data_as_of": span["end"], "data_as_of_precision": None, "period": {"start": span["start"],
                 "end": span["end"]}} if span else {}),
-            "requirement_ids": ["NF-PIR-1"], **tags(pts, near_at=e.get("near_at"))})
+            "requirement_ids": ["NF-PIR-1"], **cover_props(e), **tags(pts, near_at=e.get("near_at"))})
 
     sp = (board.get("spoofing") or {}).get("new_places") or {}
     for i, t in enumerate((sp.get("new") or [])[:NEW_SPOOF_ITEMS]):
@@ -420,10 +503,12 @@ def build(board, days, now=None, milair=None):
 
     swx_items(board.get("swx") or {}, add, published)
     milair_items(milair, add, published, now, days)
+    sea_items(sea, add, published, now)
+    add_links(feats)
     tell_apart(feats)
 
     return rev21.finish({
-        "type": "FeatureCollection", "contract": CONTRACT, "contract_rev": "2.1",
+        "type": "FeatureCollection", "contract": CONTRACT, "contract_rev": "2.2",
         "kit": tic_doctrine.__version__, "program": "noisefloor", "generated_at": published,
         "data_as_of": as_of, "method_version": METHOD,
         "licence": "ODbL 1.0 for items derived from adsb.lol; CC BY 4.0 for the space weather items (limb S4 from UCAR "
@@ -458,7 +543,7 @@ def roti_at(s, place):
     """'in Gabon (station NKLG)' when a station's place is its country's name alone (18 Nov 2026 evening
     CST: "at Gabon" read badly), else 'at Malindi, Kenya', 'at Saba'."""
     import area_names
-    cc = geo.country_at(s["lat"], s["lon"])
+    cc = geo.country_at(s["lat"], s["lon"], within_km=5)
     if cc and "," not in place and ROTI_ALIASES.get(place, place) in (geo.name(cc), area_names.plain_country(cc)):
         return f"in {area_names.country_name(cc) if place == geo.name(cc) else place} (station {s['id'][:4]})"
     return f"at {place}"
@@ -472,6 +557,36 @@ def hours_words(period):
     a = datetime.strptime(period["start"], "%Y-%m-%dT%H:%M:%SZ")
     b = datetime.strptime(period["end"], "%Y-%m-%dT%H:%M:%SZ") - timedelta(minutes=1)
     return f"{a:%H:%M}–{b:%H:%M} UTC"
+
+
+def _points(c):
+    if c and isinstance(c[0], (int, float)):
+        yield c
+    else:
+        for x in c or []:
+            yield from _points(x)
+
+
+def add_links(feats):
+    """Give every item without a map link the page that shows it: the map on the item's day, centred on it, for
+    interference and spoofing items; the ships page for ships; the method for military aircraft."""
+    for f in feats:
+        p = f["properties"]
+        if p.get("visual") or p.get("link"):
+            continue
+        kind = p["id"][len("noisefloor-"):]
+        if kind.startswith("sea-"):
+            p["visual"] = {"type": "table", "url": f"{SITE_URL}/sea"}
+        elif kind.startswith("milair-"):
+            p["visual"] = {"type": "table", "url": f"{SITE_URL}/methods#milair"}
+        elif f.get("geometry"):
+            pts = list(_points(f["geometry"]["coordinates"]))
+            lat = sum(y for _, y in pts) / len(pts)
+            lon = math.degrees(math.atan2(sum(math.sin(math.radians(x)) for x, _ in pts),
+                                          sum(math.cos(math.radians(x)) for x, _ in pts)))   # safe across 180°
+            day = ((p.get("period") or {}).get("start") or p["data_as_of"])[:10]
+            layer = "&sp=1" if kind.startswith("spoof-") else ""
+            p["visual"] = {"type": "map", "url": f"{SITE_URL}/map#day={day}{layer}&v={lat:.2f},{lon:.2f},4"}
 
 
 def tell_apart(feats):
@@ -574,7 +689,7 @@ def milair_items(rd, add, published, now, days=()):
     if health["days_behind"] > MILAIR_STALE_DAYS:
         return
     day = rd["day"]
-    src = [{**ADSBLOL, "accessed_at": rd.get("made_at") or published}, {**PLANE_ALERT, "accessed_at": published}]
+    src = [{**adsblol(day), "accessed_at": rd.get("made_at") or published}, {**PLANE_ALERT, "accessed_at": published}]
     for rid, meta in (rd.get("regions_meta") or {}).items():
         r = rd["regions"].get(rid)
         if not r or not (r[milair.ALL]["distinct"] or r[milair.ALL]["usual_distinct"]):
@@ -618,6 +733,64 @@ def milair_items(rd, add, published, now, days=()):
         add(geom, props)
 
 
+SEA_STALE_DAYS = 3          # no sea items when the newest complete day is older than this
+
+
+def sea_slug(name):
+    return "-".join("".join(c.lower() if c.isalnum() else " " for c in name).split())
+
+
+def sea_items(sea, add, published, now):
+    """Ships at sea (tools/sea_site.py by_area_day): one routine observation per named sea with a flagged ship, for the newest complete UTC
+    day. Counts are ship-windows (one ship heard in one 10-minute capture window), never ships: no identities."""
+    rows = (sea or {}).get("by_area_day") or []
+    today = now.strftime("%Y-%m-%d")
+    done = [r["day"] for r in rows if r["day"] < today]
+    if not done:
+        return
+    day = max(done)
+    if (now.date() - datetime.strptime(day, "%Y-%m-%d").date()).days > SEA_STALE_DAYS:
+        return
+    import sea_areas
+    feeds = {s["id"]: s for s in sea.get("sources") or []}
+    rate = (sea.get("baseline") or {}).get("rate_per_1000")
+    for r in rows:
+        if r["day"] != day or not r["affected_windows"]:     # quiet seas stay on the Sea page, not in the feed
+            continue
+        polys = [h3_polygon(cell)[0]["coordinates"] for cell in r["cells"]]
+        if not polys:
+            continue
+        geom = {"type": "MultiPolygon", "coordinates": polys}
+        pts = [p for cell in r["cells"] for p in cell_points(cell)]
+        heard, hit = r["ship_windows"], r["affected_windows"]
+        name = r["sea"]
+        where_ = sea_areas.with_article(name)
+        src = [{"id": f"sea-{f}", "publisher": feeds[f]["name"], "url": feeds[f]["url"], "licence": feeds[f]["licence"],
+                "grade": "C3", "independence_group": f"ais-{f}", "source_type": "dataset", "accessed_at": published,
+                "descriptor": feeds[f].get("credit") or feeds[f]["name"]}
+               for f in r["feeds"] if f in feeds]
+        if not src:
+            continue
+        base = (f" With no interference the same tests flag about {rate:g} in 1,000 ship-windows (measured on a "
+                f"quiet US day), about {rate * heard / 1000:.1f} of this many." if rate is not None else "")
+        add(geom, {
+            "id": f"noisefloor-sea-{sea_slug(name)}-{day}", "subject_id": f"noisefloor:sea:{sea_slug(name)}",
+            "kind": "observation", "tier": "routine", "product_category": "current", "precision_class": "area",
+            "title": f"Ships flagged for false GNSS positions in {where_}: {hit:,} of {heard:,} ship-windows on {plain_day(day)}",
+            "summary": (f"On {plain_day(day)}, {hit:,} of {heard:,} ship-windows heard over AIS in {where_} were flagged "
+                        f"for a false GNSS position (a ship-window is one ship in one 10-minute capture), across "
+                        f"{r['hours']} hours with data, {r['affected_hours']} of them with a flagged ship. Position-lost "
+                        f"reports: {r['lost_reports']:,}. Capture is partial: feeds hear only where their receivers are."
+                        + base),
+            "measure": {"name": "ships_false_position_windows", "value": hit,
+                        "unit": "ship-windows with a false GNSS position (one ship in one 10-minute capture window)"},
+            "measures": {"ship_windows_heard": heard, "ship_windows_affected": hit,
+                         "position_lost_reports": r["lost_reports"], "hours": r["hours"],
+                         "affected_hours": r["affected_hours"]},
+            "data_as_of": f"{day}T00:00:00Z", "coverage_fraction": None, "sources": src,
+            "requirement_ids": ["NF-PIR-1"], **tags(pts, {"ncf": SWX_NCF, "sector": vocab.derive_sectors(SWX_NCF)})})
+
+
 def check(feed):
     problems = []
     for f in feed["features"]:
@@ -630,7 +803,13 @@ def write(site, board=None, now=None):
     if not board:
         raise ValueError("no board.json")
     feed = build(board, load(os.path.join(site, "data", "gnss", "days.json"), []) or [], now,
-                 load(os.path.join(site, "data", "milair", "reading.json")))
+                 load(os.path.join(site, "data", "milair", "reading.json")),
+                 load(os.path.join(site, "data", "sea", "sea.json")))
+    try:                                # NOAA scale days and episodes, ICAO advisories (tools/swx_feed.py), appended,
+        import swx_feed                 # with their two lanes in the header's health; a failure only skips them
+        swx_feed.extend(feed, site, health=True)
+    except Exception as e:
+        print(f"::warning::space weather status items skipped: {type(e).__name__}: {str(e)[:200]}")
     problems = check(feed)
     if problems:
         raise ValueError(f"{len(problems)} contract errors, first: {problems[0]}")

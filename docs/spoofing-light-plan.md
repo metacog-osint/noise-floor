@@ -213,6 +213,11 @@ five regions above their usual level go to the COP feed (`noisefloor-spoof-regio
 14 Nov 2026, with 7 earlier days, 13 regions read above (largest rises near Tver, Doha and Tallinn), and all regions
 together read near usual (487 spoofed aircraft-hours against 442).
 
+**Detector version (v0.6.2).** From the 14 Dec 2026 data day the daily files are made with the carried-over position
+error rule on (section 5), and the region levels rest on it from that day. Earlier days stay at v0.6.1, so until 30
+v0.6.2 days exist a usual level mixes the two; in the shadow score v0.6.2 kept 96.8% of the active aircraft-hours in the
+spoofing groups.
+
 **Region floor (pre-registered 16 Nov 2026, before any scoring).** On 15 Nov 2026 the three regions read above stood
 on 9, 6 and 3 spoofed aircraft-hours, against usual levels of 1, 2.5 and 0. It was agreed (16 Nov 2026) that a region
 should read **above** only when it is at least twice its usual level **and 5 or more** spoofed aircraft-hours over it
@@ -496,3 +501,4 @@ v0.6.1 → under R3, against the published usual level:
   - On 2 of the 14 days the default had no control-box active aircraft-hours; they count as "no change" in C1.
 - **Where this leaves R3:** both the held-out score and the shadow score pass. Adopting it as the default (v0.6.2) is
   the owner's decision; the published output stays at v0.6.1 until then. The shadow listing runs to 17 Dec 2026.
+- **Adopted:** v0.6.2 is the default from the 14 Dec 2026 data day, and the `carry-r3` shadow listing ended with it.

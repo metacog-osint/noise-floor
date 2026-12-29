@@ -1,0 +1,4505 @@
+{
+ "version": "igra-windfinding-1",
+ "made": "2026-12-18T21:29:57Z",
+ "source": "https://opendata.dwd.de/weather/weather_reports/radiosonde/bufr/ (via release wmo-sonde-data)",
+ "credit": "Deutscher Wetterdienst (DWD), CC BY 4.0, processed by Noisefloor",
+ "licence": "CC BY 4.0",
+ "days": [
+  "2026-12-17",
+  "2026-12-18"
+ ],
+ "method": "tools/oscar_windfinding.py; docs/validation/igra-wind-loss.md",
+ "note": "wind_finding: gnss (winds from the sonde's own satellite fix, so GNSS jamming can stop them), radar (the balloon is tracked from the ground, so GNSS jamming does not stop the winds), mixed (both on the days read) or unknown (no sounding in the day files, or none that gave its tracking technique). It is the tracking technique the station's soundings reported in BUFR (Common Code Table C-7: 8 satellite navigation, 3 auxiliary ranging, i.e. radar) on bufr.days; it does not say what the station flew in earlier years.",
+ "limits": [
+  "Soundings converted from TEMP may carry a two-digit sonde code that C-2 reads differently in BUFR (Saudi Arabia's 41 is listed under C-2 as Sprenger E085; since 3 Nov 2011 the same two digits in TEMP also stand for the Vaisala RS41 with GPS-derived pressure, BUFR 141). The codes are given as reported."
+ ],
+ "counts": {
+  "gnss": 42,
+  "radar": 93,
+  "unknown": 30
+ },
+ "stations": [
+  {
+   "igra": "AEM00041217",
+   "wmo": "41217",
+   "name": "ABU DHABI INTERNATIONAL AIRPOR",
+   "groups": [
+    "gulf",
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "141": {
+      "n": 4,
+      "label": "Vaisala RS41 with pressure derived from GPS height/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "BOM00033008",
+   "wmo": "33008",
+   "name": "BREST (33008-0)",
+   "groups": [
+    "belarus"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "BUM00015614",
+   "wmo": "15614",
+   "name": "SOFIA (OBSERV.)",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "141": {
+      "n": 4,
+      "label": "Vaisala RS41 with pressure derived from GPS height/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "CYM00017600",
+   "wmo": "17600",
+   "name": "PAPHOS AP",
+   "groups": [
+    "cyprus"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "CYM00017607",
+   "wmo": "17607",
+   "name": "ATHALASSA",
+   "groups": [
+    "cyprus",
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "8": {
+      "n": 3,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "123": {
+      "n": 3,
+      "label": "Vaisala RS41/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "CYM00017609",
+   "wmo": "17609",
+   "name": "LARNACA AIRPORT",
+   "groups": [
+    "cyprus"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "ENM00026038",
+   "wmo": "26038",
+   "name": "TALLINN-HARKU",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "8": {
+      "n": 2,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "142": {
+      "n": 2,
+      "label": "Vaisala RS41 with pressure derived from GPS height/AUTOSONDE (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "FIM00002963",
+   "wmo": "02963",
+   "name": "JOKIOINEN OBSERVATORY",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 6,
+    "tracking": {
+     "8": {
+      "n": 6,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "124": {
+      "n": 6,
+      "label": "Vaisala RS41/AUTOSONDE (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "GMM00010184",
+   "wmo": "10184",
+   "name": "GREIFSWALD",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "8": {
+      "n": 3,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "124": {
+      "n": 3,
+      "label": "Vaisala RS41/AUTOSONDE (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "GMM00010739",
+   "wmo": "10739",
+   "name": "STUTTGART/SCHNARRENBERG",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 5,
+    "tracking": {
+     "8": {
+      "n": 5,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "124": {
+      "n": 5,
+      "label": "Vaisala RS41/AUTOSONDE (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "GRM00016754",
+   "wmo": "16754",
+   "name": "HERAKLEION (AIRPORT)",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "8": {
+      "n": 2,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "163": {
+      "n": 2,
+      "label": "Modem M20 with derived pressure from GPS height (France)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "HUM00012982",
+   "wmo": "12982",
+   "name": "SZEGED",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "124": {
+      "n": 4,
+      "label": "Vaisala RS41/AUTOSONDE (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "IRM00040706",
+   "wmo": "40706",
+   "name": "TABRIZ",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040738",
+   "wmo": "40738",
+   "name": "GORGAN",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040745",
+   "wmo": "40745",
+   "name": "MASHHAD",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040754",
+   "wmo": "40754",
+   "name": "TEHRAN-MEHRABAD",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040766",
+   "wmo": "40766",
+   "name": "KERMANSHAH",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040800",
+   "wmo": "40800",
+   "name": "ESFAHAN",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040809",
+   "wmo": "40809",
+   "name": "BIRJAND",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040811",
+   "wmo": "40811",
+   "name": "AHWAZ",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040841",
+   "wmo": "40841",
+   "name": "KERMAN",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040848",
+   "wmo": "40848",
+   "name": "SHIRAZ",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040856",
+   "wmo": "40856",
+   "name": "ZAHEDAN",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "IRM00040875",
+   "wmo": "40875",
+   "name": "BANDARABBASS",
+   "groups": [
+    "iran"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "ISM00040186",
+   "wmo": "40186",
+   "name": "ASHDOD NORTH",
+   "groups": [
+    "israel",
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "34": {
+      "n": 4,
+      "label": "Vinohrady (Czechia)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "IZM00040650",
+   "wmo": "40650",
+   "name": "BAGHDAD INT. AIRPORT",
+   "groups": [
+    "gulf"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "KSM00047169",
+   "wmo": "47169",
+   "name": "HEUKSANDO",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 7,
+    "tracking": {
+     "8": {
+      "n": 7,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "141": {
+      "n": 7,
+      "label": "Vaisala RS41 with pressure derived from GPS height/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "KSM00047230",
+   "wmo": "47230",
+   "name": "DEOKJEOKBUKRI",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 8,
+    "tracking": {
+     "8": {
+      "n": 8,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "141": {
+      "n": 8,
+      "label": "Vaisala RS41 with pressure derived from GPS height/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "LGM00026435",
+   "wmo": "26435",
+   "name": "SKRIVERI",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-18"
+    ],
+    "soundings": 1,
+    "tracking": {
+     "8": {
+      "n": 1,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "141": {
+      "n": 1,
+      "label": "Vaisala RS41 with pressure derived from GPS height/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "LHM00026629",
+   "wmo": "26629",
+   "name": "KAUNAS (26629-0)",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "8": {
+      "n": 2,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "123": {
+      "n": 2,
+      "label": "Vaisala RS41/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "LOM00011952",
+   "wmo": "11952",
+   "name": "POPRAD-GANOVCE",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "123": {
+      "n": 4,
+      "label": "Vaisala RS41/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "MUM00041256",
+   "wmo": "41256",
+   "name": "MUSCAT INT'L AIRPORT",
+   "groups": [
+    "gulf",
+    "watch"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "MUM00041316",
+   "wmo": "41316",
+   "name": "SALALAH AIRPORT",
+   "groups": [
+    "gulf"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "MYM00048615",
+   "wmo": "48615",
+   "name": "KOTA BHARU",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "138": {
+      "n": 4,
+      "label": "WEATHEX WxR-301D with derived pressure from GPS (Republic of Korea)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "PLM00012120",
+   "wmo": "12120",
+   "name": "LEBA",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "163": {
+      "n": 4,
+      "label": "Modem M20 with derived pressure from GPS height (France)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "PLM00012374",
+   "wmo": "12374",
+   "name": "LEGIONOWO",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "123": {
+      "n": 4,
+      "label": "Vaisala RS41/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "QAM00041169",
+   "wmo": "41169",
+   "name": "HAMAD INTERNATIONAL AIRPORT",
+   "groups": [
+    "gulf"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "ROM00015420",
+   "wmo": "15420",
+   "name": "BUCURESTI BANEASA",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "141": {
+      "n": 4,
+      "label": "Vaisala RS41 with pressure derived from GPS height/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "RSM00020046",
+   "wmo": "20046",
+   "name": "POLARGMO IM. E.T. KRENKELJA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "none": {
+      "n": 2,
+      "label": "not given"
+     }
+    },
+    "sonde_types": {
+     "none": {
+      "n": 2,
+      "label": "not given"
+     }
+    },
+    "wind_finding": "unspecified"
+   }
+  },
+  {
+   "igra": "RSM00020292",
+   "wmo": "20292",
+   "name": "GMO IM.E.K. FEDOROVA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "119": {
+      "n": 4,
+      "label": "Polus-MRZ-N1 (Russian Federation)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "RSM00020674",
+   "wmo": "20674",
+   "name": "OSTROV DIKSON",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 6,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     },
+     "none": {
+      "n": 2,
+      "label": "not given"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "none": {
+      "n": 2,
+      "label": "not given"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00020744",
+   "wmo": "20744",
+   "name": "MALYE KARMAKULY (20744-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00021824",
+   "wmo": "21824",
+   "name": "TIKSI",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "90": {
+      "n": 2,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00021946",
+   "wmo": "21946",
+   "name": "CHOKURDAH",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00022008",
+   "wmo": "22008",
+   "name": "MURMANSK (RS)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00022217",
+   "wmo": "22217",
+   "name": "KANDALAKSHA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00022271",
+   "wmo": "22271",
+   "name": "SHOJNA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00022522",
+   "wmo": "22522",
+   "name": "KEM",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00022543",
+   "wmo": "22543",
+   "name": "ARHANGEL'SK (22543-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00022820",
+   "wmo": "22820",
+   "name": "PETROZAVODSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "90": {
+      "n": 4,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00022845",
+   "wmo": "22845",
+   "name": "KARGOPOL",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 3,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00023078",
+   "wmo": "23078",
+   "name": "NORIL'SK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "RSM00023205",
+   "wmo": "23205",
+   "name": "NAR'JAN-MAR",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00023330",
+   "wmo": "23330",
+   "name": "SALEHARD",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00023415",
+   "wmo": "23415",
+   "name": "PECHORA (23415-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00023472",
+   "wmo": "23472",
+   "name": "TURUHANSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     },
+     "none": {
+      "n": 1,
+      "label": "not given"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 3,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "none": {
+      "n": 1,
+      "label": "not given"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00023802",
+   "wmo": "23802",
+   "name": "SYKTYVKAR (23802-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00023884",
+   "wmo": "23884",
+   "name": "BOR",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00023921",
+   "wmo": "23921",
+   "name": "IVDEL",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00023933",
+   "wmo": "23933",
+   "name": "HANTY-MANSIJSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00023955",
+   "wmo": "23955",
+   "name": "ALEKSANDROVSKOE",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": {
+    "days": [
+     "2026-12-18"
+    ],
+    "soundings": 1,
+    "tracking": {
+     "none": {
+      "n": 1,
+      "label": "not given"
+     }
+    },
+    "sonde_types": {
+     "none": {
+      "n": 1,
+      "label": "not given"
+     }
+    },
+    "wind_finding": "unspecified"
+   }
+  },
+  {
+   "igra": "RSM00024122",
+   "wmo": "24122",
+   "name": "OLENEK (RS)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "90": {
+      "n": 3,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00024266",
+   "wmo": "24266",
+   "name": "VERHOJANSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 1,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "90": {
+      "n": 1,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00024343",
+   "wmo": "24343",
+   "name": "ZHIGANSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00024507",
+   "wmo": "24507",
+   "name": "TURA (24507-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00024641",
+   "wmo": "24641",
+   "name": "VILJUJSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00024688",
+   "wmo": "24688",
+   "name": "OJMJAKON",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00024726",
+   "wmo": "24726",
+   "name": "MIRNVY",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-18"
+    ],
+    "soundings": 1,
+    "tracking": {
+     "3": {
+      "n": 1,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 1,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00024908",
+   "wmo": "24908",
+   "name": "VANAVARA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "119": {
+      "n": 4,
+      "label": "Polus-MRZ-N1 (Russian Federation)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "RSM00024947",
+   "wmo": "24947",
+   "name": "OLEKMINSK (RS)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00024959",
+   "wmo": "24959",
+   "name": "JAKUTSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00025123",
+   "wmo": "25123",
+   "name": "CHERSKIJ",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00025403",
+   "wmo": "25403",
+   "name": "ZYRYANKA (RS)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "RSM00025428",
+   "wmo": "25428",
+   "name": "OMOLON",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "RSM00025703",
+   "wmo": "25703",
+   "name": "SEJMCHAN",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00025913",
+   "wmo": "25913",
+   "name": "MAGADAN",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "90": {
+      "n": 4,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00026075",
+   "wmo": "26075",
+   "name": "ST.PETERSBURG (VOEJKOVO) (RS)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "90": {
+      "n": 3,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00026298",
+   "wmo": "26298",
+   "name": "BOLOGOE",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00026477",
+   "wmo": "26477",
+   "name": "VELIKIE LUKI",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "90": {
+      "n": 4,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00026708",
+   "wmo": "26708",
+   "name": "KALININGRAD (NIZOV'E)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "90": {
+      "n": 4,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00026781",
+   "wmo": "26781",
+   "name": "SMOLENSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 3,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00027038",
+   "wmo": "27038",
+   "name": "VOLOGDA (27038-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00027199",
+   "wmo": "27199",
+   "name": "KIROV (27199-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00027594",
+   "wmo": "27594",
+   "name": "KAZAN'(VYAZOVYE)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "90": {
+      "n": 4,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00027707",
+   "wmo": "27707",
+   "name": "SUHINICHI",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00027713",
+   "wmo": "27713",
+   "name": "MOSKVA (DOLGOPRUDNYJ) (RS)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 3,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00027730",
+   "wmo": "27730",
+   "name": "RYAZAN",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 3,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00027962",
+   "wmo": "27962",
+   "name": "PENZA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 3,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00027995",
+   "wmo": "27995",
+   "name": "SAMARA (BEZENCHUK)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00028225",
+   "wmo": "28225",
+   "name": "PERM' (28225-1)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "119": {
+      "n": 4,
+      "label": "Polus-MRZ-N1 (Russian Federation)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "RSM00028275",
+   "wmo": "28275",
+   "name": "TOBOL'SK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00028445",
+   "wmo": "28445",
+   "name": "EKATERINBURG (VERHNEE DUBROVO)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00028661",
+   "wmo": "28661",
+   "name": "KURGAN",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00028695",
+   "wmo": "28695",
+   "name": "OMSK (RS)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00028722",
+   "wmo": "28722",
+   "name": "UFA-DIOMA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00029231",
+   "wmo": "29231",
+   "name": "KOLPASEVO",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "90": {
+      "n": 2,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00029263",
+   "wmo": "29263",
+   "name": "ENISEJSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00029282",
+   "wmo": "29282",
+   "name": "BOGUCANY",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00029572",
+   "wmo": "29572",
+   "name": "EMEL' YANOVO",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00029612",
+   "wmo": "29612",
+   "name": "BARABINSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "119": {
+      "n": 4,
+      "label": "Polus-MRZ-N1 (Russian Federation)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "RSM00029634",
+   "wmo": "29634",
+   "name": "NOVOSIBIRSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 5,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     },
+     "none": {
+      "n": 1,
+      "label": "not given"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "90": {
+      "n": 2,
+      "label": "Radiosonde not specified or unknown"
+     },
+     "none": {
+      "n": 1,
+      "label": "not given"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00029698",
+   "wmo": "29698",
+   "name": "NIZHNEUDINSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00029839",
+   "wmo": "29839",
+   "name": "BARNAUL (29839-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00029862",
+   "wmo": "29862",
+   "name": "ABAKAN",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 3,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "90": {
+      "n": 1,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030054",
+   "wmo": "30054",
+   "name": "VITIM",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030230",
+   "wmo": "30230",
+   "name": "KIRENSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "RSM00030309",
+   "wmo": "30309",
+   "name": "BRATSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030372",
+   "wmo": "30372",
+   "name": "CHARA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030557",
+   "wmo": "30557",
+   "name": "BAGDARIN (RS)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030635",
+   "wmo": "30635",
+   "name": "UST'-BARGUZIN",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17"
+    ],
+    "soundings": 1,
+    "tracking": {
+     "3": {
+      "n": 1,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 1,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030673",
+   "wmo": "30673",
+   "name": "MOGOCHA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030715",
+   "wmo": "30715",
+   "name": "ANGARSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030758",
+   "wmo": "30758",
+   "name": "CHITA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030935",
+   "wmo": "30935",
+   "name": "KRASNYJ CHIKOJ",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00030965",
+   "wmo": "30965",
+   "name": "BORZYA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00031004",
+   "wmo": "31004",
+   "name": "ALDAN",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00031088",
+   "wmo": "31088",
+   "name": "OHOTSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00031300",
+   "wmo": "31300",
+   "name": "ZEJA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00031369",
+   "wmo": "31369",
+   "name": "NIKOLAEVSK-NA-AMURE",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00031510",
+   "wmo": "31510",
+   "name": "BLAGOVESCETNSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00031538",
+   "wmo": "31538",
+   "name": "SUTUR",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "RSM00031736",
+   "wmo": "31736",
+   "name": "HABAROVSK (31736-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00031770",
+   "wmo": "31770",
+   "name": "SOVETSKAYA GAVAN",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00031873",
+   "wmo": "31873",
+   "name": "DAL'NERECHENSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00031977",
+   "wmo": "31977",
+   "name": "VLADIVOSTOK (SAD GOROD)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "90": {
+      "n": 4,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00032061",
+   "wmo": "32061",
+   "name": "ALEKSANDROVSK-SAHALINSKIJ",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00032098",
+   "wmo": "32098",
+   "name": "PORONAJSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00032150",
+   "wmo": "32150",
+   "name": "JUZHNO-SAHALINSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "RSM00032215",
+   "wmo": "32215",
+   "name": "SEVERO-KURIL'SK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00032389",
+   "wmo": "32389",
+   "name": "KLJUCHI",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00032477",
+   "wmo": "32477",
+   "name": "SOBOLEVO",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "RSM00032540",
+   "wmo": "32540",
+   "name": "PETROPAVLOVSK-KAMCHATSKIJ",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00032618",
+   "wmo": "32618",
+   "name": "OSTROV BERINGA",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "69": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M-RZM-2 (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00034009",
+   "wmo": "34009",
+   "name": "KURSK",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "90": {
+      "n": 2,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00034122",
+   "wmo": "34122",
+   "name": "VORONEZ (34122-0)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00034172",
+   "wmo": "34172",
+   "name": "SARATOV (34170-1)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 1,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "90": {
+      "n": 2,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00034247",
+   "wmo": "34247",
+   "name": "KALACH",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00034467",
+   "wmo": "34467",
+   "name": "VOLGOGRAD (34467-1)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 1,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "90": {
+      "n": 3,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00034731",
+   "wmo": "34731",
+   "name": "ROSTOV-NA-DONU (34731-1)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "3": {
+      "n": 2,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00034858",
+   "wmo": "34858",
+   "name": "DIVNOE",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "RSM00034882",
+   "wmo": "34882",
+   "name": "ASTRAHAN' (34882-1)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00035121",
+   "wmo": "35121",
+   "name": "ORENBURG",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00036096",
+   "wmo": "36096",
+   "name": "KYZYL",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 4,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00037011",
+   "wmo": "37011",
+   "name": "TUAPSE (37011-1)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "3": {
+      "n": 4,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 2,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     },
+     "90": {
+      "n": 2,
+      "label": "Radiosonde not specified or unknown"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "RSM00037055",
+   "wmo": "37055",
+   "name": "MINERAL'NYE VODY (37055-1)",
+   "groups": [
+    "russia"
+   ],
+   "wind_finding": "radar",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "3": {
+      "n": 3,
+      "label": "Automatic with auxiliary ranging"
+     }
+    },
+    "sonde_types": {
+     "162": {
+      "n": 3,
+      "label": "MARL-A or Vektor-M - MRZ-3MK (Russian Federation)"
+     }
+    },
+    "wind_finding": "radar"
+   }
+  },
+  {
+   "igra": "SAM00040373",
+   "wmo": "40373",
+   "name": "AL QAISUMAH AIRPORT",
+   "groups": [
+    "gulf",
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "41": {
+      "n": 4,
+      "label": "Sprenger E085 (Germany)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "SAM00040375",
+   "wmo": "40375",
+   "name": "TABUK AIRPORT",
+   "groups": [
+    "gulf",
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "41": {
+      "n": 4,
+      "label": "Sprenger E085 (Germany)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "SAM00040394",
+   "wmo": "40394",
+   "name": "HAIL AIRPORT",
+   "groups": [
+    "gulf",
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "41": {
+      "n": 4,
+      "label": "Sprenger E085 (Germany)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "SAM00040417",
+   "wmo": "40417",
+   "name": "KING FAHD AIRPORT",
+   "groups": [
+    "gulf"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "8": {
+      "n": 2,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "41": {
+      "n": 2,
+      "label": "Sprenger E085 (Germany)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "SAM00040430",
+   "wmo": "40430",
+   "name": "AL MADINA AIRPORT",
+   "groups": [
+    "gulf"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "41": {
+      "n": 4,
+      "label": "Sprenger E085 (Germany)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "SAM00041024",
+   "wmo": "41024",
+   "name": "KING ABDULAZIZ AIRPORT",
+   "groups": [
+    "gulf",
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "41": {
+      "n": 4,
+      "label": "Sprenger E085 (Germany)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "SAM00041112",
+   "wmo": "41112",
+   "name": "ABHA",
+   "groups": [
+    "gulf"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "41": {
+      "n": 4,
+      "label": "Sprenger E085 (Germany)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "SWM00002591",
+   "wmo": "02591",
+   "name": "VISBY AEROLOGISKA STATION",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "142": {
+      "n": 4,
+      "label": "Vaisala RS41 with pressure derived from GPS height/AUTOSONDE (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "SZM00006610",
+   "wmo": "06610",
+   "name": "PAYERNE (6610-0)",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "141": {
+      "n": 2,
+      "label": "Vaisala RS41 with pressure derived from GPS height/DigiCORA MW41 (Finland)"
+     },
+     "142": {
+      "n": 2,
+      "label": "Vaisala RS41 with pressure derived from GPS height/AUTOSONDE (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "TUM00017030",
+   "wmo": "17030",
+   "name": "SAMSUN BOLGE",
+   "groups": [
+    "turkey"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "8": {
+      "n": 3,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "165": {
+      "n": 3,
+      "label": "Meteosis MTS-01 (Turkiye)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "TUM00017064",
+   "wmo": "17064",
+   "name": "ISTANBUL BOLGE",
+   "groups": [
+    "turkey",
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "165": {
+      "n": 4,
+      "label": "Meteosis MTS-01 (Turkiye)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "TUM00017095",
+   "wmo": "17095",
+   "name": "ERZURUM BOLGE",
+   "groups": [
+    "turkey"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "165": {
+      "n": 4,
+      "label": "Meteosis MTS-01 (Turkiye)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "TUM00017130",
+   "wmo": "17130",
+   "name": "ANKARA BOLGE",
+   "groups": [
+    "turkey"
+   ],
+   "wind_finding": "unknown",
+   "wind_finding_from": null,
+   "bufr": null
+  },
+  {
+   "igra": "TUM00017196",
+   "wmo": "17196",
+   "name": "KAYSERI BOLGE",
+   "groups": [
+    "turkey"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 3,
+    "tracking": {
+     "8": {
+      "n": 3,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "165": {
+      "n": 3,
+      "label": "Meteosis MTS-01 (Turkiye)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "TUM00017220",
+   "wmo": "17220",
+   "name": "IZMIR BOLGE",
+   "groups": [
+    "turkey"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "165": {
+      "n": 4,
+      "label": "Meteosis MTS-01 (Turkiye)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "TUM00017240",
+   "wmo": "17240",
+   "name": "ISPARTA",
+   "groups": [
+    "turkey"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "165": {
+      "n": 4,
+      "label": "Meteosis MTS-01 (Turkiye)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "TUM00017351",
+   "wmo": "17351",
+   "name": "ADANA BOLGE",
+   "groups": [
+    "turkey"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 4,
+    "tracking": {
+     "8": {
+      "n": 4,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "165": {
+      "n": 4,
+      "label": "Meteosis MTS-01 (Turkiye)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "UKM00003354",
+   "wmo": "03354",
+   "name": "NOTTINGHAM",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "8": {
+      "n": 2,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "142": {
+      "n": 2,
+      "label": "Vaisala RS41 with pressure derived from GPS height/AUTOSONDE (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "UKM00003808",
+   "wmo": "03808",
+   "name": "CAMBORNE",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 5,
+    "tracking": {
+     "8": {
+      "n": 5,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "141": {
+      "n": 5,
+      "label": "Vaisala RS41 with pressure derived from GPS height/DigiCORA MW41 (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  },
+  {
+   "igra": "UKM00003882",
+   "wmo": "03882",
+   "name": "HERSTMONCEUX",
+   "groups": [
+    "watch"
+   ],
+   "wind_finding": "gnss",
+   "wind_finding_from": "bufr",
+   "bufr": {
+    "days": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "soundings": 2,
+    "tracking": {
+     "8": {
+      "n": 2,
+      "label": "Automatic satellite navigation"
+     }
+    },
+    "sonde_types": {
+     "142": {
+      "n": 2,
+      "label": "Vaisala RS41 with pressure derived from GPS height/AUTOSONDE (Finland)"
+     }
+    },
+    "wind_finding": "gnss"
+   }
+  }
+ ]
+}

@@ -3,11 +3,14 @@ name: daily
 # release pnt-data-YYYY-MM (ODbL 1.0), then redeploy the site so the map shows the day.
 # --position-loss adds <day>.loss.parquet and <day>.loss_daily.parquet (docs/validation/position-loss.md); reanalyse runs
 # ignore it.
-# adsb.lol publishes day D at about 03:30 UTC on D+1. Each run checks the last 7 days and fills any gap.
+# adsb.lol publishes day D at about 03:30 UTC on D+1, but it has come as late as 15:27 (the 13 Dec day, on 14 Dec 2026).
+# Each run checks the last 7 days and fills any gap.
 # Starts: tic-dispatch (The Intelligence Company's dispatch Worker) starts this through workflow_dispatch at :25 past
 # 04-07 UTC (from 17 Nov 2026), because GitHub's own cron fires 4-9 hours late on this account (the 12:40 cron ran at
-# 12:10-14:19 on 7-16 Nov, the 05:40 one never on time). A start with no new day exits in a few minutes. The crons
-# below are the fallback. (The GEO steps left on 18 Nov 2026 with the GEO page, now Orbit's.)
+# 12:10-14:19 on 7-16 Nov, the 05:40 one never on time). A start with no new day exits in under a minute. From 08 to 16
+# UTC it looks again at :25 and starts this only while yesterday's <day>.map.json isn't on its release, and at 16:55 a
+# day still missing is reported to its Healthchecks alert. The crons below are the fallback. (The GEO steps left on
+# 18 Nov 2026 with the GEO page, now Orbit's.)
 on:
   schedule:
     - cron: "40 5 * * *"     # 05:40 UTC = 00:40 CDT / 23:40 CST
@@ -48,6 +51,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Process and publish new days
         id: run
+        timeout-minutes: 315
         env:
           GH_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days }}
@@ -59,6 +63,7 @@ jobs:
         id: tests
         if: ${{ !cancelled() }}
         continue-on-error: true
+        timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -71,9 +76,83 @@ jobs:
         id: notams
         if: ${{ !cancelled() }}
         continue-on-error: true
+        timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
         run: python pipeline/gnss_notams.py archive --upload
+      # Private archive: what this run wrote also goes to the PRIVATE repo metacog-osint/tic-archive
+      # (tools/tic_archive.py; release noisefloor-<lane>-YYYY-MM, a snapshot per run, only new content uploaded,
+      # nothing replaced or deleted). The public releases stay as they are; this is a second copy that keeps every
+      # version. data/ is not in git, so each folder holds only what this run wrote or read.
+      #   pnt       data/pnt: the day files this run published to pnt-data-YYYY-MM (a forced rerun, --reanalyse or
+      #             --spoof-only replaces them there), a day whose upload failed among them, and the earlier days it
+      #             read for the baselines. Empty when no day was processed.
+      #   declared  data/declared: faa_gps_tests.json and the GNSS NOTAM files, which declared-data replaces.
+      # The steps above stop at their own limits, inside the job's, so a run that runs out of time still gets here.
+      # Each lane is tried even if the other failed; a missing token or a failed put turns the run red.
+      - name: Private archive (this run's PNT and declared files, to tic-archive)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: |
+          has() { [ -n "$(find "$1" -type f -print -quit 2>/dev/null)" ]; }
+          if ! has data/pnt && ! has data/declared; then
+            echo "no PNT or declared file this run, so nothing was archived"; exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so this run's files did not reach the private archive"; exit 1
+          fi
+          failed=0
+          if has data/pnt; then
+            python tools/tic_archive.py put --program noisefloor --lane pnt --src data/pnt || failed=1
+          else
+            echo "pnt: no day was processed this run, so nothing was archived"
+          fi
+          if has data/declared; then
+            python tools/tic_archive.py put --program noisefloor --lane declared --src data/declared || failed=1
+          else
+            echo "declared: no declared file this run, so nothing was archived"
+          fi
+          if [ "$failed" != 0 ]; then
+            echo "::error::a lane did not reach the private archive this run (see above)"; exit 1
+          fi
+  # Private archive of the releases whose files are replaced in place: sea-data-YYYY-MM (each hourly sea run rewrites
+  # the day file) and swx-data-YYYY-MM and swx-data-history (each deploy rewrites unfinished space weather days and the
+  # history files). tools/release_mirror.py downloads this month's and last month's releases; tools/tic_archive.py puts
+  # them into the PRIVATE repo metacog-osint/tic-archive (lanes sea and swx: release noisefloor-<lane>-YYYY-MM, only
+  # new content uploaded, an unchanged snapshot skipped, nothing replaced or deleted). Twice a day, with this
+  # workflow's runs, rather than every hour, so a lane adds a few assets a day; the sea day file only gains windows
+  # between runs. Separate from the process job, so a long or failed day run does not hold it up. Each lane is tried
+  # even if the other failed; a missing token or a failed lane turns the run red.
+  archive-releases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Private archive (sea and space weather releases, to tic-archive)
+        timeout-minutes: 12
+        env:
+          PUBLIC_TOKEN: ${{ github.token }}
+          ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: |
+          if [ -z "$ARCHIVE_TOKEN" ]; then
+            echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so the sea and space weather releases did not reach the private archive"; exit 1
+          fi
+          failed=0
+          for lane in sea swx; do
+            dest="$RUNNER_TEMP/mirror/$lane"
+            if ! GH_TOKEN="$PUBLIC_TOKEN" python3 tools/release_mirror.py --lane "$lane" --dest "$dest"; then
+              failed=1; continue
+            fi
+            if [ -z "$(find "$dest" -type f -print -quit 2>/dev/null)" ]; then
+              echo "$lane: no release file to archive"; continue
+            fi
+            GH_TOKEN="$ARCHIVE_TOKEN" python3 tools/tic_archive.py put --program noisefloor --lane "$lane" --src "$dest" || failed=1
+          done
+          if [ "$failed" != 0 ]; then
+            echo "::error::a lane did not reach the private archive this run (see above)"; exit 1
+          fi
   deploy:
     needs: process
     if: ${{ !cancelled() && (needs.process.outputs.changed == 'true' || needs.process.outputs.tests_changed == 'true') }}

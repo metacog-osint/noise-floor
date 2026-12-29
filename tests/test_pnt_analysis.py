@@ -7,6 +7,8 @@ import pyarrow.parquet as pq
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "pipeline"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import contracts  # noqa: E402
 import pnt_analysis as A  # noqa: E402
 
 EUROPE = h3.latlng_to_cell(50.0, 10.0, 4)      # inside the EGNOS box
@@ -60,6 +62,7 @@ def test_analysis():
         assert sb["areas"]["WAAS (CONUS)"]["flagged_hours"] == 0
         an = A.anomalies("2025-10-08", prior)
         assert len(an["baseline_days"]) == 7, an["baseline_days"]
+        contracts.check("anomalies", an)
         kinds = {(f["measure"], f["hour"]) for f in an["anomalies"]}
         assert ("gross", 20) in kinds, an["anomalies"]
         assert not any(f["measure"] == "capable_10m" for f in an["anomalies"]), "SBAS-flagged hours are excluded, not anomalies"

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """cygnss_daily.py: the newest complete CYGNSS day -> a small public summary for the home board.
 
-Runs on this PC from collectors/run_daily.cmd (the daily collectors task), because CYGNSS needs an Earthdata Login token
-(EARTHDATA_TOKEN, a user environment variable that the owner set; never printed). CYGNSS L1 files for a day arrive over several
+Runs from collectors/run_daily.cmd (the daily collectors task) and from .github/workflows/layers.yml; whichever comes
+first makes the day. CYGNSS needs an Earthdata Login token (EARTHDATA_TOKEN, never printed). CYGNSS L1 files for a day arrive over several
 days, so a day counts as complete when NASA CMR lists files for at least MIN_SC spacecraft, or MIN_SC_LATE once it is
 LATE_DAYS old. For each complete day not yet summarised (looking back up to LOOKBACK days, at most MAX_DAYS_PER_RUN a run), it runs
 `cygnss_rfi.py fetch` and `grid` (the validated method, unchanged), writes data/cygnss/daily/<day>.cygnss.json and
@@ -12,9 +12,13 @@ Summary: judged cells (H3 res 3, 20+ DDMs), cells with a median noise-floor exce
 raised areas (one per H3 res-2 region, by median excess), and for the map layer every raised cell as
 [h3, median dB, DDMs] (`cells`). Aggregates only; NASA CYGNSS L1 V3.2 is NASA open data.
 
+The day's grid (data/cygnss/grid/<day>.r3.parquet) is also read by tools/events.py and tools/sentinel_rfi.py. With --work
+the grids of the days looked at are shared through the release layer-work, so a machine that copied in a day published
+elsewhere has its grid too; a published day whose grid is in neither place is gridded again, its summary left as it is.
+
   python tools/cygnss_daily.py --resummarise [--no-upload]      # rewrite (and upload) every day already gridded
 
-  python tools/cygnss_daily.py [--day 2026-10-20] [--no-upload]
+  python tools/cygnss_daily.py [--day 2026-10-20] [--no-upload] [--work]
 """
 import argparse
 import json
@@ -25,7 +29,9 @@ from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import layer_release as LR  # noqa: E402
 GRID = os.path.join(ROOT, "data", "cygnss", "grid")
+GRID_EXT = ".r3.parquet"
 OUT = os.path.join(ROOT, "data", "cygnss", "daily")
 REPO = "metacog-osint/noise-floor"
 TAG = "cygnss-data"
@@ -103,6 +109,8 @@ def main():
     ap.add_argument("--day", help="summarise this day (default: every complete day not yet done)")
     ap.add_argument("--no-upload", action="store_true")
     ap.add_argument("--resummarise", action="store_true", help="rewrite the summary of every gridded day (adds map cells)")
+    ap.add_argument("--work", action="store_true",
+                    help="share the days' grids through the layer-work release (GitHub Actions and the PC)")
     a = ap.parse_args()
     if a.resummarise:
         return resummarise(a.no_upload)
@@ -114,12 +122,53 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     if a.day:
         return process_day(a.day, a.no_upload)
+    span = [(today - timedelta(days=k)).isoformat() for k in range(2, LOOKBACK + 1)]
+    if not LR.adopt_or_stop(TAG, OUT, ".cygnss.json", span):
+        return 1
+    if not a.work:
+        return make_days(today, a.no_upload)
+    readable = pull_grids(span)
+    rc = make_days(today, a.no_upload)
+    if readable:                              # else a grid another machine made may only be out of reach for now
+        rc = rc or fill_grids(span)
+        if not a.no_upload:
+            try:
+                LR.push_work("cygnss", GRID, span, ext=GRID_EXT)
+            except LR.ReleaseError as e:
+                print(f"grids not shared: {e}")
+    return rc
+
+
+def pull_grids(span):
+    """Copy in the grids of `span` that another machine made. False when the release can't be read."""
+    try:
+        LR.pull_work("cygnss", GRID, span, ext=GRID_EXT)
+        return True
+    except LR.ReleaseError as e:
+        print(f"shared grids not read: {e}")
+        return False
+
+
+def fill_grids(span):
+    """Grid every published day of `span` that has no grid here, at most MAX_DAYS_PER_RUN a run. Returns 0, or 1 on a
+    failure. The published summary is not touched."""
+    todo = [d for d in span if os.path.exists(os.path.join(OUT, f"{d}.cygnss.json"))
+            and not os.path.exists(os.path.join(GRID, d + GRID_EXT))]
+    for day in todo[:MAX_DAYS_PER_RUN]:
+        if not make_grid(day):
+            return 1
+        print(f"{day}: published before, grid made")
+    return 0
+
+
+def make_days(today, no_upload):
+    """Summarise and publish the complete days not yet done. Returns 0, or 1 on a failure."""
     days = pending_days(today)
     if not days:
         print("no complete undone day in the last", LOOKBACK, "days")
         return 0
     for day in days[:MAX_DAYS_PER_RUN]:
-        rc = process_day(day, a.no_upload)
+        rc = process_day(day, no_upload)
         if rc:
             return rc
     if len(days) > MAX_DAYS_PER_RUN:
@@ -144,16 +193,24 @@ def pending_days(today, exists=os.path.exists, is_complete=None):
     return out
 
 
+def make_grid(day):
+    """Fetch and grid one day unless its grid is here. False if either step failed."""
+    if os.path.exists(os.path.join(GRID, day + GRID_EXT)):
+        return True
+    for cmd in ("fetch", "grid"):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "cygnss_rfi.py"), cmd, day],
+                           capture_output=True, text=True, timeout=7200)
+        if r.returncode:
+            print(f"{day}: cygnss_rfi {cmd} failed: {(r.stderr or r.stdout).strip()[-400:]}")
+            return False
+    return True
+
+
 def process_day(day, no_upload):
     """Fetch, grid, summarise and upload one day. Returns 0, or 1 if the fetch or grid failed."""
     out = os.path.join(OUT, f"{day}.cygnss.json")
-    if not os.path.exists(os.path.join(GRID, f"{day}.r3.parquet")):
-        for cmd in ("fetch", "grid"):
-            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "cygnss_rfi.py"), cmd, day],
-                               capture_output=True, text=True, timeout=7200)
-            if r.returncode:
-                print(f"{day}: cygnss_rfi {cmd} failed: {(r.stderr or r.stdout).strip()[-400:]}")
-                return 1
+    if not make_grid(day):
+        return 1
     s = summarise(day)
     tmp = out + ".part"                       # kept as <day>.cygnss.json only once uploaded: a failed upload retries
     with open(tmp, "w", encoding="utf-8") as f:

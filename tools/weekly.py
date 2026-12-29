@@ -125,7 +125,8 @@ def draft(end):
         lines += ["", "Share of aircraft-hexes worse than 93 m (live counts), from `trend.json`. A fall can mean aircraft dropped out "
                   "of the count; read it beside position loss.", ""]
     if ch:
-        lines += [f"Regions at jamming scale on {ch.get('day')}: {ch.get('regions_today')}; new this week {ch.get('new_count')}, fell below "
+        lines += [f"Regions at jamming scale on {ch.get('day')}: {ch.get('regions_today')}; new this week {ch.get('new_count')}, first seen where few aircraft were heard before "
+                  f"{ch.get('first_seen_count', 0)}, fell below "
                   f"jamming scale {ch.get('below_count', 0)}, ended {ch.get('ended_count')}, long-running {ch.get('long_running')} (`board.json`).", ""]
     if major:
         places = Places()
@@ -155,7 +156,7 @@ def draft(end):
     if sea:
         top = (sea.get("areas") or [{}])[0]
         days = sea.get("by_day") or []
-        lines += [f"{sum(d.get('affected', 0) for d in days)} ship-windows with spoofed positions over {len(days)} days "
+        lines += [f"{sum(d.get('affected', 0) for d in days)} ship-windows with false positions (GNSS interference likely) over {len(days)} days "
                   f"({(sea.get('period') or {}).get('windows')} capture windows to {str((sea.get('latest') or {}).get('start'))[:16]} UTC)"
                   + (f", most where ships were {top.get('name')} ({top.get('instances')})" if top.get("name") else "") + ".", ""]
 

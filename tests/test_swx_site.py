@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "doctrine", "kit", "python"))
 import feed_v2  # noqa: E402
 import swx_site  # noqa: E402
+from kitlint import lint_filled  # noqa: E402
 from tic_doctrine import lint  # noqa: E402
 
 DAY = "2026-11-15"
@@ -102,7 +103,7 @@ def test_feed(card):
         path = os.path.join(tmp, "feed.geojson")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(feed, f)
-        rep = lint.lint_files([path], os.path.join(ROOT, "doctrine"))
+        rep = lint_filled(path)
         assert lint.print_report(rep), "the kit's tradecraft linter must pass"
 
 

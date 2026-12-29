@@ -1,0 +1,35 @@
+<!--{"title": "Where a balloon would add most · Noisefloor", "description": "A December 2026 study that ranks weather balloon launch sites by how much they would add to what aircraft show about GPS interference.", "nav": "balloons"}-->
+<h1>Where a balloon would add most, December 2026</h1>
+<p class="lede">This study ranks the world's weather balloon launch sites by how much each would add to what aircraft already show about GPS interference. It was made on 16 December 2026 and is not updated.</p>
+<p class="small"><a href="/balloons">Daily balloon results</a> are on the Weather balloons page. The same sites are a <a href="/map">Map</a> layer, under Map options → Weather balloon launch sites.</p>
+
+<p>A balloon is most useful as a GPS interference sensor where interference is measured or suspected nearby and Noisefloor's aircraft see little of the sky. Every upper-air station that is launching is scored on both, out of 100. {{SONDE_SITES_RANKED}} stations score above zero. SondeHub's volunteers heard {{SONDE_SITES_HEARD_N}} of them in the week studied. The other {{SONDE_SITES_NOT_HEARD_N}} were not heard or were not checked.</p>
+
+<h2 id="top">The 30 highest scores</h2>
+{{SONDE_SITES_TOP}}
+
+<h2 id="heard">The highest scores that SondeHub heard</h2>
+<p>Volunteers already received the balloons from these sites, so no new receiver is needed to read their flights.</p>
+{{SONDE_SITES_HEARD}}
+
+<h2 id="score">How the score works</h2>
+<dl class="gloss">
+  <dt>Aircraft gap</dt>
+  <dd>This is the share of the ground within 300 km of the site where Noisefloor did not see 3 or more aircraft on an average day ({{SONDE_SITES_AIRCRAFT}}). The tables show the other side of it, the share where it did.</dd>
+  <dt>Interference</dt>
+  <dd>This is how close the site is to interference, from 0 to 1. A site scores 1 next to a place where Noisefloor measured interference on 3 or more of the same 30 days. A day counts when 10% or more of at least 5 aircraft there had severe GPS error, or when 3 or more spoofed aircraft really were there. The score falls to 0 at 700 km, which is about as far as a balloon at 30 km can see. Areas where interference is suspected but not measured here count for at most 0.7 (<a href="https://github.com/metacog-osint/noise-floor/blob/main/registry/interference_areas.json">the list, with each one's basis</a>).</dd>
+  <dt>Value</dt>
+  <dd>The value is 100 × aircraft gap × interference. A site scores high only when both are high.</dd>
+  <dt>Launching</dt>
+  <dd>A station is counted only if it sent soundings to NOAA's archive (IGRA2) in 2026 or SondeHub heard it in the 7 days read.</dd>
+  <dt>SondeHub, 7 days</dt>
+  <dd>These are the flights SondeHub's volunteers received from the site, {{SONDE_SITES_HEARD_DAYS}}. "Not heard" means that no volunteer receiver is in range, so a receiver would be needed there. "Not checked" means that the site scored under 20 and was not asked about, to keep within SondeHub's rate limits.</dd>
+</dl>
+
+<h2 id="limits">Limits</h2>
+<ul>
+  <li>The score measures where a balloon could add information. It does not show where interference is, and a site where interference is only suspected scores on that suspicion.</li>
+  <li>Many Russian stations and some others track their balloons by radar and do not use GPS. Their balloons would show nothing about interference (<a href="/balloons#limits">what balloons can't show</a>).</li>
+  <li>The aircraft gap is measured from the aircraft that adsb.lol's volunteers hear. It is large where receivers are few, even if many aircraft fly there.</li>
+</ul>
+<p class="small">All stations, with every part of the score: <a href="/data/sonde-sites.json">sonde-sites.json</a> (GeoJSON, CC BY-SA 2.0). Method: <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/sonde_site_rank.py">tools/sonde_site_rank.py</a>. Notes on the top sites: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/radiosonde-sites.md">docs/radiosonde-sites.md</a>. Stations: NOAA NCEI IGRA2 station list. Flights heard: SondeHub (sondehub.org) and its receiver operators, CC BY-SA 2.0.</p>

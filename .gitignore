@@ -23,6 +23,9 @@ spikes/*.csv
 
 # built at deploy (tools/board.py, tools/site_layers.py); never commit a local run's copy
 site/data/board.json
+site/data/catalog.json
+site/data/catalog.schema.json
+site/data/standing.json
 site/data/feed.geojson
 site/data/today-map.svg
 site/data/today-map-dark.svg
@@ -30,10 +33,13 @@ site/data/spoof/
 site/data/notams/
 site/data/cygnss/
 site/data/nisar/
+site/data/igra/
 site/data/limbs4/
 site/data/roti/
 site/data/milair/
 site/data/sea/
+site/data/hours/
+site/data/hotspots/
 # local agent notes, kept outside the repo
 /CLAUDE.md
 /HANDOFF.md

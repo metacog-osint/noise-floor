@@ -222,7 +222,43 @@ pairs suggest that station ROTI tracks receivers 1,000–1,600 km away in the sa
 not the measure. One season (Oct–Nov 2026), nine tested pairs, low latitudes only (about 27°S to 26°N); no mid- or
 high-latitude test, and no test of L-band scintillation other than L1.
 
-## 7. What waits on review
+## 7. Stations added 16 Dec 2026 (method unchanged)
+
+Sixteen open IGS stations were added where no other open measured ionosphere source covers. The method (section 1) is
+unchanged; these stations are not part of the validation in sections 3-6 (`VALIDATED` in `tools/ground_roti.py`
+keeps the 17 above), and none has a scintillation receiver nearby to test against. Low-latitude stations among them
+(Singapore, Cibinong, Quezon City, Katherine, Bogotá, Arequipa) sit in the same belt as the validated ones; the rest
+(Wuhan, Urumqi, Geochang, Mizusawa, Dubai, Haifa, Zelenchukskaya, Badary, Kitab, Windhoek) are mid-latitude, where
+this test made no check (section 6).
+
+| Region | Stations |
+|---|---|
+| Southeast Asia | Singapore `NTUS00SGP`, Cibinong `CIBG00IDN`, Quezon City `PIMO00PHL` |
+| China, Korea and Japan | Wuhan `WUH200CHN`, Urumqi `URUM00CHN`, Geochang `GAMG00KOR`, Mizusawa `MIZU00JPN` |
+| Australia | Katherine `KAT100AUS` |
+| Middle East | Dubai `DUBI00ARE`, Haifa `BSHM00ISR` |
+| Russia and Central Asia | Zelenchukskaya `ZECK00RUS`, Badary `BADG00RUS`, Kitab `KIT300UZB` |
+| Southern Africa | Windhoek `WIND00NAM` |
+| South America | Bogotá `BOGT00COL`, Arequipa `AREQ00PER` |
+
+**How they were chosen** (live checks, 16 Dec 2026). BKG's daily folders for 13-15 Dec (days 347-349) and NASA
+CDDIS's for 14-15 Dec (days 348-349) were listed for every IGS station in those regions. Each added station had its
+daily 30 s file at BKG on all three days and was read end to end for 15 Dec (2,302-2,993 ROTI values from 50-59
+satellites; 4-16 s each on this PC, download included). BKG listed most of them by 02:15 UTC the next day, the rest in
+its batch at about 09:10 UTC, inside the job's window.
+
+**Checked and not added.** No daily 30 s file at BKG or CDDIS for days 347-349: `BAKO` (Indonesia; CDDIS has it, but
+the newest file was more than four days old), `JFNG`, `BJFS`, `SHAO`, `LHAZ`, `KUNM` (China), `BHR4` (Bahrain),
+`TEHN` (Iran), `NAMA` (Saudi Arabia), `YIBL` (Oman), `IRKJ`, `IRKM`, `YAKT`, `PETS`, `MAG0`, `TIXI`, `NRIL`, `ARTU`,
+`NOVM`, `MOBJ` (Russia), `ADIS` (Ethiopia), `MBAR` (Uganda), `NURK` (Rwanda), `HYDE` (India). Present but left out: the
+Hong Kong, Laos and Saudi stations, `URAL` and `SPTU`, listed a day or more late on some of the three days; `DAEJ`,
+`DARW` and `ZAMB`, missing on one of the three days; and stations within a few hundred kilometres of one already read.
+
+**Files BKG does not list.** From 16 Dec 2026 a station BKG does not list is looked for at NASA CDDIS (Earthdata
+token). Eldoret `MOIU00KEN` was at CDDIS and not at BKG on every day from 8 to 15 Dec, so it had been missing from
+every day file in that time.
+
+## 8. What waits on review
 
 - Adding the layer to the public map or to the `tic-feed/2` feed, after this validation, as for every earlier layer.
 - The tic-dispatch schedule for `ground-roti.yml` (starts at :30 past 09–13, 16 and 22 UTC), prepared in the hub but not

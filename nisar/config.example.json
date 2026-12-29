@@ -10,6 +10,7 @@
     ]
   },
   "collections": [
+    "NISAR_L2_GCOV_V1",
     "NISAR_L2_GCOV_PROVISIONAL_V1"
   ],
   "lookback_days": 10,

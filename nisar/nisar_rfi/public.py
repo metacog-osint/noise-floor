@@ -29,7 +29,7 @@ TAG = "nisar-data"
 REPO_SLUG = "metacog-osint/noise-floor"
 NOTES = ("Daily public export of repeat L-band emitter sites seen in NASA-ISRO NISAR radar data (the RSLC processor's "
          "own RFI tables), made by nisar/nisar_rfi/public.py. Leads, not attribution. Source: NISAR L1 RSLC and L2 GCOV "
-         "PROVISIONAL products via ASF DAAC, NASA open data (CC0). Method: nisar/README.md; validation: docs/validation/nisar.md.")
+         "PROVISIONAL and V1 products via ASF DAAC, NASA open data (CC0). Method: nisar/README.md; validation: docs/validation/nisar.md.")
 
 
 def qualifying(d):

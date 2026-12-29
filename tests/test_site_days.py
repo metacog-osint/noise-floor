@@ -4,6 +4,7 @@ import json, os, shutil, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import site_days as S  # noqa: E402
+import contracts  # noqa: E402
 
 COLS = ["h3", "aircraft", "bad_live", "bad_raw", "capable", "capable_bad10"]
 
@@ -73,6 +74,7 @@ def main():
         idx = json.load(open(os.path.join(gnss, "days.json")))
         assert [d["day"] for d in idx] == ["2025-10-14", "2026-10-20", "2026-10-21"], idx
         assert idx[0] == {"day": "2025-10-14", "note": "EGNOS outage", "hexes": 1, "jam_hexes": 1, "kb": 1}, idx[0]
+        contracts.check("days", idx)
         assert idx[2]["daily"] is True and idx[2]["hexes"] == 2 and idx[2]["jam_hexes"] == 1 and idx[2]["acc_hexes"] == 0, idx[2]
         # acc: 5+ capable aircraft and >= 50% of them below 10 m after the one-aircraft subtraction
         assert S.stats(day_file("x", [["e", 9, 0, 0, 6, 4], ["f", 9, 0, 0, 6, 3], ["g", 9, 0, 0, 4, 4]]))["acc_hexes"] == 1
@@ -100,6 +102,7 @@ def main():
         assert ev["anomalies"][0] == {"m": "jam", "tier": "major", "h0": 3, "h1": 5, "regions": 2, "rh": 4, "peak": 40.0,
                                       "excess": 35.0, "lat": 59.1, "lon": 28.1, "cells": ["r1", "r2"], "hs": None}, ev["anomalies"][0]
         assert ev["anomalies"][1]["m"] == "acc" and ev["anomalies"][1]["cells"] == []
+        contracts.check("events-day", ev)
         assert ev["bursts"] == [{"t0": "13:11Z", "t1": "13:19Z", "peak": 15, "regions": 2, "lat": 57.9, "lon": 19.2, "cells": ["r3"], "hs": None}]
         assert ev["sbas"] == [{"area": "EGNOS (Europe)", "start": 1, "end": 2, "state": "outage"},
                               {"area": "EGNOS (Europe)", "start": 4, "end": 4, "state": "degraded"}], ev["sbas"]

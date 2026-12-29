@@ -618,6 +618,12 @@ class Stream:
 
 
 class Collector:
+    """Runs the streams and writes the rows. collectors/openwaters_stream.py overrides the feed-specific parts: the class
+    attributes, subscribe() and handle()."""
+    loc_keys, loc_schema, meta_keys, meta_schema = LOC_KEYS, LOC_SCHEMA, META_KEYS, META_SCHEMA
+    source_note = "aisstream.io (PRIVATE: no published terms; never publish)"
+    unconfirmed_hint = "check the API key, the boxes and the connection limits (3 per account and per IP)"
+
     def __init__(self, args, key, streams, connect=None):
         self.args, self.streams = args, streams
         self._key = key                       # private: never logged, never in status
@@ -683,6 +689,10 @@ class Collector:
         except Exception:
             self.counts["bad"] += 1
             return
+        self.accept(s, res, rx)
+
+    def accept(self, s, res, rx):
+        """Act on one parsed message: note a confirmation or an error, or keep its rows for the next flush."""
         k = res["kind"]
         if k == "confirm":
             self.counts["confirm"] += 1
@@ -728,7 +738,7 @@ class Collector:
             s.unconfirmed += 1
             if s.unconfirmed >= MAX_UNCONFIRMED:
                 self.fatal = (f"{s.name}: {s.unconfirmed} attempts in a row without a confirmed subscription; "
-                              "check the API key, the boxes and the connection limits (3 per account and per IP)")
+                              + self.unconfirmed_hint)
         wait = s.backoff * random.uniform(0.75, 1.25)
         s.next_try = time.time() + wait
         log(f"{s.name}: {REDACT(why)}; next attempt in {wait:.0f} s")
@@ -743,6 +753,9 @@ class Collector:
         s.ws = None
         s.confirmed = False
 
+    def subscribe(self, s):
+        s.ws.send(subscription(self._key, s.boxes, s.types, s.mmsi))
+
     def open(self, s):
         s.connects += 1
         if s.connects > 1:
@@ -750,7 +763,7 @@ class Collector:
         try:
             s.ws = self._connect(self.args.url)
             # aisstream closes a connection that is not subscribed within 3 s: send at once
-            s.ws.send(subscription(self._key, s.boxes, s.types, s.mmsi))
+            self.subscribe(s)
         except Exception as e:
             self.retry_later(s, f"connect failed: {err_text(e)}")
             return
@@ -791,8 +804,8 @@ class Collector:
     def flush(self, final=False):
         today = utcnow().strftime("%Y-%m-%d")
         for day in sorted(set(self.loc) | set(self.meta)):
-            for kind, buf, keys, schema in (("locations", self.loc, LOC_KEYS, LOC_SCHEMA),
-                                            ("metadata", self.meta, META_KEYS, META_SCHEMA)):
+            for kind, buf, keys, schema in (("locations", self.loc, self.loc_keys, self.loc_schema),
+                                            ("metadata", self.meta, self.meta_keys, self.meta_schema)):
                 rows = [r for r in buf.get(day, []) if r[0] not in self.private]
                 self.counts["dropped_private"] += len(buf.get(day, [])) - len(rows)
                 try:
@@ -807,8 +820,8 @@ class Collector:
                 try:
                     drop = day_private_mmsi(self.out, day, self.exempt_mmsi, self.exempt_imo)
                     drop |= {m for m in self.private if m not in self.exempt_mmsi}
-                    n = compact(self.out, day, "locations", LOC_SCHEMA, drop)
-                    compact(self.out, day, "metadata", META_SCHEMA, drop)
+                    n = compact(self.out, day, "locations", self.loc_schema, drop)
+                    compact(self.out, day, "metadata", self.meta_schema, drop)
                 except Exception as e:
                     log(f"compaction failed for {day}: {err_text(e)}")
                     continue
@@ -822,11 +835,14 @@ class Collector:
             log(f"private-craft list not saved: {err_text(e)}")
         self.write_status(final)
 
+    def status_extra(self):
+        return {}
+
     def write_status(self, final=False):
         st = {"pid": os.getpid(), "started_utc": self.started.strftime("%Y-%m-%dT%H:%M:%SZ"), "now_utc": iso(),
               "running": not final, "streams": [s.info() for s in self.streams], "counts": self.counts,
               "private_craft_known": len(self.private), "fatal": self.fatal,
-              "source": "aisstream.io (PRIVATE: no published terms; never publish)"}
+              "source": self.source_note, **self.status_extra()}
         os.makedirs(self.out, exist_ok=True)
         tmp = os.path.join(self.out, "status.json.tmp")
         with open(tmp, "w", encoding="utf-8") as f:

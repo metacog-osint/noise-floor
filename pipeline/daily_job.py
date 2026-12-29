@@ -2,7 +2,8 @@
 """daily_job.py — Phase 2 daily run: process new adsb.lol days and publish the outputs.
 
 For each day (default: the last LOOKBACK UTC days that adsb.lol has published and this repo hasn't):
-  1. download the day's archive release (adsblol/globe_history_<YYYY>, tag v<YYYY.MM.DD>-planes-readsb-prod-0)
+  1. download the day's archive release (adsblol/globe_history_<YYYY>, tag v<YYYY.MM.DD>-planes-readsb-prod-0; 31 Dec is
+     posted in the next year's repository, tools/adsblol_archive.py)
   2. pnt_daily: per-hex outputs in data/pnt/daily
   3. fetch earlier days' outputs (up to 30 days back) from this repo's releases, for the baselines
   4. pnt_analysis: SBAS flags, anomalies and bursts in data/pnt/analysis
@@ -35,6 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import adsblol_archive as AR  # noqa: E402
 import pnt_analysis as A  # noqa: E402
 import pnt_daily as P  # noqa: E402
 from run_days import expand  # noqa: E402
@@ -52,7 +54,8 @@ NOTES = """GNSS degradation outputs for {month}, one set per UTC day, made autom
 Per day: `<day>.parquet` (per hex), `.hourly.parquet`, `.minute.parquet`, `.summary.json` (run details and method
 parameters), `.sbas.json`, `.anomalies.json`, `.bursts.json`, `.hotspots.json` (shares in the named areas) and
 `.map.json` (the site's map file); from 17 Nov 2026 `.coverage.json` (feeder coverage per H3 res-2 region and a
-`thin` flag, docs/validation/coverage-flag.md).
+`thin` flag; from 17 Dec 2026 version coverage/2: covered / thin / not covered, aircraft-hours and calibration flags,
+docs/validation/coverage-flag.md).
 Method: [method card](https://github.com/metacog-osint/noise-floor/blob/main/docs/method-card.md)."""
 
 
@@ -63,10 +66,6 @@ def gh(*args):
     return r.stdout
 
 
-def upstream(day):
-    return f"adsblol/globe_history_{day[:4]}", f"v{day.replace('-', '.')}-planes-readsb-prod-0"
-
-
 def data_tag(day):
     return f"pnt-data-{day[:7]}"
 
@@ -75,12 +74,12 @@ _ASSETS = {}
 
 
 def assets(repo, tag):
-    """{name: size} of a release's assets, or None if there is no such release."""
+    """{name: size} of a release's assets, or None if there is no such release (or no such repository yet)."""
     if (repo, tag) not in _ASSETS:
         r = subprocess.run(["gh", "release", "view", tag, "-R", repo, "--json", "assets"],
                            capture_output=True, text=True, encoding="utf-8")
         if r.returncode:
-            if "not found" not in (r.stderr or "").lower():
+            if not AR.absent(r.stderr):
                 raise RuntimeError(f"gh release view {tag} -R {repo}: {r.stderr.strip()[:400]}")
             _ASSETS[(repo, tag)] = None
         else:
@@ -108,14 +107,12 @@ def download(repo, tag, name, folder, size=None):
 
 
 def download_raw(day):
-    repo, tag = upstream(day)
-    up = assets(repo, tag) or {}
-    parts = {n: s for n, s in up.items() if n.startswith(tag + ".tar")}
+    repo, parts = AR.parts(day, assets)
     if not parts:
         return None
     raw = os.path.join(WORK, day)
     for n, size in sorted(parts.items()):
-        download(repo, tag, n, raw, size)
+        download(repo, AR.tag(day), n, raw, size)
     return raw
 
 
@@ -135,6 +132,12 @@ def fetch_history(day):
 def outputs(day):
     return ([os.path.join(DAILY, f"{day}.{k}") for k in ("parquet", "hourly.parquet", "minute.parquet", "summary.json")]
             + [os.path.join(ANALYSIS, f"{day}.{k}") for k in ("sbas.json", "anomalies.json", "bursts.json")])
+
+
+def extra_tables(day):
+    """Tables some days have beside outputs(): distinct aircraft per region-hour (from 17 Nov 2026), and aircraft heard with
+    their accuracy unknown (the near reading rule)."""
+    return [p for p in (os.path.join(DAILY, f"{day}.{k}.parquet") for k in ("region_hourly", "unknown")) if os.path.exists(p)]
 
 
 def loss_outputs(day):
@@ -162,8 +165,7 @@ def upload(day, with_analysis=True, extra=(), done=True):
            "--notes", NOTES.format(month=day[:7]), "--latest=false")
         _ASSETS[(REPO, tag)] = {}
     files = outputs(day) if with_analysis else outputs(day)[:4]
-    rh = os.path.join(DAILY, f"{day}.region_hourly.parquet")    # distinct aircraft per region-hour (from 17 Nov 2026)
-    files += [rh] if os.path.exists(rh) else []
+    files += extra_tables(day)
     keep_old_versions(tag, [*files, *extra, os.path.join(SITE, f"{day}.hotspots.json"), os.path.join(SITE, f"{day}.map.json")])
     gh("release", "upload", tag, "-R", REPO, "--clobber", *files, *extra, os.path.join(SITE, f"{day}.hotspots.json"))
     if done:
@@ -172,24 +174,25 @@ def upload(day, with_analysis=True, extra=(), done=True):
 
 
 def keep_old_versions(tag, paths):
-    """Before an upload replaces a day's JSON outputs (a forced rerun, --reanalyse, --spoof-only), keep the earlier ones
-    as `<name>.v<n>.json` on the same release (retention rule, 18 Nov 2026). Skipped when the old asset is byte-for-byte
+    """Before an upload replaces a day's outputs (a forced rerun, --reanalyse, --spoof-only), keep the earlier ones as
+    `<name>.v<n>.json` or `<name>.v<n>.parquet` on the same release (retention rule, 18 Nov 2026; tables from 24 Dec). Skipped when the old asset is byte-for-byte
     the new file. The `.v<n>` names match no reader's pattern. Raises on any failure, so the overwrite does not go ahead."""
     have = assets(REPO, tag) or {}
     kept = []
     for p in paths:
         name = os.path.basename(p)
-        if not name.endswith(".json") or name not in have or not os.path.exists(p):
+        ext = os.path.splitext(name)[1]
+        if ext not in (".json", ".parquet") or name not in have or not os.path.exists(p):
             continue
         with tempfile.TemporaryDirectory() as tmp:
             old = download(REPO, tag, name, tmp, have[name])
             if open(old, "rb").read() == open(p, "rb").read():
                 continue
-            stem = name[:-len(".json")]
+            stem = name[:-len(ext)]
             n = 1
-            while f"{stem}.v{n}.json" in have:
+            while f"{stem}.v{n}{ext}" in have:
                 n += 1
-            dst = os.path.join(tmp, f"{stem}.v{n}.json")
+            dst = os.path.join(tmp, f"{stem}.v{n}{ext}")
             os.replace(old, dst)
             gh("release", "upload", tag, "-R", REPO, dst)          # no --clobber: a unique name
             have[os.path.basename(dst)] = os.path.getsize(dst) if os.path.exists(dst) else 0
@@ -350,7 +353,9 @@ def process(day, a):
     cov = []
     try:                                     # per-region feeder coverage (tools/feeder_coverage.py); never fatal
         import feeder_coverage as C
-        C.write(os.path.join(SITE, f"{day}.map.json"), os.path.join(SITE, f"{day}.coverage.json"))
+        C.write(os.path.join(SITE, f"{day}.map.json"), os.path.join(SITE, f"{day}.coverage.json"),
+                hours_path=os.path.join(DAILY, f"{day}.region_hourly.parquet"),
+                loss_path=os.path.join(DAILY, f"{day}.loss_daily.parquet"), sbas_path=os.path.join(ANALYSIS, f"{day}.sbas.json"))
         cov = [os.path.join(SITE, f"{day}.coverage.json")]
     except Exception as e:  # noqa: BLE001
         print(f"{day}: coverage file skipped: {e}", flush=True)
@@ -374,7 +379,7 @@ def process(day, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("days", nargs="*", help="YYYY-MM-DD or START:END (default: the last --lookback days)")
-    ap.add_argument("--lookback", type=int, default=7)
+    ap.add_argument("--lookback", type=int, default=AR.LOOKBACK)
     ap.add_argument("--force", action="store_true", help="redo days that are already published")
     ap.add_argument("--reanalyse", action="store_true", help="rerun only the analyses on published days")
     ap.add_argument("--upload-local", action="store_true", help="publish days already processed on this machine")

@@ -81,7 +81,7 @@ def far_pairs():
     longitude is within 15 deg (local time within an hour)."""
     out = []
     for s, (_, la, lo, partner) in R.STATIONS.items():
-        if partner:
+        if partner or s not in R.VALIDATED:
             continue
         for c, (_, gla, glo, _) in G.STATIONS.items():
             d = R.km(la, lo, gla, glo)
