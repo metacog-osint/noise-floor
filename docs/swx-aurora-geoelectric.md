@@ -60,6 +60,24 @@ read (`max` and `reach_<t>` per hemisphere), and per geoelectric model the maps 
 value is the highest of the maps read, never more. A day closes 13 hours after it ended and is not changed after that.
 Between runs the files are kept as `<day>.swx-aurora-geoelectric.json` in release `swx-data-YYYY-MM`.
 
+### `solar_wind`: gaps in the model's input
+
+A day file also holds `solar_wind`, from NOAA's 1-minute real-time solar wind files (`json/rtsw/rtsw_wind_1m.json`
+and `rtsw_mag_1m.json`, about 24 hours each). Days closed before this was added do not have it. It does not depend on
+the `kp_fallback` rule, so it can be used to check it.
+
+- `speed_gap_min`, `bz_gap_min`: minutes of the day with no active row carrying a speed, or Bz.
+  `speed_checked_min`, `bz_checked_min`: how many of the day's 1,440 minutes were checked. A minute not checked is
+  unknown, not covered. The index carries the two gap counts, null where nothing was checked.
+- `speed_gaps`, `bz_gaps`: each gap of 10 minutes or more, as first and last minute (UTC).
+- `speed`, `bz`: the checked and missing stretches behind those figures. A minute read again takes the newer answer.
+- `ovation_headers`: present when a gap of 10 minutes or more was open at a run: `Model_Run Time`,
+  `Observation Time`, `Forecast Time` and `Forecast Kp` from the head of `text/ovation_latest_aurora_n.txt`, with when
+  it was read and how long each gap had been open. The grid is not kept.
+
+A missing minute says NOAA's file had no active value for it when read. It does not say why. The newest 10
+minutes are left for a later run, because they may not have arrived yet.
+
 ## Limits
 
 - OVATION is a statistical model: it gives the usual precipitation for a given solar wind, not the fine structure of

@@ -21,6 +21,10 @@ SITE/data/swx/aurora-geoelectric/<day>.json and index.json, kept between runs as
 release swx-data-YYYY-MM.
 
 Rules.
+  Solar wind gaps. NOAA's 1-minute real-time solar wind files (the 24 hours swx_now.py already reads) are checked for
+  minutes with no active row carrying a speed, and none carrying Bz. It is a second, independent sign that the model's
+  input may have dropped out. While a gap of GAP_MIN minutes or more is open, the header lines of NOAA's text form of
+  the model run are kept too.
   Kp fallback. When NOAA's solar wind input fails, OVATION is driven by Kp and has no lead time. NOAA's file carries no
   flag for this, so it is read from the file's two times: a forecast time less than KP_FALLBACK_MIN minutes after the
   observation time is the fallback (no solar wind speed gives a travel time from L1 that short).
@@ -56,6 +60,12 @@ HEMI_URL = SWPC + "/text/aurora-nowcast-hemi-power.txt"
 ASSET = "swx-aurora-geoelectric"            # <day>.<ASSET>.json in release swx-data-YYYY-MM
 SITE_DIR = "aurora-geoelectric"            # under SITE/data/swx/
 DAY_REV = 1
+OVATION_TXT_URL = SWPC + "/text/ovation_latest_aurora_n.txt"
+GAP_MIN = 10                                # minutes: a gap this long is listed, and an open one saves the model header
+GAP_LOOKBACK = timedelta(hours=23)          # NOAA's files hold about 24 hours
+GAP_SETTLE = timedelta(minutes=10)          # the newest minutes may not have arrived yet (seen: speed 5 minutes behind)
+RTSW_KEYS = {"speed": "proton_speed", "bz": "bz_gsm"}
+HEADER_RE = re.compile(r"^(Model_Run Time|Observation Time|Forecast Time|Forecast Kp):\s*(.*?)\s*$")
 DAY_CLOSES = timedelta(hours=13)            # after the day's end: NOAA lists about 12 hours of maps, so a storm can still be read
 KP_FALLBACK_MIN = 10                        # L1 is about 1.5 million km upstream: 10 minutes would need 2,500 km/s
 AURORA_STALE = timedelta(minutes=60)        # NOAA runs the model every 5 minutes
@@ -191,6 +201,99 @@ def parse_hemi(txt):
             except ValueError:
                 pass                    # NOAA writes n/a for a missing value
     return sorted(rows)
+
+
+# ---- gaps in NOAA's real-time solar wind: minutes with no active row carrying a value
+def _runs(minutes):
+    """Minute numbers -> [[first, last]] of each unbroken stretch."""
+    out = []
+    for m in sorted(minutes):
+        if out and m == out[-1][1] + 1:
+            out[-1][1] = m
+        else:
+            out.append([m, m])
+    return out
+
+
+def _minutes(spans):
+    hm = lambda s: int(s[:2]) * 60 + int(s[3:])   # noqa: E731
+    return {m for a, b in spans for m in range(hm(a), hm(b) + 1)}
+
+
+def _spans(minutes):
+    f = lambda m: f"{m // 60:02d}:{m % 60:02d}"   # noqa: E731
+    return [[f(a), f(b)] for a, b in _runs(minutes)]
+
+
+def merge_wind(days, wind, mag, now, touched):
+    """Check the minutes NOAA's two files cover and keep, by day, which had no active speed or Bz. A minute read again
+    takes the newer answer (NOAA can fill one in late). A file that is missing or has no rows is not checked.
+    -> {"speed"|"bz": minutes} of the gaps of GAP_MIN or more still open at the end of the check."""
+    start = (now - GAP_LOOKBACK).replace(second=0, microsecond=0)
+    end = (now - GAP_SETTLE).replace(second=0, microsecond=0)
+    n = int((end - start).total_seconds() // 60) + 1
+    window = [start + timedelta(minutes=i) for i in range(n)]
+    open_gaps = {}
+    for name, rows in (("speed", wind), ("bz", mag)):
+        if not rows:
+            continue
+        key = RTSW_KEYS[name]
+        have = {str(r.get("time_tag"))[:16] for r in rows if r.get("active") and r.get(key) is not None}
+        gone = [t.strftime("%Y-%m-%dT%H:%M") not in have for t in window]
+        tail = 0
+        while tail < n and gone[-1 - tail]:
+            tail += 1
+        if tail >= GAP_MIN:
+            open_gaps[name] = tail
+        by_day = {}
+        for t, g in zip(window, gone):
+            by_day.setdefault(t.strftime("%Y-%m-%d"), {})[t.hour * 60 + t.minute] = g
+        for d, got in by_day.items():
+            if d not in days and d != now.strftime("%Y-%m-%d"):
+                continue                # an earlier day not on hand is never started afresh: its file may be in the release
+            day = _day(days, datetime.fromisoformat(d).replace(tzinfo=UTC), touched)
+            if day is None:
+                continue
+            rec = day.setdefault("solar_wind", {}).setdefault(name, {"checked": [], "missing": []})
+            checked = _minutes(rec["checked"]) | set(got)
+            missing = (_minutes(rec["missing"]) - set(got)) | {m for m, g in got.items() if g}
+            rec["checked"], rec["missing"] = _spans(checked), _spans(missing)
+    return open_gaps
+
+
+def header_lines(txt):
+    """The times and Kp at the head of NOAA's text form of an OVATION run, never the grid."""
+    out = {}
+    for line in (txt or "").splitlines()[:30]:
+        m = HEADER_RE.match(line)
+        if m:
+            out[m[1]] = m[2]
+    return out
+
+
+def keep_header(days, txt, open_gaps, now, touched):
+    head = header_lines(txt)
+    day = _day(days, now, touched)
+    if not head or day is None:
+        return
+    kept = day.setdefault("solar_wind", {}).setdefault("ovation_headers", [])
+    if any(h.get("Model_Run Time") == head.get("Model_Run Time") for h in kept):
+        return
+    kept.append({"read": iso(now), "open_gap_min": open_gaps, **head})
+
+
+def summarise_wind(sw):
+    for name in RTSW_KEYS:
+        rec = sw.get(name)
+        if not rec:
+            continue
+        miss = _minutes(rec["missing"])
+        sw[f"{name}_gap_min"] = len(miss)
+        sw[f"{name}_checked_min"] = len(_minutes(rec["checked"]))
+        sw[f"{name}_gaps"] = _spans({m for a, b in _runs(miss) if b - a + 1 >= GAP_MIN for m in range(a, b + 1)})
+    sw["note"] = (f"Minutes (UTC) with no active row carrying a solar wind speed (speed) or Bz (bz) in NOAA's 1-minute real-time "
+                  f"solar wind files, of the minutes checked. Gaps of {GAP_MIN} minutes or more are listed, first and last "
+                  "minute. ovation_headers: the head of NOAA's model run, kept when a gap was open.")
 
 
 # ---- the geoelectric maps: one map -> its highest cell, percentiles and 5-degree blocks
@@ -364,6 +467,8 @@ def summarise(day, now):
         m["p99_max"] = {"mv_km": wide[4], "map_time": f"{day['day']}T{wide[0]}Z"} if wide else None
         m["maps"] = len(m["samples"])
         m["maps_of"] = 1440
+    if "solar_wind" in day:
+        summarise_wind(day["solar_wind"])
     day["generated"] = iso(now)
     day["complete"] = now >= d0 + timedelta(days=1) + DAY_CLOSES
 
@@ -376,6 +481,7 @@ def day_row(day):
             "hp_rows": len(hp["rows"]), "aurora_maps": len(a["maps"]),
             "reach_10_north_lat": (a.get("reach_10_north") or {}).get("lat"), "reach_10_south_lat": (a.get("reach_10_south") or {}).get("lat"),
             "storm_sampled": bool(g.get("storm_sampled")),
+            **{f"{k}_gap_min": (day.get("solar_wind") or {}).get(f"{k}_gap_min") for k in RTSW_KEYS},
             "e_max": {k: dict(m["max"], p99_max_mv_km=(m.get("p99_max") or {}).get("mv_km"), maps=m.get("maps")) if m.get("max") else None
                       for k, m in g["models"].items()}}
 
@@ -555,18 +661,18 @@ def write_site(site_dir, days, generated):
     return out
 
 
-def add(cur, release_dir, site_dir, now, do_upload=False, offline=False, getter=fetch):
+def add(cur, release_dir, site_dir, now, do_upload=False, offline=False, getter=fetch, wind=None, mag=None):
     """Add "aurora" and "geoelectric" to the current file, and write the day files. Never raises."""
     if offline:
         return None
     try:
-        return _add(cur, release_dir, site_dir, now, do_upload, getter)
+        return _add(cur, release_dir, site_dir, now, do_upload, getter, wind, mag)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::swx_ground: aurora and geoelectric field not added: {str(e)[:200]}")
         return None
 
 
-def _add(cur, release_dir, site_dir, now, do_upload, source):
+def _add(cur, release_dir, site_dir, now, do_upload, source, wind=None, mag=None):
     days, touched = load_days(release_dir), set()
     t_end = time.monotonic() + NET_BUDGET_S
 
@@ -587,6 +693,12 @@ def _add(cur, release_dir, site_dir, now, do_upload, source):
         merge_hemi(days, hemi_rows, touched)
     except Exception as e:  # noqa: BLE001
         a_err.append(f"hemispheric power not read: {str(e)[:120]}")
+    try:
+        open_gaps = merge_wind(days, wind, mag, now, touched)
+        if open_gaps:
+            keep_header(days, getter(OVATION_TXT_URL).decode("utf-8", "replace"), open_gaps, now, touched)
+    except Exception as e:  # noqa: BLE001  (a record for later reading: the aurora block stands without it)
+        print(f"swx_ground: solar wind gaps not recorded: {str(e)[:120]}")
     lists, latest = {}, {}
     for k, spec in MODELS.items():
         try:

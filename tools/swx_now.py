@@ -869,7 +869,8 @@ def main(argv):
         except Exception as e:  # noqa: BLE001
             print(f"::warning::swx_now: HF part not built: {str(e)[:200]}")
     geo = GEO.attach(cur, raw, now, opt.get("--raw"), opt.get("--save-raw"))     # conditions at geostationary orbit (key geo)
-    GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")))   # aurora and geoelectric field (NOAA models)
+    GROUND.add(cur, args[0], args[1], now, "--upload" in opt, bool(opt.get("--raw")),
+               wind=raw.get("wind"), mag=raw.get("mag"))   # aurora and geoelectric field (NOAA models)
     import swx_geomag            # geomagnetic indices from other sources: the added key geomag; never stops the run
     swx_geomag.attach(cur, args[0], args[1], now, "--upload" in opt, opt.get("--raw"))
     import swx_cme               # forecast CME arrivals (model forecasts) and the kept record: the added key cme_forecasts
