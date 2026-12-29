@@ -2,6 +2,7 @@
  "version": "nf-catalog/1",
  "note": "One entry per published dataset. tools/catalog.py turns this file into site/data/catalog.json at every site update; docs/catalog.md says how to add a row.",
  "licences": {
+  "impc": "IMPC License Agreement (German Aerospace Center): free for scientific use, credit required, commercial use only with written permission",
   "odbl": "ODbL 1.0, derived from adsb.lol",
   "nisar": "Derived from NASA-ISRO NISAR (ASF DAAC), NASA open data, CC0; the aircraft cross-check counts are ODbL 1.0 (from adsb.lol)",
   "cosmic2": "CC BY 4.0. Derived from UCAR CDAAC COSMIC-2 data",
@@ -35,6 +36,7 @@
   "nf": "ODbL 1.0"
  },
  "credits": {
+  "impc": "ROTI data: Ionosphere Monitoring and Prediction Center (IMPC), operated by the German Aerospace Center (DLR) at the Neustrelitz location. Reduced to cells by Noisefloor; not an official DLR product.",
   "adsb": "Contains data derived from adsb.lol (ODbL 1.0), processed by Noisefloor (noisefloor.theintelligence.company).",
   "nisar": "NASA-ISRO NISAR data via ASF DAAC, processed by Noisefloor.",
   "cosmic2": "COSMIC-2 data: UCAR COSMIC Program (CDAAC); processed by Noisefloor.",
@@ -2829,7 +2831,7 @@
    "cadence": "site update",
    "licence": "swx",
    "credit": "swx",
-   "sources": ["noaa-swpc", "gfz-kp", "gfz-hpo", "esa-swe-scint", "ingv-eswua-scint", "icao-swx-advisories", "usgs-dst", "swpc-ovation", "swpc-geoelectric", "oulu-nm", "rbn-ncdxf", "wspr-live", "swpc-drap"],
+   "sources": ["noaa-swpc", "gfz-kp", "gfz-hpo", "esa-swe-scint", "ingv-eswua-scint", "icao-swx-advisories", "usgs-dst", "swpc-ovation", "swpc-geoelectric", "oulu-nm", "rbn-ncdxf", "wspr-live", "swpc-drap", "dlr-impc-roti"],
    "doc": "/methods#space-weather-feed",
    "freshness_key": "swx",
    "fields": [
@@ -3098,6 +3100,27 @@
     {"name": "satellites", "type": "list", "unit": null, "what": "satellite, longitude, local noon"},
     {"name": "magnetopause", "type": "object", "unit": null, "what": "crossings, hp_hourly (nT)"},
     {"name": "electrons", "type": "object", "unit": null, "what": "2 MeV electrons against NOAA's alert level (pfu)"}
+   ]
+  },
+  {
+   "id": "swx-roti-1hz",
+   "title": "1 Hz ROTI, newest minute",
+   "group": "space-weather",
+   "path": "/data/swx/roti_1hz.json",
+   "format": "json",
+   "status": "live",
+   "meaning": "ROTI, a measured index of fast changes in the ionosphere's electron content, for one recent minute in cells of 2 by 2 degrees. Each value is the median of at least two ground stations.",
+   "cannot_see": "A cell that is not listed has no reading, which is not quiet. The file is absent when there was no current reading at the site update. It is not an S4 value.",
+   "cadence": "site update",
+   "licence": "impc",
+   "credit": "impc",
+   "sources": ["dlr-impc-roti"],
+   "freshness_key": "swx",
+   "doc": "/methods#roti-1hz",
+   "fields": [
+    {"name": "end", "type": "datetime", "unit": null, "what": "end of the one-minute window"},
+    {"name": "cell_deg", "type": "integer", "unit": "degrees", "what": "size of a cell"},
+    {"name": "cells", "type": "list", "unit": null, "what": "one list per cell: latitude and longitude of its centre, stations, ROTI"}
    ]
   },
   {

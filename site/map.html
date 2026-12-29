@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=cc7c30d817">
+<link rel="stylesheet" href="/style.css?v=9b4007e4c6">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -33,7 +33,7 @@
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js" integrity="sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=" crossorigin="anonymous" referrerpolicy="no-referrer"></script><link rel="stylesheet" href="/map-swx.css?v=cd62fc385b"><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/swx-hours.js?v=48e5558ddc"></script><script defer src="/map-swx.js?v=afbf4aa952"></script><script defer src="/map-export.js?v=4e552e7037"></script><script defer src="/map-select.js?v=89cf1c254d"></script><script defer src="/map-layers.js?v=1093386f9f"></script><script defer src="/map-hot.js?v=6e0066f35f"></script><script defer src="/map-sondesites.js?v=5f3767cec8"></script><script defer src="/map-card.js?v=b3cfecd7a2"></script><script defer src="/map-notams.js?v=e5df955b6f"></script><script defer src="/map.js?v=a2ad770e5f"></script><script defer src="/blind-spots.js?v=2cbce8c550"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js" integrity="sha256-CHDZTeOFA732tj3OjEgSpC3ENWXxWuNWlK7fT5fq9Ug=" crossorigin="anonymous" referrerpolicy="no-referrer"></script><link rel="stylesheet" href="/map-swx.css?v=cd62fc385b"><script defer src="/imagery.js?v=a42f23cbe8"></script><script defer src="/swx-hours.js?v=48e5558ddc"></script><script defer src="/map-swx.js?v=afbf4aa952"></script><script defer src="/map-export.js?v=4e552e7037"></script><script defer src="/map-select.js?v=89cf1c254d"></script><script defer src="/map-layers.js?v=715822cdf4"></script><script defer src="/map-hot.js?v=6e0066f35f"></script><script defer src="/map-sondesites.js?v=5f3767cec8"></script><script defer src="/map-card.js?v=b3cfecd7a2"></script><script defer src="/map-notams.js?v=e5df955b6f"></script><script defer src="/map.js?v=b90edd9d5d"></script><script defer src="/blind-spots.js?v=2cbce8c550"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -119,6 +119,7 @@
       <details class="mp-fold"><summary>Space weather <span class="mp-n"></span></summary>
         <label><input type="checkbox" id="lyr-ls"> Ionospheric scintillation: limb S4 (COSMIC-2) <span class="lyr-key lyr-key-ls4" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-rt"> Ionospheric irregularities: ground ROTI (IGS stations) <span class="lyr-key lyr-key-roti" aria-hidden="true"></span></label>
+        <label><input type="checkbox" id="lyr-rn"> Ionospheric irregularities now: 1 Hz ROTI (DLR), newest minute <span class="lyr-key lyr-key-rn" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-sn"> Modelled S4 nowcast by sector (ESA model, not a measurement) <span class="lyr-key lyr-key-s4m" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-ia"> ICAO space weather advisory areas <span class="lyr-key lyr-key-icao" aria-hidden="true"></span></label>
         <label><input type="checkbox" id="lyr-dn"> Day-night line <span class="lyr-key lyr-key-night" aria-hidden="true"></span></label>
