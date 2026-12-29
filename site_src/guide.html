@@ -72,6 +72,62 @@
 <p><strong>Modelled and measured flicker.</strong> Signals can flicker as they cross the upper atmosphere (scintillation), and S4 is the usual index of it. The map's S4 layer is a European Space Agency computer model for the present hour. The <a href="/space#scintillation">Space page</a> lists S4 measured by single receivers, and each of those readings holds only for that station. The site does not set one against the other.</p>
 <p>Methods explains <a href="/methods#space-weather-map">the map's three space weather layers</a> and <a href="/methods#space-weather-trends">the Kp and F10.7 panels on Trends</a>. One formal check compared storm days with ordinary days, and its result is on <a href="/validation#storm-days">Validation</a>.</p>
 
+<h2 id="map-reading">The map</h2>
+<p>The <a href="/map">map</a> opens on the share of aircraft with severe GPS error for the newest day. These rows describe its other layers and its controls.</p>
+<div class="checks checks-full">
+<details class="check" id="map-layers">
+<summary class="check-row check-two"><span class="check-name">Map layers</span><span>What each choice under Map options shows.</span></summary>
+<div class="check-body">
+<p>When a layer is on, the map gives its source, its date and its limits at the foot of Map options. Some satellite data arrives days late, so a layer can be from an earlier day than the one shown.</p>
+<h3>Cell colours</h3>
+<dl class="gloss gloss-cols gloss-short">
+  <div><dt>Severe error (93 m)</dt><dd>The share of aircraft whose position could be off by 93 m or more. A tick box adds aircraft still degraded from interference they left earlier. <a href="/methods#adsb">Method</a></dd></div>
+  <div><dt>Accuracy (10 m)</dt><dd>The share that lost 10 m accuracy, among aircraft that showed it that day. Storms and outages of correction services show here and rarely on the 93 m measure.</dd></div>
+  <div><dt>Change from usual</dt><dd>How far the day's share is above the cell's own median over its previous 14 days with traffic. A cell with fewer than 5 such days shows as low coverage.</dd></div>
+  <div><dt>Fewer aircraft than usual</dt><dd>The day's aircraft count against the median of the previous 14 days. Strong jamming can stop aircraft sending a position at all. Weekends, holidays, airspace closures and receiver outages lower the count too.</dd></div>
+  <div><dt>Spoofing (regions)</dt><dd>The share of aircraft-hours in active spoofing episodes, by region. "Pool the last 7 days" adds up the week, which steadies regions with little traffic. <a href="/methods#spoofing">Method</a></dd></div>
+</dl>
+<h3>Marks and areas</h3>
+<dl class="gloss gloss-cols gloss-short">
+  <div><dt>Notable places</dt><dd>Numbered marks at the areas that moved furthest from their own usual level. <a href="/methods#notable-places">Ranking rules</a></dd></div>
+  <div><dt>Events and announced tests</dt><dd>Outlines of the day's anomalies and bursts, and dashed circles for US GPS tests announced by the FAA. <a href="/methods#anomalies">Method</a></dd></div>
+  <div><dt>Standing interference</dt><dd>Areas where severe GPS error is normal, day after day. <a href="/methods#standing">Method</a></dd></div>
+  <div><dt>GNSS NOTAM circles</dt><dd>The areas that official notices to airmen name for GPS interference or tests. <a href="/methods#announced-tests">Method</a></dd></div>
+  <div><dt>Thin coverage</dt><dd>Grey hatching where fewer than 10 of an area's 49 cells had 3 or more aircraft. An area with no cells at all is left blank. <a href="/methods#coverage">Method</a></dd></div>
+  <div><dt>Where receivers were told they were</dt><dd>Crosses at the false positions of spoofed aircraft. Click a region to join it to the places its aircraft were shown.</dd></div>
+  <div><dt>Weather balloons</dt><dd>A ring marks a launch site. A dot marks where a climbing balloon lost its GPS fix, with its height. A diamond marks where a spoofed balloon was told it was, and a ring round the diamond means that aircraft were shown at the same place. <a href="/methods#sonde">Method</a></dd></div>
+  <div><dt>Launch sites</dt><dd>Weather stations that launch balloons, sized by how much a balloon there would add. Filled sites are heard by SondeHub's volunteers and hollow ones are not. Dotted sites scored under 20 and were not checked. It is a score and not a measurement. <a href="/reports/balloon-sites">Ranking</a></dd></div>
+</dl>
+<h3>From orbit</h3>
+<p>The table under <a href="#space">From space</a> says what each satellite hears. Radar imagery puts the day's Sentinel-1 passes under the cells from zoom 10. Strong interference in the radar's own band shows as bright stripes. Sentinel-1 passes most places only every few days, and the panel names the nearest passes when it missed the map centre.</p>
+<h3>Space weather</h3>
+<dl class="gloss gloss-cols gloss-short">
+  <div><dt>Limb S4 (COSMIC-2)</dt><dd>Limb S4 measured along radio-occultation paths, which reads higher than a ground receiver's S4. Each cell is about 840 km across and shows its highest hour. The place is uncertain by up to about 2,000 km along the path. <a href="/methods#scintillation">Method</a></dd></div>
+  <div><dt>Ground ROTI</dt><dd>ROTI, a measured TEC fluctuation index at fixed stations. Each dot is an IGS station with its highest hour that day. It is never an S4 value. <a href="/methods#scintillation">Method</a></dd></div>
+  <div><dt>Modelled S4 nowcast</dt><dd>The output of a European Space Agency model for the present hour, drawn on the newest day only. It is not a measurement. <a href="/methods#map-s4-nowcast">Method</a></dd></div>
+  <div><dt>ICAO advisory areas</dt><dd>The area each space weather centre named in an advisory in force that day. Most days have none. <a href="/methods#map-icao-areas">Method</a></dd></div>
+  <div><dt>Day-night line</dt><dd>Where the sun is on the horizon, with the night side shaded. <a href="/methods#map-day-night">Method</a></dd></div>
+</dl>
+<h3>Base map</h3>
+<p>Satellite imagery puts Esri World Imagery under the cells and lets the map zoom closer. It is offered only where Esri's terms allow (<a href="/terms#imagery">terms of use</a>) and stops when the site's free monthly allowance runs out. Satellite imagery and radar imagery take turns, because each one hides the other.</p>
+</div>
+</details>
+<details class="check" id="map-controls">
+<summary class="check-row check-two"><span class="check-name">Map controls</span><span>Days, hours, areas and downloads.</span></summary>
+<div class="check-body">
+<ul>
+  <li><strong>Day.</strong> Use the arrows, the day list or a bar in the strip under the map. The play button steps through the days one by one, and any other control stops it.</li>
+  <li><strong>Hour.</strong> This replays one UTC hour of a finished day. Aircraft cells follow it on the days of the last 30 that had a major event or a burst, which have hour files. There a cell shows when at least one of its aircraft had severe GPS error that hour. It is coloured when 5 or more aircraft were in it and hatched below that. The ROTI stations, the ICAO areas and the day-night line follow the hour on every day. The key marks everything else "whole day".</li>
+  <li><strong>Click anywhere</strong> for one card with what every layer that is on says at that point, and the nearest marks. A click on a cell also opens the history of the area around it, about 12,000 km², since 1 October 2025.</li>
+  <li><strong>Sum up an area.</strong> Draw a box, or use the current view, to add up the day inside it. The totals add up cells with 5 or more aircraft, so an aircraft that crossed several cells counts once in each.</li>
+  <li><strong>Export this view</strong> saves the coloured cells in view as GeoJSON, CSV or a picture. Cells with too few aircraft are left out, so the files are a lower bound. The data is under ODbL 1.0, derived from adsb.lol.</li>
+  <li><strong>The page link</strong> keeps the day, the view and the layers, so a copied link opens the same map. On a phone, Map options opens as a sheet along the bottom of the screen.</li>
+</ul>
+<p id="map-days"><strong>Days worth opening:</strong> <a href="/map#day=2025-10-14&amp;m=acc">14 October 2025</a>, an outage of Europe's EGNOS correction service, <a href="/map#day=2025-11-12&amp;m=acc">12 November 2025</a>, a severe (G4) geomagnetic storm over North America, and <a href="/map#day=2026-09-22">22 September 2026</a>, a GPS loss over California.</p>
+</div>
+</details>
+</div>
+
 <h2 id="events">Events and grades</h2>
 <p>When different sources see trouble in the same place and time, the site joins them into an <strong>event</strong> and grades the evidence. It never grades a culprit.</p>
 <ul>

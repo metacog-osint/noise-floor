@@ -61,6 +61,12 @@ def test_moved_sections():
     assert "events" in ids("charts") and {"blind-spots", "blind-spots-table"} <= ids("map")
 
 
+def test_map_sections():
+    """Sections of the Map that other pages and sites link to keep their ids, now inside closed rows."""
+    assert {"howto", "howto-hot", "hot", "events", "ev-h", "nt-h", "map-table-h", "blind-spots", "terms"} <= ids("map")
+    assert {"map-layers", "map-controls", "map-days"} <= ids("guide")
+
+
 def test_moved_pages():
     lines = read(SITE, "_redirects").splitlines()
     assert "/lanes /validation 301" in lines, lines

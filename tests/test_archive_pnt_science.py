@@ -154,7 +154,8 @@ class TestSteps(unittest.TestCase):
             self.assertNotIn("continue-on-error", text)
             self.assertIn('[ -z "$GH_TOKEN" ]', text)
             # The archive token reaches the archive step alone; the job's other steps keep the repository token.
-            self.assertEqual(text_of(wf).count("secrets.TIC_ARCHIVE_TOKEN"), 1, wf)
+            # (daily.yml's job archive-releases holds it too; tests/test_archive_releases.py checks that job.)
+            self.assertEqual(job_text(wf, job).count("secrets.TIC_ARCHIVE_TOKEN"), 1, wf)
 
     def test_bounded_in_time_inside_the_job(self):
         for wf, (job, _, _, _) in WORKFLOWS.items():

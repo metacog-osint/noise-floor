@@ -1,7 +1,7 @@
 /* blind-spots.js: the Map page's list of places Noisefloor can't score, from /data/blind-spots/index.json (contract
    nf-blind-spots/1, written at each update by tools/blind_spots.py). Fills #blind-spots-summary, #blind-spots-table and
-   #blind-spots-none; leaves the page's own text in place when the file can't be read. A link to #blind-spots
-   opens the row (site.js) and stays on it while the page above fills in. No dependencies. */
+   #blind-spots-none; leaves the page's own text in place when the file can't be read. A link to a section
+   of the page (#blind-spots, #events) opens its row (site.js) and stays on it while the page above fills in. No dependencies. */
 (function () {
   "use strict";
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -93,8 +93,8 @@
   // Lists above the row fill in after the page opens and push it down, and the map soon replaces the address. A reader who
   // came for this row is kept on it for ten seconds, or until they scroll, press a key or click.
   function hold() {
-    var row = document.getElementById("blind-spots");
-    if (location.hash !== "#blind-spots" || !row || !window.ResizeObserver) return;
+    var row = /^#[a-z][a-z-]*$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;   // any section of the page
+    if (!row || !window.ResizeObserver) return;
     var acts = ["wheel", "touchstart", "keydown", "mousedown"], timer = 0;
     var seen = new ResizeObserver(function () { row.scrollIntoView({ block: "start" }); });
     function stop() {

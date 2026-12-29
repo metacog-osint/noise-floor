@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Noisefloor</title>
-<meta name="description" content="A daily, open picture of interference with satellite navigation and communications: where aircraft lost GPS, spoofing, ships at sea, space weather, sun outages and the evidence behind each.">
+<title>Noisefloor: daily map of GPS jamming and spoofing</title>
+<meta name="description" content="Noisefloor maps where aircraft lost GPS each day and where spoofing showed them in false places, and tracks interference with ships, from open data.">
+<link rel="canonical" href="https://noisefloor.theintelligence.company/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Noisefloor">
-<meta property="og:title" content="Noisefloor">
-<meta property="og:description" content="A daily, open picture of interference with satellite navigation and communications: where aircraft lost GPS, spoofing, ships at sea, space weather, sun outages and the evidence behind each.">
+<meta property="og:site_name" content="The Intelligence Company">
+<meta property="og:title" content="Noisefloor: daily map of GPS jamming and spoofing">
+<meta property="og:description" content="Noisefloor maps where aircraft lost GPS each day and where spoofing showed them in false places, and tracks interference with ships, from open data.">
 <meta property="og:url" content="https://noisefloor.theintelligence.company/">
-<meta property="og:image" content="https://noisefloor.theintelligence.company/og-card.png">
+<meta property="og:image" content="https://noisefloor.theintelligence.company/og-card.png?v=2f333eb904">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Noisefloor, from The Intelligence Company: a daily, open picture of interference with satellite navigation and communications.">
+<meta property="og:image:alt" content="A map of Europe and the Middle East with orange cells where aircraft reported severe GPS error, beside the name Noisefloor.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=cb3d2feead">
+<link rel="stylesheet" href="/style.css?v=cc7c30d817">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -26,13 +27,13 @@
 <script defer src="/tic-nav.js?v=1b48bacbf0" data-health="on"></script>
 <link rel="stylesheet" href="/tic-fold.css?v=9125ae73fa">
 <link rel="stylesheet" href="/tic-shell.css?v=ab2084a6ce">
-<script defer src="/tic-fold.js?v=af693a02c1"></script>
+<script defer src="/tic-fold.js?v=bf15cfcb54"></script>
 <script defer src="/site.js?v=3aae9b97f1"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=48e5558ddc"></script><script defer src="/dash.js?v=ad25d275ff"></script><script defer src="/board.js?v=8bdee342f9"></script><link rel="stylesheet" href="/tic-related.css?v=76d9c948fd"><script defer src="/tic-related.js?v=44a2847dad"></script>
+<script defer src="/sunoutage.js?v=5816a839ce"></script><script defer src="/swx-hours.js?v=48e5558ddc"></script><script defer src="/dash.js?v=ad25d275ff"></script><script defer src="/board.js?v=99bdc5baf0"></script><link rel="stylesheet" href="/tic-related.css?v=76d9c948fd"><script defer src="/tic-related.js?v=44a2847dad"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -51,6 +52,8 @@
   <p class="dateline" id="brief-day">Daily briefing</p>
   <h1 id="brief-h" class="tic-reading">Loading today's briefing…</h1>
   <ul class="reading-size" id="brief-size" aria-label="Size of each change in the reading" hidden></ul>
+  <p class="small" id="brief-n" hidden></p>
+  <p class="small" id="brief-check" hidden></p>
   <p class="meta"><span id="brief-meta"></span> <a href="/guide">How to read this briefing</a></p>
 </section>
 
@@ -96,7 +99,7 @@
         <h2 id="wa-h">Watched areas</h2>
         <a class="more" href="/charts">Trends →</a>
       </div>
-      <p class="sub" id="wa-sub">Share of aircraft with severe GPS error (worse than 93 m), against the 30 days before.</p>
+      <p class="sub" id="wa-sub">Share of aircraft with severe GPS error (worse than 93 m), against the 30 days before. Each area is a fixed box, which can be larger or smaller than the 300 km areas under Standing GPS interference, so one place can have two medians. Under each area: how many aircraft-cells the latest share rests on, and GPSJam's figure where the two maps differ by a factor of two or more. The cause of those differences is not known. <a href="/validation#agreement">How the two maps compare</a></p>
       <div class="wa-wrap">
         <table class="wa">
           <thead><tr><th scope="col">Area</th><th scope="col" class="num" id="wa-day">Latest</th><th scope="col" class="num">30-day median</th><th scope="col" class="num">Change, points</th><th scope="col">Last 30 days</th></tr></thead>
@@ -110,7 +113,7 @@
         <h2 id="sd-h">Standing GPS interference<span id="sd-day"></span></h2>
         <a class="more" id="sd-link" href="/map">On the map →</a>
       </div>
-      <p class="sub">Areas with GPS interference day after day. Against their own last 30 days they read “near usual”, so they are listed here against a fixed background level of <span id="sd-ref">1%</span> of aircraft.</p>
+      <p class="sub">Areas with GPS interference day after day. Against their own last 30 days they read “near usual”, so they are listed here against a fixed background level of <span id="sd-ref">1%</span> of aircraft. Each is about 300 km across and is not the same area as the box of that name under Watched areas, so the medians differ.</p>
       <div class="wa-wrap">
         <table class="wa sd">
           <thead><tr><th scope="col">Area</th><th scope="col" class="num">Days at 10% or more</th><th scope="col" class="num">30-day median</th><th scope="col">Listed since</th><th scope="col">Last 30 days</th></tr></thead>

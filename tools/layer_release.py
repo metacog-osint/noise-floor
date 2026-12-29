@@ -12,7 +12,9 @@ Layers whose map file covers a window of days (Sentinel-1: 28 days, SMAP: 7) als
 the next run. On a runner those live in the release WORK_TAG of this repository, as <layer>.<day>.parquet:
 pull_work() before the run, push_work() after it. Each is a per-day aggregate (for Sentinel-1, per pass and H3 res-4
 cell, whether the radar's RFI annotation flagged it; for SMAP, per cell, looks and flagged looks), derived from open
-data under the same licence and credit as the layer's map files.
+data under the same licence and credit as the layer's map files. CYGNSS keeps each day's grid there too: its map file
+covers one day, but other jobs (tools/events.py, tools/sentinel_rfi.py) read the grid, which a machine that copied in
+the published day would otherwise not have.
 
     python tools/layer_release.py list s1-data            names the release holds
 """
@@ -35,8 +37,9 @@ WORK_NOTES = ("Per-day working tables of the map layers whose files cover a wind
               "attribution, read through Microsoft Planetary Computer. smap.<day>.parquet: per SMAP L1C cell, looks "
               "and RFI-flagged looks (tools/smap_rfi.py); NASA SMAP (NSIDC DAAC), NASA open data. swarm.<day>.parquet: per "
               "map cell, steps and summed drop in GPS signal strength on the Swarm satellites (tools/swarm_daily.py); data "
-              "provided by the European Space Agency (ESA), © ESA. Not a product: "
-              "the map files are in s1-data and smap-data.")
+              "provided by the European Space Agency (ESA), © ESA. cygnss.<day>.parquet: per H3 res-3 cell, the CYGNSS "
+              "noise-floor excess (tools/cygnss_rfi.py); derived from NASA CYGNSS L1 V3.2, NASA open data. Not a product: "
+              "the map files are in s1-data, smap-data, swarm-data and cygnss-data.")
 
 
 class ReleaseError(RuntimeError):
@@ -92,28 +95,30 @@ def adopt_or_stop(tag: str, out_dir: str, suffix: str, days, log=print) -> bool:
         return False
 
 
-def pull_work(layer: str, work_dir: str, days, repo: str = REPO, tag: str = WORK_TAG, gh=None, log=print) -> list[str]:
-    """Copy <layer>.<day>.parquet from the work release to work_dir/<day>.parquet for each of `days` missing there."""
+def pull_work(layer: str, work_dir: str, days, repo: str = REPO, tag: str = WORK_TAG, gh=None, log=print,
+              ext: str = ".parquet") -> list[str]:
+    """Copy <layer>.<day>.parquet from the work release to work_dir/<day><ext> for each of `days` missing there."""
     have = assets(tag, repo, gh)
     want = [d for d in days
-            if f"{layer}.{d}.parquet" in have and not os.path.exists(os.path.join(work_dir, f"{d}.parquet"))]
+            if f"{layer}.{d}.parquet" in have and not os.path.exists(os.path.join(work_dir, f"{d}{ext}"))]
     if not want:
         return []
     os.makedirs(work_dir, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
         _download(tag, [f"{layer}.{d}.parquet" for d in want], td, repo, gh)
         for d in want:
-            shutil.move(os.path.join(td, f"{layer}.{d}.parquet"), os.path.join(work_dir, f"{d}.parquet"))
+            shutil.move(os.path.join(td, f"{layer}.{d}.parquet"), os.path.join(work_dir, f"{d}{ext}"))
     log(f"{layer}: {len(want)} working day(s) from release {tag}")
     return want
 
 
-def push_work(layer: str, work_dir: str, days, repo: str = REPO, tag: str = WORK_TAG, gh=None, log=print) -> list[str]:
-    """Upload work_dir/<day>.parquet as <layer>.<day>.parquet for each of `days` present there and not yet in the
+def push_work(layer: str, work_dir: str, days, repo: str = REPO, tag: str = WORK_TAG, gh=None, log=print,
+              ext: str = ".parquet") -> list[str]:
+    """Upload work_dir/<day><ext> as <layer>.<day>.parquet for each of `days` present there and not yet in the
     work release (a working day is written once; nothing is replaced)."""
     gh = gh or _gh
     have = assets(tag, repo, gh)
-    todo = [d for d in days if os.path.exists(os.path.join(work_dir, f"{d}.parquet"))
+    todo = [d for d in days if os.path.exists(os.path.join(work_dir, f"{d}{ext}"))
             and f"{layer}.{d}.parquet" not in have]
     if not todo:
         return []
@@ -125,7 +130,7 @@ def push_work(layer: str, work_dir: str, days, repo: str = REPO, tag: str = WORK
         paths = []
         for d in todo:
             p = os.path.join(td, f"{layer}.{d}.parquet")
-            shutil.copyfile(os.path.join(work_dir, f"{d}.parquet"), p)
+            shutil.copyfile(os.path.join(work_dir, f"{d}{ext}"), p)
             paths.append(p)
         for k in range(0, len(paths), 50):
             r = gh("release", "upload", tag, "-R", repo, *paths[k:k + 50])

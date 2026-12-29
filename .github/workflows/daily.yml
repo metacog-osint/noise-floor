@@ -117,6 +117,42 @@ jobs:
           if [ "$failed" != 0 ]; then
             echo "::error::a lane did not reach the private archive this run (see above)"; exit 1
           fi
+  # Private archive of the releases whose files are replaced in place: sea-data-YYYY-MM (each hourly sea run rewrites
+  # the day file) and swx-data-YYYY-MM and swx-data-history (each deploy rewrites unfinished space weather days and the
+  # history files). tools/release_mirror.py downloads this month's and last month's releases; tools/tic_archive.py puts
+  # them into the PRIVATE repo metacog-osint/tic-archive (lanes sea and swx: release noisefloor-<lane>-YYYY-MM, only
+  # new content uploaded, an unchanged snapshot skipped, nothing replaced or deleted). Twice a day, with this
+  # workflow's runs, rather than every hour, so a lane adds a few assets a day; the sea day file only gains windows
+  # between runs. Separate from the process job, so a long or failed day run does not hold it up. Each lane is tried
+  # even if the other failed; a missing token or a failed lane turns the run red.
+  archive-releases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Private archive (sea and space weather releases, to tic-archive)
+        timeout-minutes: 12
+        env:
+          PUBLIC_TOKEN: ${{ github.token }}
+          ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: |
+          if [ -z "$ARCHIVE_TOKEN" ]; then
+            echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so the sea and space weather releases did not reach the private archive"; exit 1
+          fi
+          failed=0
+          for lane in sea swx; do
+            dest="$RUNNER_TEMP/mirror/$lane"
+            if ! GH_TOKEN="$PUBLIC_TOKEN" python3 tools/release_mirror.py --lane "$lane" --dest "$dest"; then
+              failed=1; continue
+            fi
+            if [ -z "$(find "$dest" -type f -print -quit 2>/dev/null)" ]; then
+              echo "$lane: no release file to archive"; continue
+            fi
+            GH_TOKEN="$ARCHIVE_TOKEN" python3 tools/tic_archive.py put --program noisefloor --lane "$lane" --src "$dest" || failed=1
+          done
+          if [ "$failed" != 0 ]; then
+            echo "::error::a lane did not reach the private archive this run (see above)"; exit 1
+          fi
   deploy:
     needs: process
     if: ${{ !cancelled() && (needs.process.outputs.changed == 'true' || needs.process.outputs.tests_changed == 'true') }}

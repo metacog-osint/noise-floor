@@ -39,5 +39,11 @@ ok(/Nothing moved far enough/.test(N.empty(null, { places: [], baseline_days: 30
 ok(/only 4 earlier days/.test(N.empty(null, { places: [], baseline_days: 4 })), "short history named");
 ok(N.empty(null, { places: [{}] }) === "", "a day with places");
 
+// the "unusual" line is left out of the list when the reason shown already says it
+ok(N.repeats({ kinds: ["spoofing"], reasons: ["Spoofing above its usual level: ..."] }), "one kind: said once");
+ok(!N.repeats({ kinds: ["growing", "spread", "spoofing"], reasons: ["Growing: ..."] }), "the line is about spoofing, the reason about growth");
+ok(!N.repeats({ kinds: ["spread", "spoofing"], reasons: ["Spread: ..."] }), "spoofing leads the line, not the reasons");
+ok(!N.repeats({ kinds: ["new"], reasons: [] }), "no reason on file: the line stays");
+
 console.log(bad ? `${bad} of ${n} checks failed` : `ok: ${n} checks`);
 process.exit(bad ? 1 : 0);

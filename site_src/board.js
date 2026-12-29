@@ -69,11 +69,39 @@
     var max = Math.max.apply(null, v), min = Math.min.apply(null, v), W = 120, H = 28, span = (max - min) || 1, d = "", pen = false, last = null;
     series.forEach(function (x, i) {
       if (x == null) { pen = false; return; }
-      var px = (i * W / (series.length - 1)).toFixed(1), py = (H - 3 - (x - min) / span * (H - 6)).toFixed(1);
+      var px = (3 + i * (W - 6) / (series.length - 1)).toFixed(1), py = (H - 3 - (x - min) / span * (H - 6)).toFixed(1);
       d += (pen ? "L" : "M") + px + "," + py; pen = true; last = [px, py];
     });
     return '<svg class="spark" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Last 30 days, from ' +
       pct(min) + " to " + pct(max) + '"><path d="' + d + '"/>' + (last ? '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="2.5"/>' : "") + "</svg>";
+  }
+  function leadArea(areas) {              // the watched area the reading names first (same rule as tools/board.py brief())
+    var big = areas.filter(function (a) { return a.today != null && a.median30 != null && a.change != null && Math.max(a.today, a.median30) >= 5; })
+      .sort(function (x, y) { return y.today - x.today; });
+    return big.filter(function (a) { return a.change >= 5; })[0] || big.filter(function (a) { return a.change <= -5; })[0] || big[0] || null;
+  }
+  function against(a) {                    // the two maps' shares in one area over the same days (tools/agreement_areas.py)
+    var g = a.gpsjam;
+    return g && g.differs ? g : null;
+  }
+  function leadNote(a, day) {              // how many aircraft the first figure rests on, and whether the outside map agrees
+    if (!a || !a.aircraft_hexes) return "";
+    var g = against(a), bad = Math.round(a.today * a.aircraft_hexes / 100);
+    return "The " + pct2(a.today) + " over " + esc(area(a)) + " on " + dayShort(day) + " is about " + n(bad) + " of " + n(a.aircraft_hexes) +
+      " aircraft-cells (an aircraft counts once in each map cell it crossed)." +
+      (g ? " GPSJam, a map made from other receiver networks, shows " + (g.noisefloor_share > g.gpsjam_share ? "less" : "more") +
+        " interference there: from " + dayShort(g.first_day) + " to " + dayShort(g.last_day) + " it had " + pct2(g.gpsjam_share) +
+        " of aircraft with severe error and Noisefloor had " + pct2(g.noisefloor_share) +
+        '. The cause of the difference is not known. <a href="/validation#agreement">How the two maps compare</a>' : "");
+  }
+  function outsideLine(o) {                // the outside check in plain words: the last 30 days and the whole period
+    var r = o && o.recent, l = o && o.all;
+    if (!r || !l || r.hit_rate == null || l.hit_rate == null) return "";
+    var p = function (x) { return Math.round(100 * x) + "%"; };
+    return "<strong>Checked against another map.</strong> From " + dayShort(o.first_day) + " to " + dayShort(o.last_day) + ", Noisefloor also had " +
+      p(r.hit_rate) + " of the area-days that GPSJam had at jamming scale, and " + p(r.false_alarm_ratio) +
+      " of Noisefloor's own area-days were not in GPSJam. Since " + dayShort(o.since) + " " + o.since.slice(0, 4) + " the figures are " + p(l.hit_rate) + " and " +
+      p(l.false_alarm_ratio) + ". They cover only areas that both maps see. " + '<a href="/validation#agreement">How the check works</a>';
   }
   function bar(v) {
     var w = Math.max(2, Math.min(v / 50, 1) * 100).toFixed(0), k = ramp(v);
@@ -113,9 +141,14 @@
       return a.today != null && a.median30 != null && a.change != null && Math.abs(a.change) >= 5 && Math.max(a.today, a.median30) >= 5;
     }).sort(function (x, y) { return y.today - x.today; }).slice(0, 4);
     set("brief-size", big.map(function (a) {
-      return "<li><span>" + esc(cap(area(a))) + ": <b>" + pct2(a.today) + "</b> of aircraft had severe GPS error " + (old ? "on " + dayShort(day) : "today") + ", against a usual " + pct2(a.median30) + ungraded(a) + "</span>" + spark(a.series || []) + "</li>";
+      return "<li><span>" + esc(cap(area(a))) + ": <b>" + pct2(a.today) + "</b> of aircraft had severe GPS error on " + dayShort(day) + ", against a usual " + pct2(a.median30) + ungraded(a) + "</span>" + spark(a.series || []) + "</li>";
     }).join(""));
     if ($("brief-size")) $("brief-size").hidden = !big.length;
+    var note = leadNote(leadArea((h && h.areas) || []), day), chk = outsideLine(b.outside_check);
+    set("brief-n", note);
+    if ($("brief-n")) $("brief-n").hidden = !note;
+    set("brief-check", chk);
+    if ($("brief-check")) $("brief-check").hidden = !chk;
     set("brief-meta", "Updated " + esc(both(b.built_utc)) + " from aircraft, satellite and official sources.");
 
     // four numbers, each beside its usual level: the median of the 30 days before (tools/board.py usual)
@@ -142,8 +175,9 @@
     }
     if (h) {
       set("wa-body", h.areas.map(function (a) {
-        var lat = a.box ? (a.box[0] + a.box[1]) / 2 : 0, lon = a.box ? (a.box[2] + a.box[3]) / 2 : 0;
-        return '<tr><td><a href="' + mapHref(h.day, lat, lon, 5) + '">' + esc(cap(area(a))) + "</a></td>" +
+        var lat = a.box ? (a.box[0] + a.box[1]) / 2 : 0, lon = a.box ? (a.box[2] + a.box[3]) / 2 : 0, g = against(a);
+        return '<tr><td><a href="' + mapHref(h.day, lat, lon, 5) + '">' + esc(cap(area(a))) + "</a><small>" + (a.aircraft_hexes != null ? n(a.aircraft_hexes) + " aircraft-cells" : "") +
+          (g ? "; over " + g.days + " days GPSJam had " + pct2(g.gpsjam_share) + ", Noisefloor " + pct2(g.noisefloor_share) : "") + "</small></td>" +
           '<td class="num"><span class="val">' + (a.today != null ? bar(a.today) : "") + "<span>" + pct(a.today) + "</span></span></td>" +
           '<td class="num sec">' + pct(a.median30) + '</td><td class="num sec">' + signed(a.change) + "</td><td>" + spark(a.series || []) + "</td></tr>";
       }).join(""));

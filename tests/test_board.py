@@ -235,6 +235,18 @@ def test_brief_watched_areas():
     assert B.brief({"hotspots": None}) == B.brief({}) == ""                  # a failed section leaves its sentence out
 
 
+def test_brief_small_count():
+    """The first area's share is given with its aircraft-cells when they are under 500; the second area's never is."""
+    area = lambda n, t, m, k: {**BRIEF_AREA(n, t, m, round(t - m, 1)), "aircraft_hexes": k}  # noqa: E731
+    say = lambda *xs: B.brief({"hotspots": {"areas": list(xs)}})  # noqa: E731
+    sea, cau = "Southern Black Sea offshore Turkey", "Caucasus"
+    assert say(area(sea, 50.4, 28.5, 228), area(cau, 17.1, 9.4, 2913)) == \
+        M + "50.4% of 228 aircraft-cells over the southern Black Sea, against a usual 28.5%, and 17.1% over the Caucasus, against a usual 9.4%."
+    assert " of " not in say(area(sea, 50.4, 28.5, 500)).replace(M, "")                  # 500 is enough
+    assert "aircraft-cells" not in say(area(cau, 37.1, 9.4, 2913), area(sea, 20.4, 8.5, 228))
+    assert "aircraft-cells" not in say(area(sea, 28.4, 28.5, 228))                       # near its usual level: no share given
+
+
 def test_brief_started_stopped():
     """Sentence 2: areas where GPS interference started this week (new), fell below jamming scale (below) or ended
     (below, plus enough aircraft and a background-level share: suite review Mistake 2, 16 Nov 2026)."""

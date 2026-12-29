@@ -39,6 +39,10 @@ that count reads high in busy airspace, so the published measure stays as it is.
 
 ## Pre-registered rules (written 16 Dec 2026, before the tool was run on the full set)
 
+**When GitHub received them (added 28 Dec 2026).** The rules were committed at 03:02 UTC on 17 Dec 2026 and the results at 03:38 UTC,
+by the commits' own times (the evening of 16 Dec in US Central time). They were pushed together, at 03:42 UTC, so GitHub holds no
+separate record that the rules came first.
+
 What was already known when these rules were written: the November 2026 comparisons in `bad-any.md` and
 `coverage-flag.md` (high-cell counts by named box, 2-15 Nov 2026), which showed Noisefloor reading below GPSJam where
 adsb.lol has few feeders and above it in the Baltic and Myanmar. Before the full run the tool was run only on the
@@ -111,7 +115,7 @@ GPSJam serves some daily files gzip-compressed; the tool reads both forms.
 ## Results (full run, 16 Dec 2026)
 
 **Days.** 1 Oct 2025 to 15 Dec 2026: 438 days scored. Three left out: 31 Dec 2025 and 6 May 2026 (no Noisefloor
-file; adsb.lol has no archive for them) and 15 Apr 2026 (GPSJam's file is empty).
+file at the time; adsb.lol has no archive for 6 May 2026, and 31 Dec 2025 was published on 28 Dec 2026) and 15 Apr 2026 (GPSJam's file is empty).
 
 **Region-days.** 296,444 scored (both sources cover the region). Hits 8,136; false alarms 1,586; misses 3,097;
 neither 283,625. Apart from these, 11,780 region-days that GPSJam has at jamming scale fall where Noisefloor does

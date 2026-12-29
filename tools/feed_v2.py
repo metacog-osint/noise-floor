@@ -22,6 +22,7 @@ The doctrine kit's tradecraft linter (doctrine/kit) checks the feed before it is
 written, the reason is printed, and the deploy carries on.
 """
 import json
+import math
 import os
 import statistics
 import sys
@@ -503,6 +504,7 @@ def build(board, days, now=None, milair=None, sea=None):
     swx_items(board.get("swx") or {}, add, published)
     milair_items(milair, add, published, now, days)
     sea_items(sea, add, published, now)
+    add_links(feats)
     tell_apart(feats)
 
     return rev21.finish({
@@ -555,6 +557,36 @@ def hours_words(period):
     a = datetime.strptime(period["start"], "%Y-%m-%dT%H:%M:%SZ")
     b = datetime.strptime(period["end"], "%Y-%m-%dT%H:%M:%SZ") - timedelta(minutes=1)
     return f"{a:%H:%M}–{b:%H:%M} UTC"
+
+
+def _points(c):
+    if c and isinstance(c[0], (int, float)):
+        yield c
+    else:
+        for x in c or []:
+            yield from _points(x)
+
+
+def add_links(feats):
+    """Give every item without a map link the page that shows it: the map on the item's day, centred on it, for
+    interference and spoofing items; the ships page for ships; the method for military aircraft."""
+    for f in feats:
+        p = f["properties"]
+        if p.get("visual") or p.get("link"):
+            continue
+        kind = p["id"][len("noisefloor-"):]
+        if kind.startswith("sea-"):
+            p["visual"] = {"type": "table", "url": f"{SITE_URL}/sea"}
+        elif kind.startswith("milair-"):
+            p["visual"] = {"type": "table", "url": f"{SITE_URL}/methods#milair"}
+        elif f.get("geometry"):
+            pts = list(_points(f["geometry"]["coordinates"]))
+            lat = sum(y for _, y in pts) / len(pts)
+            lon = math.degrees(math.atan2(sum(math.sin(math.radians(x)) for x, _ in pts),
+                                          sum(math.cos(math.radians(x)) for x, _ in pts)))   # safe across 180°
+            day = ((p.get("period") or {}).get("start") or p["data_as_of"])[:10]
+            layer = "&sp=1" if kind.startswith("spoof-") else ""
+            p["visual"] = {"type": "map", "url": f"{SITE_URL}/map#day={day}{layer}&v={lat:.2f},{lon:.2f},4"}
 
 
 def tell_apart(feats):

@@ -120,6 +120,16 @@ def test_whole_run():
         assert not R.check(MONTH)
         st[f"{DAY}.spoof.json"] = b"{}"
         assert R.report(os.path.join(tmp, "report")) and "\n2025-10-16,True,True," in open(os.path.join(tmp, "report", "days.csv")).read()
+        empty = json.load(open(f"{R.CMP}/build-{DAY}.json"))                 # a day whose source archive holds no aircraft
+        for side in ("published", "new"):
+            empty[side] = {**{k: 0 for k in empty[side]}, "severe_pct": None,
+                           "areas": {k: {**v, "severe_pct": None} for k, v in empty[side]["areas"].items()}}
+        empty.update(day="2025-10-17", same_raw_files=False, unknown_pct=None, area_unknown_pct={}, aircraft=[0, 0])
+        json.dump(empty, open(f"{R.CMP}/build-2025-10-17.json", "w"))
+        assert R.report(os.path.join(tmp, "report"))
+        rep = json.load(open(os.path.join(tmp, "report", "report.json")))
+        assert rep["days"] == 2 and rep["raw_differs"] == ["2025-10-17"] and rep["review"] == [["2025-10-17", "raw files differ"]], rep
+        os.remove(f"{R.CMP}/build-2025-10-17.json")
 
         staged = dict(st)
         FAIL_ON.append(R.live_tag(MONTH))                            # the second rename fails: the month is put back

@@ -5,19 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space weather · Noisefloor</title>
 <meta name="description" content="Space weather now: NOAA&#x27;s geomagnetic, radio blackout and radiation storm levels, modelled scintillation, solar radio output and particle flux, each with its usual level and what NOAA says that level does.">
+<link rel="canonical" href="https://noisefloor.theintelligence.company/space">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Noisefloor">
+<meta property="og:site_name" content="The Intelligence Company">
 <meta property="og:title" content="Space weather · Noisefloor">
 <meta property="og:description" content="Space weather now: NOAA&#x27;s geomagnetic, radio blackout and radiation storm levels, modelled scintillation, solar radio output and particle flux, each with its usual level and what NOAA says that level does.">
 <meta property="og:url" content="https://noisefloor.theintelligence.company/space">
-<meta property="og:image" content="https://noisefloor.theintelligence.company/og-card.png">
+<meta property="og:image" content="https://noisefloor.theintelligence.company/og-card.png?v=2f333eb904">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Noisefloor, from The Intelligence Company: a daily, open picture of interference with satellite navigation and communications.">
+<meta property="og:image:alt" content="A map of Europe and the Middle East with orange cells where aircraft reported severe GPS error, beside the name Noisefloor.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=cb3d2feead">
+<link rel="stylesheet" href="/style.css?v=cc7c30d817">
 <link rel="stylesheet" href="/tic-time.css?v=2e1816584a">
 <script defer src="/tic-time.js?v=d53ae85d65"></script>
 <link rel="stylesheet" href="/tic-swx.css?v=c13820e86f">
@@ -26,13 +27,13 @@
 <script defer src="/tic-nav.js?v=1b48bacbf0" data-health="on"></script>
 <link rel="stylesheet" href="/tic-fold.css?v=9125ae73fa">
 <link rel="stylesheet" href="/tic-shell.css?v=ab2084a6ce">
-<script defer src="/tic-fold.js?v=af693a02c1"></script>
+<script defer src="/tic-fold.js?v=bf15cfcb54"></script>
 <script defer src="/site.js?v=3aae9b97f1"></script>
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: daily GNSS summary" href="/feed.xml">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: new items and level changes" href="/feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Noisefloor: new items and level changes" href="/feeds/feed.json">
 <link rel="alternate" type="application/atom+xml" title="Noisefloor: anomalies" href="/feeds/anomalies.xml">
-<script defer src="/space.js?v=d0ecf8d40b"></script><script defer src="/space-parts.js?v=a2e2c54a9f"></script><script defer src="/space-radiation.js?v=4fd3ca1003"></script>
+<script defer src="/space.js?v=d0ecf8d40b"></script><script defer src="/space-parts.js?v=a2e2c54a9f"></script><script defer src="/space-radiation.js?v=017478258a"></script>
 <script defer src="/tic-init.js?v=d888070c79"></script>
 </head>
 <body>
@@ -96,7 +97,7 @@
 <h2 id="reg-h">Geomagnetic activity by region</h2>
 <p class="swx-what">Kp is one number for the whole planet every three hours, and a disturbance can be strong in one region and weak in another. These are measured values from five other institutes: some come faster than Kp, some cover one region or one station. None of them is NOAA's G scale, and they do not compare with each other.</p>
 <div id="reg-body"><p class="small">Loading…</p></div>
-<script defer src="/space-more.js?v=9f712d8bc4"></script>
+<script defer src="/space-more.js?v=769505d218"></script>
 </section>
 
 <section id="aurora" data-part-group="storms" aria-labelledby="aur-h" data-part-summary="Two NOAA models: where aurora should be, and the electric field at the ground in the US and southern Canada.">
@@ -144,7 +145,7 @@
 <div id="gso-body"><p class="small">Loading…</p></div>
 </section>
 
-<section id="drag" data-part-group="satellites" aria-labelledby="drag-h" data-part-summary="What swells the thin air that slows low satellites: the sun's F10.7 and daily Ap, with NOAA's 45-day forecast.">
+<section id="drag" data-part-group="satellites" aria-labelledby="drag-h" data-part-summary="What swells the thin air that slows low satellites: the sun's F10.7 and daily Ap, with NOAA's 45-day forecast and its modelled air density at 400 km.">
 <h2 id="drag-h">What drives satellite drag</h2>
 <p class="swx-what">Satellites in low orbits are slowed by the last traces of the atmosphere. Extreme ultraviolet light from the sun and geomagnetic storms both heat that air, so it swells upward and the drag grows. F10.7, the sun's radio output at 10.7 cm, stands in for the ultraviolet light. Ap is the daily index of geomagnetic activity.</p>
 <div id="drag-body"><p class="small">Loading…</p></div>
@@ -192,7 +193,7 @@
   <li><strong>Usual level.</strong> Where Noisefloor's file carries a long-run usual level, the page shows it. Where it doesn't, the page works out a median from the days the file holds and says so, or gives NOAA's threshold instead.</li>
   <li><strong>Modelled and measured scintillation.</strong> The S4 nowcast is the output of a European Space Agency model, not a measurement. Limb S4 comes from the COSMIC-2 satellites, which track GPS signals that skim the edge of the atmosphere. ROTI comes from ground stations, and tracks how unevenly the ionosphere's electron content (TEC) is changing overhead. Both are measurements, of different things, so neither is read against S4 alert levels.</li>
   <li><strong>Modelled and observed HF.</strong> D-RAP is a NOAA model: it computes absorption from the sun's X-rays and protons as satellites measure them, and has no radio receiver in it. The WSPR table is a count of what receivers reported hearing, and so is the beacon table, which is a day old and rests on 18 transmitters. A low count can come from absorption, from a band that closed for another reason, or from stations that were off the air, and the count alone cannot tell which. The page shows the two side by side and does not grade the model with the count. <a href="/methods#hf-observed">How the count is made</a>.</li>
-  <li><strong>Radiation at the ground and at flight altitudes.</strong> Two ground neutron monitors, Oulu in Finland and Dome C in Antarctica, measure cosmic rays. Each is shown as a percent of its own usual level; these are count rates, not doses. NAIRAS is a NASA model of the dose rate in the atmosphere, and its figure is a model output, shown for scale beside ICAO's radiation advisories. Neither is health advice or flight advice. <a href="/methods#space-weather-radiation">How the values and the two labels are produced</a>.</li>
+  <li><strong>Radiation at the ground and at flight altitudes.</strong> Four ground neutron monitors measure cosmic rays: Oulu in Finland, Dome C and the South Pole in Antarctica, and Thule in Greenland. Each is shown as a percent of its own usual level; these are count rates, not doses. NAIRAS is a NASA model of the dose rate in the atmosphere, and its figure is a model output, shown for scale beside ICAO's radiation advisories. Neither is health advice or flight advice. <a href="/methods#space-weather-radiation">How the values and the two labels are produced</a>.</li>
   <li><strong>Forecast CME arrivals.</strong> These are runs of a research model, WSA-ENLIL+Cone, by NASA's Moon to Mars Space Weather Analysis Office. NASA states plus or minus 7 hours with each arrival time, and many forecast arrivals are never observed. An observed shock comes from NASA's catalogue of events and is shown beside the forecast, never in its place. Noisefloor makes no forecast of its own and does not score NASA's. <a href="/methods#cme-forecasts">How this part is produced</a>.</li>
   <li><strong>Other geomagnetic indices.</strong> Hp30, Dst, the polar cap index, Canada's zone levels, Finland's R-index and the USGS observatories come from their own institutes. They are provisional, and each has its own scale. USGS publishes Dst in two versions. When one of them jumps and the other does not, the page reads the other and says so. <a href="/methods#space-weather-regional">How that part is produced</a>.</li>
   <li><strong>Aurora and the electric field at the ground.</strong> Both are outputs of NOAA models. The first is not a sighting of aurora. The second is not a measured field and not a current in any power line. <a href="/methods#aurora-geoelectric">What is published from each</a>.</li>

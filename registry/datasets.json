@@ -1978,6 +1978,29 @@
    ]
   },
   {
+   "id": "agreement-areas",
+   "title": "Watched areas beside GPSJam",
+   "group": "checks",
+   "path": "/data/agreement/areas.json",
+   "format": "json",
+   "status": "live",
+   "meaning": "For each watched area, the share of aircraft with severe GPS error on Noisefloor and on GPSJam over the newest 30 days that have both files, and whether they are a factor of two or more apart.",
+   "cannot_see": "Which map is nearer the truth, or why they differ. GPSJam does not publish what it counts as a bad aircraft.",
+   "cadence": "site update",
+   "licence": "agreement",
+   "credit": "gpsjam",
+   "sources": ["adsblol-archive", "gpsjam"],
+   "freshness_key": "outside_check",
+   "doc": "/validation#agreement",
+   "fields": [
+    {"name": "contract", "type": "string", "unit": null, "what": "nf-agreement-areas/1"},
+    {"name": "first_day", "type": "date", "unit": null, "what": "first day used"},
+    {"name": "last_day", "type": "date", "unit": null, "what": "last day used"},
+    {"name": "rule", "type": "string", "unit": null, "what": "when an area is marked as differing"},
+    {"name": "areas", "type": "list", "unit": null, "what": "per area: both shares and aircraft-cells, their ratio, the same over cells both maps cover, and differs"}
+   ]
+  },
+  {
    "id": "agreement-month",
    "title": "Outside check against GPSJam, by month",
    "group": "checks",

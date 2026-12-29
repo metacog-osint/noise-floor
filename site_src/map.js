@@ -1117,10 +1117,12 @@
 
   // ---------- table twin: worst hexes for the selected day and measure
   var CELL_HEAD = null;
+  function tableSum(text) { document.getElementById("map-table-sum").textContent = text; }   // the closed row's line
   function renderRegionTable(body) {                   // the spoofing view: regions with the most spoofed aircraft-hours
     var sm = spsMap(), lv = spsLevels();
     var rows = sm ? Object.keys(sm).map(function (r) { return sm[r]; }).filter(function (c) { return c[2] > 0; })
       .sort(function (a, b) { return b[2] - a[2] || b[2] / b[1] - a[2] / a[1]; }).slice(0, 25) : [];
+    tableSum(rows.length ? rows.length + " regions. The most: " + (function (l) { return where(l[0], l[1], true); })(h3.cellToLatLng(rows[0][0])) + "." : sm ? "No spoofing in any region." : "No regional file for this day.");
     rows.forEach(function (c) {
       var ll = h3.cellToLatLng(c[0]), tr = document.createElement("tr"), l = lv && lv[c[0]], tt = spsTests(c[0]);
       [where(ll[0], ll[1]), c[1].toLocaleString(), c[2].toLocaleString(), fmtShare(c[2] / c[1]),
@@ -1145,6 +1147,7 @@
     var spf = state.measure === "spf";
     head.innerHTML = spf ? "<th>Region</th><th>Aircraft-hours</th><th>Spoofed</th><th>Share</th><th>Against usual</th><th></th>" : CELL_HEAD.row;
     if (th) th.textContent = spf ? "Regions with the most spoofing" + (spsPooled() ? ", 7 days" : " on this day") : CELL_HEAD.h;
+    document.getElementById("map-table-rule").hidden = spf;
     var sw = document.getElementById("map-table-swx"), sl = document.getElementById("map-table-swx-line");
     if (sw) sw.hidden = true;
     if (spf) {
@@ -1162,6 +1165,7 @@
       .filter(function (x) { return x.e && x.e.share !== null && x.e.share > 0; })
       .sort(function (a, b) { return b.e.share - a.e.share || b.e.n - a.e.n; }).slice(0, 25);
     body.textContent = "";
+    tableSum(rows.length ? rows.length + " cells. The highest: " + (function (l) { return where(l[0], l[1], true); })(h3.cellToLatLng(rows[0].c.h)) + "." : "None reached the first class on this measure.");
     rows.forEach(function (x) {
       var ll = h3.cellToLatLng(x.c.h), tr = document.createElement("tr");
       var shareText = state.measure === "chg" ? "+" + x.e.share.toFixed(1) + " pts (" + x.e.today.toFixed(0) + "% vs " + x.e.usual.toFixed(0) + "%)"
@@ -1187,6 +1191,7 @@
   function evWhere(e) {                  // an event's words from the deploy (tools/area_names.py), as on the Today page
     return e.where ? e.where.charAt(0).toUpperCase() + e.where.slice(1) : where(e.lat, e.lon);
   }
+  function evPlace(e) { return e.where || where(e.lat, e.lon, true); }   // the same words inside a sentence
   function where(lat, lon, lower) {      // the nearest well-known place within 350 km, else coordinates
     var best = 350, name = null, r = Math.PI / 180;
     places.forEach(function (p) {
@@ -1269,7 +1274,8 @@
     b.textContent = state.evAll[kind] ? "Show fewer" : "Show all " + total + " " + label;
   }
   // ---------- GNSS NOTAMs in force that day (Launch's NMS-API files, archived by pipeline/gnss_notams.py)
-  var NT_OPEN = { test: true, interference: true };
+  var NT_SHORT = { test: "about announced GPS tests", interference: "about interference", satellite: "about satellite outages",
+                   equipment: "about ground equipment and procedures", other: "on other GNSS matters" };
   function ntTestUrl(id) {               // the FAA flight advisory for an announced test the NOTAM names, if that day has it
     var t = id && state.ev && (state.ev.tests || []).filter(function (x) { return x.id.replace(/ REV \d+$/, "") === id; })[0];
     return t ? t.url : null;
@@ -1307,12 +1313,47 @@
     return name;
   }
   function ntDate(s) { return !s ? "–" : s === "PERM" ? "permanent" : fmtDay(s.slice(0, 10)); }
+  function ntStamp(s) { return !s ? "a time not given" : /^\d{4}-\d\d-\d\dT/.test(s) ? fmtDay(s.slice(0, 10)) + " " + s.slice(11, 16) + " UTC" : ntDate(s); }
   var ntIndex = null;                                 // the days with a NOTAM file (index.json); files start 18 Nov 2026
   function notamDays() {
     if (!ntIndex) ntIndex = fetch("/data/notams/index.json").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { return j && j.days ? j.days.map(function (d) { return d.day; }) : null; })
       .catch(function () { return null; });                   // no index: ask for the day's file as before
     return ntIndex;
+  }
+  // One notice: a closed line with its place, what it says in plain words and its dates. The notice in full is inside.
+  function noticeRow(r, dayEnd) {
+    function span(parent, text, title, cls) {
+      var e = document.createElement("span"); e.textContent = text; if (title) e.title = title; if (cls) e.className = cls;
+      parent.appendChild(e); return e;
+    }
+    var it = document.createElement("details"); it.className = "nt-item";
+    var sm = document.createElement("summary"), near = r.lat != null ? nearName(r.lat, r.lon) : null, code = r.location || r.fir;
+    var at = r.lat != null ? ll2(r.lat, r.lon) + (r.radius_nm ? ", radius " + (r.radius_nm >= 999 ? "999 NM (the whole region)" : r.radius_nm + " NM") : "") +
+        (r.geo === "text" ? " (from the notice's text; it has no Q line)" : " (Q line)") + (r.fir ? "; FIR " + r.fir : "")
+      : "No position in the notice" + (r.fir ? "; FIR " + r.fir : "");
+    span(sm, r.kind === "satellite" ? "GPS satellites" + (code ? " (" + code + ")" : "") : near ? "Near " + near + (code ? " (" + code + ")" : "") : code || "No location", at, "nt-place");
+    span(sm, NFNotams.phrase(r), null, "nt-phrase");
+    var dates = span(sm, r.ended_at ? "Ended " + ntDate(r.ended_at) : r.end === "PERM" ? "Permanent" : "In force to " + ntDate(r.end), null, "nt-dates");
+    if (r.issued && Date.parse(r.issued) >= dayEnd - 7 * 86400000) span(dates, " new this week", null, "nt-new");
+    it.appendChild(sm);
+    var hd = document.createElement("p"); hd.className = "nt-head";
+    var num = document.createElement("b"); num.textContent = r.number || "–";
+    num.title = ({ N: "New notice", R: "Replaces an earlier notice", C: "Cancels an earlier notice" }[r.type] || "Notice") +
+      (r.q_code ? "; Q-code " + r.q_code : "");
+    hd.appendChild(num);
+    if (r.copies.length) span(hd, " and " + r.copies.length + " cop" + (r.copies.length === 1 ? "y" : "ies"),
+      "Also issued as " + r.copies.map(function (c) { return c.number + " (" + c.location + ")"; }).join(", "));
+    span(hd, " · issued " + ntDate(r.issued) + " · from " + ntStamp(r.start) + " to " + ntStamp(r.end) + (r.schedule ? "; schedule " + r.schedule : "") +
+      (r.cancelled_by ? "; cancelled by " + r.cancelled_by : "") + (r.replaced_by ? "; replaced by " + r.replaced_by : ""));
+    var url = r.kind === "test" && ntTestUrl(r.test);
+    if (url) {
+      hd.appendChild(document.createTextNode(" · "));
+      var a = document.createElement("a"); a.href = url; a.rel = "noopener"; a.textContent = "FAA flight advisory " + r.test; hd.appendChild(a);
+    }
+    it.appendChild(hd);
+    var tx = document.createElement("div"); tx.className = "nt-text"; tx.textContent = r.text || ""; it.appendChild(tx);
+    return it;
   }
   function renderNotams() {
     var wrap = document.getElementById("nt-wrap"), nt = state.nt;
@@ -1323,61 +1364,29 @@
     var dayEnd = Date.parse(nt.day + "T00:00:00Z") + 86400000;
     document.getElementById("nt-summary").textContent = nt.n + " NOTAM" + (nt.n === 1 ? "" : "s") + " that name GNSS were in force on " +
       fmtDay(nt.day) + (nt.groups < nt.n ? " (" + nt.groups + " once copies sent to several US centres count once)" : "") +
-      ". Newest first in each group; dates are UTC. Many are long-standing: a notice issued years ago and marked permanent still counts while it is in force." +
+      ". The newest come first in each group, and dates are in UTC. Many are old: a notice marked permanent counts for as long as it is in force. Open a line to read the notice in full." +
       (nt.lane_status && nt.lane_status !== "ok" ? " Launch's reading of the NOTAM service was not complete that day (" + nt.lane_status + ")." : "");
+    document.getElementById("nt-sum").textContent = ["test", "interference", "satellite", "equipment", "other"].map(function (k) {
+      var c = nt.notices.filter(function (r) { return r.kind === k; }).length;
+      return c ? c + " " + NT_SHORT[k] : "";
+    }).filter(Boolean).join(", ") + ".";
     var box = document.getElementById("nt-groups"); box.textContent = "";
     Object.keys(nt.kinds).forEach(function (k) {
       var rows = nt.notices.filter(function (r) { return r.kind === k; });
       if (!rows.length) return;
-      var det = document.createElement("details"); det.className = "nt-group"; det.open = !!NT_OPEN[k];
+      var det = document.createElement("details"); det.className = "nt-group";
       var sm = document.createElement("summary"); sm.textContent = nt.kinds[k] + " (" + rows.length + ")"; det.appendChild(sm);
       var list = document.createElement("div"); list.className = "nt-list"; list.id = "nt-list-" + k;
       list.setAttribute("data-tic-fold", "");  // a window about ten notices tall, with "Show all N" (tic-fold.js)
       list.setAttribute("aria-label", nt.kinds[k]);
-      function span(parent, text, title, cls) {
-        var e = document.createElement("span"); e.textContent = text; if (title) e.title = title; if (cls) e.className = cls;
-        parent.appendChild(e); return e;
-      }
-      rows.forEach(function (r, i) {
-        var it = document.createElement("div"); it.className = "nt-item";
-        var hd = document.createElement("div"); hd.className = "nt-head";
-        var b = document.createElement("b"); b.textContent = r.number || "–";
-        b.title = ({ N: "New notice", R: "Replaces an earlier notice", C: "Cancels an earlier notice" }[r.type] || "Notice") +
-          (r.q_code ? "; Q-code " + r.q_code : "");
-        hd.appendChild(b);
-        if (r.copies.length) span(hd, " and " + r.copies.length + " cop" + (r.copies.length === 1 ? "y" : "ies"),
-          "Also issued as " + r.copies.map(function (c) { return c.number + " (" + c.location + ")"; }).join(", "));
-        var near = r.lat != null ? nearName(r.lat, r.lon) : null;
-        span(hd, " · " + (r.location || r.fir || "no location") + (near ? ", near " + near : ""),
-          r.lat != null ? ll2(r.lat, r.lon) + (r.radius_nm ? ", radius " + (r.radius_nm >= 999 ? "999 NM (the whole region)" : r.radius_nm + " NM") : "") +
-            (r.geo === "text" ? " (from the notice's text; it has no Q line)" : " (Q line)") + (r.fir ? "; FIR " + r.fir : "")
-          : "No position in the notice" + (r.fir ? "; FIR " + r.fir : ""));
-        span(hd, " · issued " + ntDate(r.issued));
-        if (r.issued && Date.parse(r.issued) >= dayEnd - 7 * 86400000) span(hd, " new this week", null, "nt-new");
-        span(hd, " · " + (r.ended_at ? "ended " + ntDate(r.ended_at) : r.end === "PERM" ? "permanent" : "in force to " + ntDate(r.end)),
-          "From " + (r.start || "–") + " to " + (r.end || "–") + (r.schedule ? "; schedule " + r.schedule : "") +
-          (r.cancelled_by ? "; cancelled by " + r.cancelled_by : "") + (r.replaced_by ? "; replaced by " + r.replaced_by : ""));
-        var url = r.kind === "test" && ntTestUrl(r.test);
-        if (url) {
-          hd.appendChild(document.createTextNode(" · "));
-          var a = document.createElement("a"); a.href = url; a.rel = "noopener"; a.textContent = "FAA flight advisory " + r.test; hd.appendChild(a);
-        }
-        it.appendChild(hd);
-        var t = (r.text || "").replace(/\s+/g, " ").trim(), tx;
-        if (t.length <= 160) { tx = document.createElement("div"); tx.textContent = t; }
-        else {
-          tx = document.createElement("details");
-          var s = document.createElement("summary"); s.textContent = t.slice(0, 140).replace(/\s+\S*$/, "") + " …"; tx.appendChild(s);
-          tx.appendChild(document.createTextNode(r.text));
-        }
-        tx.className = "nt-text"; it.appendChild(tx);
-        list.appendChild(it);
-      });
       det.appendChild(list);
+      det.addEventListener("toggle", function () {          // a group's notices are drawn when it is first opened
+        if (det.open && !list.children.length) rows.forEach(function (r) { list.appendChild(noticeRow(r, dayEnd)); });
+      });
       box.appendChild(det);
     });
     var note = document.getElementById("nt-note"); note.textContent = nt.source_note + " ";
-    note.appendChild(document.createTextNode("The groups are Noisefloor's reading aid from each notice's own words, not an FAA or ICAO category. "));
+    note.appendChild(document.createTextNode("The groups and the short phrases are Noisefloor's reading aid, drawn from each notice's own words. They are not FAA or ICAO categories. "));
     var l1 = document.createElement("a"); l1.href = nt.from; l1.rel = "noopener"; l1.textContent = "Cordon's file for the day"; note.appendChild(l1);
     note.appendChild(document.createTextNode(" (how notices are chosen) and "));
     var l2 = document.createElement("a"); l2.href = "https://github.com/metacog-osint/noise-floor/releases/tag/declared-data"; l2.textContent = "Noisefloor's archive copy";
@@ -1391,8 +1400,9 @@
         burstBody = document.querySelector("#ev-burst tbody"), sbasEl = document.getElementById("ev-sbas");
     document.getElementById("ev-day").textContent = fmtDay(state.day);
     document.getElementById("ev-anom-h").textContent = jam ? "Anomalies, severe GPS error (93 m)" : "Anomalies, accuracy (10 m)";
-    document.getElementById("ev-burst-wrap").hidden = !jam;
-    document.getElementById("ev-sbas-wrap").hidden = jam;
+    document.getElementById("anomaly-list").hidden = !ev;
+    document.getElementById("burst-list").hidden = !ev || !jam;
+    document.getElementById("ev-sbas-wrap").hidden = !ev || jam;
     anomBody.textContent = ""; burstBody.textContent = ""; sbasEl.textContent = "";
     document.getElementById("ev-body").hidden = !ev;
     if (!ev) { sum.textContent = state.evLoading ? "Loading events…" : "No event data for this day."; return; }
@@ -1401,11 +1411,18 @@
     rows.anomAll.forEach(function (e) { n[e.tier]++; });
     var parts = [];
     if (ev.anomaly_note) parts.push("Anomalies need at least 5 earlier days for a baseline; this day has " + ev.baseline_days + ".");
-    else parts.push("Compared with the same hour on " + ev.baseline_days + " earlier days: " + n.major + " major, " + n.notable +
-                    " notable and " + n.minor + " minor anomaly events on this measure.");
-    if (jam) parts.push(ev.bursts.length + " bursts" + (ev.burst_basis === "within day" ? " (judged against the day's own level: fewer than 5 earlier days)." : "."));
+    else parts.push("Compared with the same hour on " + ev.baseline_days + " earlier days, there were " + n.major + " major, " + n.notable +
+                    " notable and " + n.minor + " minor events on this measure.");
+    if (jam) parts.push("There " + (ev.bursts.length === 1 ? "was 1 short burst" : "were " + ev.bursts.length + " short bursts") + (ev.burst_basis === "within day" ? ", judged against the day's own level because fewer than 5 earlier days are on file." : "."));
     else { var nS = sbasSplit(ev.sbas).main.length; parts.push(nS ? "SBAS flags: " + nS + "." : "No SBAS flags."); }
     sum.textContent = parts.join(" ");
+    // each closed row says how many it holds and which one leads
+    var topA = rows.anomAll[0], topB = rows.burstAll[0], nMost = sbasSplit(ev.sbas).main.length;
+    document.getElementById("ev-anom-sum").textContent = !topA ? (ev.anomaly_note ? "No baseline yet for this day." : "None on this measure.")
+      : rows.anomAll.length + (rows.anomAll.length === 1 ? " event: " : " events. The largest: ") + evPlace(topA) + ", up to " + topA.peak.toFixed(0) + "% of aircraft.";
+    document.getElementById("ev-burst-sum").textContent = !topB ? "None on this day."
+      : rows.burstAll.length + (rows.burstAll.length === 1 ? " burst: " : " bursts. The largest: ") + evPlace(topB) + ", " + topB.peak + " aircraft at once.";
+    document.getElementById("ev-sbas-sum").textContent = nMost ? nMost + (nMost === 1 ? " flag" : " flags") + " on this day." : "None outside the areas flagged on most days.";
     var testsEl = document.getElementById("ev-tests"); testsEl.textContent = "";
     if (ev.tests && ev.tests.length) {
       testsEl.appendChild(document.createTextNode("Announced GPS tests this day (FAA flight advisories): "));
@@ -2216,6 +2233,7 @@
     note.textContent = parts.join(" ");
   }
   // ---------- the "Notable places" list under the map (map-hot.js); hidden with its layer
+  var HOT_FIRST = 6;                                   // two rows of cards; the button shows the rest
   function renderHot() {
     var sec = document.getElementById("hot"); if (!sec || !hot) return;
     sec.hidden = !state.hotShow;
@@ -2225,14 +2243,16 @@
       : state.hour >= 0 ? " (whole day" + (hasHours(state.day) && state.hotHr !== false ? ": loading the hour's places)" : ": no hour file for this day)") : "");
     var known = "hotspots" in layerIndex, shown = hotNow(),
         file = shown !== null ? shown : known && !pickDay("hotspots", state.day) ? null : undefined;
-    var n = hot.list(document.getElementById("hot-list"), document, shown, function (p) {
+    var more = document.getElementById("hot-more"), n = hot.list(document.getElementById("hot-list"), document, shown, function (p) {
       state.hotFocus = p.rank; state.pinned = true; state.focus = null;
       map.setView([p.lat, p.lon], Math.max(map.getZoom(), 4.5), { animate: false });
       layer.redraw();
       var q = map.latLngToContainerPoint([p.lat, p.lon]);
       renderTip(hot.describe(p), q);
       mapEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-    });
+    }, state.hotAll ? 0 : HOT_FIRST);
+    more.hidden = n <= HOT_FIRST;
+    more.textContent = state.hotAll ? "Show the first " + HOT_FIRST : "Show all " + n + " places";
     var msg = document.getElementById("hot-empty");
     msg.textContent = n ? "" : file === undefined ? "Loading…" : hot.empty(document, file);
     msg.hidden = !!n;
@@ -2644,6 +2664,7 @@
     ntBox2.addEventListener("change", function () { setNotams(ntBox2.checked); });
     var tlResize;
     window.addEventListener("resize", function () { clearTimeout(tlResize); tlResize = setTimeout(renderTimeline, 150); });
+    document.getElementById("hot-more").addEventListener("click", function () { state.hotAll = !state.hotAll; renderHot(); });
     [["ev-anom-more", "anom"], ["ev-burst-more", "burst"]].forEach(function (p) {
       document.getElementById(p[0]).addEventListener("click", function () {
         state.evAll[p[1]] = !state.evAll[p[1]]; state.evFocus = null; renderEvents(); layer.redraw();

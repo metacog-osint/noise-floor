@@ -2,19 +2,32 @@
 
 **Site:** https://noisefloor.theintelligence.company
 
-This is an open-source picture of where the electromagnetic spectrum is being contested and what that does to positioning, navigation and timing (PNT) and to satellite communications. It is built only from sources whose licences allow it, and every source is recorded in a licence registry before it is used. The project belongs to The Intelligence Company.
+Noisefloor is a daily world map of where aircraft lost GPS accuracy or were shown false positions, worked out from public aircraft broadcasts. It measures effects and how unusual they are for each place, and it does not say who caused them.
 
-**Status:**
+![Share of capable aircraft with accuracy worse than 10 m, hour by hour in October 2025. It jumps when the EGNOS correction service failed on 13 October and drops when the aviation service returned on 17 October.](docs/validation/img/phase1_2_egnos_timeline.png)
 
-- **Phase 1 is built and validated:** the PNT processor and its analysis, tested on 20 days. Key findings:
-  - It finds the known Baltic, Black Sea and Caucasus hotspots.
-  - It reconstructs the 13–17 Oct 2025 EGNOS outage from aircraft data alone, to within an hour.
-  - It separates geomagnetic storms (10 m accuracy loss) from jamming-scale loss.
-  - It recovers both bursts of the 22 Sep 2026 Bay Area GPS loss.
-  - It tags aircraft whose avionics stay latched after crossing a jammed area.
-  - It matches an FAA-announced GPS interference test at White Sands (Oct 2025) day by day.
-- **Phase 2 runs every day** in GitHub Actions: each new adsb.lol day is processed about 06:00 UTC and published to the [map](https://noisefloor.theintelligence.company/map) and [charts](https://noisefloor.theintelligence.company/charts), with the day's anomalies, bursts, SBAS flags and announced GPS tests. History goes back to 1 Oct 2025. Every day's outputs are downloadable from the [data releases](https://github.com/metacog-osint/noise-floor/releases) (ODbL).
-- **The year of history** (validation notes, verdicts 28–37) shows that the worst southern-Baltic days are days when aircraft *lose* their ADS-B positions rather than report degraded ones. On 9 May 2026, three in four aircraft crossing that area went dark, so the map also has a "Fewer aircraft than usual" view. It also shows that the Baltic is much worse at night, mostly from local interference.
+*An outage of EGNOS, Europe's GPS correction service, found from aircraft data alone to within an hour. The outage began on 13 Oct 2025. The Open Service returned that day and the aviation service returned on 17 Oct.*
+
+**Checked against another map.** Each update scores Noisefloor against [GPSJam](https://gpsjam.org/), a public map made from other receiver networks. An area-day is one area of about 87,000 km² on one day. These figures were read on 29 Dec 2026:
+
+| Measure | 28 Nov to 27 Dec 2026 | 1 Oct 2025 to 27 Dec 2026 |
+|---|---|---|
+| Hit rate: of GPSJam's area-days at jamming scale, the share Noisefloor also has | 0.619 | 0.721 |
+| The same, with areas Noisefloor sees too little of counted as misses | 0.340 | 0.353 |
+| False-alarm ratio: of Noisefloor's area-days at jamming scale, the share GPSJam does not have | 0.208 | 0.165 |
+
+The pass marks for the whole period are a hit rate of 0.70 or more and a false-alarm ratio of 0.30 or less. The hit rate has been under 0.70 in every month since August 2026. [Method, limits and latest figures](https://noisefloor.theintelligence.company/validation#agreement).
+
+**What failed:** satellite radar did not detect announced US GPS tests, one satellite could not find 31 listed US radar sites, and a stricter label for confirmed spoofing missed two of its marks. [Every check, with its result](https://noisefloor.theintelligence.company/validation).
+
+**What it has shown:**
+
+- It finds the known interference over the Baltic, the Black Sea and the Caucasus.
+- It separates geomagnetic storms, which cost aircraft 10 m accuracy, from the larger errors that jamming causes.
+- It recovered both bursts of the GPS loss over the San Francisco Bay Area on 22 Sep 2026, and it matched an announced GPS test at White Sands in October 2025 day by day.
+- On the worst days over the southern Baltic, aircraft stop sending a position instead of reporting a poor one. On 9 May 2026 three in four aircraft crossing that area sent none, so the map also has a "Fewer aircraft than usual" view.
+
+It runs every day in GitHub Actions. Each new day is processed at about 06:00 UTC and published to the [map](https://noisefloor.theintelligence.company/map) and the [charts](https://noisefloor.theintelligence.company/charts). History goes back to 1 Oct 2025, and every day's files can be downloaded from the [data releases](https://github.com/metacog-osint/noise-floor/releases) (ODbL). It uses only sources whose licences allow it, and each one is recorded in a [licence registry](registry/sources.csv) before use. The project belongs to The Intelligence Company.
 
 ## What it measures
 
@@ -85,4 +98,5 @@ served from the site itself.
 
 ## AI assistance
 
-This repository is built with AI coding assistance (Anthropic's Claude Code). The Intelligence Company is responsible for everything published here.
+The Intelligence Company builds and maintains this repository with AI coding agents (Anthropic's Claude Code).
+Automated tests run on each pull request.

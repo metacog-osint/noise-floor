@@ -92,7 +92,7 @@
       (next ? " Next: " + dayText(next.start) + ", " + hm(next.start) + "–" + hm(next.end) + " UTC." : "");
     r.windows.forEach(function (w) {
       var tr = document.createElement("tr");
-      [dayText(w.peak), hm(w.start), hm(w.peak), hm(w.end), Math.round(w.minutes), w.sep.toFixed(2), inZone(w.peak, L.tz), inZone(w.peak, CENTRAL)].forEach(function (v, i) {
+      [dayText(w.peak), hm(w.start), hm(w.peak), hm(w.end), Math.round(w.minutes), w.sep.toFixed(2), inZone(w.peak, L.tz), inZone(w.start, CENTRAL), inZone(w.peak, CENTRAL), inZone(w.end, CENTRAL)].forEach(function (v, i) {
         var td = document.createElement("td"); td.textContent = v; if (i === 4 || i === 5) td.className = "num"; tr.appendChild(td);
       });
       body.appendChild(tr);

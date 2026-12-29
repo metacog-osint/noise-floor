@@ -14,7 +14,8 @@ RELEASE_DIR/hotspots-cache/ (the deploy's release-file cache), so a deploy reads
 The rule (RULE below, also written into every file) works on H3 resolution-2 regions (about 300 km across), each
 against its own previous 30 days, and gives points:
   new         4  at jamming scale today (3+ cells with 10%+ of 5+ aircraft in severe error) and on none of the
-                 previous 30 days, with 7+ of those days covered (50+ aircraft-cells)
+                 previous 30 days, with 15+ of those days testable (3+ cells of 5+ aircraft), the gate the board's
+                 "started" uses. With fewer such days it is "first seen" and earns no points for it
   above       1-3  severe-error share at least twice its usual (median of the previous 30 covered days, 7+ needed)
                  and 5, 10 or 25+ points above it, with 10+ severe aircraft-cells
   growing     1  at jamming scale with more such cells than on any of the previous 7 days, by 3 or more (not with new)
@@ -56,11 +57,12 @@ import sys
 from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "hotspots-1.4"      # 1.4: COSMIC-2 and Sentinel-6 no longer count as agreement. Their maps show the usual
-                              # places better than the day (docs/validation/satellite-layers-day-check.md)
+VERSION = "hotspots-1.5"      # 1.5: "new" needs 15+ testable days in the previous 30, as tools/board.py
+                              # NEW_MIN_TESTABLE. 1.4: COSMIC-2 and Sentinel-6 no longer count as agreement
 JAM_MIN_AIRCRAFT, JAM_SCORE, REGION_HEXES = 5, 10.0, 3      # as tools/board.py (the map's colouring rule)
 AREA_MIN_SAMPLE = 50          # aircraft-cells a day before a region's share counts (tools/board.py)
 USUAL_DAYS, USUAL_MIN = 30, 7
+NEW_MIN_TESTABLE = 15         # as tools/board.py: days of the previous 30 on which the area could have been at jamming scale
 ABOVE_RATIO, ABOVE_STEPS, ABOVE_MIN_BAD = 2.0, (5.0, 10.0, 25.0), 10
 GROW_DAYS, GROW_BY = 7, 3
 ENDED_MIN_AIRCRAFT, ENDED_COVER, ENDED_MAX_SHARE, ENDED_MIN_DAYS = 500, 0.5, 1.0, 3   # tools/board.py ended_check
@@ -71,7 +73,7 @@ SONDE_KM = 300                # a balloon agrees with a region whose centre is w
 SONDE_RECORD_DAYS, SONDE_RECORD_MIN, SONDE_RECORD_SHARE = 30, 7, 0.5   # a launch site's own record: earlier days
                               # read, days heard needed, and the share of those with a lost fix it must stay under
 RULE = ("Each area about 300 km across against its own previous 30 days. Points: new GPS interference (none in the "
-        "previous 30 days) 4; severe GPS error at least twice its usual share and 5, 10 or 25+ points above it 1, 2 or 3; "
+        "previous 30 days, with enough aircraft heard on 15 or more of them to tell) 4; severe GPS error at least twice its usual share and 5, 10 or 25+ points above it 1, 2 or 3; "
         "more cells at jamming scale than on any of the previous 7 days 1; at jamming scale today next to an area that "
         "was yesterday (spread) 1; spoofing above its usual level 2, or 3 at "
         "three times its usual; interference ended 3; each other measurement that agrees (an anomaly event, "
@@ -106,7 +108,7 @@ def pct(x):
     return f"{x:.1f}%" if x < 10 else f"{x:.0f}%"
 
 
-# ---------- day summaries: {region: [aircraft-cells, severe aircraft-cells, cells at jamming scale]}
+# ---------- day summaries: {region: [aircraft-cells, severe aircraft-cells, cells at jamming scale, cells of 5+ aircraft]}
 _PARENT = {}
 
 
@@ -122,12 +124,14 @@ def summarise(doc):
             r = _PARENT[h] = h3.cell_to_parent(h, 2)
         t = out.get(r)
         if t is None:
-            t = out[r] = [0, 0, 0]
+            t = out[r] = [0, 0, 0, 0]
         a, b = c[i_a], c[i_b]
         t[0] += a
         t[1] += b
-        if a >= JAM_MIN_AIRCRAFT and 100 * max(b - 1, 0) / a >= JAM_SCORE:
-            t[2] += 1
+        if a >= JAM_MIN_AIRCRAFT:
+            t[3] += 1
+            if 100 * max(b - 1, 0) / a >= JAM_SCORE:
+                t[2] += 1
     return out
 
 
@@ -144,7 +148,7 @@ def summaries(site, cache_dir=None, days=None):
         size = os.path.getsize(path)
         cpath = os.path.join(cache_dir, f"{day}.json") if cache_dir else None
         c = load(cpath) if cpath else None
-        if c and c.get("size") == size and c.get("v") == 1:
+        if c and c.get("size") == size and c.get("v") == 2:
             out[day] = c["regions"]
             continue
         doc = load(path)
@@ -153,7 +157,7 @@ def summaries(site, cache_dir=None, days=None):
         out[day] = summarise(doc)
         if cpath:
             with open(cpath, "w", encoding="utf-8") as f:
-                json.dump({"v": 1, "size": size, "regions": out[day]}, f, separators=(",", ":"))
+                json.dump({"v": 2, "size": size, "regions": out[day]}, f, separators=(",", ":"))
     return out
 
 
@@ -183,6 +187,11 @@ def ended_first(r, ds, i, S):
     return check(i) and not check(i - 1)
 
 
+def testable(t):
+    """Whether the region had enough cells heard that day to have been at jamming scale."""
+    return bool(t) and t[3] >= REGION_HEXES
+
+
 def next_day(a, b):
     return date.fromisoformat(b) - date.fromisoformat(a) == timedelta(days=1)
 
@@ -200,14 +209,17 @@ def region_signals(r, ds, i, S, spoof=None):
                       "jam_cells": today[2] if today else 0, "share": None if sh is None else round(sh, 1),
                       "usual": None if usual is None else round(usual, 1), "days_jammed_prior": days_jammed,
                       "days_prior": len(prior), "days_covered": len(covered)}
-    if jammed(today) and days_jammed == 0 and len(covered) >= USUAL_MIN:
-        sig["new"] = POINTS["new"]
+    first = jammed(today) and days_jammed == 0
+    if first:
+        facts["days_testable"] = sum(1 for d in prior if testable(S[d].get(r)))
+        if facts["days_testable"] >= NEW_MIN_TESTABLE:
+            sig["new"] = POINTS["new"]
     if sh is not None and usual is not None and today[1] >= ABOVE_MIN_BAD and sh >= ABOVE_RATIO * usual:
         step = sum(1 for s in ABOVE_STEPS if sh - usual >= s)
         if step:
             sig["above"] = step
             facts["excess"] = round(sh - usual, 1)
-    if jammed(today) and i >= GROW_DAYS and "new" not in sig:     # new already says it
+    if jammed(today) and i >= GROW_DAYS and not first:     # new and first seen already say there was none before
         prev = [S[d].get(r, [0, 0, 0])[2] for d in ds[i - GROW_DAYS:i]]
         if today[2] >= max(prev) + GROW_BY:
             sig["growing"] = POINTS["growing"]
@@ -385,6 +397,9 @@ def reasons(sig, f, agree, ev=None, nt=None, sonde=None):
     if "new" in sig:
         out.append(f"New: GPS interference at jamming scale ({f['jam_cells']} cells where 10% or more of aircraft had "
                    f"severe GPS error), and none here on any of the previous {f['days_prior']} days.")
+    elif "days_testable" in f:
+        out.append(f"First seen: GPS interference at jamming scale ({f['jam_cells']} cells), none here on any of the previous "
+                   f"{f['days_prior']} days, but enough aircraft were heard to tell on only {f['days_testable']} of them.")
     if "above" in sig:
         out.append(f"{pct(f['share'])} of aircraft here had severe GPS error (worse than 93 m), against a usual "
                    f"{pct(f['usual'])}: {f['excess']:.0f} points above this area's own median of the previous "
@@ -447,7 +462,7 @@ def build_day(day, ds, S, site, places=None, sondes=None):
     per = {}
     for r in sorted(regions):
         if r not in S[day]:
-            S[day][r] = [0, 0, 0]
+            S[day][r] = [0, 0, 0, 0]
         sig, f = region_signals(r, ds, i, S, spoof)
         if sig:
             per[r] = (sig, f)

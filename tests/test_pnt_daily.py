@@ -95,6 +95,25 @@ def near(rows, lat, lon):
     return [r for r in rows if abs(r["lat"] - lat) < 0.3 and abs(r["lon"] - lon) < 0.3]
 
 
+def test_archive_without_aircraft_fails_the_day():
+    """A whole, readable archive that holds no aircraft stops the day: it must not be published as a day with 0 aircraft."""
+    tmp = tempfile.mkdtemp()
+    try:
+        tarfile.open(os.path.join(tmp, "v2025.10.16-planes-readsb-prod-0.tar.aa"), "w").close()
+        for reading in ("carried", "near"):
+            out = os.path.join(tmp, reading)
+            os.makedirs(out)
+            try:
+                P.run("2025-10-16", tmp, out, workers=1, reading=reading)
+            except ValueError as e:
+                assert "no usable aircraft" in str(e), e
+            else:
+                raise AssertionError(f"{reading}: a day with no aircraft was accepted")
+            assert os.listdir(out) == [], os.listdir(out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_day():
     import hashlib, pyarrow.parquet as pq
     tmp = tempfile.mkdtemp()
@@ -352,11 +371,33 @@ def test_damaged_stretch_is_skipped_and_recorded():
     assert skipped["stretches"] == 1 and skipped["bytes"] == 1024 and skipped["at"] == [[1024, 1024]], skipped
 
 
+def test_repeated_trace_is_read_once():
+    import io, tarfile
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.USTAR_FORMAT) as tf:
+        for name, data in (("a00000", b"one"), ("a00001", b"two"), ("a00002", b"six"), ("a00000", b"one"), ("a00001", b"TWO"),
+                           ("a00003", b"ten")):
+            ti = tarfile.TarInfo(f"./traces/{name[-2:]}/trace_full_{name}.json")
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    raw = bytearray(buf.getvalue())
+    raw[2048:2560] = b"\xff" * 512                   # the third member's header; the list starts again after it
+    skipped = {}
+    got = [f for b, _ in P.batches(io.BytesIO(bytes(raw)), 0, skipped) for f in b]
+    assert got == [b"one", b"two", b"ten"], got
+    assert skipped["repeated"] == 2 and skipped["repeated_differ"] == 1 and skipped["stretches"] == 1, skipped
+    assert [f for b, _ in P.batches(io.BytesIO(bytes(raw)), 0) for f in b] == got
+
+
 if __name__ == "__main__":
+    test_repeated_trace_is_read_once()
+    print("PASS test_repeated_trace_is_read_once")
     test_damaged_stretch_is_skipped_and_recorded()
     print("PASS test_damaged_stretch_is_skipped_and_recorded")
     test_short_read_fails_the_day()
     print("PASS test_short_read_fails_the_day")
+    test_archive_without_aircraft_fails_the_day()
+    print("PASS test_archive_without_aircraft_fails_the_day")
     test_day()
     print("PASS test_day")
     test_heavy_apart()
