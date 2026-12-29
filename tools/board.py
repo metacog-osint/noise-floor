@@ -874,6 +874,7 @@ def _named(names, n, some, countries=False):
     return (((", in " if countries else ", near ") if len(names) == n else some) + _and(names)) if names else ""
 
 
+BRIEF_SMALL = 500        # aircraft-cells: a lead share resting on fewer is given with its count
 BRIEF_MEASURE = "The share of aircraft with severe GPS error was "   # the site's name for NACp below 8 (93 m or worse)
 
 
@@ -888,7 +889,8 @@ def brief(b):
     1. The watched areas: today's share of aircraft with severe GPS error (NACp below 8: the aircraft reports its
        position could be off by 93 m or more) against its median over the 30 days before, "its usual level". Areas
        below 5% both today and usually are left out. An area 5 points or more from its median is given as the two
-       numbers, "44.3% over Kaliningrad (Russia), against a usual 52.3%", with no word for the size of the gap: in
+       numbers, "44.3% over Kaliningrad (Russia), against a usual 52.3%", with no word for the size of the gap (the first area named also
+       gives its count when that is under BRIEF_SMALL aircraft-cells, "50.4% of 228 aircraft-cells over ..."): in
        some areas the share moves that far on most days. Anything less is "near its usual level". It never says
        "rose" or "fell": the comparison is with the month before, and a lower share can mean jammed aircraft stopped
        reporting a position at all, which the page's position-loss row shows.
@@ -922,11 +924,13 @@ def brief(b):
              if a.get("today") is not None and a.get("median30") is not None and a.get("change") is not None]
     big = sorted((a for a in areas if max(a["today"], a["median30"]) >= 5), key=lambda a: -a["today"])
     name = lambda a: SHORT.get(a["name"], a["name"])  # noqa: E731
+    # the first area's share says how many aircraft-cells it rests on when they are few
+    count = lambda a, i: f" of {a['aircraft_hexes']:,} aircraft-cells" if i == 0 and (a.get("aircraft_hexes") or BRIEF_SMALL) < BRIEF_SMALL else ""  # noqa: E731
     up = [a for a in big if a["change"] >= 5][:2]
     down = [a for a in big if a["change"] <= -5][:2]
     if up or down:
-        out.append(BRIEF_MEASURE + ", and ".join(f"{a['today']:g}% over {name(a)}, against a usual {a['median30']:g}%"
-                                                 for a in up or down) + ".")
+        out.append(BRIEF_MEASURE + ", and ".join(f"{a['today']:g}%{count(a, i)} over {name(a)}, against a usual {a['median30']:g}%"
+                                                 for i, a in enumerate(up or down)) + ".")
     elif big:
         out.append(f"{BRIEF_MEASURE}near its usual level over {_and([name(a) for a in big[:2]])}.")
     c = b.get("changes")
