@@ -76,7 +76,7 @@ Usage
       (one read, both versions: v1.5 to --out and v1.4 to --compare-out)
   python pipeline/pnt_daily.py 2026-09-15 --raw <folder> --position-loss     (also the loss tables)
 """
-import argparse, gzip, hashlib, io, json, math, os, sys, tarfile, time
+import argparse, gzip, hashlib, io, json, math, os, sys, tarfile, time, zlib
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from multiprocessing import Pool
@@ -351,23 +351,31 @@ def work(args):
 def batches(stream, day0, skipped=None):
     """Yield trace files in batches. ignore_zeros reads past an unreadable stretch to the next valid header instead of
     stopping there, as the plain reader did on 2025-10-15, 2026-04-30 and 2026-05-04: each upstream tar has one damaged
-    stretch of 26 to 66 KB just after byte 2,000,000,000, with valid members after it (ideas#238). skipped, a dict, gets
-    the bytes and stretches passed over between members."""
-    if skipped is not None:
-        skipped.update(bytes=0, stretches=0, at=[])
-    end = None
+    stretch of 26 to 66 KB just after byte 2,000,000,000, with valid members after it (ideas#238). In those three tars,
+    part of the list before the damage comes again after it, so a trace name already read is passed over: otherwise its
+    aircraft would count twice. skipped, a dict, gets the bytes and stretches passed over between members, the repeated
+    trace files, and how many of those differ from the copy that was read."""
+    skipped = {} if skipped is None else skipped
+    skipped.update(bytes=0, stretches=0, at=[], repeated=0, repeated_differ=0)
+    end, seen = None, {}                     # seen: trace file name -> checksum of the copy read
     with tarfile.open(fileobj=stream, mode="r|", ignore_zeros=True) as tf:
         cur = []
         for m in tf:
-            if skipped is not None:
-                if end is not None and m.offset > end:
-                    skipped["bytes"] += m.offset - end
-                    skipped["stretches"] += 1
-                    if len(skipped["at"]) < 8:
-                        skipped["at"].append([end, m.offset - end])
-                end = m.offset_data + ((m.size + 511) // 512) * 512
+            if end is not None and m.offset > end:
+                skipped["bytes"] += m.offset - end
+                skipped["stretches"] += 1
+                if len(skipped["at"]) < 8:
+                    skipped["at"].append([end, m.offset - end])
+            end = m.offset_data + ((m.size + 511) // 512) * 512
             if m.isfile() and "/traces/" in "/" + m.name.lstrip("./") and "trace_full_" in m.name:
-                cur.append(tf.extractfile(m).read())
+                raw, name = tf.extractfile(m).read(), m.name.rsplit("/", 1)[-1]
+                check = zlib.crc32(raw)
+                if name in seen:
+                    skipped["repeated"] += 1
+                    skipped["repeated_differ"] += seen[name] != check
+                    continue
+                seen[name] = check
+                cur.append(raw)
                 if len(cur) >= BATCH:
                     yield cur, day0; cur = []
         if cur:
@@ -802,6 +810,8 @@ def finish(day, out_dir, heavy_apart, recs, st, chain, parts, t0, t_read, worker
         "input_skipped_bytes": getattr(chain, "skipped", {}).get("bytes", 0),
         "input_skipped_stretches": getattr(chain, "skipped", {}).get("stretches", 0),
         "input_skipped_at": getattr(chain, "skipped", {}).get("at", []),
+        "input_repeated_files": getattr(chain, "skipped", {}).get("repeated", 0),
+        "input_repeated_files_differing": getattr(chain, "skipped", {}).get("repeated_differ", 0),
         "seconds": round(secs, 1), "seconds_read": round(t_read, 1), "workers": workers,
         "hexes": len(rows), "hex_hours": len(hrows), "aircraft": len(recs), "avionics_suspects": len(drop),
         "reports_used": sum(m[0] for _, m, _ in recs), "bad_hex_minutes": len(minute),
