@@ -438,15 +438,16 @@
 </div>
 </details>
 <details class="check" id="space-weather-drag">
-<summary class="check-row check-two"><span class="check-name">What drives satellite drag</span><span>The sun's radio output and geomagnetic activity, which heat the upper atmosphere.</span></summary>
+<summary class="check-row check-two"><span class="check-name">What drives satellite drag</span><span>The sun's radio output and geomagnetic activity, which heat the upper atmosphere, and one model's air density.</span></summary>
 <div class="check-body">
-<p>The satellite drag part shows the sun's radio output (F10.7) and the daily index of geomagnetic activity (Ap).</p>
+<p>The satellite drag part shows the sun's radio output (F10.7), the daily index of geomagnetic activity (Ap) and a modelled air density.</p>
 <ul>
   <li><strong>F10.7</strong> is measured three times a day at Penticton, Canada, and the local-noon reading is the day's value.</li>
   <li><strong>Ap</strong> is NOAA's estimate for each whole UTC day. The day under way is left out.</li>
   <li><strong>Forecast</strong> is NOAA's 45-day forecast, drawn in its own colour.</li>
+  <li><strong>Air density at 400 km</strong> is the global average in NOAA's WAM-IPE model for the hour the file was written. Noisefloor works the average out from the model's grid, weighting each cell by its area.</li>
 </ul>
-<p>These are the inputs to drag. They give no air density and no effect on any one object. Sources: National Research Council Canada and Natural Resources Canada (F10.7), LASP, University of Colorado (CC BY 4.0), NOAA Space Weather Prediction Center (public domain). <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_drag.py">Code</a></p>
+<p>The density is a forecast from one model, and models of this kind have answered some storms too weakly or too slowly. Nothing here is a measured air density, and nothing gives the effect on any one object. Sources: National Research Council Canada and Natural Resources Canada (F10.7), LASP, University of Colorado (CC BY 4.0), NOAA Space Weather Prediction Center (public domain). <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/swx_drag.py">Code</a></p>
 </div>
 </details>
 <details class="check" id="space-weather-map">

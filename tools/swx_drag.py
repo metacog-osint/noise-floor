@@ -17,10 +17,13 @@ What is measured and what is forecast.
                       Every issue is kept as served in release swx-data-YYYY-MM (<issued>.swpc-45day.txt), because no
                       public archive of past issues is known before March 2026. The 27-day outlook (weekly) is kept
                       the same way (<issued>.swpc-27day.txt); its parsed days stay under indices.outlook_27d.
-  Density itself is not in this file. DragTrack (NASA GSFC, on CCMC iSWA) and NOAA's WAM-IPE model are linked only.
+  wam-ipe-density     MODEL FORECAST. The global mean of the neutral density at 400 km in NOAA SWPC's WAM-IPE model, by
+                      hour over each run's 48 hours (tools/swx_density.py, key density_model). Every run read is kept
+                      in release swx-data-YYYY-MM (<cycle>.wam-ipe-den400.json).
+  No measured density is in this file. DragTrack (NASA GSFC, on CCMC iSWA) is linked only.
 
-Day records (days/<day>.json) gain "drag": that UTC day's determinations, LASP's value for the day, and the 45-day
-and 27-day issues issued on that day, each as issued.
+Day records (days/<day>.json) gain "drag": that UTC day's determinations, LASP's value for the day, the 45-day
+and 27-day issues issued on that day, each as issued, and the model runs whose cycle time falls on the day.
 """
 import csv
 import glob
@@ -31,6 +34,8 @@ import re
 import subprocess
 import urllib.request
 from datetime import datetime, timedelta, timezone
+
+import swx_density as DEN
 
 UTC = timezone.utc
 REPO = "metacog-osint/noise-floor"
@@ -43,7 +48,6 @@ DRAO_TAIL = 40000          # bytes from the end of the table: about 130 days of 
 LASP_URL = "https://lasp.colorado.edu/lisird/latis/dap/lasp_filtered_drao_f107.csv?&time%3E={day}"
 LASP_PAGE = "https://lasp.colorado.edu/lisird/data/lasp_filtered_drao_f107"
 DRAGTRACK = "https://iswa.gsfc.nasa.gov/iswa_data_tree/model/ionosphere/DragTrack/"
-WAM_IPE = "https://www.swpc.noaa.gov/products/wam-ipe"
 DAYS = 30                  # days of determinations carried in current.json
 NOON = "20:00:00Z"         # Penticton's local-noon determination, the value NOAA and most models call the day's F10.7
 KEPT_FROM = "2026-12-11"   # the first UTC day whose 45-day issue was kept
@@ -208,6 +212,9 @@ def collect(release_dir, now, outlook_txt=None, upload=False, getter=get):
     step("f45", f45)
     step("drao", drao)
     step("lasp", lasp)
+    step("wam", lambda: DEN.collect(release_dir, now, upload, getter))
+    if (col["wam"] or {}).get("error"):
+        col["err"]["wam"] = col["wam"]["error"]
     col["o27_name"] = None
     if outlook_txt:
         try:
@@ -243,6 +250,7 @@ def attach(cur, col):
     drao, lasp, f45 = col.get("drao"), col.get("lasp"), col.get("f45")
     stale = {"drao-f107": not drao or _old(drao[-1]["time"], now, 36), "lasp-f107-filtered": not lasp or _old(lasp[-1]["time"], now, 60),
              "swpc-45day": not f45 or _old(f45["issued"], now, 36)}
+    model, stale["wam-ipe-density"] = DEN.block(col.get("wam"), now)
     f107 = None
     if drao and not stale["drao-f107"]:
         noons = [d for d in sorted(days) if days[d]["noon"]]
@@ -293,19 +301,21 @@ def attach(cur, col):
                         "file": issue_url(col["o27_name"]) if col.get("o27_name") else None} if o27 else None,
         "ap": {"observed_at": "indices.ap.daily", "history_at": "history", "note": "Ap by day and the Kp, Ap and F10.7 "
                "history are already in this file and in history.json; they are not repeated here"},
-        "density": {"state": "not in this file",
-                    "note": "No density value is published here. Two public products are linked: a density derived from "
-                            "measured orbit decay, and a model.",
+        "density": {"state": "linked only",
+                    "note": "No measured density is published here. One public product derived from measured orbit decay "
+                            "is linked. A model's global mean is under density_model, apart from the measured values.",
                     "links": [{"name": "DragTrack (NASA GSFC, on CCMC iSWA)", "kind": "derived from measured orbit decay",
-                               "url": DRAGTRACK},
-                              {"name": "WAM-IPE neutral density at 400 km (NOAA SWPC)", "kind": "model", "url": WAM_IPE}]},
+                               "url": DRAGTRACK}]},
+        "density_model": model,
         "stale": stale}
     src = [("drao-f107", "National Research Council Canada, Dominion Radio Astrophysical Observatory (served by Natural Resources Canada)",
             "Government of Canada terms: reproduction for non-commercial purposes with title, author and source", DRAO_CREDIT, DRAO_PAGE, "drao"),
            ("lasp-f107-filtered", "Laboratory for Atmospheric and Space Physics (LASP), University of Colorado Boulder",
             "CC BY 4.0", LASP_CREDIT, LASP_PAGE, "lasp"),
            ("swpc-45day", "NOAA Space Weather Prediction Center", "US Government work, public domain",
-            "NOAA Space Weather Prediction Center", F45_URL, "f45")]
+            "NOAA Space Weather Prediction Center", F45_URL, "f45"),
+           ("wam-ipe-density", "NOAA Space Weather Prediction Center (model run at NCEP)", "US Government work, public domain",
+            DEN.CREDIT, DEN.PAGE, "wam")]
     cur.setdefault("sources", []).extend(
         {"id": i, "publisher": p, "licence": lic, "credit": c, "url": u, "fetched": col["fetched"].get(k), "stale": stale[i],
          "error": col["err"].get(k)} for i, p, lic, c, u, k in src)
@@ -333,9 +343,13 @@ def day_block(col, day, kept=None):
                 for a, b, c, f, e, g in re.findall(r"^(\d{4}) (\w{3}) (\d{2})\s+(\d+)\s+(\d+)\s+(\d+)\s*$", txt, re.M)]
         if rows:
             out["outlook_27d"] = {"kind": "forecast", "issued": iso(issued_of(txt)), "days": rows, "file": issue_url(name)}
+    runs = DEN.day_runs((col.get("wam") or {}).get("kept") or {}, day)
+    if runs:
+        out["density_model"] = {"kind": "model forecast", "label": DEN.LABEL, "unit": "kg/m3", "runs": runs}
     if out:
         out["sources"] = [s for s, k in (("drao-f107", "f107"), ("lasp-f107-filtered", "f107"), ("swpc-45day", "forecast_45d"),
-                                         ("noaa-swpc", "outlook_27d")) if k in out and (s != "lasp-f107-filtered" or d["filtered"])]
+                                         ("noaa-swpc", "outlook_27d"), ("wam-ipe-density", "density_model"))
+                          if k in out and (s != "lasp-f107-filtered" or d["filtered"])]
     return out or None
 
 
