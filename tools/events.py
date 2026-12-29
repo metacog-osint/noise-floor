@@ -1573,13 +1573,18 @@ def cmd_stats(a):
           f"both {agree}")
 
 
+def esa_years(last_year):
+    """The years ESA data were received, for its credit line: the register holds them from 2026 on."""
+    return "2026" if last_year <= 2026 else f"2026-{last_year}"
+
+
 PUBLIC_SOURCES = [
     "adsb.lol daily archive through the PNT processor (ODbL 1.0)",
     "NASA CYGNSS L1 SDR V3.2 (NASA open data)",
     "FAA SPANS flight advisories (US public domain)",
     "GFZ Potsdam Kp index (CC BY 4.0)",
     "ESA SWE ISM scintillation nowcast: data provided by the European Space Agency (ESA) as part of its Space Safety "
-    "Programme (S2P), (c) ESA 2026",
+    "Programme (S2P), (c) ESA {esa_years}",
     "Official navigational notices (Swedish Maritime Administration, Estonian Transport Administration, Traficom), cited",
     "EASA (European Union Aviation Safety Agency), GNSS outages and alterations: impacted FIRs; earlier tables from "
     "Internet Archive copies of that page",
@@ -1648,7 +1653,7 @@ def published(db, base=None):
     out = {"version": VERSION, "register_built_utc": meta.get("built_at"), "first_day": first, "last_day": last,
            "unit": "events per UTC month", "licence": "ODbL 1.0 (derived from the adsb.lol archive); attribution below",
            "method": "https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md",
-           "note": NOTE, "sources": PUBLIC_SOURCES, "months": months}
+           "note": NOTE, "sources": [], "months": months}
     if base:
         if base.get("version") != VERSION:
             sys.exit(f"base file is {base.get('version')}, not {VERSION}")
@@ -1660,6 +1665,8 @@ def published(db, base=None):
                          "built_utc": base["register_built_utc"]}]
         if first:
             out["parts"].append({"first_day": first, "last_day": last, "built_utc": meta.get("built_at")})
+    years = esa_years(int(out["last_day"][:4]))
+    out["sources"] = [s.replace("{esa_years}", years) for s in PUBLIC_SOURCES]
     return out
 
 

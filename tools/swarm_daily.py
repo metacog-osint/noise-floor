@@ -41,7 +41,7 @@ LICENCE = ("Derived from ESA Swarm Level 1b data under ESA's Terms and Condition
            "(ESA-EOPG-PDGS-PR-1): results may be published with credit")
 NOTES = ("Maps of added noise in the GPS bands heard by the GPS receivers of ESA's Swarm satellites, by region (H3 "
          "res 2), each the average of 8 days, made by tools/swarm_daily.py. Aggregates only. Method and test: "
-         "docs/validation/swarm-pcode.md. " + "; ".join(c.format(year="2026") for c in CREDIT) + ".")
+         "docs/validation/swarm-pcode.md. " + "; ".join(c.format(year="(year of the day shown)") for c in CREDIT) + ".")
 KIND = {1: "raised", 2: "cannot tell", 3: "strong"}
 
 

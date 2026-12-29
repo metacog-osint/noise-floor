@@ -151,11 +151,20 @@ HOLD_DAYS = 3        # a day missing a part keeps its done marker off for this m
 def hold_marker(day, missing, today=None):
     """True when a day's done marker (<day>.map.json) should stay off: a part is missing (spoofing, coverage) and the
     day is at most HOLD_DAYS old, so the next daily run redoes it. Older days (backfill, or a part that keeps failing)
-    publish without the part, so the map is never held back for good."""
+    publish without the part, so the map is never held back for good, and the run ends as failed (published_short)."""
     if not missing:
         return False
     today = today or datetime.now(timezone.utc).date()
     return (today - date.fromisoformat(day)).days <= HOLD_DAYS
+
+
+REDO = "To fill the gap, run the daily workflow for this day with force on."
+
+
+def published_short(result):
+    """True for a day published without one of its parts (older than HOLD_DAYS, see hold_marker). Its done marker is set,
+    so no later run looks at it again: the run ends as failed, after the upload, so that someone reruns the day."""
+    return result.get("status") == "published" and bool(result.get("missing"))
 
 
 def upload(day, with_analysis=True, extra=(), done=True):
@@ -415,6 +424,9 @@ def main():
         results.append(r)
         if r["status"].startswith("ERROR"):
             failed = True
+        if published_short(r):
+            failed = True
+            print(f"::error::{day} was published without: {', '.join(r['missing'])}. Later runs skip this day. {REDO}", flush=True)
         if r["status"] in ("published", "reanalysed", "spoofing republished"):
             time.sleep(max(0.0, a.min_seconds - (time.time() - t_day)))
     done = [r["day"] for r in results if r["status"] in ("published", "reanalysed", "spoofing republished")]
