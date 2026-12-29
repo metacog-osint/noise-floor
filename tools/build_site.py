@@ -66,8 +66,9 @@ CSP = {
     "frame-ancestors": ["'none'"], "base-uri": ["'self'"], "object-src": ["'none'"], "form-action": ["'self'"],
 }
 # Counts page views without cookies (Cloudflare Web Analytics). The token is public: it only names the site.
+# "spa" is false: with it on, each change to the address counts as another page view, and the map writes its view there.
 COUNTER = ('<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
-           """data-cf-beacon='{"token": "b57ed2949a6842e5a45837b0b6f8aef2"}'></script>""")
+           """data-cf-beacon='{"token": "b57ed2949a6842e5a45837b0b6f8aef2", "spa": false}'></script>""")
 
 PAGE = """<!doctype html>
 <html lang="en" data-tic-layer="ems">

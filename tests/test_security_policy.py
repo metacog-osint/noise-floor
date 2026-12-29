@@ -87,7 +87,9 @@ def test_counter():
         tags = re.findall(r"<script\b[^>]*data-cf-beacon[^>]*></script>\s*</body>", text)
         assert len(tags) == 1 and text.count("data-cf-beacon") == 1, f"{name}: the counter, once, before </body>"
         assert f'src="{BEACON}"' in tags[0] and 'type="module"' in tags[0], name
-        assert re.fullmatch(r"[0-9a-f]{32}", json.loads(re.search(r"data-cf-beacon='([^']+)'", tags[0])[1])["token"]), name
+        config = json.loads(re.search(r"data-cf-beacon='([^']+)'", tags[0])[1])
+        assert re.fullmatch(r"[0-9a-f]{32}", config["token"]), name
+        assert config["spa"] is False, f"{name}: a move inside the page would count as another page view"
     terms = read(SRC, "terms.html")
     assert "Cloudflare Web Analytics" in terms and "no analytics" not in terms
 
