@@ -32,6 +32,7 @@
       link: { href: "/balloons#sites", text: "How sites are scored" }, keys: "radiosonde balloon launch sites stations receiver igra sondehub" },
     { box: "lyr-ls", group: "swx", kind: "limbs4", line: "How strongly GPS signals flickered in the upper atmosphere, measured edge-on by COSMIC-2 satellites (about 45°S to 45°N).", keys: "limb s4 scintillation cosmic-2 ionosphere" },
     { box: "lyr-rt", group: "swx", kind: "roti", hour: true, line: "How fast the upper atmosphere's electron content changed above fixed GPS stations.", keys: "roti tec igs stations ionosphere" },
+    { box: "lyr-rn", group: "swx", line: "How fast the upper atmosphere's electron content changed in one recent minute. A measurement, always the newest whatever day is shown.", keys: "roti tec 1 hz dlr impc ionosphere now" },
     { box: "lyr-sn", group: "swx", line: "ESA's model of signal flicker by sector. A model output, not a measurement; newest day only.", keys: "s4 nowcast esa model" },
     { box: "lyr-ia", group: "swx", hour: true, line: "Areas named in space weather advisories for aviation.", keys: "icao advisory" },
     { box: "lyr-dn", group: "swx", hour: true, line: "Where it was night. Background for the space weather layers.", keys: "terminator day night sun" },
