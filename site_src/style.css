@@ -744,7 +744,7 @@ details.table-view summary { cursor: pointer; color: var(--acc); font-size: var(
 .wa td a:hover { color: var(--acc); }
 .wa .val { display: inline-flex; align-items: center; gap: .625rem; font-weight: 500; }
 .wa .val svg { flex: none; }
-.wa.sd td small { display: block; color: var(--mut); font-size: var(--fs-sm); font-weight: 400; }
+.wa td small { display: block; color: var(--mut); font-size: var(--fs-sm); font-weight: 400; }
 .wa .val span { min-width: 2.75rem; text-align: right; }
 .wa .sec { color: var(--ink-2); }
 .bar-bg { fill: var(--line-2); }
@@ -801,6 +801,12 @@ details.more-detail th, details.more-detail td { padding: .3rem .4rem; }
   .wa th:nth-child(3), .wa td:nth-child(3), .wa th:nth-child(5), .wa td:nth-child(5), .wa .val svg { display: none; }
   .wa th, .wa td { padding-left: .5rem; padding-right: .5rem; }
   .wa .val span { min-width: 0; }
+  /* standing interference: the area's name takes a line of its own above its figures */
+  .wa.sd thead tr, .wa.sd tbody tr { display: grid; grid-template-columns: 4.5rem 5rem minmax(0, 1fr); column-gap: .75rem; }
+  .wa.sd th:nth-child(3), .wa.sd td:nth-child(3) { display: block; }
+  .wa.sd th:first-child, .wa.sd td:first-child { grid-column: 1 / -1; padding-right: 0; }
+  .wa.sd th:not(:first-child), .wa.sd td:not(:first-child) { padding-left: 0; padding-right: 0; text-align: left; white-space: normal; }
+  .wa.sd td:not(:first-child) { border-top: 0; padding-top: 0; }
   .evl .note { padding-left: 0; }
   .evl .when { flex: 1 1 100%; white-space: normal; text-align: left; min-width: 0; }
   /* Sun outages: the result table drops two columns and the comparison table reads one row at a time */

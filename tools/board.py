@@ -1038,6 +1038,18 @@ def skipped_builders(path):
     return out
 
 
+def outside_areas(site, areas):
+    """Adds to each watched area how its share compares with GPSJam's over the same box and 30 days
+    (tools/agreement_areas.py), as "gpsjam". Areas stay as they are when that file was not built at this deploy."""
+    doc = load(os.path.join(site, "data", "agreement", "areas.json"))
+    rows = {r["name"]: r for r in (doc or {}).get("areas") or []}
+    for a in areas:
+        r = rows.get(a["name"])
+        if r:
+            a["gpsjam"] = {"noisefloor_share": r["noisefloor_share"], "gpsjam_share": r["gpsjam_share"], "ratio": r["ratio"],
+                           "differs": r["differs"], "days": r["days"], "first_day": doc["first_day"], "last_day": doc["last_day"]}
+
+
 def outside_check(site):
     """The lane's outside check: tools/agreement.py's last 30 scored days and the whole period, against GPSJam.
     None when the agreement builder did not run at this deploy (its files are not in git)."""
@@ -1141,6 +1153,11 @@ def build(release, site, now=None, skipped=None):
 
     if trend:
         section("hotspots", hotspots, trend)
+        if board.get("hotspots") and not any(s.get("key") in ("agreement", "agreement-areas") for s in board["stale"]):
+            try:
+                outside_areas(site, board["hotspots"]["areas"])
+            except Exception as e:  # noqa: BLE001 - the areas stand without the comparison
+                board["problems"].append(f"watched areas against GPSJam: {type(e).__name__}: {str(e)[:160]}")
     if days:
         section("changes", changes, site, days, places)
         sd = (board.get("changes") or {}).get("short_day")
