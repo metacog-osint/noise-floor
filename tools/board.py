@@ -592,6 +592,13 @@ def position_loss(release, trend):
             "position, of all aircraft heard in the area (aircraft-hexes); a lower bound, and only where MLAT reaches"}
 
 
+def esa_credit(now=None):
+    """ESA asks for the year its data were received, which is the year of the build that fetched them."""
+    year = (now or datetime.now(timezone.utc)).year
+    return ("Data provided by the European Space Agency (ESA) as part of its Space Safety Programme (S2P). "
+            f"© ESA {year}. Derived summary of the ISM nowcast (CLS).")
+
+
 def scintillation():
     """A derived snapshot of ESA's current nowcast: highest S4 and sigma-phi, cells at ICAO moderate or worse."""
     vals, when = {}, set()
@@ -610,8 +617,7 @@ def scintillation():
     out["level"] = ("severe" if out["s4"]["severe_cells"] or out["sigma_phi"]["severe_cells"] else
                     "moderate" if out["s4"]["moderate_cells"] or out["sigma_phi"]["moderate_cells"] else "below moderate")
     out["thresholds"] = "ICAO GNSS scintillation categories: S4 0.5/0.8, sigma-phi 0.4/0.7 rad (moderate/severe)"
-    out["credit"] = ("Data provided by the European Space Agency (ESA) as part of its Space Safety Programme (S2P). "
-                     "© ESA 2026. Derived summary of the ISM nowcast (CLS).")
+    out["credit"] = esa_credit()
     return out
 
 
