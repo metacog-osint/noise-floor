@@ -318,6 +318,19 @@
     return { idx: idx, pct: pct };
   }
 
+  // ---------- tables show the newest TABLE_DAYS days; a button saves every day the charts hold as a CSV file
+  var TABLE_DAYS = 30, CSV = {};
+  function saveCsv(key, credit) {
+    if (!CSV[key]) return;
+    var lines = CSV[key]().map(function (r) {
+      return r.map(function (v) { v = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",");
+    });
+    lines.push('"# ' + credit.replace(/"/g, '""') + '"');
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
+    a.download = "noisefloor-" + key + "-daily.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
   function trend() {
     var grid = document.getElementById("trend-grid"); if (!grid) return;
     var table = document.getElementById("trend-table");
@@ -352,7 +365,7 @@
     names.forEach(function (name) {
       var r = V.regions[name], cell = document.createElement("div"), h = document.createElement("h3"), box = document.createElement("div");
       h.textContent = name;
-      if (r.box) { var bx = document.createElement("span"); bx.className = "bx"; bx.textContent = boxLabel(r.box); h.appendChild(bx); }
+      if (r.box) h.title = boxLabel(r.box);
       box.className = "chart"; cell.appendChild(h); cell.appendChild(box); grid.appendChild(cell);
       var low = r.low;
       lineChart(box, {
@@ -369,7 +382,12 @@
     ["Day"].concat(names).forEach(function (s) { var th = document.createElement("th"); th.textContent = s; hr.appendChild(th); });
     thead.appendChild(hr); table.appendChild(thead);
     var tbody = document.createElement("tbody");
-    days.slice().reverse().forEach(function (d) {
+    CSV.trend = function () {
+      return [["day"].concat(names.map(function (n) { return n + " (% of aircraft with severe GPS error)"; }))].concat(days.map(function (d, i) {
+        return [d].concat(names.map(function (n) { return V.regions[n].share[i]; }));
+      }));
+    };
+    days.slice(-TABLE_DAYS).reverse().forEach(function (d) {
       var i = days.indexOf(d), tr = document.createElement("tr"), td = document.createElement("td");
       td.textContent = d; tr.appendChild(td);
       names.forEach(function (n) {
@@ -543,7 +561,12 @@
     ["Day (UTC)", "Highest Kp", "NOAA's level for that Kp", "Highest Hp30", "F10.7 (sfu)", "Kp and F10.7 from"].forEach(function (s) { var th = document.createElement("th"); th.textContent = s; hr.appendChild(th); });
     thead.appendChild(hr); table.appendChild(thead);
     var tbody = document.createElement("tbody");
-    rows.slice().reverse().forEach(function (r) {
+    CSV["space-weather"] = function () {
+      return [["day_utc", "highest_kp", "noaa_g_level", "highest_hp30", "f107_sfu", "kp_f107_from"]].concat(rows.map(function (r) {
+        return [r.day, r.kp, r.kp === null || r.g === null ? "" : S.gLabel(r.g) || "below G1", hpBy[r.day] ? hpBy[r.day].max : null, r.f107, S.fromText(r)];
+      }));
+    };
+    rows.slice(-TABLE_DAYS).reverse().forEach(function (r) {
       var tr = document.createElement("tr");
       var h = hpBy[r.day], hn = h ? S.hpNote(h) : "";
       [dayLabel(r.day, true).replace(/ /g, "\u00a0"), r.kp === null ? "–" : r.kp.toFixed(2), r.kp === null || r.g === null ? "–" : S.gLabel(r.g) || "below G1",
@@ -594,11 +617,10 @@
     });
     return svg;
   }
-  function swxDays(table) {            // fills the day rows' space weather lines once the table is open; a closed table asks for nothing
-    var det = table.closest("details"), cap = document.getElementById("spoof-swx");
-    function fill() { if (window.SwxHours && (!det || det.open)) window.SwxHours.fillAll(table).then(function () { if (cap) cap.hidden = false; }); }
-    if (det && !det.swxBound) { det.swxBound = true; det.addEventListener("toggle", fill); }
-    fill();
+  function kpByDay(days) {             // each day's highest Kp, from the same files as the Kp panel; context, never a reason
+    var out = {};
+    if (window.NFTrendSwx && SWX) window.NFTrendSwx.rows(days, SWX.history, SWX.index).forEach(function (r) { out[r.day] = r.kp; });
+    return out;
   }
   function spoofSection() {
     var total = document.getElementById("spoof-total"); if (!total) return;
@@ -635,25 +657,28 @@
       });
     });
     var thead = document.createElement("thead"), hr = document.createElement("tr");
-    ["Day", "Active episodes", "Aircraft"].concat(groups.map(function (g) { return g + " (cells)"; })).forEach(function (t) {
+    ["Day", "Active episodes", "Aircraft"].concat(groups.map(function (g) { return g + " (cells)"; }), ["Highest Kp"]).forEach(function (t) {
       var th = document.createElement("th"); th.textContent = t; hr.appendChild(th);
     });
     thead.appendChild(hr); table.appendChild(thead);
     var tb = document.createElement("tbody");
-    D.filter(function (d) { return !d.gap; }).reverse().forEach(function (d) {
+    var KP = kpByDay(days), real = D.filter(function (d) { return !d.gap; });
+    function spoofRow(d) {
+      var kp = KP[d.day];
+      return [d.day, d.active, d.aircraft].concat(groups.map(function (g) { return (d.cells || {})[g] || 0; }), [kp === null || kp === undefined ? null : kp.toFixed(2)]);
+    }
+    CSV.spoofing = function () {
+      return [["day_utc", "active_episodes", "aircraft"].concat(groups.map(function (g) { return g + " (cells)"; }), ["highest_kp", "detector_version"])]
+        .concat(real.map(function (d) { return spoofRow(d).concat([d.version || ""]); }));
+    };
+    real.slice(-TABLE_DAYS).reverse().forEach(function (d) {
       var tr = document.createElement("tr");
-      [d.day, d.active, d.aircraft].concat(groups.map(function (g) { return (d.cells || {})[g] || 0; })).forEach(function (v, i) {
+      spoofRow(d).forEach(function (v, i) {
         var td = document.createElement("td"); td.textContent = v === null || v === undefined ? "–" : String(v); if (i) td.className = "num"; tr.appendChild(td);
       });
-      if (window.SwxHours) {             // under the day: the space weather measured on that UTC day (swx-hours.js), context and never a reason
-        var sp = document.createElement("span");
-        sp.className = "note swx"; sp.setAttribute("data-swx-day", d.day); sp.setAttribute("data-swx-short", ""); sp.setAttribute("data-swx-nolink", "");
-        tr.firstChild.className = "swx-td"; tr.firstChild.appendChild(sp);
-      }
       tb.appendChild(tr);
     });
     table.appendChild(tb);
-    swxDays(table);
 
     var T = SPOOF.targets || {}, rows = T.rows || [], N = SPOOF.new || {};
     if (!N.day) nw.textContent = "";
@@ -679,28 +704,32 @@
     }
     if (!rows.length) { note.textContent = "No spoofed-to places in this build yet."; return; }
     var th2 = document.createElement("thead"), h2 = document.createElement("tr");
-    ["Place shown", "First seen", "Last seen", "Days seen", "Aircraft-days", "On " + dayLabel(T.to), "Against usual", "Last " + (T.series_days || []).length + " days", "Aircraft really were", ""].forEach(function (t) {
+    ["Place shown (opens the map)", "First and last seen", "Days seen", "Aircraft-days", "On " + dayLabel(T.to), "Against usual", "Last " + (T.series_days || []).length + " days", "Aircraft really were"].forEach(function (t) {
       var th = document.createElement("th"); th.textContent = t; h2.appendChild(th);
     });
     th2.appendChild(h2); places.appendChild(th2);
     var tb2 = document.createElement("tbody");
     rows.forEach(function (r) {
       var tr = document.createElement("tr");
-      var td0 = document.createElement("td"); td0.textContent = placeName(r); td0.title = coord(r.lat, r.lon); tr.appendChild(td0);
-      [dayLabel(r.first, true), dayLabel(r.last, true), r.days, r.aircraft_days, r.latest].forEach(function (v, i) {
-        var td = document.createElement("td"); td.textContent = String(v); if (i >= 2) td.className = "num"; tr.appendChild(td);
+      var td0 = document.createElement("td"), a = document.createElement("a");
+      a.href = "/map#day=" + r.last + "&m=spf&ss=1&sp=1&st=" + r.lat.toFixed(3) + "," + r.lon.toFixed(3) + "&v=" + r.lat.toFixed(2) + "," + r.lon.toFixed(2) + ",5";   // the map frames it with its aircraft
+      a.textContent = placeName(r); a.title = coord(r.lat, r.lon) + ". Opens the Spoofing view with lines from this place to where its aircraft really were";
+      td0.appendChild(a); tr.appendChild(td0);
+      [dayLabel(r.first, true) + " to " + dayLabel(r.last, true), r.days, r.aircraft_days.toLocaleString("en-US"), r.latest].forEach(function (v, i) {
+        var td = document.createElement("td"); td.textContent = String(v); if (i >= 1) td.className = "num"; tr.appendChild(td);
       });
       var tdu = document.createElement("td"); tdu.textContent = lvText(r.level, r.usual); tr.appendChild(tdu);
       var tds = document.createElement("td"); tds.appendChild(spark(r.series || [], cssVar("--series-1"))); tr.appendChild(tds);
       var tdv = document.createElement("td"); tdv.textContent = (r.victims || []).join("; ") || "not located"; tr.appendChild(tdv);
-      var tdl = document.createElement("td"), a = document.createElement("a");
-      a.href = "/map#day=" + r.last + "&m=spf&ss=1&sp=1&st=" + r.lat.toFixed(3) + "," + r.lon.toFixed(3) + "&v=" + r.lat.toFixed(2) + "," + r.lon.toFixed(2) + ",5";   // the map frames it with its aircraft
-      a.textContent = "Map: shown vs real"; a.title = "Open the Spoofing view with lines from this place to where its aircraft really were"; tdl.appendChild(a); tr.appendChild(tdl);
       tb2.appendChild(tr);
     });
     places.appendChild(tb2);
-    note.textContent = "The " + rows.length + " most-used of " + T.places + " places followed from " + dayLabel(T.from, true) + " to " + dayLabel(T.to, true) +
-      " (" + T.rule + "; " + (T.level_rule || "") + "). Data: /data/spoof/history.json (ODbL 1.0, derived from adsb.lol).";
+    note.textContent = "These are the " + rows.length + " most-used of " + T.places.toLocaleString("en-US") + " places followed from " + dayLabel(T.from, true) + " to " + dayLabel(T.to, true) + ". Aircraft-days add up each day's aircraft. ";
+    note.title = "Rule: " + T.rule + "; " + (T.level_rule || "");
+    var nl = document.createElement("a"); nl.href = "/methods#spoofing-places"; nl.textContent = "How places are followed"; note.appendChild(nl);
+    note.appendChild(document.createTextNode(" · Data: "));
+    var nd = document.createElement("a"); nd.href = "/data/spoof/history.json"; nd.textContent = "history.json"; note.appendChild(nd);
+    note.appendChild(document.createTextNode(" (ODbL 1.0, derived from adsb.lol)"));
   }
 
   function drawAll() {
@@ -717,9 +746,15 @@
   if (ownBox) ownBox.addEventListener("change", function () { setTrendOwn(ownBox.checked); trend(); });
   var daysSel = document.getElementById("trend-days");
   if (daysSel) daysSel.addEventListener("change", trend);
+  [["trend-csv", "trend", "ODbL 1.0; derived from adsb.lol"],
+   ["swx-csv", "space-weather", "Kp, Hp30 and F10.7: GFZ Potsdam (CC BY 4.0), Matzka et al. 2021, doi:10.1029/2020SW002641; Hp30: Yamazaki et al. 2024; F10.7 measured by Natural Resources Canada; newest days from NOAA SWPC"],
+   ["spoof-csv", "spoofing", "ODbL 1.0; derived from adsb.lol. Kp: GFZ Potsdam (CC BY 4.0), Matzka et al. 2021, doi:10.1029/2020SW002641, or NOAA SWPC"]].forEach(function (c) {
+    var b = document.getElementById(c[0]);
+    if (b) b.addEventListener("click", function () { saveCsv(c[1], c[2]); });
+  });
   Promise.all(["history", "index"].map(function (f) {
     return fetch("/data/swx/" + f + ".json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; });
-  })).then(function (a) { SWX = a[0] && a[0].days ? { history: a[0], index: a[1] || null } : false; trend(); });
+  })).then(function (a) { SWX = a[0] && a[0].days ? { history: a[0], index: a[1] || null } : false; trend(); spoofSection(); });
   fetch("/data/swx/hp30-daily.json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; })
     .then(function (j) { HP = j && j.days ? j : false; trend(); });
   fetch("/data/trend.json").then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; })
