@@ -7,8 +7,8 @@ proxy for ionospheric irregularities, not a scintillation index: it is never an 
 alert levels used for S4.
 
 Data: the daily 30 s RINEX 3/4 observation files of open IGS stations from the BKG GNSS Data Center (anonymous HTTPS;
-registry row `cors-igs`) and the IGS merged broadcast navigation file for elevations. For each GPS and Galileo
-satellite above 30 deg:
+registry row `cors-igs`) and the IGS merged broadcast navigation file for elevations, or the next of BKG's merged
+files when that one is missing or short (read_nav). For each GPS and Galileo satellite above 30 deg:
   * slant TEC change from the geometry-free carrier phase (GPS L1 C/A with L2, Galileo E1 with E5a), between
     consecutive 30 s epochs, as ROT in TECU/min;
   * ROT is not formed across a gap, at an epoch whose loss-of-lock indicator is set on either carrier, or where the
@@ -400,24 +400,46 @@ def hour_rows(sta, rows, nbrk, lat, lon, min_p95=MIN_P95):
 
 # ---------------------------------------------------------------------------------------------- BKG access
 
+# BKG's merged broadcast navigation files of a day, by preference among the complete ones (nav_candidates, read_nav).
+NAV_FILES = ("BRDC00IGS_R", "BRDC00WRD_S", "BRDC00WRD_R", "BRDM00DLR_S")
+NAV_SMALL = 0.5                    # a file listed at under this share of the day's largest candidate is tried last
+NAV_MIN_SATS = 16                  # satellites per system with a usable orbit in every hour of a complete file: two
+#                                    thirds of a 24-satellite constellation. The complete files of 27-29 Dec 2026 gave
+#                                    29 to 32 GPS and 25 to 27 Galileo satellites; the short ones no GPS satellite and
+#                                    at most 14 Galileo
+
+
 def bkg_dir(day, kind="obs"):
     d = SC.pday(day)
     doy = d.timetuple().tm_yday
     return f"{SC.BKG}/IGS/{'obs' if kind == 'obs' else 'BRDC'}/{d.year}/{doy:03d}/"
 
 
+class Listing(dict):
+    """One BKG day directory: {file name: listed time (UTC string) or ''}. `sizes` holds {file name: listed size in
+    bytes} for the rows that give one; the page rounds it ('108K', '1.3M')."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.sizes = {}
+
+
 def bkg_listing(day, kind="obs", tries=3):
-    """{file name: listed time (UTC string) or ''} of one BKG day directory; {} if the directory is not there yet
-    (404). Other errors are retried, then raised, so a network failure never reads as 'not posted'."""
+    """{file name: listed time (UTC string) or ''} of one BKG day directory, with the listed sizes (Listing); {} if
+    the directory is not there yet (404). Other errors are retried, then raised, so a network failure never reads as
+    'not posted'."""
     import urllib.error
     url = bkg_dir(day, kind)
     for k in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
                 html = r.read().decode("latin-1")
-            out = {}
-            for m in re.finditer(r'href="([^"?/][^"]*)".*?<td align="right">(\d{4}-\d\d-\d\d \d\d:\d\d)?', html):
+            out = Listing()
+            for m in re.finditer(r'href="([^"?/][^"]*)".*?<td align="right">(\d{4}-\d\d-\d\d \d\d:\d\d)?'
+                                 r'(?:\s*</td><td align="right">\s*(\d+(?:\.\d+)?)([KMG]?)\s*</td>)?', html):
                 out[m.group(1)] = m.group(2) or ""
+                if m.group(3):
+                    out.sizes[m.group(1)] = int(float(m.group(3)) * 1024 ** " KMG".index(m.group(4) or " "))
             return out
         except urllib.error.HTTPError as e:
             if e.code == 404:
@@ -435,22 +457,86 @@ def obs_file(listing, sta, day):
     return next((f for f in sorted(listing) if pat.match(f)), None)
 
 
-def nav_file(listing, day):
+def nav_candidates(listing, day):
+    """The day's merged broadcast navigation files in `listing`, in the order to try them: [(file name, note)]. The
+    order is NAV_FILES', but a file listed at under NAV_SMALL of the largest one's size goes last, with a note that
+    says so: for 28 and 29 Dec 2026 BKG listed BRDC00IGS_R at 108K and 7.7K beside files of 1.2M, and the 108K file
+    held one GPS record and the orbits of 9 to 14 Galileo satellites for the first 11 hours. A listing without sizes
+    gives the plain order; read_nav then finds a short file by what it holds."""
     d = SC.pday(day)
-    for pre in ("BRDC00IGS_R", "BRDC00WRD_S", "BRDC00WRD_R", "BRDM00DLR_S"):
-        f = f"{pre}_{d.year}{d.timetuple().tm_yday:03d}0000_01D_MN.rnx.gz"
-        if f in listing:
-            return f
-    return None
+    names = [f for pre in NAV_FILES if (f := f"{pre}_{d.year}{d.timetuple().tm_yday:03d}0000_01D_MN.rnx.gz") in listing]
+    sizes = getattr(listing, "sizes", None) or {}
+    top = max((sizes[f] for f in names if f in sizes), default=0)
+    small = {f: f"listed at {sizes[f] / 1024:,.0f} KB against {top / 1024:,.0f} KB for the largest candidate"
+             for f in names if f in sizes and sizes[f] < NAV_SMALL * top}
+    return [(f, "") for f in names if f not in small] + [(f, small[f]) for f in names if f in small]
+
+
+def nav_file(listing, day):
+    """The first of nav_candidates, or None."""
+    return next((f for f, _ in nav_candidates(listing, day)), None)
+
+
+def nav_hours(eph, day):
+    """{"G": hours, "E": hours}: in how many of the day's 24 UTC hours the ephemeris gives at least NAV_MIN_SATS GPS
+    and Galileo satellites a usable orbit, taken at the middle of the hour. Usable is what station_cn0.sky can place:
+    a healthy satellite within 2 h of one of its records (the same from any point on the ground)."""
+    sky = SC.sky(eph, (R_E * 1000.0, 0.0, 0.0), day)
+    mid = np.arange(24) * (NEP // 24) + NEP // 48
+    out = {}
+    for sysc in "GE":
+        n = np.zeros(24, int)
+        for sat, (_, el) in sky.items():
+            if sat[0] == sysc:
+                n += np.isfinite(el[mid])
+        out[sysc] = int((n >= NAV_MIN_SATS).sum())
+    return out
+
+
+def read_nav(day, candidates, dest_dir, log=print):
+    """The day's broadcast ephemeris from the first complete file of `candidates` (nav_candidates' list): (file name,
+    ephemeris, "BKG" or "CDDIS", '' or what the file lacks). A file is complete when it gives at least NAV_MIN_SATS
+    GPS and NAV_MIN_SATS Galileo satellites a usable orbit in every UTC hour of the day (nav_hours). One that is not,
+    or that can't be fetched or read, is passed over for the next. If none is complete, the one with orbits in the
+    most hours is used (the earlier one on a tie) and the last value says what it lacks, for the day file's problems.
+    The log names the file used, what it holds and every file passed over, with the reason."""
+    read, passed = [], []
+    for k, (name, note) in enumerate(candidates):
+        try:
+            path, src = fetch(bkg_dir(day, "nav") + name, dest_dir, lambda: SC.cddis_nav_url(day), log)
+            with gzip.open(path, "rb") as f:
+                eph = SC.parse_nav(f.read().decode("latin-1"))
+        except Exception as e:                       # noqa: BLE001  (the next file may be fine)
+            passed.append((name, f"{type(e).__name__}: {str(e)[:80]}"))
+            continue
+        hours = nav_hours(eph, day)
+        holds = f"GPS orbits in {hours['G']} of 24 hours, Galileo in {hours['E']} of 24"
+        if hours["G"] == hours["E"] == 24:
+            passed += [(f, n) for f, n in candidates[k + 1:] if n]
+            log(f"{day}: broadcast navigation file {name} used: {holds}" + _passed_over(passed))
+            return name, eph, src, ""
+        read.append((hours["G"] + hours["E"], name, eph, src, holds))
+        passed.append((name, holds + (f", {note}" if note else "")))
+    if not read:
+        raise SourceError(f"no broadcast navigation file could be read for {day}" + _passed_over(passed))
+    _, name, eph, src, holds = max(read, key=lambda r: r[0])
+    log(f"{day}: WARNING no complete broadcast navigation file; {name} used: {holds}"
+        + _passed_over([p for p in passed if p[0] != name]))
+    return name, eph, src, holds
+
+
+def _passed_over(passed):
+    return ("; passed over: " + "; ".join(f"{f} ({why})" for f, why in passed)) if passed else ""
 
 
 def available(day, stations, cddis=True):
-    """({station: file name at BKG, or the file's full URL at NASA CDDIS}, nav file name or None, {file: listed
-    time}). A station BKG does not list is looked for at CDDIS when an Earthdata token is set (EARTHDATA_TOKEN):
+    """({station: file name at BKG, or the file's full URL at NASA CDDIS}, the day's broadcast navigation files at
+    BKG in the order to try them (nav_candidates; [] if none), {file: listed time}). A station BKG does not list is
+    looked for at CDDIS when an Earthdata token is set (EARTHDATA_TOKEN):
     MOIU00KEN reached CDDIS but not BKG on every day from 8 to 15 Dec 2026. The CDDIS day listing is asked again at
     each call, so a wait loop sees files that turn up there."""
     lst = bkg_listing(day, "obs")
-    nav = nav_file(bkg_listing(day, "nav"), day)
+    nav = nav_candidates(bkg_listing(day, "nav"), day)
     have = {s: f for s in stations if (f := obs_file(lst, s, day))}
     rest = [s for s in stations if s not in have]
     if cddis and rest and SC.cddis_headers():
@@ -529,14 +615,18 @@ def run_station(sta, path, eph, day, roti=True, cn0=False):
     return (hours, info, prof) if cn0 else (hours, info)
 
 
-def build(day, results, missing, failed, nav, now=None, posted=None, nav_from="BKG"):
-    """The day file. results: {station: (hours, info)}; missing: stations not posted; failed: {station: reason}."""
+def build(day, results, missing, failed, nav, now=None, posted=None, nav_from="BKG", nav_lacks=""):
+    """The day file. results: {station: (hours, info)}; missing: stations not posted; failed: {station: reason};
+    nav_lacks: what the navigation file lacks when no complete one was posted (read_nav), else ''."""
     now = now or datetime.now(timezone.utc)
     hours = []
     for h in range(24):
         rows = [results[s][0][h] for s in sorted(results) if h in results[s][0]]
         hours.append({"hour": f"{day}T{h:02d}:00Z", "stations": rows})
     problems = []
+    if nav_lacks:
+        problems.append(f"no complete broadcast navigation file was posted: {nav} has {nav_lacks} (an hour counts "
+                        f"with {NAV_MIN_SATS} or more satellites), and an hour without orbits gives no ROTI values")
     if missing:
         problems.append(f"not posted at BKG when this file was made: {', '.join(sorted(missing))}")
     for s, why in sorted(failed.items()):
@@ -614,13 +704,11 @@ def make_day(day, stations=None, log=print, keep=None, interference=None):
     pilot, tools/ground_interference.py) for the ROTI stations and the pilot's own stations (GI.STATIONS)."""
     stations = list(stations or STATIONS)
     extra = [s for s in GI.STATIONS if s not in stations] if interference is not None else []
-    have, nav, listing = available(day, stations + extra)
-    if not nav:
+    have, navs, listing = available(day, stations + extra)
+    if not navs:
         raise SourceError(f"no broadcast navigation file at BKG for {day}")
     sub = raw_dir(day)
-    navp, nav_from = fetch(bkg_dir(day, "nav") + nav, sub, lambda: SC.cddis_nav_url(day), log)
-    with gzip.open(navp, "rb") as f:
-        eph = SC.parse_nav(f.read().decode("latin-1"))
+    nav, eph, nav_from, nav_lacks = read_nav(day, navs, sub, log)
     results, failed, cn0, cn0_info, cn0_failed = {}, {}, {}, {}, {}
     old = kept(keep)
     old_cn0 = ((interference or {}).get("keep") or {}).get("profiles") or {}
@@ -665,8 +753,11 @@ def make_day(day, stations=None, log=print, keep=None, interference=None):
                 cn0_failed[sta] = why
             log(f"{day} {sta}: FAILED {why}")
     missing = [s for s in stations if s not in have and s not in results]
-    doc = build(day, results, missing, failed, nav, posted=listing, nav_from=nav_from)
-    if interference is not None:
+    doc = build(day, results, missing, failed, nav, posted=listing, nav_from=nav_from, nav_lacks=nav_lacks)
+    if interference is not None and nav_lacks:
+        # the pilot reads a satellite without an orbit as not tracked, so every such bin would count as a drop
+        log(f"{day}: L1-drop pilot not made: no complete broadcast navigation file ({nav_lacks})")
+    elif interference is not None:
         try:
             gmiss = [s for s in stations + extra if s not in cn0 and s not in cn0_failed]
             gdoc = GI.build(day, cn0_info, cn0, interference.get("prev") or {}, gmiss, cn0_failed)
