@@ -1,5 +1,6 @@
 """tools/fetch_release_files.py: a release file replaced while the run reads it must not fail the run.
 Run as a plain script (CI has no pytest). No network: the listing and the downloads are stand-ins."""
+import http.client
 import io
 import json
 import os
@@ -9,6 +10,8 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import fetch_release_files as F  # noqa: E402
+
+API_PAGES = F.api_pages     # run() replaces it with a stand-in
 
 DAY = "2026-12-11.sea.json"
 OLD = "2026-12-10.sea.json"
@@ -24,7 +27,7 @@ class World:
         self.asset_listings = 0
 
     def api_pages(self, url, token):
-        if url.endswith("/releases?per_page=100"):
+        if url.endswith(f"/releases?per_page={F.PER_PAGE}"):
             yield {"tag_name": "sea-data-2026-12", "id": 7}
             return
         assert "/releases/7/assets" in url, url
@@ -56,7 +59,46 @@ def read(out, name):
         return f.read()
 
 
+class Reply(io.BytesIO):
+    def __init__(self, rows, link=""):
+        super().__init__(json.dumps(rows).encode())
+        self.headers = {"Link": link}
+
+
+def listing_pages():
+    """api_pages: a dropped or cut-off reply is asked for again; no row is repeated; a lasting failure raises."""
+    calls = []
+
+    def serve(replies):
+        def urlopen(req, timeout=None):
+            calls.append(req.full_url)
+            r = replies.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return r
+        F.urllib.request.urlopen = urlopen
+
+    F.RETRY_WAIT = 0
+    cut = Reply([1])
+    cut.truncate(1)
+    serve([Reply([1], '<https://example.invalid/2>; rel="next"'),
+           http.client.IncompleteRead(b"", 23130175), cut, Reply([2])])
+    assert list(API_PAGES("https://example.invalid/1", None)) == [1, 2]
+    assert calls == ["https://example.invalid/1"] + ["https://example.invalid/2"] * 3, calls
+
+    del calls[:]
+    serve([IOError("HTTP Error 502: Bad Gateway") for _ in range(4)])
+    try:
+        list(API_PAGES("https://example.invalid/1", None))
+    except IOError:
+        assert len(calls) == 4, calls
+    else:
+        raise AssertionError("a listing that fails four times must fail the run")
+
+
 def main():
+    listing_pages()
+
     # 1. The run of 15:00 UTC 11 Dec 2026: the listing says 279,772 bytes, the file is replaced by one of
     #    298,331 bytes before the download. The second listing gives the new size and the file is fetched.
     with tempfile.TemporaryDirectory() as out:
