@@ -1,7 +1,7 @@
 # How old an accuracy reading may be
 
 **Status:** tested on ten days, 24 Dec 2026. The control and marks A and B passed. Mark C failed.
-The published tables use this rule from 25 Dec 2026 (method version 1.6), and every day from 1 Oct 2025 was made again with it. The
+The published tables use this rule from 30 Dec 2026 (method version 1.6), and every day from 1 Oct 2025 was made again with it. The
 count of aircraft with unknown accuracy is shown beside the severe share, because of the failed mark. The earlier files are in the
 releases `superseded` and `superseded-pnt-YYYY-MM`.
 The plan and the marks below were written before the ten days were run.
@@ -84,3 +84,27 @@ What the new rule changes, reported without a mark:
 Over the ten days the new rule judges 1.7% fewer cells and puts 2.4% fewer cells and 5.1% fewer regions at jamming scale. The largest move in one area's severe share is 5.1 points (Kaliningrad and approaches, 8 Jan 2026).
 
 **What this test does not show.** The next reading is not perfect truth, because the aircraft moves before it is sent. An old reading can be checked only when a new one follows within 60 seconds. 11 Jun has fewer than half the cells of most other days, and 7 May covers about 6 hours.
+
+## Every day, before and after
+
+All 454 days from 1 Oct 2025 to 29 Dec 2026 were made again (6 May 2026 has no archive). The earlier rule, run on the same raw
+data, gives the earlier published table on every day except 30 Apr and 4 May 2026.
+
+| All days added up | Earlier files | New files |
+|---|---|---|
+| Cells at jamming scale | 131,446 | 129,259 |
+| Regions at jamming scale | 12,341 | 12,268 |
+| Major events | 1,133 | 1,158 |
+| Notable events | 5,799 | 5,833 |
+
+- **World severe share.** It moves by a median of -0.3% of its value. On the 451 days where only the rule changed, the range is
+  -3.4% (6 Aug 2026) to +6.2% (11 Jun 2026), and 412 of those days move by 2% or less.
+- **Unknown accuracy.** The median day has 0.75% of aircraft-cells unknown, and the highest has 1.68% (11 Jun 2026).
+- **Major events.** Their number changes on 201 days. On 181 of those the baseline days are the same, and events change tier because
+  the limits are hard: about a third of the earlier major events on such days were within 5 points of the 25-point limit.
+- **30 Apr and 4 May 2026** were first published from a read that stopped at a damaged part of the archive. The new files hold
+  50,699 aircraft instead of 23,324, and 50,326 instead of 41,078. Their spoofing files were made again too. The world share of
+  30 Apr falls by 9.8%.
+- **Days with other baseline days.** 9 to 22 Oct 2025, 11 and 12 Nov 2025, 1 to 14 Jan 2026 and 22 Sep 2026 were first published
+  before all the days they are compared with existed. They now use the nearest days before them, up to 14, so their events change for that reason as
+  well. 9 to 13 Oct 2025 and 22 Sep 2026 had no event list before and have one now. The three major events of 12 Nov 2025 are gone.

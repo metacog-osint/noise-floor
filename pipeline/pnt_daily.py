@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pnt_daily.py — one adsb.lol day -> per-hex GNSS degradation, daily, hourly and per minute (PNT processor v1.4).
+"""pnt_daily.py — one adsb.lol day -> per-hex GNSS degradation, daily, hourly and per minute (PNT processor v1.6).
 
 Method (docs/method-card.md):
   * Reports: ADS-B version 2, type adsb_icao only (no MLAT/TIS-B/ADS-R, no '~' non-ICAO addresses), airborne
@@ -37,7 +37,7 @@ Method (docs/method-card.md):
 
   * Reading rule (--reading; docs/validation/reading-age.md). About one trace point in four carries NACp and NIC.
       carried (v1.4): the last value grades every report until a new one arrives, with no time limit. The rule of the
-        files published before 25 Dec 2026 (releases superseded and superseded-pnt-YYYY-MM).
+        files published before 30 Dec 2026 (releases superseded and superseded-pnt-YYYY-MM).
       near (v1.6): a value over READING_MAX_S old is replaced by the aircraft's next one if that comes within
         READING_MAX_S, and otherwise the report's accuracy is unknown. An aircraft whose reports in a hex are all unknown
         is left out of `aircraft` there and counted in <day>.unknown.parquet, so its presence isn't lost.

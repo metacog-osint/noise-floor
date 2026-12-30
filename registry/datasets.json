@@ -79,7 +79,7 @@
   {"where": "site:/data/today-map-dark.svg", "why": "picture for the Today page"},
   {"where": "site:/feeds/{any}", "why": "listed one by one in /feeds/index.json"}
  ],
- "remade_to": {"pnt-data-{month}": "2026-12-24"},
+ "remade_to": {"pnt-data-{month}": "2026-12-29"},
  "datasets": [
   {
    "id": "aircraft-day",

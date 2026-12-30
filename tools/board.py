@@ -266,13 +266,14 @@ def short_day(day, cells):
 def changes(site, days, places):
     import h3
     recent = [d["day"] for d in days][-LOOKBACK:]
-    per_day, totals, testable = {}, {}, {}
+    per_day, totals, testable, unknown = {}, {}, {}, {}
     for day in recent:
         m = load(os.path.join(site, "data", "gnss", f"{day}.json"))
         if m and m.get("cells"):
             per_day[day] = jam_regions(m["cells"], m["cols"])
             totals[day] = region_totals(m["cells"], m["cols"])
-            unknown = sum(c[m["cols"].index("unknown")] for c in m["cells"]) if "unknown" in m["cols"] else None   # the newest day's is kept
+            if "unknown" in m["cols"]:
+                unknown[day] = sum(c[m["cols"].index("unknown")] for c in m["cells"])
             testable[day] = testable_regions(m["cells"], m["cols"])
     ds = sorted(per_day)
     if len(ds) < 14:
@@ -326,7 +327,7 @@ def changes(site, days, places):
     return {"day": ds[-1], "last7": {"from": last7[0], "to": last7[-1], "calendar_days": _days_between(last7[0], last7[-1]) + 1},
             "regions_today": len(today), "regions_usual": usual([len(per_day[d]) for d in ds]),
             "world": {"share": shares[-1], "usual": usual(shares, 2), "aircraft_hexes": world[-1][0],
-                      "aircraft_hexes_usual": usual([n for n, _ in world]), **unknown_share(unknown, world[-1][0])},
+                      "aircraft_hexes_usual": usual([n for n, _ in world]), **unknown_share(unknown.get(ds[-1]), world[-1][0])},
             "short_day": short_day(ds[-1], [n for n, _ in world]), "new": new[:8], "new_count": len(new),
             "first_seen": first_seen[:8], "first_seen_count": len(first_seen),
             "below": below[:8], "below_count": len(below), "ended": ended[:8], "ended_count": len(ended),
