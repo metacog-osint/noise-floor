@@ -28,7 +28,8 @@ TAGS = ("pnt-data-", "declared-data", "cygnss-data", "nisar-data", "s6-data", "s
         "igra-data")   # daily outputs; announced GPS tests; CYGNSS daily
                                                                      # summaries; NISAR repeat-site snapshots
 NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
-RETRY_WAIT = 5      # seconds; times the attempt number between tries of one download
+RETRY_WAIT = 5      # seconds; times the attempt number between tries of one download or listing page
+PER_PAGE = 20       # releases per listing reply; each carries all its assets, so 100 made a reply of about 23 MB
 RELIST_WAIT = 20    # seconds before the releases of failed files are listed again
 
 
@@ -37,8 +38,15 @@ def api_pages(url, token):
     if token:
         headers["Authorization"] = f"Bearer {token}"
     while url:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
-            data, link = json.load(r), r.headers.get("Link") or ""
+        for attempt in range(4):    # a whole page is read before any of it is used, so a retry repeats nothing
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
+                    data, link = json.load(r), r.headers.get("Link") or ""
+                break
+            except Exception:
+                if attempt == 3:
+                    raise
+                time.sleep(RETRY_WAIT * (attempt + 1))
         yield from data
         m = NEXT.search(link)
         url = m.group(1) if m else None
@@ -123,7 +131,7 @@ def main():
         with open(mpath, encoding="utf-8") as f:
             manifest = json.load(f)
     want = {}
-    releases = list(api_pages(f"https://api.github.com/repos/{repo}/releases?per_page=100", token))
+    releases = list(api_pages(f"https://api.github.com/repos/{repo}/releases?per_page={PER_PAGE}", token))
     rels = [rel["id"] for rel in releases if rel["tag_name"].startswith(TAGS)]
     # every file of every release with its size and times, for the data catalog (tools/catalog.py); the listing of
     # releases already carries them, so this costs no request
