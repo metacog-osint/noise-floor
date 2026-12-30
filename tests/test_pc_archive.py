@@ -40,6 +40,9 @@ def make_tree(root):
         "data/spoof_cache/2026-11-19.parquet": "PAR1",
         "data/s6rfi/2026-11-19.json": "{}",
         "data/cosmic2/2026-11-19.json": "{}",
+        "data/cache/dwd_sonde/raw/a.bin": "BUFR17",
+        "data/cache/dwd_sonde/raw18/b.bin": "BUFR18",
+        "data/cache/dwd_sonde/stage/c.json": "{}",
         "data/cygnss/daily/2026-11-13.cygnss.json": "{}",
         "data/smap/daily/2026-11-18.smap.json": "{}",
         "data/s1rfi/global/daily/2026-11-18.s1.json": "{}",
@@ -77,8 +80,9 @@ def test_all_lanes_archived_caches_left_out():
         assert sorted(baltico) == ["baltico/2026-11-19.html.gz", "baltico/2026-11-19.json"], baltico
         sensors = latest_paths(store, "sensors")
         for want in ("radar/dwd/2026-11-19.h5", "spoof-cache/2026-11-19.parquet", "s6rfi/2026-11-19.json",
-                     "cosmic2/2026-11-19.json"):
+                     "cosmic2/2026-11-19.json", "dwd-sonde-raw/a.bin", "dwd-sonde-raw18/b.bin"):
             assert want in sensors, want
+        assert not any("stage" in p for p in sensors), sensors     # made from the raw files, so not copied
         science = latest_paths(store, "science")
         # the day files the PC publishes; the S1 working grids beside them are not part of the lane
         assert sorted(science) == ["cygnss/2026-11-13.cygnss.json", "s1/2026-11-18.s1.json",
@@ -120,7 +124,7 @@ def test_missing_folder_archives_the_rest_then_fails_loudly():
 
 
 def test_optional_folders_missing_is_not_a_failure():
-    """The PC as it was on 16 Dec 2026: no vessels, radar or spoof cache folder, and no S1 day files yet."""
+    """The PC as it was on 16 Dec 2026: no vessels, radar, spoof cache or raw radiosonde folder, and no S1 day files yet."""
     import shutil
     with tempfile.TemporaryDirectory() as td:
         make_tree(td)
