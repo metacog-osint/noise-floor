@@ -497,19 +497,29 @@ def read_nav(day, candidates, dest_dir, log=print):
     """The day's broadcast ephemeris from the first complete file of `candidates` (nav_candidates' list): (file name,
     ephemeris, "BKG" or "CDDIS", '' or what the file lacks). A file is complete when it gives at least NAV_MIN_SATS
     GPS and NAV_MIN_SATS Galileo satellites a usable orbit in every UTC hour of the day (nav_hours). One that is not,
-    or that can't be fetched or read, is passed over for the next. If none is complete, the one with orbits in the
-    most hours is used (the earlier one on a tie) and the last value says what it lacks, for the day file's problems.
-    The log names the file used, what it holds and every file passed over, with the reason."""
-    read, passed = [], []
+    or that can't be fetched or read, is passed over for the next. NASA CDDIS holds one merged file, BRDC00IGS_R, so
+    when it answers for a file BKG did not deliver, the file read goes by its own name. If every candidate was read
+    and none is complete, the one with orbits in the most hours is used (the earlier one on a tie) and the last value
+    says what it lacks, for the day file's problems. If none is complete and one could not be fetched or read, that
+    one may be the complete file: SourceError, and the next start tries again. The log names the file used, what it
+    holds and every file passed over, with the reason."""
+    read, passed, unread = [], [], 0
     for k, (name, note) in enumerate(candidates):
         try:
             path, src = fetch(bkg_dir(day, "nav") + name, dest_dir, lambda: SC.cddis_nav_url(day), log)
+            if os.path.basename(path) != name:       # NASA CDDIS's BRDC00IGS_R, in place of the BKG file
+                passed.append((name, "not fetched from BKG"))
+                unread += 1
+                name, note = os.path.basename(path), "NASA CDDIS's copy"
+            if any(name == r[1] for r in read):      # read before, and short
+                continue
             with gzip.open(path, "rb") as f:
                 eph = SC.parse_nav(f.read().decode("latin-1"))
+            hours = nav_hours(eph, day)
         except Exception as e:                       # noqa: BLE001  (the next file may be fine)
             passed.append((name, f"{type(e).__name__}: {str(e)[:80]}"))
+            unread += 1
             continue
-        hours = nav_hours(eph, day)
         holds = f"GPS orbits in {hours['G']} of 24 hours, Galileo in {hours['E']} of 24"
         if hours["G"] == hours["E"] == 24:
             passed += [(f, n) for f, n in candidates[k + 1:] if n]
@@ -517,8 +527,8 @@ def read_nav(day, candidates, dest_dir, log=print):
             return name, eph, src, ""
         read.append((hours["G"] + hours["E"], name, eph, src, holds))
         passed.append((name, holds + (f", {note}" if note else "")))
-    if not read:
-        raise SourceError(f"no broadcast navigation file could be read for {day}" + _passed_over(passed))
+    if unread or not read:
+        raise SourceError(f"no complete broadcast navigation file could be read for {day}" + _passed_over(passed))
     _, name, eph, src, holds = max(read, key=lambda r: r[0])
     log(f"{day}: WARNING no complete broadcast navigation file; {name} used: {holds}"
         + _passed_over([p for p in passed if p[0] != name]))

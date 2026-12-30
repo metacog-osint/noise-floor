@@ -431,14 +431,66 @@ def test_read_nav_without_a_complete_file():
                         f"{IGS} (GPS orbits in 10 of 24 hours, Galileo in 10 of 24)"]
         nav_gz(d, WRD_S, GPS + GAL, 8)
         assert read_nav(d, {IGS: "", WRD_S: ""})[0][0] == IGS
-        # no file can be read: the day is not made
-        os.remove(os.path.join(d, IGS))
+        # one short file and one that can't be fetched, which may be the complete one: the day is not made, so the
+        # next start tries again
         os.remove(os.path.join(d, WRD_S))
+        try:
+            read_nav(d, {IGS: "", WRD_S: ""})
+            raise AssertionError("expected a file that can't be fetched to stop the day")
+        except R.SourceError as e:
+            assert str(e) == (f"no complete broadcast navigation file could be read for {DAY}; passed over: {IGS} "
+                              f"(GPS orbits in 10 of 24 hours, Galileo in 10 of 24); {WRD_S} (TimeoutError: timed out)")
+        # no file can be read: the same
+        os.remove(os.path.join(d, IGS))
         try:
             read_nav(d, {IGS: "", WRD_S: ""})
             raise AssertionError("expected no navigation file to stop the day")
         except R.SourceError as e:
-            assert f"no broadcast navigation file could be read for {DAY}; passed over: {IGS} (TimeoutError" in str(e)
+            assert f"no complete broadcast navigation file could be read for {DAY}; passed over: {IGS} (" in str(e)
+
+
+def test_read_nav_when_cddis_answers_for_another_file():
+    """NASA CDDIS holds BRDC00IGS_R only: when it answers for a file BKG did not deliver, the file read is named."""
+    full = "GPS orbits in 24 of 24 hours, Galileo in 24 of 24"
+    logs = []
+
+    def cddis_for(folder, down):
+        def fake_fetch(url, dest_dir, cddis_url, log=print):
+            name = url.rsplit("/", 1)[1]
+            if name in down:                                               # BKG fails; CDDIS serves its BRDC00IGS_R
+                return os.path.join(folder, "cddis", IGS), "CDDIS"
+            return os.path.join(folder, name), "BKG"
+        return fake_fetch
+    real = R.fetch
+    with tempfile.TemporaryDirectory() as d:
+        os.mkdir(os.path.join(d, "cddis"))
+        nav_gz(d, WRD_R, GPS + GAL, 24)
+        try:
+            # its copy is complete: used under its own name, and the file BKG did not deliver is named
+            nav_gz(os.path.join(d, "cddis"), IGS, GPS + GAL, 24)
+            R.fetch = cddis_for(d, {WRD_S})
+            name, _, src, lacks = R.read_nav(DAY, [(WRD_S, ""), (WRD_R, "")], d, logs.append)
+            assert (name, src, lacks) == (IGS, "CDDIS", "")
+            assert logs[-1] == (f"{DAY}: broadcast navigation file {IGS} used: {full}; passed over: {WRD_S} (not "
+                                "fetched from BKG)")
+            # its copy is short: read once, and the next file BKG delivers is used
+            nav_gz(os.path.join(d, "cddis"), IGS, GAL[:12], 8)
+            name, _, src, lacks = R.read_nav(DAY, [(WRD_S, ""), (WRD_R, "")], d, logs.append)
+            assert (name, src, lacks) == (WRD_R, "BKG", "")
+            assert logs[-1] == (f"{DAY}: broadcast navigation file {WRD_R} used: {full}; passed over: {WRD_S} (not "
+                                f"fetched from BKG); {IGS} (GPS orbits in 0 of 24 hours, Galileo in 0 of 24, NASA "
+                                "CDDIS's copy)")
+            # BKG delivers no complete file and CDDIS's copy is short: the day is not made from it
+            R.fetch = cddis_for(d, {WRD_S, WRD_R})
+            try:
+                R.read_nav(DAY, [(WRD_S, ""), (WRD_R, "")], d, logs.append)
+                raise AssertionError("expected files BKG did not deliver to stop the day")
+            except R.SourceError as e:
+                assert str(e) == (f"no complete broadcast navigation file could be read for {DAY}; passed over: "
+                                  f"{WRD_S} (not fetched from BKG); {IGS} (GPS orbits in 0 of 24 hours, Galileo in 0 "
+                                  f"of 24, NASA CDDIS's copy); {WRD_R} (not fetched from BKG)")
+        finally:
+            R.fetch = real
 
 
 def test_make_day_with_a_short_navigation_file():
