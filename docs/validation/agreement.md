@@ -115,6 +115,16 @@ GPSJam serves some daily files gzip-compressed; the tool reads both forms.
 
 ## Results (full run, 16 Dec 2026)
 
+**Scored again on 30 Dec 2026.** These results rest on the readings published until then. All days were calculated again with
+accuracy readings from within 60 seconds only (`reading-age.md`) and scored again on the same rules. From 1 Oct 2025 to 29 Dec 2026:
+
+| Measure | Earlier readings | New readings |
+|---|---|---|
+| Hit rate | 0.720 | 0.726 |
+| False-alarm ratio | 0.165 | 0.160 |
+| Weighted kappa | 0.569 | 0.577 |
+| Hit rate with coverage misses counted | 0.353 | 0.350 |
+
 **Days.** 1 Oct 2025 to 15 Dec 2026: 438 days scored. Three left out: 31 Dec 2025 and 6 May 2026 (no Noisefloor
 file at the time; adsb.lol has no archive for 6 May 2026, and 31 Dec 2025 was published on 28 Dec 2026) and 15 Apr 2026 (GPSJam's file is empty).
 
