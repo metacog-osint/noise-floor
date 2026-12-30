@@ -277,6 +277,7 @@
     {"name": "events[].lat", "type": "number", "unit": "deg", "what": "event centre"},
     {"name": "events[].lon", "type": "number", "unit": "deg", "what": "event centre"},
     {"name": "events[].tier", "type": "string", "unit": null, "what": "major, notable or minor"},
+    {"name": "events[].near_mark", "type": "boolean", "unit": null, "what": "largest excess is within 5 points of the 25-point major mark", "optional": true},
     {"name": "events[].cells", "type": "list", "unit": null, "what": "H3 res-2 regions"}
    ]
   },
