@@ -188,6 +188,13 @@ def test_build_day_file():
     contracts.check("ground-roti", doc)
     assert any("not posted" in p and "CPVG00CPV" in p for p in doc["problems"])
     assert any(p.startswith("NKLG00GAB") for p in doc["problems"]) and any("3.1" in p for p in doc["problems"])
+    # a day made from a navigation file that is not complete says so first
+    assert not any("navigation" in p for p in doc["problems"])
+    short = R.build(DAY, {"ACRG00GHA": (hrs, info)}, [], {}, "BRDC00IGS_R_20263170000_01D_MN.rnx.gz",
+                    nav_lacks="GPS orbits in 0 of 24 hours, Galileo in 11 of 24")
+    assert short["problems"][0].startswith("no complete broadcast navigation file was posted: BRDC00IGS_R_20263170000"
+                                           "_01D_MN.rnx.gz has GPS orbits in 0 of 24 hours, Galileo in 11 of 24 (")
+    contracts.check("ground-roti", short)
 
 
 def test_station_table():
@@ -241,9 +248,9 @@ def bkg_html(names):
     return "".join(f'<tr><td><a href="{n}">{n}</a></td><td align="right">2026-11-14 09:05  </td></tr>' for n in names)
 
 
-def test_listing_parse():
+def listing(html, kind="obs"):
+    """R.bkg_listing of a page, with no network."""
     import urllib.request
-    html = bkg_html(["ACRG00GHA_R_20263170000_01D_30S_MO.crx.gz", "BRDC00IGS_R_20263170000_01D_MN.rnx.gz"])
 
     class Resp:
         def __enter__(self):
@@ -257,13 +264,270 @@ def test_listing_parse():
     real = urllib.request.urlopen
     urllib.request.urlopen = lambda *a, **k: Resp()
     try:
-        lst = R.bkg_listing(DAY)
+        return R.bkg_listing(DAY, kind)
     finally:
         urllib.request.urlopen = real
+
+
+def test_listing_parse():
+    lst = listing(bkg_html(["ACRG00GHA_R_20263170000_01D_30S_MO.crx.gz", "BRDC00IGS_R_20263170000_01D_MN.rnx.gz"]))
     assert lst["ACRG00GHA_R_20263170000_01D_30S_MO.crx.gz"] == "2026-11-14 09:05"
     assert R.obs_file(lst, "ACRG00GHA", DAY) == "ACRG00GHA_R_20263170000_01D_30S_MO.crx.gz"
     assert R.obs_file(lst, "CPVG00CPV", DAY) is None
+    assert lst.sizes == {}                                                  # a page whose rows give no size
     assert R.nav_file(lst, DAY) == "BRDC00IGS_R_20263170000_01D_MN.rnx.gz"
+
+
+def nav_name(pre):
+    d = R.SC.pday(DAY)
+    return f"{pre}_{d.year}{d.timetuple().tm_yday:03d}0000_01D_MN.rnx.gz"
+
+
+IGS, WRD_S, WRD_R, DLR = (nav_name(p) for p in R.NAV_FILES)
+
+
+def test_listing_sizes():
+    # rows as BKG's directory page writes them, with its header and parent-directory rows
+    row = ('<tr><td valign="top"><img src="/icons/compressed.gif" alt="[   ]"></td><td><a href="{0}">{0}</a>       '
+           '</td><td align="right">2026-11-14 01:24  </td><td align="right">{1}</td><td>RINEX nav. mixed</td></tr>')
+    html = "\n".join(
+        ['<tr><th valign="top"><img src="/icons/blank.gif" alt="[ICO]"></th><th><a href="?C=N;O=D">Name</a></th>'
+         '<th><a href="?C=M;O=A">Last modified</a></th><th><a href="?C=S;O=A">Size</a></th></tr>',
+         '<tr><td valign="top"><img src="/icons/back.gif" alt="[PARENTDIR]"></td><td><a href="/root_ftp/IGS/BRDC/'
+         '2026/">Parent Directory</a>       </td><td>&nbsp;</td><td align="right">  - </td><td>&nbsp;</td></tr>']
+        + [row.format(f, s) for f, s in ((IGS, "108K"), (WRD_S, "1.2M"), (WRD_R, "7.7K"), (DLR, "512"))])
+    lst = listing(html, "nav")
+    assert list(lst) == [IGS, WRD_S, WRD_R, DLR] and lst[IGS] == "2026-11-14 01:24"
+    assert lst.sizes == {IGS: 108 * 1024, WRD_S: int(1.2 * 1024 ** 2), WRD_R: int(7.7 * 1024), DLR: 512}
+
+
+def test_nav_candidates_by_listed_size():
+    lst = R.Listing({f: "" for f in (DLR, WRD_R, WRD_S, IGS)})
+    # no sizes: the order of preference, as before
+    assert R.nav_candidates(lst, DAY) == [(IGS, ""), (WRD_S, ""), (WRD_R, ""), (DLR, "")]
+    assert R.nav_candidates({IGS: "", WRD_S: ""}, DAY) == [(IGS, ""), (WRD_S, "")]      # a plain dict has none either
+    # every file of the usual size: the same
+    lst.sizes = {IGS: 1363148, WRD_S: 1363148, WRD_R: 1258291, DLR: 1363148}
+    assert [f for f, _ in R.nav_candidates(lst, DAY)] == [IGS, WRD_S, WRD_R, DLR] and R.nav_file(lst, DAY) == IGS
+    # 28 Dec 2026: the first choice listed at 108K beside files of 1.2M and 1.3M goes last, and its note says why
+    lst.sizes[IGS] = 108 * 1024
+    assert R.nav_candidates(lst, DAY) == [
+        (WRD_S, ""), (WRD_R, ""), (DLR, ""), (IGS, "listed at 108 KB against 1,331 KB for the largest candidate")]
+    assert R.nav_file(lst, DAY) == WRD_S
+    # a size the page does not give is no evidence against a file
+    del lst.sizes[IGS]
+    assert R.nav_file(lst, DAY) == IGS
+    # one candidate, however small, is the only choice; no candidate is None
+    one = R.Listing({WRD_R: "", "BRD400DLR_S_20263170000_01D_MN.rnx.gz": ""})
+    one.sizes = {WRD_R: 7884, "BRD400DLR_S_20263170000_01D_MN.rnx.gz": 1800000}
+    assert R.nav_candidates(one, DAY) == [(WRD_R, "")] and R.nav_file(one, DAY) == WRD_R
+    assert R.nav_candidates({}, DAY) == [] and R.nav_file({"BRD400DLR_S_20263170000_01D_MN.rnx.gz": ""}, DAY) is None
+
+
+GPS = [f"G{k:02d}" for k in range(1, R.NAV_MIN_SATS + 1)]
+GAL = [f"E{k:02d}" for k in range(1, R.NAV_MIN_SATS + 1)]
+
+
+def nav_gz(folder, name, sats, hours):
+    """A gzipped RINEX 3 navigation file: one healthy record per satellite every 2 h from 00:00 to `hours` h of DAY,
+    which gives each satellite a usable orbit through hour `hours` + 2."""
+    t0 = R.SC.gps_seconds(DAY)
+
+    def row(*v):
+        return "    " + "".join(f"{x:19.12E}" for x in v)
+    lines = [" " * 60 + "END OF HEADER"]
+    for sat in sats:
+        for toe in range(0, hours * 3600 + 1, 7200):
+            lines += [f"{sat} 2026 11 13 00 00 00" + "".join(f"{x:19.12E}" for x in (0.0, 0.0, 0.0)),
+                      row(1.0, 0.0, 4.5e-9, 0.5),                          # IODE, crs, delta n, M0
+                      row(0.0, 0.01, 0.0, 5153.6),                         # cuc, e, cus, sqrt(a)
+                      row(t0 % 604800 + toe, 0.0, 1.0, 0.0),               # toe, cic, OMEGA0, cis
+                      row(0.96, 0.0, 0.5, -8.0e-9),                        # i0, crc, omega, OMEGA dot
+                      row(0.0, 0.0, t0 // 604800, 0.0),                    # idot, codes, week, flag
+                      row(2.0, 0.0, 0.0, 1.0),                             # accuracy, health, TGD, IODC
+                      row(t0 % 604800 + toe, 4.0)]                         # transmission time, fit interval
+    path = os.path.join(folder, name)
+    with gzip.open(path, "wb") as f:
+        f.write("\n".join(lines).encode())
+    return path
+
+
+def read_nav(folder, lst):
+    """R.read_nav on the files in `folder`, with no network: (its result, the log lines, the files it fetched)."""
+    logs, fetched = [], []
+
+    def fake_fetch(url, dest_dir, cddis_url, log=print):
+        fetched.append(url.rsplit("/", 1)[1])
+        if not os.path.exists(os.path.join(folder, fetched[-1])):
+            raise TimeoutError("timed out")
+        return os.path.join(folder, fetched[-1]), "BKG"
+    real = R.fetch
+    R.fetch = fake_fetch
+    try:
+        return R.read_nav(DAY, R.nav_candidates(lst, DAY), folder, logs.append), logs, fetched
+    finally:
+        R.fetch = real
+
+
+def test_nav_hours():
+    with tempfile.TemporaryDirectory() as d:
+        def hours(sats, to):
+            with gzip.open(nav_gz(d, IGS, sats, to), "rb") as f:
+                return R.nav_hours(R.SC.parse_nav(f.read().decode("latin-1")), DAY)
+        assert hours(GPS + GAL, 24) == {"G": 24, "E": 24}
+        assert hours(GPS + GAL, 8) == {"G": 10, "E": 10}                    # records to 08:00 serve to 10:00
+        assert hours(GPS[1:] + GAL, 24) == {"G": 0, "E": 24}                # one satellite under NAV_MIN_SATS
+        assert hours(GAL[:12], 8) == {"G": 0, "E": 0} and R.nav_hours({}, DAY) == {"G": 0, "E": 0}
+
+
+def test_read_nav_takes_the_first_complete_file():
+    full = "GPS orbits in 24 of 24 hours, Galileo in 24 of 24"
+    with tempfile.TemporaryDirectory() as d:
+        nav_gz(d, IGS, GPS + GAL, 24)
+        nav_gz(d, WRD_S, GPS + GAL, 24)
+        # the first choice is complete: it is used, as before, and no other file is fetched
+        (name, eph, src, lacks), logs, fetched = read_nav(d, {IGS: "", WRD_S: ""})
+        assert (name, src, lacks) == (IGS, "BKG", "") and fetched == [IGS] and sorted(eph) == sorted(GPS + GAL)
+        assert logs == [f"{DAY}: broadcast navigation file {IGS} used: {full}"]
+        # the first choice holds the start of the day only (28 and 29 Dec 2026), and the page gives no sizes: it is
+        # read, found short and passed over for the complete second choice
+        nav_gz(d, IGS, GAL[:12], 8)
+        (name, _, _, lacks), logs, fetched = read_nav(d, {IGS: "", WRD_S: ""})
+        assert (name, lacks) == (WRD_S, "") and fetched == [IGS, WRD_S]
+        assert logs == [f"{DAY}: broadcast navigation file {WRD_S} used: {full}; passed over: {IGS} (GPS orbits in 0 "
+                        "of 24 hours, Galileo in 0 of 24)"]
+        # with the listed sizes the short file is tried last, so it is not fetched at all, and the log still names it
+        lst = R.Listing({IGS: "", WRD_S: ""})
+        lst.sizes = {IGS: 108 * 1024, WRD_S: 1258291}
+        (name, _, _, lacks), logs, fetched = read_nav(d, lst)
+        assert (name, lacks) == (WRD_S, "") and fetched == [WRD_S]
+        assert logs == [f"{DAY}: broadcast navigation file {WRD_S} used: {full}; passed over: {IGS} (listed at 108 KB "
+                        "against 1,229 KB for the largest candidate)"]
+        # a file cut off inside its gzip stream, and one that can't be fetched, are passed over too
+        with open(os.path.join(d, WRD_S), "rb") as f:
+            raw = f.read()
+        with open(os.path.join(d, IGS), "wb") as f:
+            f.write(raw[:len(raw) // 2])
+        (name, _, _, _), logs, _ = read_nav(d, {IGS: "", WRD_S: ""})
+        assert name == WRD_S and f"passed over: {IGS} (EOFError: " in logs[0]
+        os.remove(os.path.join(d, IGS))
+        (name, _, _, _), logs, _ = read_nav(d, {IGS: "", WRD_S: ""})
+        assert name == WRD_S and logs[0].endswith(f"passed over: {IGS} (TimeoutError: timed out)")
+
+
+def test_read_nav_without_a_complete_file():
+    with tempfile.TemporaryDirectory() as d:
+        # the only candidate is short: it is used, and the log and the last value say what it lacks
+        nav_gz(d, IGS, GPS + GAL, 8)
+        (name, eph, _, lacks), logs, fetched = read_nav(d, {IGS: ""})
+        assert name == IGS and fetched == [IGS] and len(eph) == 2 * R.NAV_MIN_SATS
+        assert lacks == "GPS orbits in 10 of 24 hours, Galileo in 10 of 24"
+        assert logs == [f"{DAY}: WARNING no complete broadcast navigation file; {IGS} used: {lacks}"]
+        # two short files: the one with orbits in more hours is used, the first choice on a tie
+        nav_gz(d, WRD_S, GPS + GAL, 14)
+        (name, _, _, lacks), logs, _ = read_nav(d, {IGS: "", WRD_S: ""})
+        assert name == WRD_S and lacks == "GPS orbits in 16 of 24 hours, Galileo in 16 of 24"
+        assert logs == [f"{DAY}: WARNING no complete broadcast navigation file; {WRD_S} used: {lacks}; passed over: "
+                        f"{IGS} (GPS orbits in 10 of 24 hours, Galileo in 10 of 24)"]
+        nav_gz(d, WRD_S, GPS + GAL, 8)
+        assert read_nav(d, {IGS: "", WRD_S: ""})[0][0] == IGS
+        # one short file and one that can't be fetched, which may be the complete one: the day is not made, so the
+        # next start tries again
+        os.remove(os.path.join(d, WRD_S))
+        try:
+            read_nav(d, {IGS: "", WRD_S: ""})
+            raise AssertionError("expected a file that can't be fetched to stop the day")
+        except R.SourceError as e:
+            assert str(e) == (f"no complete broadcast navigation file could be read for {DAY}; passed over: {IGS} "
+                              f"(GPS orbits in 10 of 24 hours, Galileo in 10 of 24); {WRD_S} (TimeoutError: timed out)")
+        # no file can be read: the same
+        os.remove(os.path.join(d, IGS))
+        try:
+            read_nav(d, {IGS: "", WRD_S: ""})
+            raise AssertionError("expected no navigation file to stop the day")
+        except R.SourceError as e:
+            assert f"no complete broadcast navigation file could be read for {DAY}; passed over: {IGS} (" in str(e)
+
+
+def test_read_nav_when_cddis_answers_for_another_file():
+    """NASA CDDIS holds BRDC00IGS_R only: when it answers for a file BKG did not deliver, the file read is named."""
+    full = "GPS orbits in 24 of 24 hours, Galileo in 24 of 24"
+    logs = []
+
+    def cddis_for(folder, down):
+        def fake_fetch(url, dest_dir, cddis_url, log=print):
+            name = url.rsplit("/", 1)[1]
+            if name in down:                                               # BKG fails; CDDIS serves its BRDC00IGS_R
+                return os.path.join(folder, "cddis", IGS), "CDDIS"
+            return os.path.join(folder, name), "BKG"
+        return fake_fetch
+    real = R.fetch
+    with tempfile.TemporaryDirectory() as d:
+        os.mkdir(os.path.join(d, "cddis"))
+        nav_gz(d, WRD_R, GPS + GAL, 24)
+        try:
+            # its copy is complete: used under its own name, and the file BKG did not deliver is named
+            nav_gz(os.path.join(d, "cddis"), IGS, GPS + GAL, 24)
+            R.fetch = cddis_for(d, {WRD_S})
+            name, _, src, lacks = R.read_nav(DAY, [(WRD_S, ""), (WRD_R, "")], d, logs.append)
+            assert (name, src, lacks) == (IGS, "CDDIS", "")
+            assert logs[-1] == (f"{DAY}: broadcast navigation file {IGS} used: {full}; passed over: {WRD_S} (not "
+                                "fetched from BKG)")
+            # its copy is short: read once, and the next file BKG delivers is used
+            nav_gz(os.path.join(d, "cddis"), IGS, GAL[:12], 8)
+            name, _, src, lacks = R.read_nav(DAY, [(WRD_S, ""), (WRD_R, "")], d, logs.append)
+            assert (name, src, lacks) == (WRD_R, "BKG", "")
+            assert logs[-1] == (f"{DAY}: broadcast navigation file {WRD_R} used: {full}; passed over: {WRD_S} (not "
+                                f"fetched from BKG); {IGS} (GPS orbits in 0 of 24 hours, Galileo in 0 of 24, NASA "
+                                "CDDIS's copy)")
+            # BKG delivers no complete file and CDDIS's copy is short: the day is not made from it
+            R.fetch = cddis_for(d, {WRD_S, WRD_R})
+            try:
+                R.read_nav(DAY, [(WRD_S, ""), (WRD_R, "")], d, logs.append)
+                raise AssertionError("expected files BKG did not deliver to stop the day")
+            except R.SourceError as e:
+                assert str(e) == (f"no complete broadcast navigation file could be read for {DAY}; passed over: "
+                                  f"{WRD_S} (not fetched from BKG); {IGS} (GPS orbits in 0 of 24 hours, Galileo in 0 "
+                                  f"of 24, NASA CDDIS's copy); {WRD_R} (not fetched from BKG)")
+        finally:
+            R.fetch = real
+
+
+def test_make_day_with_a_short_navigation_file():
+    """make_day on a day with no station posted: which navigation file the day file names, and what it and the L1-drop
+    pilot do when only a short one is there."""
+    logs, pilots, state = [], [], {"nav": {}}
+    saved = (R.available, R.fetch, R.write, R.GI.write)
+    with tempfile.TemporaryDirectory() as d:
+        R.available = lambda day, stations, cddis=True: ({}, R.nav_candidates(state["nav"], day), {})
+        R.fetch = lambda url, dest_dir, cddis_url, log=print: (os.path.join(d, url.rsplit("/", 1)[1]), "BKG")
+        R.write = lambda doc: "written"
+        R.GI.write = lambda doc: pilots.append(doc["day"])
+        try:
+            def make():
+                return R.make_day(DAY, ["ACRG00GHA"], log=logs.append, interference={"prev": {}, "keep": None})[0]
+            try:                                                           # no candidate at all: as before
+                make()
+                raise AssertionError("expected a day without a navigation file to stop")
+            except R.SourceError as e:
+                assert str(e) == f"no broadcast navigation file at BKG for {DAY}"
+            nav_gz(d, IGS, GAL[:12], 8)
+            nav_gz(d, WRD_S, GPS + GAL, 24)
+            state["nav"] = {IGS: "", WRD_S: ""}
+            doc = make()
+            assert doc["source"]["nav"].endswith("/" + WRD_S) and pilots == [DAY]
+            assert doc["problems"] == ["not posted at BKG when this file was made: ACRG00GHA"]
+            state["nav"] = {IGS: ""}
+            doc = make()
+            assert doc["source"]["nav"].endswith("/" + IGS) and pilots == [DAY]         # no pilot from a short file
+            assert doc["problems"][0] == (
+                f"no complete broadcast navigation file was posted: {IGS} has GPS orbits in 0 of 24 hours, Galileo "
+                f"in 0 of 24 (an hour counts with {R.NAV_MIN_SATS} or more satellites), and an hour without orbits "
+                "gives no ROTI values")
+            assert logs[-1] == (f"{DAY}: L1-drop pilot not made: no complete broadcast navigation file (GPS orbits in "
+                                "0 of 24 hours, Galileo in 0 of 24)")
+        finally:
+            R.available, R.fetch, R.write, R.GI.write = saved
 
 
 def args(**kw):
