@@ -26,7 +26,7 @@ cur = X.build(raw, meta, NOW)
 assert cur["contract"] == "nf-swx/1" and cur["generated"] == "2026-12-11T01:53:23Z" and cur["valid_for_s"] == 10800
 G, R, S = (cur["scales"][k] for k in "GRS")
 assert (G["now"], R["now"], S["now"]) == (0, 0, 0) and G["text"] == "below G1"
-assert G["kp_kind"] in ("observed", "estimated") and G["kp_window_end"] <= "2026-12-11T03:00:00Z", G
+assert G["kp_kind"] == "observed" and G["kp"] == 1.67 and G["kp_window_end"] == "2026-12-11T00:00:00Z", G
 assert [d["day"] for d in G["forecast"]] == ["2026-12-11", "2026-12-12", "2026-12-13"] and G["forecast"][2]["kp_max"] == 3.67
 assert [(d["p_active"], d["p_minor"], d["p_moderate"], d["p_strong_extreme"]) for d in G["forecast"]] == [
     (15, 1, 1, 1), (15, 1, 1, 1), (35, 20, 5, 1)] and G["forecast_prob_issued"] == "2026-12-10T22:05:00Z"
@@ -35,7 +35,7 @@ for bad in (None, raw["geomag"].split("NOAA Geomagnetic Activity")[0], raw["geom
     assert "forecast_prob_issued" not in g and all(set(d) == {"day", "max", "kp_max"} for d in g["forecast"]), g
 assert R["forecast"][0] == {"day": "2026-12-11", "p_r1_r2": 15, "p_r3_plus": 1} and S["forecast"][0]["p_s1_plus"] == 1
 kp = cur["indices"]["kp_3h"]
-assert all(r["start"] <= cur["generated"] for r in kp) and {r["kind"] for r in kp} <= {"observed", "estimated"}
+assert all(r["start"] <= cur["generated"] for r in kp) and {r["kind"] for r in kp} == {"observed"}
 assert all(f["start"] >= "2026-12-10T23:00:00Z" for f in cur["indices"]["kp_forecast"])   # a forecast never sits in kp_3h
 assert cur["indices"]["ap"]["observed"] == {"day": "2026-12-09", "ap": 7} and len(cur["indices"]["ap"]["forecast"]) == 3
 assert cur["indices"]["outlook_27d"]["days"][0] == {"day": "2026-12-07", "f107": 135, "ap": 8, "kp_max": 3}
@@ -48,6 +48,34 @@ assert e["stale"] is False and all(e[k]["level"] == "none" and e[k]["rules"] == 
 assert not any(w in json.dumps(e).lower() for w in ("caused", "because of", "explains"))
 assert cur["sources"][0]["id"] == "noaa-swpc" and cur["sources"][0]["stale"] is False
 assert cur["sources"][1]["stale"] is True          # no ESA nowcast was passed in: never read as quiet
+
+# NOAA's "estimated" rows are its forecast for the rest of today: never a reading, and a day's forecast is the whole day
+late = NOW.replace(hour=3, minute=30)                                         # 00-03 UTC has ended and is not observed yet
+am = copy.deepcopy(raw)
+am["forecast_3day"] = am["forecast_3day"].replace("00-03UT       1.67 ", "00-03UT       4.67 (G1) ")
+am["scales"]["0"]["TimeStamp"], am["flare_latest"][0]["time_tag"] = "03:29:00", "2026-12-11T03:28:00Z"
+am["protons"] += [dict(r, time_tag="2026-12-11T03:25:00Z") for r in am["protons"][-12:]]
+c = X.build(am, meta, late)
+g0 = c["scales"]["G"]["forecast"][0]
+assert (g0["day"], g0["kp_max"], g0["max"]) == ("2026-12-11", 4.67, 1), g0     # the highest window has passed; the scales file says 0
+assert c["indices"]["kp_3h"][-1]["start"] == "2026-12-10T21:00:00Z" and c["indices"]["kp_forecast"][0]["start"] == "2026-12-11T03:00:00Z"
+assert c["episodes"] == [] and c["effects"]["spacecraft"]["level"] == "none"   # a forecast opens no episode
+assert "NOAA expects" not in json.dumps(c["effects"])                          # an effect line looks ahead only
+early = X.build(dict(am, scales=raw["scales"]), meta, NOW)["effects"]["spacecraft"]["text"]
+assert "Forecast: NOAA expects G1 on 11 Dec 2026" in early, early
+no_table = X.build(dict(raw, forecast_3day=None), meta, late)                  # the Kp forecast file alone
+assert [f["start"] for f in no_table["indices"]["kp_forecast"]][:2] == ["2026-12-11T03:00:00Z", "2026-12-11T06:00:00Z"]
+part = dict(raw, forecast_3day=None, kp_forecast=[r for r in raw["kp_forecast"] if r["time_tag"] >= "2026-12-11T03"])
+g0 = X.build(part, meta, late)["scales"]["G"]["forecast"][0]
+assert g0["kp_max"] is None and g0["max"] == 0, g0                             # part of a day never stands for the day
+low = copy.deepcopy(raw)                                                       # the two NOAA products disagree
+for k in "123":
+    low["scales"][k]["R"].update(MinorProb="5", MajorProb="9")
+    low["scales"][k]["S"]["Prob"] = "9"
+c = X.build(low, meta, NOW)["scales"]
+assert [(d["p_r1_r2"], d["p_r3_plus"]) for d in c["R"]["forecast"]] == [(15, 1)] * 3 and [d["p_s1_plus"] for d in c["S"]["forecast"]] == [1] * 3
+c = X.build(dict(low, forecast_3day=None), meta, NOW)["scales"]                # no 3-Day Forecast: the scales file stands in
+assert [(d["p_r1_r2"], d["p_r3_plus"]) for d in c["R"]["forecast"]] == [(5, 9)] * 3 and c["S"]["forecast"][0]["p_s1_plus"] == 9
 
 # additions under nf-swx/1: G on every Kp row, the edges, R and S by 3-hour window, hourly GOES values, Ap by day
 assert all(r["g"] == X.g_level(r["kp"]) for r in kp + cur["indices"]["kp_forecast"])
