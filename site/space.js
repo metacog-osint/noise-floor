@@ -423,28 +423,26 @@
     });
   }
   function drawParticles() {               // only when the file carries an hourly series
-    var p = (F && F.particles) || {}, ser = (p.series || []).map(function (r) { return { t: ms(r.start), p: num(r.protons_10mev_max), e: num(r.electrons_2mev_max) }; })
+    var p = (F && F.particles) || {}, ser = (p.series || []).map(function (r) { return { t: ms(r.start), p: num(r.protons_10mev_max) }; })
       .filter(function (r) { return r.t !== null; });
     if (ser.length < 2) return;
-    var alert = num(p.electrons_alert_pfu), c = card("rad-charts", "particles-card", "Proton and electron flux, hour by hour");
+    var c = card("rad-charts", "particles-card", "Proton flux, hour by hour");
     var t0 = ser[0].t, t1 = ser[ser.length - 1].t + 3600000, pos = function (v) { return v !== null && v > 0 ? v : null; };
-    var vals = []; ser.forEach(function (r) { if (pos(r.p)) vals.push(r.p); if (pos(r.e)) vals.push(r.e); });
+    var vals = []; ser.forEach(function (r) { if (pos(r.p)) vals.push(r.p); });
     if (!vals.length) return;
-    var y0 = Math.pow(10, Math.floor(Math.log10(Math.min.apply(null, vals.concat([1])))) ), y1 = Math.pow(10, Math.ceil(Math.log10(Math.max.apply(null, vals.concat([alert || 1000, 10])) * 1.01)));
+    var y0 = Math.pow(10, Math.floor(Math.log10(Math.min.apply(null, vals.concat([1])))) ), y1 = Math.pow(10, Math.ceil(Math.log10(Math.max.apply(null, vals.concat([10])) * 1.01)));
     var ticks = []; for (var v = y0; v <= y1 * 1.001; v *= 10) ticks.push({ v: v, label: v >= 1000 ? (v / 1000) + "k" : String(+v.toPrecision(1)) });
     var box = fillCard(c, "The largest value in each hour, in pfu. The scale is logarithmic: each step up is ten times more." + fileCredit(),
-      [["swx-k-line", "Protons at 10 MeV and above"], ["swx-k-line2", "Electrons at 2 MeV and above"], ["swx-k-ref", "S1: 10 pfu of protons, where NOAA's S scale begins"]]
-        .concat(alert ? [["swx-k-ref", "Alert: NOAA's electron alert level, " + alert.toLocaleString("en-US") + " pfu"]] : []),
-      table(["Hour from", "Protons, 10 MeV and above, pfu", "Electrons, 2 MeV and above, pfu"], ser.map(function (r) { return [esc(bothShort(r.t)), r.p === null ? "–" : flux(r.p), r.e === null ? "–" : flux(r.e)]; }), [1, 2], "particles-table"));
+      [["swx-k-line", "Protons at 10 MeV and above"], ["swx-k-ref", "S1: 10 pfu of protons, where NOAA's S scale begins"]],
+      table(["Hour from", "Protons, 10 MeV and above, pfu"], ser.map(function (r) { return [esc(bothShort(r.t)), r.p === null ? "–" : flux(r.p)]; }), [1], "particles-table"));
     chart(box, {
-      aria: "Line chart of hourly proton flux at 10 MeV and above and electron flux at 2 MeV and above, in pfu on a logarithmic scale, from " + bothShort(t0) +
-        ". NOAA's S1 level begins at 10 pfu of protons" + (alert ? "; NOAA's electron alert level is " + alert.toLocaleString("en-US") + " pfu." : "."),
+      aria: "Line chart of hourly proton flux at 10 MeV and above, in pfu on a logarithmic scale, from " + bothShort(t0) +
+        ". NOAA's S1 level begins at 10 pfu of protons.",
       log: true, t0: t0, t1: t1, y0: y0, y1: y1, yTicks: ticks, yTitle: "Flux (pfu, logarithmic)", xTitle: "Day (UTC)", xTicks: dayTicks(t0, t1), vlines: midnights(t0, t1),
-      refs: [{ v: 10, label: "S1" }].concat(alert ? [{ v: alert, label: "Alert" }] : []),
-      lines: [{ k: "a", pts: ser.map(function (r) { return { t: r.t, v: pos(r.p) }; }), gap: 1.5 * 3600000 }, { k: "b", pts: ser.map(function (r) { return { t: r.t, v: pos(r.e) }; }), gap: 1.5 * 3600000 }],
+      refs: [{ v: 10, label: "S1" }],
+      lines: [{ k: "a", pts: ser.map(function (r) { return { t: r.t, v: pos(r.p) }; }), gap: 1.5 * 3600000 }],
       items: ser.map(function (r) {
-        return { t: r.t, v: pos(r.e) || pos(r.p), title: bothShort(r.t), rows: [{ k: "swx-k-line", value: r.p === null ? "–" : flux(r.p) + " pfu", label: "protons" },
-          { k: "swx-k-line2", value: r.e === null ? "–" : flux(r.e) + " pfu", label: "electrons" }] };
+        return { t: r.t, v: pos(r.p), title: bothShort(r.t), rows: [{ k: "swx-k-line", value: r.p === null ? "–" : flux(r.p) + " pfu", label: "protons" }] };
       })
     });
   }
@@ -548,10 +546,9 @@
                s.thresholds_note ? esc(s.thresholds_note.charAt(0).toUpperCase() + s.thresholds_note.slice(1)) + "." : "",
                num(s.max_24h) !== null ? "Highest in the last 24 hours: " + fx(num(s.max_24h), 2) + ", from " + esc(num(s.hours_24h)) + " hourly captures." : "",
                hoursMissed(s.hourly) ? "No capture on file is for " + hoursMissed(s.hourly) + " UTC, so those hours are missing." : ""]) +
-        (valid === null ? "" : fact("Time of the reading", esc(both(valid)), ["The model hour." + (ms(s.captured) !== null ? " Captured " + esc(bothShort(ms(s.captured))) + "." : "") +
-          " From " + esc(fileNote()) + ". This model is not read live by your browser."])) +
+        (valid === null ? "" : fact("Time of the reading", esc(both(valid)), ["The model hour, from " + esc(fileNote()) + "."])) +
         fact("Usual level", med === null ? "Not in the file" : "Median " + fx(med, 2) + " over the last " + hourly.length + " hourly values",
-          ["Worked out on this page from the hourly highest values in Noisefloor's file, which has no longer-run usual level yet."]) +
+          ["The file holds no longer-run level yet."]) +
         fact("What NOAA's scales say about satellite navigation", "", [effect("gnss", "Satellite navigation", "GSR", sc, null, /navigation/i),
           '<span class="small">This line follows NOAA\'s G, S and R levels. It is not worked out from the S4 model.</span>'], true));
     }
@@ -610,19 +607,14 @@
   function renderRad(sc, elec) {
     var s = sc.S, p = (F && F.particles) || {}, fs = (F && F.scales && F.scales.S) || {}, lp = latestRow(N && N.protons, ">=10 MeV");
     var prot = pick(lp ? num(lp.flux) : null, lp ? ms(lp.time_tag) : null, num(p.protons_10mev_pfu), ms(p.protons_time));
-    var sats = prot.src === "live" || elec.src === "live" ? [prot.src === "live" && lp.satellite ? "protons by GOES-" + lp.satellite : "", elec.src === "live" && elec.sat ? "electrons by GOES-" + elec.sat : ""].filter(Boolean).join(", ")
-      : p.satellite && prot.src === "file" ? "by " + p.satellite : "";
+    var sats = prot.src === "live" ? (lp.satellite ? "by GOES-" + lp.satellite : "") : p.satellite && prot.src === "file" ? "by " + p.satellite : "";
     set("rad-now",
       fact("Level now", levelMain("S", s), [lastLevel("S", s),
         prot.v !== null ? valLine("Protons at 10 MeV and above", prot, function (v) { return flux(v) + " pfu"; }) : "",
-        elec.v !== null ? valLine("Electrons at 2 MeV and above", elec, function (v) { return flux(v) + " pfu"; }) +
-          (elec.src !== "old" ? " That is " + (elec.v >= elec.alert ? "over" : "under") + " NOAA's alert level of " + elec.alert.toLocaleString("en-US") + " pfu." : "") : "",
         s.src !== "old" && s.max24 !== null ? "Highest level in the last 24 hours: " + esc(scaleText("S", s.max24)) + "." +
           (num(fs.pfu_max_24h) !== null && !fileStale() ? " Largest proton flux in the 24 hours before the file was written: " + flux(num(fs.pfu_max_24h)) + " pfu." : "") : "",
         sats ? "Measured at geostationary orbit: " + esc(sats) + "." : ""]) +
       timeFact(s, "NOAA's S level") +
-      fact("Usual level", "No usual level yet", ["Noisefloor's file has no usual level for particle flux. NOAA's thresholds stand in: the S scale begins at 10 pfu of protons at 10 MeV and above, and NOAA's alert level for electrons at 2 MeV and above is " +
-        elec.alert.toLocaleString("en-US") + " pfu."]) +
       fact("What NOAA's scales say about satellite operations", "", [effect("spacecraft", "Satellite operations", "GS", sc, elec, /^(spacecraft|satellite) operations/i)], true));
     var fc = forecastRows("S", function (day, live, file) { return [esc(isoDayText(day)), pc(live ? num(live.Prob) : num(file.p_s1_plus))]; });
     set("rad-more", fc.rows.length ? "<h3>NOAA's 3-day forecast</h3>" + table(["Day (UTC)", "Chance of S1 or higher"], fc.rows, [1]) +

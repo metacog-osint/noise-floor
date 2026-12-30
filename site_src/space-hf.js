@@ -51,9 +51,9 @@
       " MHz</p><p>Model valid at " + esc(when(d.valid)) + "</p></dd></div>" +
       '<div class="swx-fact"><dt>NOAA\'s status lines for the model</dt><dd>' + (lines.length ? lines.map(function (m) {
         return "<p>" + esc(m[0]) + ": " + esc(m[1]) + "</p>"; }).join("") : "<p>None given.</p>") + "</dd></div></dl>" +
-      '<p class="swx-what">' + esc(d.quantity) + "</p>" +
+      '<p class="swx-what">The table gives the highest frequency, in MHz, on which the model computes a loss of 1 dB on a vertical one-way path. A real path loses more, and lower frequencies lose more.</p>' +
       table(["Region", "Highest affected frequency (MHz)", "Median across the region (MHz)", "Amateur bands at or below the highest"], rows, [1, 2]) +
-      '<p class="small">' + esc(d.bands_note) + " " + esc(d.not_covered) + " Inputs: " + esc(d.inputs) + ". Source: NOAA Space Weather Prediction Center, " +
+      '<p class="small">' + esc(d.not_covered) + ' <a href="/methods#hf-observed">How the model is read</a>. Source: NOAA Space Weather Prediction Center, ' +
       '<a href="https://www.swpc.noaa.gov/products/d-region-absorption-predictions-d-rap">D-Region Absorption Predictions</a>.</p>';
   }
 
@@ -73,12 +73,13 @@
     });
     var below = (w.rows || []).filter(function (r) { return r.reading === "below its usual range"; }).length;
     return '<p class="swx-label"><strong>' + esc(w.label) + ".</strong></p>" +
-      '<dl class="swx-now"><div class="swx-fact"><dt>Hour read</dt><dd><p class="v">' + esc(when(w.hour)) + '</p><p>The hour that began then; the newest complete hour at the last update.</p></dd></div>' +
+      '<dl class="swx-now"><div class="swx-fact"><dt>Hour read</dt><dd><p class="v">' + esc(when(w.hour)) + '</p><p>The hour that began then.</p></dd></div>' +
       '<div class="swx-fact"><dt>Band and region pairs below their usual range</dt><dd><p class="v">' + below + " of " + rows.length +
       "</p><p>Usual range: the same hour on each of the 14 days before.</p></dd></div></dl>" +
       (rows.length ? table(["Band", "Path, transmitter to receiver", "Pairs usually heard", "Share heard this hour", "Usual share (lowest to highest)",
         "Not heard, both ends working", "Not heard, one end silent", "Reading"], rows, [2, 3, 5, 6]) : '<p class="small">No band and region pair had 20 usually-heard pairs in this hour.</p>') +
-      '<p class="small">' + esc(w.reading_note) + ' <a href="/methods#hf-observed">How the count is made, and how it did on three large flares</a>. ' + esc(w.credit) +
+      '<p class="small">A low share does not say why fewer pairs were heard. Absorption, a band that closed early and stations off the air all look the same in this count. ' +
+      '<a href="/methods#hf-observed">How the count is made, and how it did on three large flares</a>. ' + esc(w.credit) +
       ' (<a href="https://wspr.live/">wspr.live</a>). Counts are by band and region only; no station is named.</p>';
   }
 
@@ -98,16 +99,14 @@
       return ["<strong>" + esc(r.band) + "</strong> " + path, r.hours_below + " of " + r.hours_read, num(r.heard) + " (" + num(r.usual) + ")", hrs];
     });
     return '<p class="swx-label"><strong>' + esc(b.label) + ".</strong></p>" +
-      '<dl class="swx-now"><div class="swx-fact"><dt>Day read</dt><dd><p class="v">' + day(b.day) + ' UTC</p><p>The newest whole UTC day, which ended ' + esc(when(b.day_end)) +
-      ". The network posts a day's file after the day ends, so this reading is a day old.</p></dd></div>" +
+      '<dl class="swx-now"><div class="swx-fact"><dt>Day read</dt><dd><p class="v">' + day(b.day) + ' UTC</p><p>The newest whole UTC day, which ended ' + esc(when(b.day_end)) + ".</p></dd></div>" +
       '<div class="swx-fact"><dt>Hours below their usual range</dt><dd><p class="v">' + num(b.hours_below) + " of " + num(b.hours_read) +
-      "</p><p>Hours read, over all bands and region pairs. Usual range: the same hour on each of the 14 days before.</p></dd></div>" +
+      "</p><p>Usual range: the same hour on each of the 14 days before.</p></dd></div>" +
       '<div class="swx-fact"><dt>Receivers that decoded a beacon that day</dt><dd><p class="v">' + num(b.receivers) + "</p><p>" + num(b.decodes) + " decodes of the 18 beacons.</p></dd></div></dl>" +
       (rows.length ? table(["Band and path, beacons to receivers", "Hours below usual range, of hours read", "Heard in the hours read (usual)",
         "Hours that were below (UTC)"], rows, [1, 2]) +
-        '<p class="small">Heard: beacon transmissions decoded by at least one receiver in the receiving region, summed over the hours read; each beacon sends 20 an hour on each band. ' +
-        "Usual: the sum of each read hour's median over the 14 days before. An hour is named by the hour it began, so 09 is 09:00 to 10:00 UTC.</p>" : "") +
-      '<p class="small">' + esc(b.reading_note) + " " + esc(b.limits) + ' <a href="/methods#hf-beacons">How the count is made, and how it did on three large flares</a>. ' +
+        '<p class="small">An hour is named by the hour it began, so 09 is 09:00 to 10:00 UTC.</p>' : "") +
+      '<p class="small">' + 'A low count does not say why fewer transmissions were heard. Some beacons are off the air for long spells. <a href="/methods#hf-beacons">How the count is made, and how it did on three large flares</a>. ' +
       '<a href="/data/swx/hf-beacons.json">The day hour by hour</a>. ' + esc(b.credit) + ' (<a href="https://www.reversebeacon.net/raw_data/">Reverse Beacon Network</a>, ' +
       '<a href="https://www.ncdxf.org/beacon/">NCDXF beacons</a>). Counts are by band and region only; no receiver is named.</p>';
   }
