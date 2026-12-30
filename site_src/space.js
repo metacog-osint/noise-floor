@@ -8,7 +8,7 @@
      restarts from 0 at the top of every 3-hour window, so a reading there would look like a calm one.
    An effect line is quoted from the file word for word, and only while NOAA's live levels are the ones it was written
    at. When they differ the page shows NOAA's own description of the live level (/data/swx/scales.json, when the site
-   has it) or the file's line with its time. Shading and bar colours only tell observed, estimated and forecast apart;
+   has it) or the file's line with its time. Shading and bar colours only tell observed and forecast apart;
    the named dashed lines are NOAA's own thresholds.
    The page opens on four blocks drawn here (renderDay): what is observed now, NOAA's forecast with NASA's forecast
    CME arrivals, the effect lines, and the alerts and advisories. Observed and forecast are separate blocks. The
@@ -327,8 +327,8 @@
   function midnights(t0, t1) { var out = []; for (var t = Math.ceil(t0 / DAY) * DAY; t <= t1; t += DAY) out.push(t); return out; }
   function fileCredit() { return fileTime() === null ? "" : " Series from " + esc(fileFull()) + "."; }
 
-  // Kp by 3-hour window: the file's observed and estimated values, NOAA's live observed values over them, then
-  // NOAA's forecast for the windows that have neither
+  // Kp by 3-hour window: the file's observed values, NOAA's live observed values over them, then NOAA's forecast for the
+  // windows that have neither. Only files written before 30 Dec 2026 have rows of kind "estimated".
   function kpRows() {
     var by = {}, ix = (F && F.indices) || {};
     (ix.kp_forecast || []).forEach(function (r) { var t = ms(r.start); if (t !== null && num(r.kp) !== null) by[t] = { t: t, kp: +r.kp, kind: "forecast" }; });
@@ -346,13 +346,13 @@
     var fc = rows.filter(function (r) { return r.kind === "forecast"; }), t0 = rows[0].t, t1 = rows[rows.length - 1].t + H3;
     var issued = F && F.indices && ms(F.indices.kp_forecast_issued);
     var box = fillCard(c, "One bar for each 3-hour window." + (fc.length && issued ? " Forecast issued by NOAA " + esc(both(issued)) + "." : "") + fileCredit(),
-      [["box swx-k-obs", "Observed"], ["box swx-k-est", "Estimated: NOAA's preliminary value"], ["box swx-k-fc", "NOAA's forecast"],
+      [["box swx-k-obs", "Observed"], ["box swx-k-fc", "NOAA's forecast"],
        ["swx-k-ref", "G1 begins at Kp 5−, written 4.67 (line drawn at 5)"], ["swx-k-now", "Now"], ["box swx-k-band", "Shaded: forecast windows, not a level"]],
       table(["Window start", "Kp", "Kind"], rows.map(function (r) { return [esc(bothShort(r.t)), fx(r.kp, 2), esc(KIND[r.kind][1])]; }), [1], "kp-table"));
     var seen = rows.filter(function (r) { return r.kind !== "forecast"; }), mx = Math.max.apply(null, seen.map(function (r) { return r.kp; }).concat([0]));
     chart(box, {
       aria: "Bar chart of the planetary Kp index for each 3-hour window over the last 7 days" + (fc.length ? ", followed by NOAA's forecast" : "") +
-        ". The highest observed or estimated value is " + fx(mx, 2) + ". NOAA's G1 begins at Kp 5−, written 4.67.",
+        ". The highest observed value is " + fx(mx, 2) + ". NOAA's G1 begins at Kp 5−, written 4.67.",
       t0: t0, t1: t1, y0: 0, y1: 9, yTicks: KP_TICKS, yTitle: "Kp (0 to 9)", xTitle: "Day (UTC)", xTicks: dayTicks(t0, t1), vlines: midnights(t0, t1),
       bands: fc.length ? [{ t0: Math.max(fc[0].t, Math.min(Date.now(), t1)), t1: t1 }] : [], refs: [{ v: 5, label: "G1" }], now: Date.now(),
       bars: rows.map(function (r) { return { t0: r.t, t1: r.t + H3, v: r.kp, k: KIND[r.kind][0] }; }),
@@ -458,14 +458,15 @@
   }
   function levelMain(X, p) { return p.src === "old" || p.v === null ? "No current reading" : esc(scaleText(X, p.v)); }
   function lastLevel(X, p) { return p.src === "old" && p.v !== null ? "Last level: " + esc(scaleText(X, p.v)) + " at " + esc(bothShort(p.t)) + ", " + esc(ago(p.t)) + "." : ""; }
-  function forecastRows(X, fn) {           // NOAA's 3 forecast days: live scales file first, the file's copy otherwise
+  // NOAA's 3 forecast days: the file's copy of the 3-Day Forecast first, which covers each whole UTC day. NOAA's live
+  // scales file stands in when the file is old: it can leave out the part of today that has passed.
+  function forecastRows(X, fn) {
     var out = [];
-    if (N && N.scales && liveScaleTime() !== null && Date.now() - liveScaleTime() <= FRESH_MIN * 60000) {
-      ["1", "2", "3"].forEach(function (k) { var d = N.scales[k]; if (d && d.DateStamp && d[X]) out.push(fn(d.DateStamp, d[X], null)); });
-      if (out.length) return { rows: out, src: "read from NOAA SWPC just now" };
-    }
     if (F && !fileStale()) (((F.scales || {})[X] || {}).forecast || []).forEach(function (d) { if (d && d.day) out.push(fn(d.day, null, d)); });
-    return { rows: out, src: fileNote() };
+    if (out.length) return { rows: out, src: fileNote() };
+    if (N && N.scales && liveScaleTime() !== null && Date.now() - liveScaleTime() <= FRESH_MIN * 60000)
+      ["1", "2", "3"].forEach(function (k) { var d = N.scales[k]; if (d && d.DateStamp && d[X]) out.push(fn(d.DateStamp, d[X], null)); });
+    return { rows: out, src: out.length ? "read from NOAA SWPC just now" : fileNote() };
   }
   function pc(v) { return v === null ? "–" : v + "%"; }
 
@@ -485,7 +486,7 @@
     } else {
       usual = med === null ? fact("Usual level", "Not in the file", ["NOAA's G1 begins at Kp 5−, written 4.67."])
         : fact("Usual level", "Median Kp " + fx(med, 2) + " over the last 7 days", ["Worked out on this page from the " + seen.length +
-          " observed and estimated 3-hour values. Noisefloor's file has no longer-run usual level yet."]);
+          " observed 3-hour values. Noisefloor's file has no longer-run usual level yet."]);
     }
     var eff = effect("satcom", "Satellite links", "G", sc);
     if (F && F.effects && F.effects.gnss && (F.effects.gnss.rules || []).some(function (r) { return /^g/.test(r); })) eff += effect("gnss", "Satellite navigation", "G", sc);
@@ -704,20 +705,19 @@
       tile("S", "Solar radiation storms (S)", sc.S, [prot.v !== null ? valShort("Protons at 10 MeV and above", prot, function (v) { return flux(v) + " pfu"; }) : ""], "#radiation"));
     set("obs-high", high.length ? "Highest level in the last 24 hours: " + esc(high.join(" · ")) + "." : "");
   }
-  function forecastDays() {                // NOAA's 3 forecast days: live scales file first, the file's copy otherwise
+  function forecastDays() {                // NOAA's 3 forecast days, in forecastRows' order: the file, then the live scales file
     var days = [], by = {}, fileFc = function (X) { return F && !fileStale() ? (((F.scales || {})[X] || {}).forecast || []).filter(function (d) { return d && d.day; }) : []; };
-    var kp = {}; fileFc("G").forEach(function (d) { kp[d.day] = num(d.kp_max); });
-    if (N && N.scales && liveScaleTime() !== null && Date.now() - liveScaleTime() <= FRESH_MIN * 60000) {
-      ["1", "2", "3"].forEach(function (key) {
-        var d = N.scales[key];
-        if (d && d.DateStamp && (d.G || d.R || d.S)) days.push({ day: d.DateStamp, g: d.G ? num(d.G.Scale) : null, r12: d.R ? num(d.R.MinorProb) : null, r3: d.R ? num(d.R.MajorProb) : null, s1: d.S ? num(d.S.Prob) : null });
-      });
-      if (days.length) { days.forEach(function (d) { d.kp = kp[d.day] === undefined ? null : kp[d.day]; }); return { days: days, src: "read from NOAA SWPC just now" }; }
-    }
     function row(day) { return by[day] || (by[day] = { day: day, g: null, kp: null, r12: null, r3: null, s1: null }); }
     fileFc("G").forEach(function (d) { var r = row(d.day); r.g = num(d.max); r.kp = num(d.kp_max); });
     fileFc("R").forEach(function (d) { var r = row(d.day); r.r12 = num(d.p_r1_r2); r.r3 = num(d.p_r3_plus); });
     fileFc("S").forEach(function (d) { row(d.day).s1 = num(d.p_s1_plus); });
+    if (!Object.keys(by).length && N && N.scales && liveScaleTime() !== null && Date.now() - liveScaleTime() <= FRESH_MIN * 60000) {
+      ["1", "2", "3"].forEach(function (key) {
+        var d = N.scales[key];
+        if (d && d.DateStamp && (d.G || d.R || d.S)) days.push({ day: d.DateStamp, kp: null, g: d.G ? num(d.G.Scale) : null, r12: d.R ? num(d.R.MinorProb) : null, r3: d.R ? num(d.R.MajorProb) : null, s1: d.S ? num(d.S.Prob) : null });
+      });
+      return { days: days, src: "read from NOAA SWPC just now" };
+    }
     return { days: Object.keys(by).sort().map(function (key) { return by[key]; }), src: "from " + fileNote() };
   }
   function renderForecast() {

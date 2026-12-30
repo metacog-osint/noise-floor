@@ -25,7 +25,11 @@ Rules.
   Levels are NOAA's: scales.G/R/S come from NOAA's own scales file; when it is missing they are worked out from NOAA's
   thresholds (G1-G5 from Kp 5-, 6-, 7-, 8-, 9o = 4.67, 5.67, 6.67, 7.67, 9.0, as the 3-Day Forecast prints "4.67 (G1)";
   R1-R5 from flare class M1, M5, X1, X10, X20; S1-S5 from >= 10 MeV protons at 10, 100, 1,000, 10,000, 100,000 pfu).
-  A forecast is always under a key named forecast and never mixed with observed values.
+  A forecast is always under a key named forecast and never mixed with observed values. NOAA's Kp forecast file marks
+  the rest of the current UTC day "estimated", and those rows repeat the 3-Day Forecast's table, so they are forecasts
+  here. indices.kp_3h holds observed values only. NOAA's running estimate is scales.G.kp_estimated_now.
+  A forecast day is the whole UTC day, midnight to midnight: its highest Kp counts the windows that have ended too, its
+  G level is never below that Kp's level, and its R and S percentages are the 3-Day Forecast's own where it has the day.
   effects: one line each for gnss, hf, satcom and spacecraft, written by rule from the levels, following NOAA's scale
   descriptions (https://www.swpc.noaa.gov/noaa-scales-explanation, read 10 Dec 2026). They state what NOAA says a
   level does; they never say space weather caused anything measured elsewhere on this site.
@@ -423,18 +427,16 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
     # G: Kp
     kp_rows = [{"start": iso(ts(r["time_tag"])), "kp": float(r["Kp"]), "kind": "observed", "g": g_level(float(r["Kp"]))}
                for r in raw.get("kp") or [] if r.get("Kp") is not None]
-    seen = {r["start"] for r in kp_rows}
-    fut = []
-    for r in raw.get("kp_forecast") or []:
-        s, kind = iso(ts(r["time_tag"])), r.get("observed")
-        if kind == "estimated" and s not in seen and ts(r["time_tag"]) <= now:   # today's later windows are not estimates yet
-            kp_rows.append({"start": s, "kp": float(r["kp"]), "kind": "estimated", "g": g_level(float(r["kp"]))})
-        elif kind == "predicted":
-            fut.append({"start": s, "kp": float(r["kp"])})
+    # "estimated" rows are the forecast for the rest of today, never a reading (see Rules)
+    fut = [{"start": iso(ts(r["time_tag"])), "kp": float(r["kp"])} for r in raw.get("kp_forecast") or []
+           if r.get("observed") in ("estimated", "predicted") and r.get("kp") is not None]
     kp_rows.sort(key=lambda r: r["start"])
     kp_rows = [r for r in kp_rows if ts(r["start"]) >= now - timedelta(days=7, hours=3)]
     if fc3["kp"]:                                    # the 3-Day Forecast's own table wins where it has the window
         fut = [{"start": k, "kp": v} for k, v in sorted(fc3["kp"].items())] + [f for f in fut if f["start"] not in fc3["kp"]]
+    day_kp = {}                                      # every window of a forecast day, the ones that have ended too
+    for f in fut:
+        day_kp.setdefault(f["start"][:10], []).append(f["kp"])
     fut = sorted(({"start": f["start"], "kp": f["kp"], "g": g_level(f["kp"])} for f in fut if ts(f["start"]) + timedelta(hours=3) > now),
                  key=lambda f: f["start"])
     last_kp = kp_rows[-1] if kp_rows else None
@@ -446,12 +448,16 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
     g24 = nscale("-1", "G")
     if g24 is None and kp24:
         g24 = g_level(max(kp24))
-    gfc = []
+    gfc, ahead = [], []
     prob_issued, probs = parse_geomag_prob(raw.get("geomag"))
     for k, d in fdays:
-        vals = [f["kp"] for f in fut if f["start"][:10] == d]
-        gfc.append({"day": d, "max": nscale(k, "G") if nscale(k, "G") is not None else (g_level(max(vals)) if vals else None),
-                    "kp_max": max(vals) if vals else None, **probs.get(d, {})})
+        vals = day_kp.get(d) or []
+        top = max(vals) if len(vals) == 8 else None              # part of a day never stands for the day
+        left = [f["g"] for f in fut if f["start"][:10] == d]     # the windows still to come
+        # NOAA's scales file can read below its own table once the day's highest window has passed
+        gfc.append({"day": d, "max": max((n for n in (nscale(k, "G"), None if top is None else g_level(top)) if n is not None), default=None),
+                    "kp_max": top, **probs.get(d, {})})
+        ahead.append({"day": d, "max": max([nscale(k, "G") or 0] + left)})
     G = {"now": g_now, "text": scale_text("G", g_now) if g_now is not None else None,
          "kp": last_kp["kp"] if last_kp else None, "kp_kind": last_kp["kind"] if last_kp else None,
          "kp_window_end": iso(ts(last_kp["start"]) + timedelta(hours=3)) if last_kp else None,
@@ -478,8 +484,8 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
          "flare": fnow.get("current_class") if fnow else None, "flare_time": iso(ts(fnow["time_tag"])) if fnow else None,
          "flare_peak": {"class": peak["max_class"], "time": iso(ts(peak["max_time"]))} if peak else None,
          "max_24h": r24,
-         "forecast": [{"day": d, "p_r1_r2": prob(k, "R", "MinorProb") if prob(k, "R", "MinorProb") is not None else fc3["r1r2"].get(d),
-                       "p_r3_plus": prob(k, "R", "MajorProb") if prob(k, "R", "MajorProb") is not None else fc3["r3"].get(d)} for k, d in fdays]}
+         "forecast": [{"day": d, "p_r1_r2": fc3["r1r2"].get(d, prob(k, "R", "MinorProb")),
+                       "p_r3_plus": fc3["r3"].get(d, prob(k, "R", "MajorProb"))} for k, d in fdays]}
 
     # S: protons
     p10 = [r for r in raw.get("protons") or [] if r.get("energy") == ">=10 MeV" and r.get("flux") is not None]
@@ -494,7 +500,7 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
     S = {"now": s_now, "text": scale_text("S", s_now) if s_now is not None else None,
          "pfu_10mev": _num(pnow["flux"], 3) if pnow else None, "pfu_time": iso(ts(pnow["time_tag"])) if pnow else None,
          "max_24h": s24, "pfu_max_24h": _num(max(p24), 3) if p24 else None,
-         "forecast": [{"day": d, "p_s1_plus": prob(k, "S", "Prob") if prob(k, "S", "Prob") is not None else fc3["s1"].get(d)} for k, d in fdays]}
+         "forecast": [{"day": d, "p_s1_plus": fc3["s1"].get(d, prob(k, "S", "Prob"))} for k, d in fdays]}
     cur["scales"] = {"G": G, "R": R, "S": S, "noaa_updated": (f"{sc['0']['DateStamp']}T{sc['0']['TimeStamp']}Z" if sc.get("0") else None)}
 
     # indices
@@ -535,7 +541,7 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
                                        "electrons at 2 MeV and above against NOAA's alert level"}
     cur["episodes"] = SER.episodes(kp_rows, xr, pr)
     cur["episodes_rule"] = SER.RULE
-    cur["episodes_series"] = {"G": "kp" in raw or "kp_forecast" in raw, "R": "xrays" in raw, "S": "protons" in raw}
+    cur["episodes_series"] = {"G": "kp" in raw, "R": "xrays" in raw, "S": "protons" in raw}
 
     al = [alert_row(a) for a in raw.get("alerts") or [] if a.get("issue_datetime") and ts(a["issue_datetime"]) > now - timedelta(hours=72)]
     cur["alerts"] = sorted(al, key=lambda a: a["issued"], reverse=True)
@@ -552,7 +558,8 @@ def build(raw, meta, now, nowcast=None, nowcast_error=None, own=None, history=No
     cur["scintillation"] = sci
 
     stale = lambda name: _stale(name, raw, meta, now)   # noqa: E731
-    cur["effects"] = effects(cur["scales"], cur["particles"], any(stale(n) for n in ("scales", "kp", "flare_latest", "protons")),
+    # an effect line's "NOAA expects" looks ahead, so it leaves out the windows that have ended
+    cur["effects"] = effects(dict(cur["scales"], G=dict(G, forecast=ahead)), cur["particles"], any(stale(n) for n in ("scales", "kp", "flare_latest", "protons")),
                              None if adv_state else adv)
     if history:
         cur["usual"] = history.get("usual")

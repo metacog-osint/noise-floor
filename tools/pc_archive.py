@@ -16,7 +16,9 @@ Rule (18 Nov 2026): no program loses data. These kinds of Noisefloor data exist 
               navigation products in data/sentinel_gnss/raw/<year>/ (Copernicus open data, re-fetchable).
   baltico     daily copies of the Swedish Maritime Administration's Baltic warnings page and its parsed warnings
               (tools/notice_capture.py). The page states no terms, so new copies stay out of the public data repo.
-  sensors     DWD radar (not re-fetchable), the spoofing cache, and the Sentinel-6 and COSMIC-2 working grids.
+  sensors     DWD radar (not re-fetchable), the spoofing cache, the Sentinel-6 and COSMIC-2 working grids, and the
+              raw radiosonde files DWD sent on 16 to 18 December 2026 (418 files, 242 MB). DWD keeps them about two
+              days, so they cannot be fetched again.
   science     the day files this PC publishes to cygnss-data, smap-data and s1-data, which a remake replaces
               there; a second copy of each version (about 32 MB on 27 Nov 2026).
 
@@ -67,11 +69,13 @@ LANES = {
                     # kept in the Copernicus archive; the derived tables and raw/index.jsonl are kept.
                     "sentinel-gnss/raw/20*"]),
     "baltico": ([("baltico", "data/notices/baltico")], ["*.tmp", "*.partial"]),
-    # DWD radar cannot be fetched again; the others are costly to rebuild (23 Nov 2026; 7.1 GB first run).
+    # DWD radar and raw radiosonde files cannot be fetched again; the others are costly to rebuild (23 Nov 2026; 7.1 GB first run).
     "sensors": ([("radar", "data/radar"),
                  ("spoof-cache", "data/spoof_cache"),
                  ("s6rfi", "data/s6rfi"),
-                 ("cosmic2", "data/cosmic2")],
+                 ("cosmic2", "data/cosmic2"),
+                 ("dwd-sonde-raw", "data/cache/dwd_sonde/raw"),        # 17 Dec 2026
+                 ("dwd-sonde-raw18", "data/cache/dwd_sonde/raw18")],   # 16 and 18 Dec 2026
                 ["*.tmp", "*.partial", "*.lock"]),
     # The PC's other public releases are copied by the lanes above: nisar-data from private/nisar/public (nisar),
     # s6-data and cosmic2-data from data/s6rfi and data/cosmic2 (sensors).
@@ -87,6 +91,8 @@ OPTIONAL = {
     "data/vessels": "made by tools/vessels_build.py and tools/sanctions.py, run by hand",
     "data/radar": "made by tools/radar_spokes.py, run by hand",
     "data/spoof_cache": "a local working copy; the caches themselves live in a private release",
+    "data/cache/dwd_sonde/raw": "raw radiosonde files kept from December 2026; no daily tool writes them",
+    "data/cache/dwd_sonde/raw18": "raw radiosonde files kept from December 2026; no daily tool writes them",
     "data/s1rfi/global/daily": "tools/s1_daily.py writes no day file until 21 of its 28 window days are held",
 }
 
