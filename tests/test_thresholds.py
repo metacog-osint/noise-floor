@@ -46,6 +46,12 @@ def test_event_tier_cuts():
         assert len(ev) == 1 and ev[0]["tier"] == tier, (excess, ev)
 
 
+def test_event_near_major_mark():
+    for excess, near in ((19.9, False), (20.0, True), (24.9, True), (25.0, True), (30.0, True), (30.1, False), (9.0, False)):
+        ev = A.anomaly_events([_found(excess)])
+        assert ev[0]["near_mark"] is near, (excess, ev)
+
+
 def _anomalies(today, baseline=(1000, 100), days=A.BASE_MIN_DAYS):
     """anomalies() for one region-hour: `today` and `baseline` are (aircraft, gross-bad), capable left empty."""
     bdays = [f"2025-10-{d:02d}" for d in range(1, days + 1)]

@@ -243,6 +243,10 @@ def share(num, den):
     return round(num / den, 3) if den else None
 
 
+MAJOR_EXCESS = 25   # points of excess from which an event is major
+NEAR_MARK = 5       # points either side of MAJOR_EXCESS within which an event's tier is not firm
+
+
 def anomaly_events(found, hh=None):
     """Adjacent region-hours (ring 1, within one hour) on the same measure -> events, ranked by size x excess.
     hh (heavy_hours): adds heavy_share to gross events, the share of their live gross-bad aircraft that were A350/A380."""
@@ -255,7 +259,8 @@ def anomaly_events(found, hh=None):
                        "regions": len({f["region"] for f in g}), "region_hours": len(g), "peak_excess": round(ex, 1),
                        "peak_share": max(f["share"] for f in g),
                        "lat": round(sum(f["lat"] for f in g) / len(g), 2), "lon": round(sum(f["lon"] for f in g) / len(g), 2),
-                       "tier": "major" if ex >= 25 else "notable" if ex >= 10 else "minor",
+                       "tier": "major" if ex >= MAJOR_EXCESS else "notable" if ex >= 10 else "minor",
+                       "near_mark": abs(ex - MAJOR_EXCESS) <= NEAR_MARK,   # one aircraft could move it across the mark
                        "cells": sorted({f["region"] for f in g}),
                        "heavy_share": (share(sum(hh.get((f["region"], f["hour"]), [0, 0])[0] for f in g),
                                              sum(hh.get((f["region"], f["hour"]), [0, 0])[1] for f in g))
