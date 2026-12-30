@@ -47,12 +47,8 @@
   function none(why) { return '<p class="callout">No current reading. ' + esc(why) + "</p>"; }
   function head() { return '<h3 id="scint-ground-h">Measured S4 at ground stations (INGV eSWua)</h3>'; }
   function what() {
-    return '<p class="swx-what">A scintillation receiver on the ground tracks every navigation satellite in its sky and works out S4 for each one, minute by minute: ' +
-      "how strongly that one signal's strength flickered. The reading in each row is the highest S4 on any one satellite at 30° or more above the horizon, " +
-      "so it is that station's most disturbed line of sight; the median is what most of its satellites saw. These are measurements, shown one receiver at a time.</p>" +
-      '<p class="swx-what"><strong>One receiver is not a region.</strong> A receiver samples the ionosphere only along its own lines of sight, within about 550 km of the station, ' +
-      "and scintillation comes in patches tens to hundreds of kilometres across. A row says what that station measured. It says nothing about a place with no receiver, " +
-      "it is not drawn on a map as an area, and it is not compared with the modelled nowcast on this page.</p>";
+    return '<p class="swx-what">Each row is one receiver. The reading is the highest S4 on any one satellite in its sky, and the median is what most of its satellites saw. ' +
+      "Scintillation comes in patches, and a receiver sees only the ionosphere within about 550 km of it.</p>";
   }
   function table(headCells, rows, nums) {  // a long table opens in a ten-row window (tic-fold.js)
     return '<div class="tw swx-tw"><table data-tic-fold><thead><tr>' + headCells.map(function (h, i) {
@@ -105,14 +101,9 @@
       out += table(["Station", "Measured S4, newest (highest on one satellite)", "Highest measured S4 in the 24 hours before",
         "Satellite-minutes at 0.5 or more (0.8 or more)"],
         st.filter(Boolean).map(function (s) { return row(s, minutes); }), [3]);
-      out += '<p class="small">Newest reading: the ' + win + " one-minute records up to the time shown, with the median over every satellite in them; each S4 worked out over 60 seconds on the satellite's first frequency " +
-        "(GPS and GLONASS L1 C/A, Galileo E1, BeiDou B1), along the slant path to the satellite and not converted to vertical. " +
-        "Highest in the 24 hours before: among the minutes the receiver reported; hours with no report are not marked, so a low value does not show that those hours were quiet. " +
-        "Geostationary satellites are left out, because a fixed line of sight picks up steady reflections that read as S4. " +
-        "The 30° limit is Noisefloor's choice; the source applies none.</p>" +
-        '<p class="small">0.5 and 0.8 are the moderate and severe thresholds for amplitude scintillation of ICAO, the UN\'s civil aviation body. The last column counts the ' +
-        "satellite-minutes at or above them at that one receiver in the same 24 hours, as context for its own reading. A single such minute can be a reflection near the antenna (multipath) " +
-        "rather than the ionosphere, most often on a satellite near 30° elevation. The counts are not an ICAO advisory.</p>";
+      out += '<p class="small">ICAO, the UN\'s civil aviation body, sets 0.5 as the moderate threshold and 0.8 as the severe one. The last column counts satellite-minutes at or above them in the same 24 hours. ' +
+        "One such minute can be a reflection near the antenna, and hours with no report are not marked. These counts are not an ICAO advisory. " +
+        '<a href="/methods#ground-s4">How the stations are read</a>.</p>';
     }
     return out + credit(g);
   }

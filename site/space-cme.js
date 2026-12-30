@@ -70,12 +70,10 @@
   function openCard(f, B) {
     var t = ms(f.predicted_arrival), a = ms(f.earliest), b = ms(f.latest), subs = [];
     if (a !== null && b !== null) {
-      subs.push("<p>Forecast window: " + esc(whenShort(a)) + " to " + esc(whenShort(b)) + ", which is the forecast time plus or minus " + esc(f.spread_h) + " hours. " +
-        esc(B.spread_basis || "") + "</p>");
+      subs.push("<p>Forecast window: " + esc(whenShort(a)) + " to " + esc(whenShort(b)) + ", which is the forecast time plus or minus " + esc(f.spread_h) + " hours.</p>");
     }
     if (f.kp_range) {
-      subs.push("<p>Forecast strength if it arrives: " + esc(kpText(f.kp_range)) + ". " + esc(kpNote(f.kp_range)) + " The model does not know the CME's magnetic field, so NASA gives the highest Kp " +
-        "for three assumed directions of that field" + (kpAngles(f.kp_range) ? ": " + esc(kpAngles(f.kp_range)) : "") + ". At 180° the field points due south, the direction that disturbs Earth's field most.</p>");
+      subs.push("<p>Forecast strength if it arrives: " + esc(kpText(f.kp_range)) + ". " + esc(kpNote(f.kp_range)) + (kpAngles(f.kp_range) ? " By field direction: " + esc(kpAngles(f.kp_range)) + "." : "") + "</p>");
     }
     if (impactText(f.impact)) subs.push("<p>" + esc(impactText(f.impact)) + "</p>");
     if (cmeLine(f)) subs.push("<p>" + cmeLine(f) + "</p>");
@@ -153,8 +151,7 @@
         return (t === null ? esc(d.day) : esc(dayShort(new Date(t)))) + " " + esc(Math.round(d.speed_max_km_s)) + " km/s";
       }).join("; ") + ".</p>";
     }
-    h += '<p class="small">The run is a tool behind NOAA\'s forecast, not the forecast itself. NOAA\'s official forecast is its watches and its 3-day forecast: see ' +
-      '<a href="#notices">Alerts and advisories</a> and <a href="#geomagnetic">Geomagnetic activity</a> on this page. ' + link("https://www.swpc.noaa.gov/products/wsa-enlil-solar-wind-prediction", "NOAA's page for the model") + ".</p>";
+    h += '<p class="small">NOAA\'s official forecast is in its <a href="#notices">watches</a> and its 3-day forecast. ' + link("https://www.swpc.noaa.gov/products/wsa-enlil-solar-wind-prediction", "NOAA's page for the model") + ".</p>";
     return h;
   }
 
@@ -172,7 +169,8 @@
       } else {
         if (!fresh) h += "<p>Noisefloor last read NASA's catalogue at " + esc(when(read)) + ". A newer model run may exist; " + link(DONKI, "NASA's catalogue (DONKI)") + " shows its own.</p>";
         if (open.length) {
-          h += '<dl class="swx-now">' + open.map(function (f) { return openCard(f, B); }).join("") + "</dl>";
+          h += '<p class="swx-what">NASA states plus or minus ' + esc(open[0].spread_h || 7) + ' hours with each arrival time. The model does not know the direction of the magnetic field inside a CME, so NASA gives a Kp for three assumed directions. ' +
+            "At 180° the field points due south, which disturbs Earth's field most.</p>" + '<dl class="swx-now">' + open.map(function (f) { return openCard(f, B); }).join("") + "</dl>";
         } else {
           h += "<p>No forecast of a CME arrival at Earth is open in NASA's catalogue" + (fresh ? ", read at " + esc(when(read)) : " as last read") +
             ". That is a statement about one model's runs, not a forecast of quiet conditions.</p>";
@@ -190,10 +188,9 @@
       } else {
         h += "<p>No earlier forecast is held yet.</p>";
       }
-      h += "<p>" + esc(B.reading || "") + "</p>";
-      var src = B.reading_source;
-      if (src) h += '<p class="small">' + esc(src.paper || "") + ". " + esc(src.note || "") + " " + (src.read_from ? link(src.read_from, "The paper") + "." : "") + "</p>";
-      h += '<p class="small">This table is a list, not a score: Noisefloor computes no hit rate or average error for NASA\'s forecasts. ' +
+      h += '<p>Many forecast arrivals are never observed. In one published check of this model, 121 of 301 forecast arrivals were matched to an observed one within 30 hours, and the times were 10.4 hours off on average ' +
+        "(" + link("https://doi.org/10.1051/swsc/2018005", "Wold et al. 2018") + "). No arrival listed is not proof that nothing arrived.</p>";
+      h += '<p class="small">Noisefloor computes no score for NASA\'s forecasts. ' +
         (R ? link("/data/swx/cme-forecasts.json", "The kept record") + " holds every run of each forecast. " : "") + '<a href="/methods#cme-forecasts">How this part is produced</a>.</p>';
       h += "<h3>NOAA's model run</h3>" + noaaRun(B.noaa_model_run);
       h += '<p class="small">Other forecasts: research teams post theirs on the ' + link(BOARD, "CME Scoreboard") + " of NASA's Community Coordinated Modeling Center. Noisefloor shows none of them here.</p>";

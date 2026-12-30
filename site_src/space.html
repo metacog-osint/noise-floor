@@ -60,24 +60,25 @@
 <section id="scintillation" data-part-group="gnss" aria-labelledby="scint-h" data-part-summary="Flicker in satellite signals: a modelled S4 nowcast, with limb S4, ROTI and S4 measured at ground stations kept apart.">
 <h2 id="scint-h">Scintillation</h2>
 <p class="swx-what">Scintillation is rapid flicker in a satellite signal after it crosses disturbed patches of the ionosphere, the electrically charged upper atmosphere. S4 is an index of how strongly the signal's strength flickers, from 0 (steady) to about 1.</p>
+<div id="scint-ground"></div>
+<h3 id="scint-model-h">Modelled S4 nowcast</h3>
 <div id="scint-label"></div>
 <dl class="swx-now" id="scint-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
 <div id="scint-charts"></div>
 <div id="scint-more"></div>
-<div id="scint-ground"></div>
 <script defer src="/space-ground-s4.js"></script>
 </section>
 
 <section id="hf-radio" data-part-group="hf" aria-labelledby="hf-h" data-part-summary="Shortwave two ways, kept apart: absorption as NOAA's model computes it, and what receivers reported hearing.">
 <h2 id="hf-h">HF radio</h2>
-<p class="swx-what">HF radio (shortwave, 3 to 30 MHz) reaches past the horizon by bending back from the ionosphere. On the way it crosses the ionosphere's lowest layer, the D region, which absorbs some of the signal, and absorbs far more after a solar flare or during a proton storm. This part shows HF two ways and keeps them apart: what a NOAA model computes, and what receivers reported hearing. Neither is scored against the other.</p>
+<p class="swx-what">HF radio (shortwave, 3 to 30 MHz) reaches past the horizon by bending back from the ionosphere. The lowest layer of the ionosphere, the D region, absorbs some of the signal, and absorbs far more after a solar flare or during a proton storm.</p>
 <h3 id="hf-model-h">Modelled: absorption computed by NOAA's D-RAP model</h3>
 <div id="hf-model"><p class="small">Loading…</p></div>
 <h3 id="hf-obs-h">Observed: station pairs heard on WSPR</h3>
-<p class="swx-what">WSPR is a low-power beacon mode: amateur stations transmit a short coded signal on a schedule, and receivers around the world report each one they decode. A pair here is one fixed transmitter heard by one fixed receiver on one band. The table counts how many of the pairs usually heard in this hour of the day were heard in the hour just ended.</p>
+<p class="swx-what">Amateur stations send short WSPR signals on a schedule, and receivers around the world report each one they decode. A pair is one fixed transmitter heard by one fixed receiver on one band. The table gives the share of the usual pairs that were heard in the newest complete hour.</p>
 <div id="hf-obs"><p class="small">Loading…</p></div>
 <h3 id="hf-beacons-h">Observed: beacon transmissions heard, the day before</h3>
-<p class="swx-what">The NCDXF/IARU beacons are 18 fixed transmitters around the world. Each sends for ten seconds on five bands, 20 to 10 m, once every three minutes on a published schedule, so each makes 20 transmissions an hour on each band. Automatic receivers of the Reverse Beacon Network report each one they decode. The table counts, for the last whole UTC day, how many of one region's beacon transmissions were decoded in another region, in the hours when that path is usually heard.</p>
+<p class="swx-what">Eighteen NCDXF/IARU beacons send on a published schedule on five bands, and the receivers of the Reverse Beacon Network report each transmission they decode. The table covers the last whole UTC day, in the hours when each path is usually heard.</p>
 <div id="hf-beacons"><p class="small">Loading…</p></div>
 <script defer src="/space-hf.js"></script>
 </section>
@@ -102,9 +103,9 @@
 <div id="drag-body"><p class="small">Loading…</p></div>
 </section>
 
-<section id="radiation" data-part-group="aviation" aria-labelledby="rad-h" data-part-summary="Proton and electron flux at geostationary orbit, cosmic rays at the ground, and a modelled dose rate at flight altitudes.">
+<section id="radiation" data-part-group="aviation" aria-labelledby="rad-h" data-part-summary="Proton flux at geostationary orbit, cosmic rays at the ground, and a modelled dose rate at flight altitudes.">
 <h2 id="rad-h">Radiation</h2>
-<p class="swx-what">Energetic particles from the sun and in Earth's radiation belts, measured by NOAA's GOES weather satellites in geostationary orbit. Flux is given in pfu (particle flux units: particles per square centimetre per second per steradian). NOAA's S scale for solar radiation storms runs from S1 (minor) to S5 (extreme) and begins when protons with energies of 10 MeV and above reach 10 pfu. NOAA issues an alert when electrons at 2 MeV and above pass its alert level.</p>
+<p class="swx-what">NOAA's GOES satellites measure protons from the sun in geostationary orbit. NOAA's S scale for solar radiation storms runs from S1 (minor) to S5 (extreme) and begins when protons at 10 MeV and above reach 10 pfu (particles per square centimetre per second per steradian). High-energy electrons are in the part on <a href="#geostationary">geostationary orbit</a>.</p>
 <dl class="swx-now" id="rad-now"><div class="swx-fact"><dt>Level now</dt><dd class="small">Loading…</dd></div></dl>
 <div id="rad-more"></div>
 <div id="rad-charts"></div>
@@ -126,32 +127,21 @@
 
 <section id="cme-forecasts" data-part-group="forecasts" aria-labelledby="cme-h" data-part-summary="NASA's research model runs of when the shock of a coronal mass ejection (CME) will reach Earth, beside what was observed.">
 <h2 id="cme-h">Forecast CME arrivals</h2>
-<p class="swx-what">A coronal mass ejection (CME) is a cloud of charged gas and magnetic field thrown off the sun. One aimed at Earth takes about one to four days to cross, and the shock at its front can start a geomagnetic storm when it arrives. This part lists model forecasts of when that shock will reach Earth. Every arrival time here is a forecast from a NASA research model. It is not a measurement and it is not an official forecast: NOAA's official forecast is in its watches, under <a href="#notices">Alerts and advisories</a>.</p>
+<p class="swx-what">A coronal mass ejection (CME) is a cloud of charged gas and magnetic field thrown off the sun. One aimed at Earth takes about one to four days to cross, and the shock at its front can start a geomagnetic storm when it arrives. Every arrival time here is a forecast from a NASA research model. NOAA's official forecast is in its watches, under <a href="#notices">Alerts and advisories</a>.</p>
 <div id="cme-body"><p class="small">Loading…</p></div>
 <script defer src="/space-cme.js"></script>
 </section>
 
 <section id="howto" data-part-group="reading" class="howto" aria-labelledby="howto-h" data-part-summary="Where the values come from, what observed, modelled and forecast mean here, and the limits.">
 <h2 id="howto-h">How to read this page</h2>
-<p>Space weather can disturb satellite navigation, HF radio and satellites. This page shows its level now, so a reader can tell a disturbed day from an ordinary one. It does not say that space weather caused anything measured elsewhere on this site.</p>
+<p>This page shows the level of space weather now, so a reader can tell a disturbed day from an ordinary one. It does not say that space weather caused anything measured elsewhere on this site, or what it did to any satellite, receiver or flight.</p>
 <ul>
-  <li><strong>Parts of the page.</strong> The page opens on four things: what is observed now, NOAA's forecast, the effect lines, and the alerts and advisories. Each effect line has one measured reading under it when there is a current one, and a link to the part that holds the rest. Under the four is a list of the parts, grouped by what they affect: storms in Earth's magnetic field, satellite navigation, HF radio, satellites in orbit, aviation, then alerts, notices and forecasts, and history. A link in that list opens one part in full, with its explanation, charts and tables. Each part has its own address, so a link to it can be shared.</li>
-  <li><strong>Where the values come from.</strong> Your browser reads the levels, Kp, the X-ray flare class, proton and electron flux and the solar wind straight from <a href="https://www.swpc.noaa.gov/">NOAA's Space Weather Prediction Center</a> when the page opens, and again every five minutes. The charts, the forecasts and the effect lines come from a file Noisefloor builds from the same NOAA feeds each time the site is updated. Every value carries its own time, in UTC with your time zone beside it.</li>
-  <li><strong>No current reading.</strong> If NOAA can't be read and Noisefloor's file is more than three hours old, the page says there is no current reading. It never shows an old value as a quiet one.</li>
-  <li><strong>The levels are NOAA's.</strong> G (geomagnetic storms), R (radio blackouts) and S (solar radiation storms) are <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's Space Weather Scales</a>, each from 1 (minor) to 5 (extreme). Below level 1 the page writes "G0, below G1".</li>
-  <li><strong>Observed and forecast.</strong> An observed Kp is NOAA's value for a 3-hour window that has closed. Every later window shows NOAA's forecast. The largest Kp forecast for a day covers the whole UTC day, including the windows that have already passed. A forecast is NOAA's, is always marked as a forecast, and is never mixed with measured values. Noisefloor makes no forecast of its own.</li>
-  <li><strong>Effect lines.</strong> "What NOAA says this level does" quotes a line that Noisefloor writes by fixed rules from NOAA's scale descriptions, shortened. If NOAA's level has changed since the line was written, the page shows NOAA's own description of the new level, or the older line with its time. <a href="/methods#space-weather-effects">How the lines are produced</a>.</li>
-  <li><strong>Usual level.</strong> Where Noisefloor's file carries a long-run usual level, the page shows it. Where it doesn't, the page works out a median from the days the file holds and says so, or gives NOAA's threshold instead.</li>
-  <li><strong>Modelled and measured scintillation.</strong> The S4 nowcast is the output of a European Space Agency model, not a measurement. Limb S4 comes from the COSMIC-2 satellites, which track GPS signals that skim the edge of the atmosphere. ROTI comes from ground stations, and tracks how unevenly the ionosphere's electron content (TEC) is changing overhead. Both are measurements, of different things, so neither is read against S4 alert levels.</li>
-  <li><strong>Modelled and observed HF.</strong> D-RAP is a NOAA model: it computes absorption from the sun's X-rays and protons as satellites measure them, and has no radio receiver in it. The WSPR table is a count of what receivers reported hearing, and so is the beacon table, which is a day old and rests on 18 transmitters. A low count can come from absorption, from a band that closed for another reason, or from stations that were off the air, and the count alone cannot tell which. The page shows the two side by side and does not grade the model with the count. <a href="/methods#hf-observed">How the count is made</a>.</li>
-  <li><strong>Radiation at the ground and at flight altitudes.</strong> Four ground neutron monitors measure cosmic rays: Oulu in Finland, Dome C and the South Pole in Antarctica, and Thule in Greenland. Each is shown as a percent of its own usual level; these are count rates, not doses. NAIRAS is a NASA model of the dose rate in the atmosphere, and its figure is a model output, shown for scale beside ICAO's radiation advisories. Neither is health advice or flight advice. <a href="/methods#space-weather-radiation">How the values and the two labels are produced</a>.</li>
-  <li><strong>Forecast CME arrivals.</strong> These are runs of a research model, WSA-ENLIL+Cone, by NASA's Moon to Mars Space Weather Analysis Office. NASA states plus or minus 7 hours with each arrival time, and many forecast arrivals are never observed. An observed shock comes from NASA's catalogue of events and is shown beside the forecast, never in its place. Noisefloor makes no forecast of its own and does not score NASA's. <a href="/methods#cme-forecasts">How this part is produced</a>.</li>
-  <li><strong>Other geomagnetic indices.</strong> Hp30, Dst, the polar cap index, Canada's zone levels, Finland's R-index and the USGS observatories come from their own institutes. They are provisional, and each has its own scale. USGS publishes Dst in two versions. When one of them jumps and the other does not, the page reads the other and says so. <a href="/methods#space-weather-regional">How that part is produced</a>.</li>
-  <li><strong>Aurora and the electric field at the ground.</strong> Both are outputs of NOAA models. The first is not a sighting of aurora. The second is not a measured field and not a current in any power line. <a href="/methods#aurora-geoelectric">What is published from each</a>.</li>
-  <li><strong>Geostationary orbit and satellite drag.</strong> These parts describe the surroundings satellites fly through: what was measured and, apart from it, what is forecast or modelled. Neither says that anything happened to a satellite.</li>
-  <li><strong>Charts.</strong> A named dashed line is one of NOAA's own thresholds: Kp 5 for G1 (which begins at Kp 5−, written 4.67), 10 pfu of protons for S1, and NOAA's electron alert level. Shading and bar colours only tell observed and forecast values apart; they are not alert levels. Each chart has its values in a table beneath it.</li>
-  <li><strong>Limits.</strong> NOAA's scale descriptions say what a level can do in general. This page does not say what space weather did to any particular satellite, receiver or flight.</li>
-  <li><strong>Credits.</strong> NOAA Space Weather Prediction Center data is a US Government work in the public domain. The scintillation nowcast carries the European Space Agency's credit beside it. The file behind this page is open for other sites to read: <a href="/data/swx/current.json">current.json</a>.</li>
+  <li><strong>Where the values come from.</strong> Your browser reads the levels, Kp, the flare class, particle flux and the solar wind from <a href="https://www.swpc.noaa.gov/">NOAA's Space Weather Prediction Center</a> every five minutes. The rest comes from <a href="/data/swx/current.json">a file that Noisefloor builds</a> at each update. Every value carries its own time.</li>
+  <li><strong>No current reading.</strong> A value that is missing or too old reads "No current reading". The page never shows an old value as a quiet one.</li>
+  <li><strong>The levels.</strong> G, R and S are <a href="https://www.spaceweather.gov/noaa-scales-explanation">NOAA's Space Weather Scales</a>, from 1 (minor) to 5 (extreme). The effect lines shorten NOAA's own descriptions (<a href="/methods#space-weather-effects">how they are produced</a>).</li>
+  <li><strong>Observed, modelled and forecast.</strong> Each value is labelled as one of the three, and they are never mixed. Noisefloor makes no forecast of its own.</li>
+  <li><strong>Charts.</strong> A named dashed line is a threshold or a usual level. Shading and bar colours are not alert levels. Each chart has its values in a table beneath it.</li>
+  <li><strong>Credits.</strong> NOAA's data is in the public domain. Other sources are credited in the part that uses them, and <a href="/methods">Methods</a> explains how each part is produced.</li>
 </ul>
 </section>
 

@@ -80,17 +80,15 @@
   function measured(nm, fileOld) {
     var st = nm.stations || [], g = nm.possible_gle || {}, fd = nm.forbush_decrease || {};
     var h = '<h3 id="rad-ground-h">Cosmic rays at the ground (measured)</h3>' +
-      '<p class="swx-what">A neutron monitor is a ground instrument that counts the particles cosmic rays make when they strike the air above it. ' +
-      "Its count rate rises for minutes to hours when the sun sends out protons energetic enough to reach the ground, which is rare and is called a ground level enhancement (GLE). " +
-      "It falls for days after a solar eruption has swept past Earth, which is called a Forbush decrease. Each station is given as a percent of its own usual level, " +
+      '<p class="swx-what">A neutron monitor counts the particles that cosmic rays make when they strike the air above it. Each station is given as a percent of its own usual level, ' +
       "the middle value of its last 27 days. A count rate is not a radiation dose.</p>";
     h += '<dl class="swx-now">' + st.map(function (s) { return stationFact(s, fileOld); }).join("");
     var gMain = fileOld || g.flag === null || g.flag === undefined ? (g.events && g.events.length && !fileOld ? "Not yet judged" : "No current reading") : g.flag ? "Possible ground level enhancement" : "None";
     h += fact("Rise at two or more stations at once (possible GLE)", gMain, [fileOld ? "" : withZone(g.text || ""),
-      "Labelled only when two or more stations rise together, one of them near sea level, and NOAA's GOES satellites measure protons at 100 MeV and above at 1 pfu or more around the same time. One station alone is never labelled. The label is Noisefloor's own, not a confirmed event."]);
+      "Such a rise, called a ground level enhancement (GLE), means that protons from the sun are reaching the ground. This is Noisefloor's own label, and it does not confirm an event."]);
     var fMain = fileOld || fd.flag === null || fd.flag === undefined ? "No current reading" : fd.flag ? "Forbush decrease" : fd.state ? "A decrease under way" : "None";
     h += fact("Lasting drop (Forbush decrease)", fMain, [fileOld ? "" : withZone(fd.text || ""),
-      "Labelled when two or more stations have each been 3% or more below their usual level for 2 days or more. It is a drop in cosmic rays, not a rise in radiation."]);
+      "Cosmic rays drop for days after a solar eruption sweeps past Earth."]);
     return h + "</dl>";
   }
   function daily(series) {                 // [{t, v}] hourly -> UTC-day means for the table
@@ -161,9 +159,8 @@
     var at = function (km) { return rows.filter(function (r) { return r.alt_km === km; })[0] || null; };
     var r11 = at(11), lv = dose.icao_levels || {};
     var h = '<h3 id="rad-dose-h">Dose rate at flight altitudes (modelled)</h3>' +
-      '<p class="swx-what">NAIRAS is a NASA computer model of the radiation that cosmic rays and solar particles produce in the atmosphere. Each hour it gives an effective dose rate, ' +
-      "in microsieverts per hour (µSv/h), for every point of the globe at several altitudes. Noisefloor shows only the model's highest value anywhere on the globe at each altitude. " +
-      "It is a model output: nothing here measures dose, and it is not the dose on any flight.</p>";
+      '<p class="swx-what">NAIRAS is a NASA computer model of the radiation that cosmic rays and solar particles make in the atmosphere, in microsieverts per hour (µSv/h). ' +
+      "Noisefloor shows the model's highest value anywhere on the globe, which is not the dose on any flight.</p>";
     h += '<dl class="swx-now">';
     if (old) {
       h += fact("Modelled highest dose rate at 11 km (about 36,000 ft)", "No current reading",
@@ -171,13 +168,13 @@
           "NASA's file for the model could not be read this time.", "Modelled, not measured."]);
     } else {
       h += fact("Modelled highest dose rate at 11 km (about 36,000 ft)", r11 ? r11.usv_h.toFixed(1) + " µSv/h" : "–",
-        ["Model hour " + esc(whenShort(tv)) + ", " + esc(ago(tv)) + ". The highest value anywhere on the globe, which in calm conditions is near the poles.", "Modelled, not measured."]);
+        ["Model hour " + esc(whenShort(tv)) + ", " + esc(ago(tv)) + ".", "Modelled, not measured."]);
     }
     var inForce = adv && adv.listing_read ? (adv.in_force || []) : null;
     h += fact("ICAO radiation advisory", fileOld || inForce === null ? "Not read" : inForce.length ? inForce.length + " in force" : "None in force",
       [inForce && inForce.length ? 'Listed under <a href="#notices">Alerts and advisories</a> above: ' + esc(inForce.join(", ")) + "." : "",
-        "ICAO is the UN's civil aviation body. Its space weather centres issue a radiation advisory when they judge the dose rate at flight levels has reached " +
-        esc(lv.moderate_usv_h || 30) + " µSv/h (moderate) or " + esc(lv.severe_usv_h || 80) + " µSv/h (severe). The advisory is the centre's own statement. A model value is not an advisory."]);
+        "ICAO's space weather centres issue one when they judge that the dose rate at flight levels has reached " +
+        esc(lv.moderate_usv_h || 30) + " µSv/h (moderate) or " + esc(lv.severe_usv_h || 80) + " µSv/h (severe). A model value is not an advisory."]);
     h += "</dl>";
     if (!old) {
       h += '<details class="table-view"><summary>Show the model\'s value at each altitude</summary>' + table(["Altitude", "Modelled highest effective dose rate, µSv/h", "Within the flight levels ICAO's moderate level is issued for (FL250 to FL460)"],
@@ -201,8 +198,8 @@
     var html = measured(nm, fileOld) + '<div class="chart-card" id="rad-nm-card"><h3>Neutron monitor count rates, hour by hour</h3>' +
       '<p class="sub"></p><div class="chart"></div><div class="chart-legend"></div><details class="table-view"><summary>Show these values as a table</summary><div class="swx-table"></div></details></div>' +
       modelled(dose, rad.icao_radiation_advisories, fileOld) +
-      '<p class="callout"><strong>Not health advice and not flight advice.</strong> The count rates are unchecked real-time measurements at a few ground stations. The dose figures are research model output, ' +
-      "not a dose anyone received. For a flight, the airline and the aviation authority are the source; for health, a doctor or a radiation protection authority.</p>" +
+      '<p class="callout"><strong>Not health advice and not flight advice.</strong> The count rates are unchecked, and the dose figures come from a research model. ' +
+      "For a flight, ask the airline or the aviation authority. For health, ask a doctor or a radiation protection authority.</p>" +
       '<p class="small">Noisefloor\'s file, written ' + esc(ago(gen)) + ", at " + esc(when(gen)) + ". " +
       (nm.stations || []).filter(function (s) { return s.source !== "nmdb-nest"; }).map(function (s) { return esc(s.credit || ""); }).filter(Boolean).join(". ") + ". " +
       (nmdb ? esc(nmdb.credit || "") + " " + esc(nmdb.conditions || "") + " " : "") +
