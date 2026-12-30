@@ -406,6 +406,7 @@ def build(board, days, now=None, milair=None, sea=None):
                    " (10 to 25 points over the same hour's usual share): above its own baseline but below the major "
                    "grade, so sent as routine. Noisefloor's validation reads majors first."),
                 f"Between {span['start'][11:16]} and {span['last'][11:13]}:59 UTC on {plain_day(eday)}." if span else "",
+                "Close to the major mark: one aircraft more or fewer could change its grade." if e.get("near_mark") else "",
                 (f"Its highest region-hour had severe GPS error (worse than 93 m) in {e['peak']:g}% of "
                  f"aircraft-cell-hours, and its largest rise over a region's usual share for that hour was "
                  f"{e['excess']:g} points." if e.get("peak") is not None and e.get("excess") is not None else ""),

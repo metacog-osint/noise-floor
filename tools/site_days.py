@@ -89,7 +89,8 @@ def events(day, anomalies, bursts, sbas):
         out["anomalies"].append({"m": MEASURE[e["measure"]], "tier": e["tier"], "h0": e["start_hour"], "h1": e["end_hour"],
                                  "regions": e["regions"], "rh": e["region_hours"], "peak": e["peak_share"],
                                  "excess": e["peak_excess"], "lat": e["lat"], "lon": e["lon"], "cells": e.get("cells", []),
-                                 "hs": e.get("heavy_share"), **({"n": n} if n else {})})
+                                 "hs": e.get("heavy_share"), **({"n": n} if n else {}),
+                                 **({"near_mark": True} if e.get("near_mark") else {})})
     for e in bursts.get("events") or []:
         out["bursts"].append({"t0": e["start"], "t1": e["end"], "peak": e["peak_aircraft"], "regions": e["regions"],
                               "lat": e["lat"], "lon": e["lon"], "cells": e.get("cells", []), "hs": e.get("heavy_share")})
@@ -399,6 +400,7 @@ def day_summary(d, prior, ev, places):
             items.append(f'<li><a href="{escape(url)}">{TIER.get(e["tier"], e["tier"])}: {e["peak"]:.0f}% of aircraft degraded '
                          + (escape(near) if near else f"around {ll2(e['lat'], e['lon'])}") + "</a>, "
                          f'{e["h0"]:02d}:00–{e["h1"]:02d}:59 UTC, {e["excess"]:.0f} points above usual'
+                         + (", close to the major mark" if e.get("near_mark") else "")
                          + (f"; {hs * 100:.0f}% of the degraded aircraft were A350s or A380s" if hs is not None and hs >= 0.5 else "")
                          + (f"; fits announced test {escape(e['test'])}" if e.get("test") else "") + ".</li>")
         if items:

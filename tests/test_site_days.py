@@ -86,9 +86,9 @@ def main():
         # event files: anomaly and burst events carry their regions; SBAS hours merge into runs
         an = {"baseline_days": ["d"] * 14, "events": [
             {"measure": "gross", "tier": "major", "start_hour": 3, "end_hour": 5, "regions": 2, "region_hours": 4,
-             "peak_share": 40.0, "peak_excess": 35.0, "lat": 59.1, "lon": 28.1, "cells": ["r1", "r2"]},
+             "peak_share": 40.0, "peak_excess": 35.0, "lat": 59.1, "lon": 28.1, "cells": ["r1", "r2"], "near_mark": False},
             {"measure": "capable_10m", "tier": "minor", "start_hour": 7, "end_hour": 7, "regions": 1, "region_hours": 1,
-             "peak_share": 20.0, "peak_excess": 9.0, "lat": 10.0, "lon": 78.0}]}
+             "peak_share": 20.0, "peak_excess": 9.0, "lat": 10.0, "lon": 78.0, "near_mark": True}]}
         bu = {"events": [{"start": "13:11Z", "end": "13:19Z", "peak_aircraft": 15, "lat": 57.9, "lon": 19.2, "detections": 3,
                           "regions": 2, "basis": "prior 14 days, same 15-min slot", "cells": ["r3"]}]}
         sb = {"areas": {"EGNOS (Europe)": {"hours": [None, {"hour": 1, "state": "outage"}, {"hour": 2, "state": "outage"},
@@ -102,6 +102,7 @@ def main():
         assert ev["anomalies"][0] == {"m": "jam", "tier": "major", "h0": 3, "h1": 5, "regions": 2, "rh": 4, "peak": 40.0,
                                       "excess": 35.0, "lat": 59.1, "lon": 28.1, "cells": ["r1", "r2"], "hs": None}, ev["anomalies"][0]
         assert ev["anomalies"][1]["m"] == "acc" and ev["anomalies"][1]["cells"] == []
+        assert ev["anomalies"][1]["near_mark"] is True   # carried only when true
         contracts.check("events-day", ev)
         assert ev["bursts"] == [{"t0": "13:11Z", "t1": "13:19Z", "peak": 15, "regions": 2, "lat": 57.9, "lon": 19.2, "cells": ["r3"], "hs": None}]
         assert ev["sbas"] == [{"area": "EGNOS (Europe)", "start": 1, "end": 2, "state": "outage"},

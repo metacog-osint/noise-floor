@@ -1563,6 +1563,7 @@
     {"name": "anomalies[].hs", "type": "number", "unit": null, "what": "share of A350s and A380s among the aircraft affected, or null"},
     {"name": "anomalies[].n", "type": "integer", "unit": "aircraft", "what": "aircraft behind the reading"},
     {"name": "anomalies[].where", "type": "string", "unit": null, "what": "place in words"},
+    {"name": "anomalies[].near_mark", "type": "boolean", "unit": null, "what": "true when the excess is within 5 points of the 25-point major mark, and absent otherwise", "optional": true},
     {"name": "bursts", "type": "list", "unit": null, "what": "one object per burst"},
     {"name": "bursts[].t0", "type": "string", "unit": "UTC", "what": "start, HH:MMZ"},
     {"name": "bursts[].t1", "type": "string", "unit": "UTC", "what": "end, HH:MMZ"},

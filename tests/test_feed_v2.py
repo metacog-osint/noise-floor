@@ -146,6 +146,11 @@ def event_tiers():
     assert len(ev) == 9, len(ev)
     assert [p["tier"] for p in ev] == ["anomaly"] * 2 + ["routine"] * 7
     assert "below the major grade" in ev[5]["summary"] and "below" not in ev[0]["summary"]
+    assert not [p for p in ev if "Close to the major mark" in p["summary"]]
+    evs[0]["near_mark"] = True
+    flagged = [f["properties"]["summary"] for f in feed_v2.build(board, [], now=datetime(2026, 11, 14, 6, 0, tzinfo=timezone.utc))["features"]
+               if f["properties"]["id"].startswith("noisefloor-event-")]
+    assert "Close to the major mark" in flagged[0] and "Close to" not in flagged[1]
 
 
 def country_tags():

@@ -471,7 +471,8 @@ def top_events(site, day, places):
                          "near_kind": kind, "near_ref": ref,
                          "where": places.where(e["lat"], e["lon"], e.get("cells") or [], event=True),
                          **places.label(e["lat"], e["lon"], e.get("cells") or [], event=True), "aircraft": e.get("n"),
-                         "cells": e.get("cells") or [], "heavy_share": e.get("hs"), "test": e.get("test")})
+                         "cells": e.get("cells") or [], "heavy_share": e.get("hs"), "test": e.get("test"),
+                         **({"near_mark": True} if e.get("near_mark") else {})})
     try:                                # calibration flags where an event lies (tools/feeder_coverage.py)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import feeder_coverage as C

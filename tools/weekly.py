@@ -138,6 +138,7 @@ def draft(end):
             near = places.near(e["lat"], e["lon"])
             lines.append(f"- {day}, {e['h0']:02d}:00–{e['h1']:02d}:59Z: {e['peak']:.0f}% degraded around {ll(e['lat'], e['lon'])}"
                          + (f" (near {near})" if near else "") + f", {e['excess']:.0f} points above usual{hs}"
+                         + (", close to the major mark" if e.get("near_mark") else "")
                          + (f"; fits announced test {e['test']}" if e.get("test") else ""))
         lines.append("")
     if loss:

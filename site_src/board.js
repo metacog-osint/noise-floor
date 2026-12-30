@@ -211,7 +211,8 @@
         var where = e.label_where ? e.label_where.charAt(0).toUpperCase() + e.label_where.slice(1) : e.where ? e.where.charAt(0).toUpperCase() + e.where.slice(1) : e.near ? (e.near_kind === "country" || e.near_kind === "sea" ? "In " + e.near + (e.near_ref ? ", " + e.near_ref : "") : "Near " + e.near) : Math.abs(e.lat).toFixed(1) + "°" + (e.lat >= 0 ? "N" : "S") + " " + Math.abs(e.lon).toFixed(1) + "°" + (e.lon >= 0 ? "E" : "W");
         return '<li><span class="tier"><i style="background: var(--ramp-' + k + ')"></i>' + tier + '</span><span class="where"><a href="' + mapHref(te.day, e.lat, e.lon) + '">' +
           esc(where) + '</a></span><span class="what">' + Math.round(e.peak) + "% of aircraft" + (bad != null ? " (" + n(bad) + " of " + n(e.aircraft) + ")" : "") + "</span>" +
-          '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC" + esc(localHours(te.day, e.h0, e.h1)) + "</span>" + (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") +
+          '<span class="when">' + pad(e.h0) + ":00–" + pad(e.h1) + ":59 UTC" + esc(localHours(te.day, e.h0, e.h1)) + "</span>" + (e.near_mark ? '<span class="note">Close to the major mark: one aircraft more or fewer could change its grade</span>' : "") +
+          (e.test ? '<span class="note">Fits announced test ' + esc(e.test) + "</span>" : "") +
           (window.SwxHours ? '<span class="note swx" data-swx-day="' + esc(te.day) + '" data-swx-h0="' + (+e.h0) + '" data-swx-h1="' + (+e.h1) + '" data-swx-short data-swx-nolink></span>' : "") + "</li>";
       }).join("") : '<li class="loading">No major or notable event that day.</li>');
       if (window.SwxHours && evs.length && $("ev-swx-line")) spaceWeather(te.day);
