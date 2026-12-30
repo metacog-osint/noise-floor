@@ -107,7 +107,7 @@ listing = {"pnt-data-2026-12": [[f"{x}.map.json", 700, f"{x[:8]}{int(x[8:]) + 1:
 site = {f"/data/gnss/{x}.json": 9 for x in day} | {"/data/board.json": 70, "/feeds/country/fi.xml": 3}
 b = {"freshness_layers": [{"key": "aircraft", "name": "Aircraft", "newest": "2026-12-22", "unit": "days", "allowed": 2,
                            "age": 1, "state": "ok"}]}
-cat = C.build(DEFS, listing, site, b, NOW)
+cat = C.build({**DEFS, "remade_to": {}}, listing, site, b, NOW)
 assert C.schema_errors(cat, SCHEMA) == [], C.schema_errors(cat, SCHEMA)[:5]
 assert cat["uncatalogued"] == [], cat["uncatalogued"]
 by = {d["id"]: d for d in cat["datasets"]}
@@ -117,6 +117,11 @@ assert m["newest"] == {"url": C.DOWNLOAD + "/pnt-data-2026-12/2026-12-22.map.jso
 assert (m["first_day"], m["last_day"], m["days_missing"], m["missing"]) == ("2026-12-01", "2026-12-22", 1, ["2026-12-05"])
 assert m["usual_publish"]["usual_time_utc"] == "04:30" and m["usual_publish"]["hours_after_day_end_median"] == 4.5
 assert m["usual_publish"]["days_measured"] == 21 and m["freshness"]["state"] == "ok"
+# days uploaded again as a whole say nothing about the usual time: only the days after them count, once there are five
+for to, n in (("2026-12-10", 12), ("2026-12-20", None)):
+    again = C.build({**DEFS, "remade_to": {"pnt-data-{month}": to}}, listing, site, b, NOW)["datasets"]
+    u = next(d for d in again if d["id"] == "aircraft-map")["usual_publish"]
+    assert (u and u["days_measured"]) == n, (to, u)
 assert by["aircraft-map-site"]["usual_publish"] is None and by["aircraft-map-site"]["newest"]["url"].endswith("/data/gnss/2026-12-22.json")
 assert by["sonde"]["files"] == 0 and by["sonde"]["newest"] is None and by["sonde"]["first_day"] is None
 assert by["igra-history"]["newest"]["day"] is None

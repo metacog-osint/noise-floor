@@ -76,7 +76,7 @@ MILAIR_SKIP = {"gulf", "levant", "black-sea", "baltic", "korea"}    # interferen
 
 RAW = ["cells_3", "cells_5", "regions_covered", "regions_thin", "aircraft", "severe", "cells_jam", "regions_jam",
        "anom_severe", "anom_accuracy", "spoof_hours", "spoof_checked", "spoof_cells", "spoof_max",
-       "loss_heard", "loss_mlat_only", "loss_mlat_any"]
+       "loss_heard", "loss_mlat_only", "loss_mlat_any", "unknown"]
 I = {k: i for i, k in enumerate(RAW)}
 
 COLUMNS = {   # name: (unit, meaning)
@@ -89,12 +89,16 @@ COLUMNS = {   # name: (unit, meaning)
     "regions_covered": ("H3 res-2 regions", "the area's regions that read covered (tools/feeder_coverage.py)"),
     "regions_thin": ("H3 res-2 regions", "the area's regions that read thin"),
     "regions_not_covered": ("H3 res-2 regions", "the area's regions that read not covered"),
-    "aircraft_cells": ("aircraft-cells", "aircraft heard, each counted once in every cell it crossed that day; cells with "
+    "aircraft_cells": ("aircraft-cells", "aircraft graded, each counted once in every cell it crossed that day; cells with "
                        "under 3 aircraft are not in the source file, so an empty area is null, not zero"),
     "severe_aircraft_cells": ("aircraft-cells", "of those, with severe GPS error (worse than 93 m)"),
     "severe_share_pct": ("%", f"severe_aircraft_cells / aircraft_cells; null under {MIN_SAMPLE} aircraft-cells and where "
                          "not covered. Aircraft that stop sending a position drop out of both, so it reads low under "
                          "strong jamming: read no_position_share_pct beside it"),
+    "unknown_aircraft_cells": ("aircraft-cells", "aircraft heard in the same cells that sent no accuracy reading within a minute "
+                               "of any report there, so they are neither good nor bad and are not in aircraft_cells"),
+    "unknown_share_pct": ("%", "unknown_aircraft_cells / (aircraft_cells + unknown_aircraft_cells): where it is high, "
+                          f"severe_share_pct rests on fewer aircraft than were heard; null under {MIN_SAMPLE} aircraft-cells"),
     "severe_share_median30_pct": ("%", f"median of severe_share_pct on the {USUAL_DAYS} days before, from {USUAL_MIN} or "
                                   "more days with a share"),
     "median30_days": ("days", "days behind that median"),
@@ -413,6 +417,11 @@ def day_counts(areas, folder, day):
     own = np.bincount(a.pair_of, weights=jam[a.pos], minlength=len(a.pair_area)) > 0
     raw[I["regions_jam"]] = np.bincount(a.pair_area, weights=own & (rj[a.pair_region] >= JAM_CELLS), minlength=a.n)
     meta["world_aircraft_cells"] = int(n.sum())
+    if "unknown" in m["cols"]:
+        iu, unk = m["cols"].index("unknown"), np.zeros(nc)
+        unk[p] = [c[iu] for c in m["cells"]]
+        raw[I["unknown"]] = a.sum(unk)
+        have.append("unknown")
 
     an = _json(os.path.join(folder, f"{day}.anomalies.json"))
     hours = {}
@@ -488,6 +497,10 @@ def values(counts, k, size, n_regions):
                cells_jamming_scale=nz(g("cells_jam")), regions_jamming_scale=nz(g("regions_jam")))
     if seen and g("aircraft") >= MIN_SAMPLE:
         out["severe_share_pct"] = pct(g("severe"), g("aircraft"))
+    if "unknown" in have:
+        out["unknown_aircraft_cells"] = nz(g("unknown"))
+        if g("aircraft") + g("unknown") >= MIN_SAMPLE:
+            out["unknown_share_pct"] = pct(g("unknown"), g("aircraft") + g("unknown"))
     hrs = {}
     if "anomalies" in have:
         out.update(anomaly_severe_region_hours=nz(g("anom_severe")), anomaly_accuracy_region_hours=nz(g("anom_accuracy")))

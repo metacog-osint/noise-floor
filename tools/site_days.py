@@ -145,13 +145,14 @@ def copy_day(src, day, store=None):
 
 
 def area_shares(day_map, boxes, inside=None):
-    """{area: {"share", "aircraft_hexes", "bad_live"}} from a day's map file, whose cells had MAP_MIN_AIRCRAFT or more
-    aircraft: the rule of the map and of the area files (tools/area_series.py). `inside` ({cell: its areas}) saves
+    """{area: {"share", "aircraft_hexes", "bad_live"}}, with "unknown" (aircraft heard in the same cells whose accuracy is not
+    known) when the file has it, from a day's map file, whose cells had MAP_MIN_AIRCRAFT or more aircraft: the rule of the map and of the area files (tools/area_series.py). `inside` ({cell: its areas}) saves
     work over many days with the same boxes."""
     import h3
     inside = {} if inside is None else inside
     i_h, i_a, i_b = (day_map["cols"].index(k) for k in ("h3", "aircraft", "bad_live"))
-    tot = {name: [0, 0] for name in boxes}
+    i_u = day_map["cols"].index("unknown") if "unknown" in day_map["cols"] else None
+    tot = {name: [0, 0, 0] for name in boxes}
     for c in day_map["cells"]:
         names = inside.get(c[i_h])
         if names is None:
@@ -160,8 +161,11 @@ def area_shares(day_map, boxes, inside=None):
         for name in names:
             tot[name][0] += c[i_a]
             tot[name][1] += c[i_b]
-    return {name: {"share": round(100 * bad / ac, 1) if ac >= AREA_MIN_SAMPLE else None, "aircraft_hexes": ac, "bad_live": bad}
-            for name, (ac, bad) in tot.items()}
+            if i_u is not None:
+                tot[name][2] += c[i_u]
+    return {name: {"share": round(100 * bad / ac, 1) if ac >= AREA_MIN_SAMPLE else None, "aircraft_hexes": ac, "bad_live": bad,
+                   **({} if i_u is None else {"unknown": unk})}
+            for name, (ac, bad, unk) in tot.items()}
 
 
 def one_rule(found, maps, cache=None):
@@ -215,6 +219,8 @@ def write_trend(days, folder, path, maps=None, cache=None):
         r = [(found.get(d) or {}).get(name) or {} for d in order]
         regions[name] = {"box": next((x["box"] for x in r if x.get("box")), None),
                          "share": [x.get("share") for x in r], "aircraft_hexes": [x.get("aircraft_hexes") for x in r]}
+        if any(x.get("unknown") is not None for x in r):   # heard in the same cells, accuracy not known: not in the share
+            regions[name]["unknown"] = [x.get("unknown") for x in r]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"licence": "ODbL 1.0; derived from adsb.lol", "measure": AREA_MEASURE, "min_aircraft": MAP_MIN_AIRCRAFT,

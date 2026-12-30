@@ -23,9 +23,9 @@
     <tr><td>Hit rate month by month (no mark)</td><td>0.617 to 0.676 in every month since August 2026, against 0.729 to 0.829 before</td><td><span class="chip st-partial">Falling</span></td></tr>
   </tbody>
 </table></div>
-<p id="agreement-rule"><strong>These scores will change.</strong> They rest on the rule in force, under which an accuracy reading grades an aircraft's positions until its next reading, however old it is. A new rule will use only readings sent within 60 seconds. Every day since 1 October 2025 will then be calculated again and scored again. The table above is a dated record and will stay as it is (<a href="/data#recalculation">notice of 29 Dec 2026</a>).</p>
+<p id="agreement-rule"><strong>The scores after the new calculation.</strong> The table above is a dated record of the readings published at that time. On 30 December 2026 every day since 1 October 2025 was calculated again, using only accuracy readings sent within 60 seconds of a position (<a href="/data#recalculation">notice</a>), and scored again. From 1 October 2025 to 29 December 2026 the hit rate is 0.726, against 0.720 for the earlier readings of the same days. The false-alarm ratio is 0.160, against 0.165, and the agreement on level is 0.577, against 0.569. The hit rate is still under 0.70 in every month since August 2026.</p>
 <p id="agreement-fall"><strong>Why the match fell from August 2026.</strong> A separate test on 17 Dec 2026 found that the interference had changed and that neither map had changed how it measures. The strong interference over the Gulf and Israel weakened, and new weak areas appeared in eastern Hungary, near Kraków and in Turkey. Strong events are matched as often as before (0.83 to 0.91). In weak or patchy interference Noisefloor counts fewer aircraft than GPSJam does, because it counts one only when at least half its reports in a cell are bad. Its jamming-scale areas are a conservative reading there.</p>
-<p id="agreement-areas"><strong>Where the two maps differ in strength.</strong> The two maps mostly agree on where there is interference, and in some places they differ on how much. From 28 Nov to 27 Dec 2026, Noisefloor had severe GPS error on 29.1% of aircraft over the southern Black Sea and GPSJam had 8.3%. Over the Caucasus the figures were 9.8% and 3.4%. In the map cells that both maps cover, the gaps remain (28.7% and 7.1%, and 9.8% and 4.3%), so they do not come only from covering different places. The cause is not known, and GPSJam does not publish what it counts as a bad aircraft. The Today page gives both figures for a watched area when they are a factor of two or more apart (<a href="/data/agreement/areas.json">latest figures by area</a>).</p>
+<p id="agreement-areas"><strong>Where the two maps differ in strength.</strong> The two maps mostly agree on where there is interference, and in some places they differ on how much. From 30 Nov to 29 Dec 2026, Noisefloor had severe GPS error on 31.4% of aircraft over the southern Black Sea and GPSJam had 8.2%. Over the Caucasus the figures were 9.9% and 3.3%. In the map cells that both maps cover, the gaps remain (31.0% and 6.7%, and 9.9% and 4.2%), so they do not come only from covering different places. The cause is not known, and GPSJam does not publish what it counts as a bad aircraft. The Today page gives both figures for a watched area when they are a factor of two or more apart (<a href="/data/agreement/areas.json">latest figures by area</a>).</p>
 <h4 id="stanford">Second outside map: Stanford GPS Lab, November 2026</h4>
 <p>Noisefloor was also scored against Stanford GPS Lab's daily interference files for 1 to 30 November 2026, on the same rules and pass marks. The project's own record says the rules were written before any November file was downloaded. One earlier day had been read to learn the format, and it showed that Stanford counts more aircraft as bad. The rules and the result reached GitHub together, so <a href="#rules-times">nothing outside the project shows which came first</a>.</p>
 <div class="tw"><table class="check-table">
@@ -47,7 +47,7 @@
   <li><strong>From the method card alone, the counts did not match.</strong> On 16 December it found 203 cells at jamming scale and the site had published 196. On 19 December it found 265 and the site had 274. The card left out or misstated some of the rules. It was corrected on 29 December.</li>
   <li><strong>With the rules read from the published code, every cell matched</strong> on both days, and so did the number of aircraft, the areas at jamming scale and the world share. One side count that no published share uses, aircraft still showing an error after leaving a jammed area, differed by one or two in under 0.1% of cells.</li>
 </ul>
-<p>Both days used the rule in force, under which an accuracy reading counts however old it is. A match shows that the arithmetic is right. It does not show that the rules are the best ones.</p>
+<p>Both days used the rule in force until 30 December 2026, under which an accuracy reading counted however old it was. A match shows that the arithmetic is right. It does not show that the rules are the best ones.</p>
 <p>The first test, on 20 days from October 2025 to September 2026, is in the <a href="/reports/first-year#adsb">first-year report</a>.</p>
 </div>
 </details>
@@ -64,6 +64,22 @@
   </tbody>
 </table></div>
 <p>On 14 Dec 2026, 75 countries and territories had every listed city in a not-covered area, among them Ukraine, Ethiopia, Sudan and Yemen. A quiet reading there means "not seen". <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/coverage-flag.md">Full coverage report</a></p>
+</div>
+</details>
+<details class="check" id="reading-age">
+<summary class="check-row"><span class="check-name">Which accuracy reading counts</span><span>Ten days, November 2025 to December 2026</span><span>Using only readings from within 60 seconds judges aircraft better. It leaves more aircraft ungraded in some areas than the limit set in advance.</span><span><span class="chip st-partial">3 of 4 passed</span></span></summary>
+<div class="check-body">
+<p>Aircraft send an accuracy reading with only about one position in four. Until 30 Dec 2026 Noisefloor graded the positions in between by the last reading, however old. It now uses a reading only from within 60 seconds, and counts an aircraft with none as "accuracy unknown". Every day since 1 Oct 2025 was worked out again this way. The other checks on this page keep the figures measured when they were run, which for those before 30 Dec 2026 means the earlier rule.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check, <a href="#rules-times">set in advance</a></th><th>Result</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><td>The earlier rule, run again, gives the published tables on all ten days</td><td>10 of 10 days</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Severe readings 1 to 5 minutes old are borne out by the next reading less often than fresh ones, by 10 points or more, on 9 days</td><td>10 of 10 days, by 17.8 to 30.7 points</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>After a break in the track, the next reading is right about severe error more often than the old one, by 10 points or more, on 9 days</td><td>10 of 10 days, by 23.3 to 35.5 points</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Few aircraft become unknown: at most 2% worldwide and 10% in each named area, on 9 days</td><td>4 of 10 days. Worldwide it was never above 1.68%, but one area passed 10% on each of six days: Kaliningrad twice, the southern Black Sea three times and the western Black Sea coast once (18.8%)</td><td><span class="chip st-failed">Failed</span></td></tr>
+  </tbody>
+</table></div>
+<p>Because the last check failed, the share of aircraft with unknown accuracy is shown beside the severe-error share. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/reading-age.md">Full report</a></p>
 </div>
 </details>
 <details class="check" id="position-loss">
@@ -413,7 +429,7 @@
 
 <h2 id="rules-times">When the rules of each check reached GitHub</h2>
 <p>A check is called "set in advance" when its rules and pass marks were written down before its data was read. The table gives the time GitHub received the rules and the time it received the result, from <a href="https://github.com/metacog-osint/noise-floor/activity">GitHub's own log of pushes</a> to this project. All times are UTC, in 2026.</p>
-<p>For 23 checks the rules arrived first, in some cases only minutes before the result. For eight checks the rules and the result arrived together, so only the project's own records say that the rules came first. The log shows when the rules were sent. It does not show what had been looked at by then.</p>
+<p>For 24 checks the rules arrived first, in some cases only minutes before the result. For eight checks the rules and the result arrived together, so only the project's own records say that the rules came first. The log shows when the rules were sent. It does not show what had been looked at by then.</p>
 <div class="tw"><table class="check-table">
   <thead><tr><th>Check</th><th>Rules received</th><th>Result received</th></tr></thead>
   <tbody>
@@ -440,6 +456,7 @@
     <tr><td>Sentinel-1, radar reported in the same months</td><td>Rules 23 Dec, 14:16</td><td>Result 23 Dec, 14:24</td></tr>
     <tr><td>Swarm, civil GPS signal</td><td>Rules 24 Dec, 05:56</td><td>Result 24 Dec, 06:29</td></tr>
     <tr><td>Swarm, version tested on 56 days</td><td>Rules 24 Dec, 16:27</td><td>Result 24 Dec, 17:28</td></tr>
+    <tr><td><a href="#reading-age">Which accuracy reading counts</a>, ten days</td><td>Rules 24 Dec, 16:42</td><td>Result 24 Dec, 17:38</td></tr>
     <tr><td>Sentinel-1, quiet control and three published radar sites</td><td>Rules and result together, 24 Oct, 05:03</td><td>No separate record of the rules</td></tr>
     <tr><td>Ground reference stations</td><td>Rules and result together, 24 Oct, 06:13</td><td>No separate record of the rules</td></tr>
     <tr><td>CYGNSS, 21 held-out days</td><td>Rules and result together, 24 Oct, 07:49</td><td>No separate record of the rules</td></tr>

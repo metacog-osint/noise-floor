@@ -56,6 +56,8 @@ parameters), `.sbas.json`, `.anomalies.json`, `.bursts.json`, `.hotspots.json` (
 `.map.json` (the site's map file); from 17 Nov 2026 `.coverage.json` (feeder coverage per H3 res-2 region and a
 `thin` flag; from 17 Dec 2026 version coverage/2: covered / thin / not covered, aircraft-hours and calibration flags,
 docs/validation/coverage-flag.md).
+Aircraft are graded by an accuracy reading sent within 60 seconds of each report (method version 1.6).
+`<day>.unknown.parquet` counts the aircraft heard in each hex that sent no such reading. The other tables leave them out.
 Method: [method card](https://github.com/metacog-osint/noise-floor/blob/main/docs/method-card.md)."""
 
 

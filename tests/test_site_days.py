@@ -118,6 +118,15 @@ def main():
         assert tr["days"] == ["2026-10-20", "2026-10-21"], tr
         assert tr["regions"]["A"] == {"box": [1, 2, 3, 4], "share": [10.0, 12.5], "aircraft_hexes": [100, 80]}, tr
         assert tr["regions"]["B"]["share"] == [None, None] and tr["regions"]["B"]["box"] == [5, 6, 7, 8], tr
+        both = [["8411aa7ffffffff", 60, 6, 6, 0, 0], ["8411aa1ffffffff", 40, 0, 0, 0, 0]]
+        box, day_map = {"X": [-90, 90, -180, 180]}, {"cols": ["h3", "aircraft", "bad_live", "bad_raw", "capable", "capable_bad10"], "cells": both}
+        old = S.area_shares(day_map, box)["X"]
+        assert old == {"share": 6.0, "aircraft_hexes": 100, "bad_live": 6}, old
+        new = S.area_shares({"cols": day_map["cols"] + ["unknown"], "cells": [c + [n] for c, n in zip(both, (3, 4))]}, box)["X"]
+        assert new == {**old, "unknown": 7}, new
+        write(os.path.join(src, "2026-10-21.hotspots.json"), {"regions": {"A": {"share": 12.5, "aircraft_hexes": 80, "unknown": 7, "box": [1, 2, 3, 4]}}})
+        assert S.write_trend(["2026-10-20", "2026-10-21"], src, tp) == 2
+        assert json.load(open(tp))["regions"]["A"]["unknown"] == [None, 7]
         assert S.write_trend(["2026-10-19"], src, os.path.join(tmp, "none.json")) == 0 and not os.path.exists(os.path.join(tmp, "none.json"))
         # a missing calendar day becomes a gap, not a joined line
         write(os.path.join(src, "2026-10-18.hotspots.json"), {"regions": {"A": {"share": 8.0, "aircraft_hexes": 90, "box": [1, 2, 3, 4]}}})

@@ -52,6 +52,16 @@ REMADE = ("parquet", "hourly.parquet", "minute.parquet", "region_hourly.parquet"
 ADDED = ("unknown.parquet",)
 SPOOF = ("spoof.json", "spoof-targets.json")
 SHORT_SPOOF = ("2026-04-30", "2026-05-04")     # published from a read that stopped at a damaged stretch of the archive
+MONTH_NOTES = {   # days whose files also changed for a reason other than the reading rule
+    "2025-10": "9 to 22 October are now compared with up to 14 days before each of them. When they were first published, not "
+               "all of those days existed. 9 to 13 October had no event list before.",
+    "2025-11": "11 and 12 November are now compared with the 14 days just before them. They were first compared with days in October.",
+    "2026-01": "1 to 14 January are now compared with days that include 31 December 2025, which was first published on 28 December 2026.",
+    "2026-04": "30 April was first published from a read that stopped at a damaged part of the archive. It now holds 50,699 aircraft "
+               "instead of 23,324, and its spoofing files were made again too.",
+    "2026-05": "4 May was first published from a read that stopped at a damaged part of the archive. It now holds 50,326 aircraft "
+               "instead of 41,078, and its spoofing files were made again too.",
+    "2026-09": "22 September had no event list before, because it was made without earlier days to compare it with."}
 DATA_KEYED = ("post_exposure_types", "type_counts_all", "calibration", "calibration_flags")   # keys are data, not fields
 REVIEW_UNKNOWN_PCT, REVIEW_SHARE_CHANGE = 2.0, 0.10
 
@@ -438,9 +448,8 @@ def staged_names(live, new):
 def notes(month):
     return J.NOTES.format(month=month) + """
 
-Days are graded with an accuracy reading from within 60 seconds of each report (method version 1.6). `<day>.unknown.parquet`
-counts the aircraft heard in each hex with no such reading. The files published before 25 Dec 2026, graded with the last
-reading however old, are in the releases `superseded` and `superseded-pnt-""" + month + "`."
+The files published before 30 Dec 2026, graded with the last reading however old, are in the releases `superseded` and
+`superseded-pnt-""" + month + "`." + ("\n\n" + MONTH_NOTES[month] if month in MONTH_NOTES else "")
 
 
 def stage(month, per_hour, batch=8):
@@ -556,6 +565,9 @@ def rename(rel, tag, title, body):
          "-f", "make_latest=false")
 
 
+OLD_BODY = "Replaced files, kept for the record. They grade each report with the aircraft's last accuracy reading, however old.\n\n"
+
+
 def swap(months):
     """All checks first, for every month; then the renames."""
     pairs = []
@@ -570,7 +582,7 @@ def swap(months):
     for m, live, st in pairs:
         t0 = time.time()
         rename(live, old_tag(m), f"Superseded: GNSS degradation data, {m} (method 1.4)",
-               "Replaced files, kept for the record. They grade each report with the aircraft's last accuracy reading, however old.\n\n" + (live["body"] or ""))
+               OLD_BODY + (live["body"] or ""))
         try:
             rename(st, live_tag(m), f"GNSS degradation data, {m}", notes(m))
         except RuntimeError:
@@ -586,7 +598,7 @@ def unswap(months):
         if new is None or old is None:
             raise SystemExit(f"{m}: nothing to undo")
         rename(new, staging_tag(m), f"Being prepared: GNSS degradation data, {m}", new["body"] or "")
-        rename(old, live_tag(m), f"GNSS degradation data, {m}", J.NOTES.format(month=m))
+        rename(old, live_tag(m), f"GNSS degradation data, {m}", (old["body"] or "").removeprefix(OLD_BODY))
         print(json.dumps({"month": m, "undone": True}), flush=True)
     return True
 

@@ -8,13 +8,13 @@ Noisefloor is a daily world map of where aircraft lost GPS accuracy or were show
 
 *An outage of EGNOS, Europe's GPS correction service, found from aircraft data alone to within an hour. The outage began on 13 Oct 2025. The Open Service returned that day and the aviation service returned on 17 Oct.*
 
-**Checked against another map.** Each update scores Noisefloor against [GPSJam](https://gpsjam.org/), a public map made from other receiver networks. An area-day is one area of about 87,000 km² on one day. These figures were read on 29 Dec 2026:
+**Checked against another map.** Each update scores Noisefloor against [GPSJam](https://gpsjam.org/), a public map made from other receiver networks. An area-day is one area of about 87,000 km² on one day. These figures were worked out on 30 Dec 2026:
 
-| Measure | 28 Nov to 27 Dec 2026 | 1 Oct 2025 to 27 Dec 2026 |
+| Measure | 30 Nov to 29 Dec 2026 | 1 Oct 2025 to 29 Dec 2026 |
 |---|---|---|
-| Hit rate: of GPSJam's area-days at jamming scale, the share Noisefloor also has | 0.619 | 0.721 |
-| The same, with areas Noisefloor sees too little of counted as misses | 0.340 | 0.353 |
-| False-alarm ratio: of Noisefloor's area-days at jamming scale, the share GPSJam does not have | 0.208 | 0.165 |
+| Hit rate: of GPSJam's area-days at jamming scale, the share Noisefloor also has | 0.617 | 0.726 |
+| The same, with areas Noisefloor sees too little of counted as misses | 0.333 | 0.350 |
+| False-alarm ratio: of Noisefloor's area-days at jamming scale, the share GPSJam does not have | 0.185 | 0.160 |
 
 The pass marks for the whole period are a hit rate of 0.70 or more and a false-alarm ratio of 0.30 or less. The hit rate has been under 0.70 in every month since August 2026. [Method, limits and latest figures](https://noisefloor.theintelligence.company/validation#agreement).
 

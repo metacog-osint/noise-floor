@@ -143,6 +143,18 @@ def test_not_covered_is_never_zero():
         v, _ = one(PUB, IDS["country-ly"], d, "2026-01-02")
         assert v["coverage"] == "not_covered" and v["cells_jamming_scale"] == 1 and v["spoof_episode_cells"] == 7
         assert v["severe_share_pct"] is None and v["regions_jamming_scale"] is None and v["loss_heard"] is None
+        # aircraft heard with no usable accuracy reading are counted apart, and the severe share stays as it was
+        assert v["unknown_aircraft_cells"] is None and v["unknown_share_pct"] is None      # a file made before the count existed
+        write_day(d, "2026-01-03", [(c, 20, 1) for c in ee])
+        before, _ = one(PUB, IDS["country-ee"], d, "2026-01-03")
+        p = os.path.join(d, "2026-01-03.map.json")
+        m = json.load(open(p))
+        m["cols"].append("unknown")
+        m["cells"] = [[*c, 5] for c in m["cells"]]
+        json.dump(m, open(p, "w"))
+        v, _ = one(PUB, IDS["country-ee"], d, "2026-01-03")
+        assert v["unknown_aircraft_cells"] == 5 * len(ee) and v["unknown_share_pct"] == 20.0
+        assert {**v, "unknown_aircraft_cells": None, "unknown_share_pct": None} == before
         # no file at all
         v, h = S.values(None, 0, 10, 2)
         assert v.pop("coverage") == "no_data" and set(v.values()) == {None} and h == {}

@@ -4,9 +4,14 @@
 <p class="small">On this page: <a href="#datasets">every dataset</a> · <a href="#script">read the catalog from a script</a> · <a href="#licences">licences and credit</a> · <a href="#gnss">monthly releases</a> · <a href="#columns">columns</a> · <a href="#python">Python</a> · <a href="#gis">ArcGIS and QGIS</a> · <a href="#site-files">site files</a> · <a href="#subscribe">subscribe</a> · <a href="#cite">how to cite</a></p>
 
 <section class="panel" id="recalculation" aria-labelledby="recalculation-h">
-<h2 id="recalculation-h">Notice, 29 Dec 2026: the aircraft history will be calculated again</h2>
-<p>Today an accuracy reading grades an aircraft's positions until its next reading, however old it is (<a href="/methods">Methods, "Accuracy readings"</a>). A new rule will use only readings sent within 60 seconds of a position, because older ones are often out of date (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/reading-age.md">the test</a>). Every day since 1 October 2025 will then be calculated again and its files replaced. Shares, counts of areas, usual levels and the scores against GPSJam will change. File names and existing columns will stay the same, and aircraft whose accuracy is unknown will be counted in files of their own.</p>
-<p class="small">The date is not set, and this notice will be updated when the files change. If your work depends on today's values, keep a copy of the files you used and note the day you downloaded them.</p>
+<h2 id="recalculation-h">Notice, 30 Dec 2026: the aircraft history was calculated again</h2>
+<p>An aircraft's position is now graded only by an accuracy reading sent within 60 seconds of it. Until 30 December 2026 the last reading counted, however old it was, and older ones are often out of date (<a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/reading-age.md">the test</a>). Every day since 1 October 2025 was calculated again and its files were replaced. File names and existing columns stayed the same. Aircraft whose accuracy is unknown are counted in files of their own.</p>
+<ul>
+  <li><strong>Overall change:</strong> the worldwide share of aircraft with severe GPS error moved by 0.3% of its value on the median day. Over all days, 1.7% fewer map cells are at jamming scale. The number of major events changed on 201 of 454 days, and their total went from 1,133 to 1,158.</li>
+  <li><strong>30 April and 4 May 2026:</strong> these days were first published from an incomplete read of the source archive. They now hold 50,699 aircraft instead of 23,324, and 50,326 instead of 41,078. Their spoofing files were made again too.</li>
+  <li><strong>Days compared with other earlier days than before:</strong> 9 to 22 October 2025, 11 and 12 November 2025, 1 to 14 January 2026 and 22 September 2026. Their events changed for that reason as well. 9 to 13 October 2025 and 22 September 2026 now have event lists, which they did not have before.</li>
+</ul>
+<p class="small">The earlier files are kept in the <a href="https://github.com/metacog-osint/noise-floor/releases">releases</a> named superseded-pnt-YYYY-MM. If you compare values from before and after this date, take both from the same set of files.</p>
 </section>
 
 <h2 id="datasets">Every dataset</h2>
@@ -77,12 +82,13 @@ print(get(url)["episodes"], "on", day)</code></pre>
     <tr><td><code>&lt;day&gt;.parquet</code></td><td>One row per H3 cell (resolution 4, about 1,770 km²) seen that day</td><td>0.7 MB</td></tr>
     <tr><td><code>&lt;day&gt;.hourly.parquet</code></td><td>One row per cell and UTC hour</td><td>1.1 MB</td></tr>
     <tr><td><code>&lt;day&gt;.minute.parquet</code></td><td>Aircraft with gross degradation per cell and minute (nonzero rows only)</td><td>0.1 MB</td></tr>
+    <tr><td><code>&lt;day&gt;.unknown.parquet</code></td><td>Aircraft heard in each cell that sent no accuracy reading within 60 s of any report there, so they are not in the other tables: <code>h3</code>, <code>unknown</code></td><td>30 kB</td></tr>
     <tr><td><code>&lt;day&gt;.anomalies.json</code></td><td>Region-hours well above the same hour's median over up to 14 earlier days, grouped into ranked events</td><td>0.1 MB</td></tr>
     <tr><td><code>&lt;day&gt;.bursts.json</code></td><td>Minute-level bursts: short rises in degraded aircraft, timed to the minute</td><td>30 kB</td></tr>
     <tr><td><code>&lt;day&gt;.sbas.json</code></td><td>Hours when an SBAS service area lost 10 m accuracy, labelled storm or probable service problem</td><td>20 kB</td></tr>
     <tr><td><code>&lt;day&gt;.hotspots.json</code></td><td>The day's share in each area of the charts page's daily trend</td><td>1 kB</td></tr>
     <tr><td><code>&lt;day&gt;.summary.json</code></td><td>Run details: input hashes, counts, timings, method version and parameters</td><td>16 kB</td></tr>
-    <tr><td><code>&lt;day&gt;.map.json</code></td><td>The map page's file for the day (a compact copy of the per-cell counts)</td><td>0.8 MB</td></tr>
+    <tr><td><code>&lt;day&gt;.map.json</code></td><td>The map page's file for the day (a compact copy of the per-cell counts, with the unknown count as its last column)</td><td>0.8 MB</td></tr>
     <tr><td><code>&lt;day&gt;.coverage.json</code></td><td>How well the day was seen, per area about 300 km across (H3 res-2): <code>class</code> covered, thin or not covered (fewer than 3 cells with 5 or more aircraft: no reading there means not seen, not quiet), covered cells, aircraft-hours, and calibration flags where a measure is known to read high or low; every area holding land is listed, plus a per-country summary (from 17 Nov 2026; classes and flags from 17 Dec 2026; <a href="/validation#coverage">rule and test</a>)</td><td>170 kB</td></tr>
     <tr><td><code>&lt;day&gt;.loss.parquet</code></td><td>Position loss per cell and UTC hour: aircraft heard, and how many were placed only by multilateration (days processed from late Oct 2026)</td><td>0.8 MB</td></tr>
     <tr><td><code>&lt;day&gt;.loss_daily.parquet</code></td><td>The same once per cell per day, with the cell centre</td><td>0.5 MB</td></tr>
@@ -92,7 +98,7 @@ print(get(url)["episodes"], "on", day)</code></pre>
 </table></div>
 
 <h3 id="columns">Columns in the per-cell table</h3>
-<p>"Bad" means an aircraft with half or more of its reports in that cell (or cell-hour) below the threshold. Reports are ADS-B version 2, the aircraft's own GNSS position only (type <code>adsb_icao</code>), airborne (1,000 ft or more), sampled at most every 30 s per aircraft. Aircraft whose avionics were faulty that day (bad where their neighbours were fine) are dropped. Full method: <a href="/methods#adsb">Methods</a> and the <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/method-card.md">method card</a>.</p>
+<p>"Bad" means an aircraft with half or more of its reports in that cell (or cell-hour) below the threshold. Reports are ADS-B version 2, the aircraft's own GNSS position only (type <code>adsb_icao</code>), airborne (1,000 ft or more), sampled at most every 30 s per aircraft, and graded by an accuracy reading sent within 60 s. Aircraft whose avionics were faulty that day (bad where their neighbours were fine) are dropped. Full method: <a href="/methods#adsb">Methods</a> and the <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/method-card.md">method card</a>.</p>
 <div class="tw"><table data-tic-fold>
   <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
   <tbody>
@@ -216,5 +222,5 @@ print(len(features), "cells written to", f"{day}.geojson")</code></pre>
 </table></div>
 
 <h2 id="cite">How to cite</h2>
-<p>Noisefloor (2026). <em>GNSS degradation from ADS-B, daily, method v1.4.</em> The Intelligence Company. https://noisefloor.theintelligence.company. Data derived from adsb.lol, ODbL 1.0.</p>
+<p>Noisefloor (2026). <em>GNSS degradation from ADS-B, daily, method v1.6.</em> The Intelligence Company. https://noisefloor.theintelligence.company. Data derived from adsb.lol, ODbL 1.0.</p>
 <p class="small">Code: <a href="https://github.com/metacog-osint/noise-floor">github.com/metacog-osint/noise-floor</a>.</p>

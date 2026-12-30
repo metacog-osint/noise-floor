@@ -1,6 +1,6 @@
-# Method card: GNSS degradation from ADS-B (PNT processor v1.4)
+# Method card: GNSS degradation from ADS-B (PNT processor v1.6)
 
-**Status:** v1.4, 14 Oct 2026. Validation is in `docs/validation/phase1.md`. The card was corrected on 28 Dec 2026 to state every rule as the code applies it. The rules themselves did not change. **Code:** `pipeline/pnt_daily.py`, `pipeline/pnt_analysis.py`.
+**Status:** v1.6, 30 Dec 2026. Validation is in `docs/validation/phase1.md` and, for the reading rule, `docs/validation/reading-age.md`. **Code:** `pipeline/pnt_daily.py`, `pipeline/pnt_analysis.py`.
 **Data:** adsb.lol globe_history daily archive, ODbL 1.0. Derived hex data is published under ODbL with attribution.
 **Changes:**
 
@@ -8,7 +8,9 @@
 - **v1.2:** per-minute burst counts, plus post-processing (SBAS flag, baselines, bursts).
 - **v1.3:** a latching tag, with live counts kept separate from latched aircraft.
 - **v1.4:** a post-exposure tag replacing latching (catches intermittent degradation), plus type counts.
-- **v1.5:** an option, off by default, that sets apart A350 and A380 reports with no support from other aircraft. The published tables use v1.4.
+- **v1.5:** an option, off by default, that sets apart A350 and A380 reports with no support from other aircraft.
+- **v1.6:** a report is graded only by an accuracy reading from within 60 seconds of it (step 2). Every day from 1 Oct 2025
+  was made again with this rule. The earlier files are in the releases `superseded` and `superseded-pnt-YYYY-MM`.
 
 ## What it measures
 
@@ -33,19 +35,21 @@ There are two thresholds, because they answer different questions:
      where the aircraft sent no barometric one.
    - **Sampled at most once every 30 s** per aircraft, so slow and fast reporters weigh alike.
    - **Inside the UTC day** being processed.
-   - A report also needs a version, an NACp and a NIC, sent with it or at some point before it in the day's trace.
-2. **The accuracy reading that grades a report.** Only about one trace point in four carries NACp and NIC.
-   - A report is graded by the aircraft's last NACp and its last NIC. Each value is carried forward until a new one arrives,
-     **with no limit on its age**, and also across a gap in the aircraft's track.
-   - On 16 and 19 Dec 2026, readings more than a minute old graded 1.9% of reports. The older a severe reading was, the less often the
-     aircraft's next reading was severe too (`docs/validation/reading-age.md`).
-3. **Bad aircraft in a hex (or a hex-hour):** 50% or more of its kept reports there are bad on that measure.
+   - A report also needs a version, an NACp and a NIC to have been sent at some point before it in the day's trace.
+2. **The accuracy reading that grades a report (v1.6).** Only about one trace point in four carries NACp and NIC.
+   - A report is graded by the aircraft's last NACp if that is at most 60 seconds old. Otherwise it is graded by the next one, if that comes
+     within 60 seconds. NIC is looked up in the same way, and a report needs both.
+   - If either is missing, the report's accuracy is unknown and it is not graded. The 60 seconds come from a test on 16 and 19 Dec 2026.
+   - An aircraft whose reports in a hex are all unknown is left out of `aircraft` there. It is counted in `<day>.unknown.parquet` instead, and
+     in the `unknown` column of the map file.
+   - All later steps use graded reports only. Up to v1.5 the last reading graded every report, with no limit on its age.
+3. **Bad aircraft in a hex (or a hex-hour):** 50% or more of its graded reports there are bad on that measure.
    `bad_nacp_any` (from 17 Nov 2026; `bad_any` in the map file) counts an aircraft with any one gross-bad report there
    instead, for comparison with GPSJam and for interference met at a cell's edge (`docs/validation/bad-any.md`). It is raw,
    like `bad_nacp`, and turns a thin cell high on one brief dropout, so read it with the aircraft count.
 4. **Avionics suspects (peer test):**
    - An aircraft is dropped from every hex for the day if **80% or more of its reports are live and gross-bad** and it is bad **where its peers are fine**.
-     The share is its live gross-bad reports divided by all its kept reports, post-exposure ones included.
+     The share is its live gross-bad reports divided by all its graded reports, post-exposure ones included.
    - "Where its peers are fine" means this: of the hex-hours where it is bad, not post-exposure, and at least two other aircraft are present, 75% or more have fewer than 25% of those others bad. At least three such hex-hours are needed to judge.
    - Faulty avionics are bad among healthy neighbours, while a jammed flight is bad among bad neighbours and stays in. (v1 dropped any aircraft bad for 95% of a 3-hour span, which also removed some genuinely jammed flights.)
    - Each day's suspects are listed in the run summary by rough centre point, hours and type designator, with no identifiers.
@@ -63,10 +67,12 @@ There are two thresholds, because they answer different questions:
    - Colour only hexes with **5 or more aircraft**. Show 3–4 as low coverage, and leave out 1–2.
    - On 16 Oct 2025, hexes with 3–4 aircraft scored red 2.0% of the time, against 1.3–1.4% for 5–49, because one extra bad aircraft is enough to tip them. 78% of hexes with data had 5 or more aircraft.
    - The share for a named area counts the hexes with 3 or more aircraft, and is left out when they hold fewer than 50 aircraft-hexes.
+   - The unknown count is shown beside the severe share. Its percentage is the unknown aircraft-hexes divided by the graded and unknown ones together, in the same hexes.
 8. **Outputs:**
    - `YYYY-MM-DD.parquet`: daily per hex.
    - `YYYY-MM-DD.hourly.parquet`: per hex and UTC hour.
    - `YYYY-MM-DD.minute.parquet` (v1.2): per hex and minute, the number of aircraft with at least one gross-bad report. It holds non-zero rows only and is used for timing short bursts, which the hourly majority rule dampens.
+   - `YYYY-MM-DD.unknown.parquet` (v1.6): per hex, the aircraft heard there with no graded report. Suspects are left out.
    - `YYYY-MM-DD.summary.json`: the input file names, their SHA-256 (hashed while streaming), counts and every method parameter.
 
 ## Post-processing (`pipeline/pnt_analysis.py`, v1.2)
@@ -85,6 +91,7 @@ There are two thresholds, because they answer different questions:
 - **Strong jamming removes aircraft.** An aircraft that loses GNSS completely can stop sending a usable ADS-B position, so it drops out of the counts instead of counting as degraded. On 9 May 2026, three in four aircraft crossing the southern Baltic lost their position across it, while the daily share was computed over the few that kept one (verdict 34). Read the share with the aircraft count, or use the map's "Fewer aircraft than usual" view (each hex's count against its 14-day median), which catches an onset but not a loss that lasts for months. East of Kaliningrad and in the eastern Gulf of Finland, most aircraft have lost their position on most days since mid-2026 (verdicts 45–46), so the share there is measured on the few that keep one and can fall while interference spreads. `pipeline/pnt_daily.py --position-loss` (v0.1, set in the daily workflow from late Oct 2026, `docs/validation/position-loss.md`) counts per hex and hour the aircraft heard by multilateration but sending no GNSS position (only `adsb_icao` counts as one); it depends on MLAT coverage, which grew east of Kaliningrad in late 2025. Some types, notably the A350, keep broadcasting a degraded position where most go dark, so heavy-jamming days over-represent them.
 - **A350s and A380s over-report degradation.** In 19 days of raw traces they kept broadcasting positions flagged as poor where other types went dark (89% of A350 crossings seen on jammed days, against 43% for narrowbodies), and their degraded episodes lasted 4–8 times longer (median 8–17 minutes against 2). Australia reported to ICAO in June 2025 that on these types the AESS sets NACp to zero when the ADIRU flags one satellite as degraded, even when the position is valid (CNS SG/29 IP/05). Their reports can dominate shares and minute bursts far from any jammer, notably in the overnight long-haul wave (verdict 43). Inside real jamming they are among the best witnesses, because they keep reporting while other types go dark, so removing them by type also removes real detections (compared on the 20 validated days, 24 Oct 2026). Instead, from 25 Oct 2026 the processor writes `heavy_live` (hourly, daily) and `heavy` (minute), and every burst and 93 m anomaly event carries `heavy_share`, the share of its live gross-bad aircraft that were A350s or A380s.
 - **SBAS areas few aircraft use.** Over India (GAGAN) and Australia/New Zealand (SouthPAN) the SBAS flag fires on most days, because most aircraft there don't use those services. The 10 m measure is unreliable there; the 93 m measure is unaffected.
+- **Unknown accuracy.** Worldwide, about 0.7% of the aircraft-hexes behind the map have no usable reading. The map leaves out hexes with fewer than 3 graded aircraft, and unknown aircraft there are not counted, so a named area's unknown share is a lower bound. Over all hexes the median day has 0.75%. Breaks in a track are more common where GPS is jammed, so the figure can pass 10% in the Black Sea and around Kaliningrad. The severe share there rests on fewer aircraft than were heard.
 - **Coverage.** adsb.lol depends on volunteer feeders. Sparse feeders mean few aircraft per hex and noisy scores, so read `aircraft` alongside `score`. No feeders means no data, not no interference.
 - **Location.** A degraded aircraft is somewhere inside the jammer's reach, not at the jammer. Hex patterns along routes show where aircraft flew, not the transmitter.
 
