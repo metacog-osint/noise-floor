@@ -227,6 +227,57 @@ with tempfile.TemporaryDirectory() as tmp:
     off, cur7 = Server(), current()
     assert G.add(cur7, rel, site, NOW, offline=True, getter=off) is None and "aurora" not in cur7 and off.calls == []
 
+# ---- gaps in NOAA's real-time solar wind: made-up 1-minute rows
+def rtsw(now, key, drop=(), back=timedelta(hours=24)):
+    out, t = [], now - back
+    while t <= now:
+        gone = any(a <= t <= b for a, b in drop)
+        out.append({"time_tag": t.strftime("%Y-%m-%dT%H:%M:00"), "active": not gone, "source": "X", key: 400.0})
+        out.append({"time_tag": t.strftime("%Y-%m-%dT%H:%M:00"), "active": False, "source": "Y", key: 400.0})
+        t += timedelta(minutes=1)
+    return out
+
+
+HEAD = "OVATION Prime\nModel_Run Time: 2026-12-11 04:00:00\nObservation Time: 2026-12-11 03:40\nForecast Time: 2026-12-11 04:40\n" \
+       "Hemispheric Power: 34.1\nForecast Kp: 4\n 1.0e-03 5.0e+01\n"
+assert G.header_lines(HEAD) == {"Model_Run Time": "2026-12-11 04:00:00", "Observation Time": "2026-12-11 03:40",
+                                "Forecast Time": "2026-12-11 04:40", "Forecast Kp": "4"}
+
+
+class WindServer(Server):
+    def __call__(self, url, timeout=None, tries=None):
+        if url == G.OVATION_TXT_URL:
+            self.calls.append(url)
+            return HEAD.encode()
+        return super().__call__(url, timeout, tries)
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    rel, site = os.path.join(tmp, "rel"), os.path.join(tmp, "site")
+    path = os.path.join(rel, "2026-12-11.swx-aurora-geoelectric.json")
+    read = lambda: json.load(open(path, encoding="utf-8"))["solar_wind"]  # noqa: E731
+    # no gap: nothing but the counts, and the model's header is not asked for
+    srv = WindServer()
+    G.add(current(kp=2.0), rel, site, NOW, getter=srv, wind=rtsw(NOW, "proton_speed"), mag=rtsw(NOW, "bz_gsm"))
+    sw = read()
+    assert (sw["speed_gap_min"], sw["bz_gap_min"], sw["speed_checked_min"]) == (0, 0, 236) and sw["speed_gaps"] == []
+    assert G.OVATION_TXT_URL not in srv.calls and "ovation_headers" not in sw
+    assert not os.path.exists(os.path.join(rel, "2026-12-10.swx-aurora-geoelectric.json"))     # no past day started afresh
+    # a 9-minute gap that ended is counted and not listed; Bz missing for the last half hour is open: the header is kept
+    wind = rtsw(NOW, "proton_speed", drop=[(T("2026-12-11T01:00:00"), T("2026-12-11T01:08:00"))])
+    mag = rtsw(NOW, "bz_gsm", drop=[(T("2026-12-11T03:30:00"), NOW)])
+    G.add(current(kp=2.0), rel, site, NOW, getter=WindServer(), wind=wind, mag=mag)
+    sw = read()
+    assert sw["speed_gap_min"] == 9 and sw["speed_gaps"] == [] and sw["speed"]["missing"] == [["01:00", "01:08"]]
+    assert sw["bz_gap_min"] == 26 and sw["bz_gaps"] == [["03:30", "03:55"]]
+    assert len(sw["ovation_headers"]) == 1 and sw["ovation_headers"][0]["open_gap_min"] == {"bz": 26}
+    # filled in late: the newer answer wins, and a missing file is not read as a gap
+    G.add(current(kp=2.0), rel, site, NOW + timedelta(minutes=5), getter=WindServer(), mag=rtsw(NOW + timedelta(minutes=5), "bz_gsm"))
+    sw = read()
+    assert sw["bz_gap_min"] == 0 and sw["speed_gap_min"] == 9 and sw["speed_checked_min"] == 236 and sw["bz_checked_min"] == 241
+    index = json.load(open(os.path.join(site, "data", "swx", "aurora-geoelectric", "index.json"), encoding="utf-8"))
+    assert (index["days"][-1]["speed_gap_min"], index["days"][-1]["bz_gap_min"]) == (9, 0)
+
 # a broken reply never fails the build
 with tempfile.TemporaryDirectory() as tmp:
     cur8 = current()

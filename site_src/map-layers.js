@@ -48,6 +48,7 @@
     { box: "lyr-borders", group: "base", line: "", keys: "countries" },
     { box: "lyr-places", group: "base", line: "", keys: "names cities labels" },
     { box: "lyr-thin", group: "base", line: "Grey hatching where few aircraft were heard, so the map can look quieter than it was.", keys: "coverage hatching" },
+    { box: "lyr-wide", group: "base", line: "Zoomed out, cells about 120 km across that add up the smaller ones. Small areas can look weaker.", keys: "larger bigger cells roll-up overview world" },
     { box: "lyr-imagery", group: "base", line: "Esri satellite pictures under the map.", keys: "satellite imagery esri photo" }
   ];
   var BASE = LAYERS.filter(function (l) { return l.group === "base"; }).map(function (l) { return l.box; });

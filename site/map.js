@@ -36,7 +36,7 @@
   // one hour's; a cell-hour with fewer than HOUR_FLOOR aircraft is hatched, not coloured
   var hourIdx = null, hourCache = {}, dayCells = {}, dayCellList = [], HOUR_FLOOR = 5;
   var days = [], cells = {}, cellList = [], land = [], colors = {}, borders = [], places = [], areas = [];
-  var layersOn = { borders: true, places: true, areas: false, thin: true, standing: true };
+  var layersOn = { borders: true, places: true, areas: false, thin: true, standing: true, wide: false };
   // Standing interference (tools/standing.py, /data/standing.json): every judged day's list of areas about 300 km across
   // whose 30-day median severe-error share stays high; drawn as dashed outlines on the day shown
   var standingAll = null;
@@ -70,6 +70,22 @@
     var x = swx && !(t && t.closest && t.closest(".leaflet-control")) ? swx.lines(ll.lat, ll.lng) : [];
     return x.length ? [["", where(ll.lat, ll.lng)]].concat(x) : null;
   }
+
+  // Larger cells when zoomed out (map-wide.js), off unless chosen: the day's cells added up into H3 resolution 3
+  var wide = window.NFWide || null, wideMade = null, wideWas = false;
+  function wideOn() { return !!wide && wide.on(layersOn.wide, map.getZoom(), state.measure, cellHour()); }
+  function wideCells() {                                // kept until the day, the measure or the live/raw choice changes
+    if (wideMade && wideMade.from === cellList && wideMade.measure === state.measure && wideMade.raw === state.raw) return wideMade;
+    var by = wide.rollup(state.measure, MEASURES[state.measure].breaks,
+                         cellList.map(function (cl) { return { p: cl.p3 || (cl.p3 = h3.cellToParent(cl.h, 3)), e: evaluate(cl.d) }; }));
+    var list = [];
+    Object.keys(by).forEach(function (p) { var sh = shapeOf(p); if (!sh.wrap) list.push({ h: p, s: sh, e: by[p] }); });
+    return wideMade = { from: cellList, measure: state.measure, raw: state.raw, by: by, list: list };
+  }
+  function shownAt(h) { return wideOn() ? !!wideCells().by[h3.cellToParent(h, 3)] : !!cells[h]; }   // a cell is drawn over this small one
+  // a hex this wide (as a part of the equator) is wider in Mercator nearer the poles; under 6 pixels at the view's
+  // centre, every hex is drawn as a rectangle: 0.00112 is a resolution-4 cell, about 45 km, and 0.003 a resolution-3 one
+  function asRects(m) { return (wideOn() ? 0.003 : 0.00112) / Math.max(0.2, Math.cos(m.getCenter().lat * Math.PI / 180)) * vw.k < 6; }
 
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function readColors() {
@@ -206,12 +222,11 @@
         g.fill(); g.stroke();
       }
       if (swx) swx.under(g);
-      // one choice per view: a resolution-4 hex is about 45 km across (0.00112 of the equator), wider in Mercator nearer
-      // the poles; under 6 pixels at the view's centre, every hex is drawn as a rectangle
-      var useRects = 0.00112 / Math.max(0.2, Math.cos(m.getCenter().lat * Math.PI / 180)) * vw.k < 6;
+      var useRects = asRects(m), big = wideOn();       // one choice per view
       var byCls = { low: [], quiet: [], 0: [], 1: [], 2: [], 3: [] };
       var under = [];                                  // hour replay: cell-hours under the aircraft floor
-      cellList.forEach(function (cl) {
+      if (big) wideCells().list.forEach(function (cl) { if (onScreen(cl.s.mb)) byCls[cl.e.cls].push(cl); });
+      else cellList.forEach(function (cl) {
         if (!onScreen(cl.s.mb)) return;
         if (cellHour() >= 0 && cl.d[1] < HOUR_FLOOR) { under.push(cl); return; }
         var e = evaluate(cl.d); if (!e) return;
@@ -221,9 +236,9 @@
       if (under.length) drawUnder(g, under);
       if (layersOn.thin && state.thin && state.measure !== "spf") drawThin(g, m.getZoom());
       if (layersOn.standing && state.measure !== "spf") drawStanding(g);
-      if (state.focus && cells[state.focus]) {
+      if (state.focus && shownAt(state.focus)) {
         g.strokeStyle = colors.focus; g.lineWidth = 2; g.beginPath();
-        trace(g, cells[state.focus].s.m, true); g.stroke();
+        trace(g, (big ? shapeOf(h3.cellToParent(state.focus, 3)) : cells[state.focus].s).m, true); g.stroke();
       }
       var labels = [], obs = { polys: [], circles: [], lines: [] };   // obs: outlines and marks that labels must not touch
       if (layersOn.borders && borders.length) {
@@ -688,7 +703,7 @@
       .map(function (it) { return { colour: it[0] === "quiet" ? colors.quiet : colors.ramp[it[0]], text: it[1] }; });
     if (thin) items.push({ colour: colors.land, text: "Thin coverage (few aircraft heard)", pattern: function (g) { thinPattern = null; var p = hatch(g); thinPattern = null; return p; } });
     return window.NFExport.picture({
-      width: size.x, height: size.y, title: "Noisefloor: " + meta.label, sub: fmtDay(meta.day) + " (UTC day) · cells about 45 km across",
+      width: size.x, height: size.y, title: "Noisefloor: " + meta.label, sub: fmtDay(meta.day) + " (UTC day) · cells about " + (wideOn() ? 120 : 45) + " km across",
       legend: items, note: meta.note + " Automatic measurement from aircraft position reports; it shows effects, not who caused them.",
       colours: { bg: css("--bg") || "#fff", fg: css("--fg") || "#000", mut: css("--mut") || "#555" },
       drawMap: function (g) {
@@ -697,14 +712,14 @@
         g.fillStyle = colors.land; g.strokeStyle = colors.coast; g.lineWidth = 0.6; g.beginPath();
         land.forEach(function (ring) { if (onScreen(ring.mb)) trace(g, ring.m, true); });
         g.fill(); g.stroke();
-        cellList.forEach(function (cl) {
+        (wideOn() ? wideCells().list : cellList).forEach(function (cl) {
           if (!onScreen(cl.s.mb)) return;
-          var e = evaluate(cl.d);
+          var e = cl.e || evaluate(cl.d);
           if (e && e.cls !== "low") shown[e.cls].push(cl);
         });
         var img = imagery.on, rad = radar.on;              // the picture has no imagery under it: full-strength cells
         imagery.on = radar.on = false;
-        drawCells(g, shown, 0.00112 / Math.max(0.2, Math.cos(m.getCenter().lat * Math.PI / 180)) * vw.k < 6);
+        drawCells(g, shown, asRects(m));
         imagery.on = img; radar.on = rad;
         if (thin) drawThin(g, m.getZoom());
         g.lineWidth = 0.9; g.strokeStyle = colors.border;
@@ -958,7 +973,14 @@
     }
     return lines;
   }
+  function describeWide(h) {                           // zoomed out with larger cells: the one that holds small cell h
+    var p = h3.cellToParent(h, 3), o = wideCells().by[p]; if (!o) return null;
+    var ll = h3.cellToLatLng(p), ref = placeRef(ll[0], ll[1]);
+    return [["", ref ? ref + " · " + ll2(ll[0], ll[1]) : ll2(ll[0], ll[1])]].concat(wide.lines(state.measure, o), coverLines(h), areaLines(h, ll),
+                                                                                    [["", "Click for this area's history"]]);
+  }
   function describe(h) {
+    if (wideOn()) return describeWide(h);
     var c = cells[h]; if (!c) return null;
     if (cellHour() >= 0) return describeHour(h);
     var e = evaluate(c.d), d = c.d, ll = h3.cellToLatLng(h);
@@ -1029,7 +1051,7 @@
       return;
     }
     var h = h3.latLngToCell(ev.latlng.lat, ev.latlng.lng, 4);
-    if (cells[h]) showTip(h, ev.containerPoint);
+    if (shownAt(h)) showTip(h, ev.containerPoint);
     else if (lsCell(h3.cellToParent(h, 1))) renderTip(lsLines(h3.cellToParent(h, 1), true).concat(swx ? swx.lines(ev.latlng.lat, ev.latlng.lng) : []), ev.containerPoint);
     else renderTip(swxTip(ev), ev.containerPoint);
   });
@@ -1079,7 +1101,7 @@
     var ll = [ev.latlng.lat, ev.latlng.lng], r2 = h3.cellToParent(h, 2), here = null, parts = [];
     if (hit) parts.push({ rows: hit.rows });
     if (state.measure === "spf") { var rg = regionAt(ev.latlng); if (rg) here = describeRegion(rg).concat(areaLines(h, ll)); }
-    else if (cells[h]) here = describe(h).filter(function (r) { return r[1] !== "Click for this area's history"; });
+    else if (shownAt(h)) here = describe(h).filter(function (r) { return r[1] !== "Click for this area's history"; });
     var area = here ? [] : areaLines(h, ll);
     if (!here && (area.length || hit)) here = [["", (placeRef(ll[0], ll[1]) || where(ll[0], ll[1])) + " · " + ll2(ll[0], ll[1])],
                                                ["Aircraft", state.measure === "spf" ? "no spoofing region here" : "too few heard here this day"]].concat(area);
@@ -1106,9 +1128,9 @@
     else {
       var r2c = h3.cellToParent(h, 2);
       state.spsFocus = state.spsShow && sentFrom(r2c).length ? r2c : null;   // with the share layer on, its aircraft's false positions too
-      if (cells[h]) { state.focus = h; openHistory(h); }
+      if (shownAt(h)) { state.focus = h; openHistory(h); }
     }
-    var rows = window.NFCard ? clickCard(ev, hit, h) : hit ? hit.rows : cells[h] ? describe(h) : swxTip(ev);
+    var rows = window.NFCard ? clickCard(ev, hit, h) : hit ? hit.rows : shownAt(h) ? describe(h) : swxTip(ev);
     state.pinned = !!rows;
     tip.classList.toggle("tip-card", !!rows);
     renderTip(rows, pt);
@@ -1585,6 +1607,8 @@
       ? (state.raw ? "Raw: includes aircraft still degraded after leaving interference (comparable with GPSJam)."
                    : "Live: aircraft still degraded after leaving interference elsewhere are left out.")
       : "Counted only for aircraft that showed 10 m accuracy at least once that day. Space weather and SBAS outages show here.";
+    wideWas = wideOn();
+    if (wideWas) cap.textContent += wide.NOTE;
   }
   // ---------- timeline: one bar per available day (selected measure), a slider and previous/next
   var TL = {
@@ -2673,7 +2697,12 @@
     if (state.view) map.setView([state.view[0], state.view[1]], state.view[2], { animate: false });
     else map.setView([35, 15], window.innerWidth < 700 ? 1.5 : 2.5);
     map.on("moveend", writeHash);
-    ["borders", "places", "areas", "thin", "standing"].forEach(function (k) {
+    map.on("zoomend", function () {                    // the note under the key says which cells are drawn
+      if (wideOn() === wideWas) return;
+      renderLegend();
+      if (!state.pinned) tip.hidden = true;
+    });
+    ["borders", "places", "areas", "thin", "wide", "standing"].forEach(function (k) {
       var box = document.getElementById("lyr-" + k);
       box.checked = layersOn[k];
       box.addEventListener("change", function () {

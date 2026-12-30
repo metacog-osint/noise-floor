@@ -872,5 +872,11 @@ def test_layer_freshness():
     assert [r[0] for r in B.LAYERS] == list(rows)
 
 
+def test_esa_credit_year():
+    from datetime import datetime, timezone
+    assert "© ESA 2026." in B.esa_credit(datetime(2026, 12, 31, 23, 59, tzinfo=timezone.utc))
+    assert "© ESA 2027." in B.esa_credit(datetime(2027, 1, 1, tzinfo=timezone.utc))
+
+
 if __name__ == "__main__":
     main()

@@ -1,11 +1,11 @@
 name: nowcast
 # Provisional same-day reading (tools/nowcast.py): live snapshots from adsb.lol's API (ODbL 1.0) over the regions with
 # recent GPS interference hours, against each region's usual level for the same UTC hour from the published daily
-# files. Started by hand only. The reading goes to this run's artifact and job summary; nothing is uploaded to a
+# files. Started by tic-dispatch at :55 every four hours, or by hand. The reading goes to this run's artifact and job summary; nothing is uploaded to a
 # release or the site, and the daily file for the same UTC day replaces it. Snapshots kept on the runner carry no
 # aircraft identifiers and are not uploaded. Method: docs/validation/nowcast.md.
 # Requests per run: circles x passes. The key in ADSBLOL_API_KEY is an anonymous one: 500 requests a day, for 30 days.
-# A refused key fails the run and says so; with no key set, the keyless API is read (500 a day per IP address).
+# Six runs a day use about 370. A refused key fails the run and says so; with no key set, the keyless API is read (500 a day per IP address).
 on:
   workflow_dispatch:
     inputs:
@@ -34,6 +34,12 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      # The usual level and the later check are both by UTC hour. A run takes about 10 minutes, so one that starts in the
+      # last 10 minutes of an hour waits for the next hour, and its reading then lies inside one hour and one day.
+      - name: Wait for the hour
+        run: |
+          left=$(( 3600 - $(date -u +%s) % 3600 ))
+          if [ "$left" -le 600 ]; then echo "waiting ${left} s for the next UTC hour"; sleep $(( left + 2 )); fi
       - name: Nowcast
         env:
           CIRCLES: ${{ inputs.circles }}

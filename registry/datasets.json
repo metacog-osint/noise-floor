@@ -1187,6 +1187,31 @@
    ]
   },
   {
+   "id": "wam-ipe-density",
+   "title": "Modelled air density at 400 km, by model run",
+   "group": "space-weather",
+   "release": "swx-data-{month}",
+   "file": "{stamp}.wam-ipe-den400.json",
+   "format": "json",
+   "status": "live",
+   "meaning": "NOAA's WAM-IPE model run by run: the global mean neutral air density at 400 km, hour by hour to 48 hours after the run time. {stamp} is the run's cycle time.",
+   "cannot_see": "A model forecast, not a measurement. A global mean: the density over one place or along one orbit differs.",
+   "cadence": "as issued",
+   "licence": "swpc",
+   "credit": "swpc",
+   "sources": ["wam-ipe-density"],
+   "no_freshness": "its age is not tracked here; the space weather file stops giving a reading when the newest run kept is more than 30 hours old",
+   "doc": "/methods#space-weather-feed",
+   "fields": [
+    {"name": "cycle", "type": "datetime", "unit": null, "what": "the model run's cycle time, UTC"},
+    {"name": "altitude_km", "type": "integer", "unit": "km", "what": "height of the density"},
+    {"name": "unit", "type": "string", "unit": null, "what": "kg/m3"},
+    {"name": "hours", "type": "list", "unit": null, "what": "one object per hour: time, mean_kg_m3, min_kg_m3, max_kg_m3"},
+    {"name": "fetched", "type": "datetime", "unit": null, "what": "when the run was read"},
+    {"name": "method", "type": "string", "unit": null, "what": "how the mean is taken"}
+   ]
+  },
+  {
    "id": "swpc-45day",
    "title": "NOAA 45-day Ap and F10.7 forecast, as issued",
    "group": "space-weather",

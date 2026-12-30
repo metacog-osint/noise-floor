@@ -621,6 +621,8 @@ def test_publish_monthly():
         text = json.dumps(d)
         assert '"lat"' not in text and C0 not in text and "OB-" not in text and "EV-" not in text   # aggregates only
         assert any("European Space Agency" in x for x in d["sources"])
+        assert not any("{" in x for x in d["sources"])
+        assert E.esa_years(2026) == "2026" and E.esa_years(2027) == "2026-2027"
     finally:
         E.REGISTER = old
         shutil.rmtree(tmp, ignore_errors=True)

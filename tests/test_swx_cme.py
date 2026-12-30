@@ -80,7 +80,7 @@ o3, _ = C.block({"runs": raw["runs"]}, {"shocks": "x"}, NOW)
 assert "shock records were not read" in o3["state"]
 
 # the reading names the version its figures were read from
-assert "121" in out["reading"] and "180" in out["reading"] and "arxiv.org/abs/1801.07818v1" in out["reading_source"]["read_from"]
+assert "121" in out["reading"] and "180" in out["reading"] and "doi.org/10.1051/swsc/2018005" in out["reading_source"]["read_from"]
 
 # ---- the kept record: entries are added and completed, never removed
 import contextlib

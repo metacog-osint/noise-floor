@@ -48,6 +48,28 @@ USE = {  # registry `use` values in plain words
 LANE = {"gnss-observed": "GNSS observed", "emitters": "Emitters", "maritime": "Maritime", "declared": "Declared",
         "context": "Context", "satcom": "SATCOM", "lf-hf": "LF/HF", "community": "Community", "attribution": "Attribution"}
 
+LEAFLET, H3JS = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/", "https://cdn.jsdelivr.net/npm/h3-js@4.1.0/"
+# Content-Security-Policy: every place the pages may load from or send to. A new outside source must be added here, or
+# the browser blocks it. Scripts are files only, never inline. tests/test_security_policy.py checks the pages against it.
+CSP = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", LEAFLET, H3JS, "https://static.cloudflareinsights.com"],
+    "style-src": ["'self'", "'unsafe-inline'", LEAFLET],          # inline: style attributes in pages and chart markup
+    "img-src": ["'self'", "data:", LEAFLET,
+                "https://planetarycomputer.microsoft.com", "https://ibasemaps-api.arcgis.com"],   # Sentinel and Esri tiles
+    "font-src": ["'self'"],
+    "connect-src": ["'self'", SITE,                               # SITE: the space weather line reads its file by full address
+                    "https://cop.theintelligence.company",        # related findings and the menu's status dots
+                    "https://services.swpc.noaa.gov",             # live space weather
+                    "https://planetarycomputer.microsoft.com",    # imagery search
+                    "https://cloudflareinsights.com"],            # page view counts
+    "frame-ancestors": ["'none'"], "base-uri": ["'self'"], "object-src": ["'none'"], "form-action": ["'self'"],
+}
+# Counts page views without cookies (Cloudflare Web Analytics). The token is public: it only names the site.
+# "spa" is false: with it on, each change to the address counts as another page view, and the map writes its view there.
+COUNTER = ('<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
+           """data-cf-beacon='{"token": "b57ed2949a6842e5a45837b0b6f8aef2", "spa": false}'></script>""")
+
 PAGE = """<!doctype html>
 <html lang="en" data-tic-layer="ems">
 <head>
@@ -106,6 +128,7 @@ PAGE = """<!doctype html>
 </div>
 <nav class="foot-links" aria-label="Footer"><a href="/guide">Plain-language guide</a><a href="/methods">Methods</a><a href="/validation">Validation</a><a href="/data">Data and downloads</a><a href="/sources">Sources and licences</a><a href="https://theintelligence.company/tradecraft/">Tradecraft</a><a href="/terms">Terms</a><a href="{repo}">Source code (AGPL-3.0)</a></nav>
 </div></footer>
+{counter}
 </body>
 </html>
 """
@@ -143,11 +166,15 @@ def read_page(name):
     return json.loads(m.group(1)), raw[m.end():]
 
 
-ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "imagery.js", "map-export.js", "map-select.js", "map-layers.js", "map-hot.js", "map-notams.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "tic-swx.js", "tic-swx.css", "balloons.js", "balloons-history.js", "blind-spots.js")
+ASSETS = ("style.css", "tic-shell.css", "tic-time.css", "tic-time.js", "tic-nav.css", "tic-nav.js", "tic-fold.css", "tic-fold.js", "tic-init.js", "site.js", "map.js", "sea.js", "charts.js", "data.js", "sources.js", "imagery.js", "map-export.js", "map-select.js", "map-wide.js", "map-layers.js", "map-hot.js", "map-notams.js", "map-sondesites.js", "map-card.js", "sunoutage.js", "sun.js", "space.js", "space-radiation.js", "space-hf.js", "dash.js", "board.js", "space-notices.js", "space-cme.js", "space-parts.js", "charts-swx.js", "swx-hours.js", "space-ground-s4.js", "space-more.js", "map-swx.css", "map-swx.js", "tic-related.js", "tic-related.css", "tic-swx.js", "tic-swx.css", "balloons.js", "balloons-history.js", "blind-spots.js")
 REPORTS = ("reports/case-studies.html", "reports/first-year.html", "reports/balloon-sites.html")   # dated reports; Validation or Balloons links to each
 REDIRECTS = (("/lanes", "/validation"), ("/reports", "/validation#cases"))   # moved pages (Cloudflare Pages _redirects)
 FONTS = os.path.join(SRC, "fonts")     # IBM Plex (SIL OFL 1.1, fonts/OFL.txt), served from this site so no visit contacts a font service
 ASSET_V = {}            # file -> short content hash; pages ask for /file?v=hash, so browsers can cache assets for a year
+
+
+def csp():
+    return "; ".join(f"{k} {' '.join(v)}" for k, v in CSP.items())
 
 
 def asset_bytes(f):
@@ -174,7 +201,7 @@ def render(meta, body, narrow=False, path=""):
     cls = f' class="{layout}"' if layout in ("wide", "home") else (' class="narrow"' if narrow else "")
     html = PAGE.format(title=e(meta["title"]), description=e(meta["description"]), nav=nav_html(meta.get("nav", "")),
                        subnav=subnav_html(meta.get("nav", "")), body=body, repo=REPO, main_class=cls, head=meta.get("head", ""),
-                       site=SITE, card_v=hashlib.sha256(open(os.path.join(SRC, "og-card.png"), "rb").read()).hexdigest()[:10],
+                       counter=COUNTER, site=SITE, card_v=hashlib.sha256(open(os.path.join(SRC, "og-card.png"), "rb").read()).hexdigest()[:10],
                        og_url=f"{SITE}/{path}",
                        canonical='<meta name="robots" content="noindex">\n' if path == "404" else f'<link rel="canonical" href="{SITE}/{path}">\n')
     for f, v in ASSET_V.items():
@@ -207,21 +234,7 @@ def sources_page(rows):
 <div class="tw"><table data-tic-fold id="reg"><thead><tr><th>Source</th><th>Topic</th><th>What it gives</th><th>Licence</th><th>Commercial use</th><th>How we use it</th><th>Roadmap phase</th></tr></thead>
 <tbody>{''.join(body_rows)}</tbody></table></div>
 <p class="small">The registry is <a href="{REPO}/blob/main/registry/sources.csv">registry/sources.csv</a> in the repository, checked on every commit.</p>
-<script>
-(function(){{
-  var q=document.getElementById('q'), l=document.getElementById('lane'), u=document.getElementById('use'), s=document.getElementById('shown');
-  var rows=[].slice.call(document.querySelectorAll('#reg tbody tr'));
-  function f(){{
-    var t=q.value.toLowerCase(), n=0;
-    rows.forEach(function(r){{
-      var ok=(!l.value||r.dataset.lane===l.value)&&(!u.value||r.dataset.use===u.value)&&(!t||r.textContent.toLowerCase().indexOf(t)>=0);
-      r.hidden=!ok; if(ok)n++;
-    }});
-    s.textContent=n+' of '+rows.length+' sources shown';
-  }}
-  [q,l,u].forEach(function(x){{x.addEventListener('input',f);}}); f();
-}})();
-</script>"""
+<script defer src="/sources.js"></script>"""
 
 
 def _table(head, rows, blocks=False):
@@ -435,7 +448,8 @@ def main(only=None):
     year, day, hour, short = ("public, max-age=31536000, immutable", "public, max-age=86400, stale-while-revalidate=604800",
                               "public, max-age=3600, stale-while-revalidate=86400", "public, max-age=300, stale-while-revalidate=3600")
     rules = [("/*", "X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n"
-                    "  Strict-Transport-Security: max-age=31536000")]   # HTTPS only from the first visit on (one year, this host)
+                    "  Strict-Transport-Security: max-age=31536000\n"
+                    f"  Content-Security-Policy: {csp()}")]   # HTTPS only from the first visit on (one year, this host)
     rules += [(f"/{f}", f"Cache-Control: {year}") for f in ASSETS]              # always requested as /file?v=<content hash>
     rules += [("/fonts/*", f"Cache-Control: {year}")]                         # font files never change in place
     rules += [(f"/{f}", f"Cache-Control: {day}") for f in ("favicon.ico", "og-card.png")]

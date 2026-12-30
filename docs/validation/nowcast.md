@@ -51,6 +51,9 @@ difference in points. The nowcast stays provisional until enough of these checks
 
 ## Requests and data
 
+The workflow runs every four hours, inside the hours 00, 04, 08, 12, 16 and 20 UTC: a run that starts in the last 10
+minutes of an hour waits for the next hour, so that a reading never mixes two hours or two days.
+
 Requests per run are circles × passes (60 by default), capped by `--max-requests` (120), and go out 5 s apart: the
 API limits short bursts as well as the day (the first run, on 17 Dec 2026, got a 429 after 13 requests sent back to
 back). A 429 with a Retry-After of 2 minutes or less is waited out once; a second one stops the run. The keyless API

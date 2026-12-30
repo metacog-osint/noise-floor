@@ -202,7 +202,7 @@ def draft(end):
               "adsb.lol (ODbL 1.0); FAA SPANS (US public domain); Finland's Digitraffic AIS (CC BY 4.0); EASA (source acknowledged); "
               "Swedish Maritime Administration, Traficom and the Estonian Transport Administration (official notices, cited); "
               "USSPACECOM via CelesTrak (basic SSA data, cited); NOAA SWPC (public domain); ESA S2P (data provided by the European "
-              "Space Agency as part of its Space Safety Programme, © ESA 2026)."]
+              f"Space Agency as part of its Space Safety Programme, © ESA {datetime.now(timezone.utc).year})."]
     return "\n".join(lines) + "\n"
 
 
