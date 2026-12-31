@@ -12,7 +12,9 @@ Rule (18 Nov 2026): no program loses data. These kinds of Noisefloor data exist 
   collectors  the collectors' raw replies and outputs: raw Bluesky, RSS and watch-poller replies, community and
               watch digests and alerts.jsonl, the NGA navigational-warnings archive, private AIS records and
               vessel tables, Sentinel receiver tables and private area products, the private watch config, and
-              the OpenTrafficMap area-and-hour and receiver tables (no vehicle identifiers).
+              the OpenTrafficMap area-and-hour and receiver tables (no vehicle identifiers), and the ground
+              sources read by hand into data/ground (Polish station readings, counts of OpenStreetMap traces at
+              false positions, road machine windows, the Hel Peninsula episodes; no identifiers).
               Left out: raw ESA ISM (its own store, the nf-ism Worker's R2 bucket), the downloaded Sentinel
               navigation products in data/sentinel_gnss/raw/<year>/ (Copernicus open data, re-fetchable) and the
               OpenTrafficMap captures in data/otm/raw (0.4-0.9 GB a day, kept for 7 days; they hold vehicle
@@ -68,8 +70,11 @@ LANES = {
                     ("sentinel-private", "private/sentinel"),
                     ("watch-config", "private/watch"),
                     ("otm-daily", "data/otm/daily"),
-                    ("otm-receivers", "data/otm/receivers")],
-                   ["*.tmp", "*.partial", "*.lock",
+                    ("otm-receivers", "data/otm/receivers"),
+                    ("ground", "data/ground")],
+                   ["*.tmp", "*.partial", "*.lock", "*.part",
+                    # Files downloaded as published (the Hel Peninsula archive, 22 MB, on Zenodo).
+                    "ground/*/download/*",
                     # Copernicus Sentinel navigation products as downloaded (12.8 GB on 19 Nov 2026), open data
                     # kept in the Copernicus archive; the derived tables and raw/index.jsonl are kept.
                     "sentinel-gnss/raw/20*"]),
@@ -100,6 +105,7 @@ OPTIONAL = {
     "data/cache/dwd_sonde/raw18": "raw radiosonde files kept from December 2026; no daily tool writes them",
     "data/otm/daily": "made by collectors/opentrafficmap.py once it has collected a day",
     "data/otm/receivers": "made by collectors/otm_receivers.py once it has finished a day",
+    "data/ground": "made by tools/rtgms.py, osm_traces.py, road_machines.py and hel_episodes.py, run by hand",
     "data/s1rfi/global/daily": "tools/s1_daily.py writes no day file until 21 of its 28 window days are held",
 }
 
