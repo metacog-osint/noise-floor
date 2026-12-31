@@ -7,8 +7,8 @@ name: sea
 # rebuilds site/data/sea/sea.json from the releases (tools/sea_site.py).
 # Starts: GitHub's cron fires late at busy times on this account, so some hours get no window; the page counts
 # minutes captured per hour.
-# The transit job reads Gdansk's bus and tram positions for ten minutes at the same time (tools/transit_gnss.py) and puts
-# the window's counts in a private archive. The site deploy does not wait for it.
+# The transit job reads the bus and tram positions of Gdansk and Gdynia for ten minutes at the same time
+# (tools/transit_gnss.py) and puts each window's counts in a private archive. The site deploy does not wait for it.
 # Secrets (optional; the feed is skipped without them): BARENTSWATCH_CLIENT_ID, BARENTSWATCH_CLIENT_SECRET,
 # AISSTREAM_API_KEY (aisstream.io closes on 31 Dec 2026 UTC).
 on:
@@ -74,7 +74,7 @@ jobs:
           AGE=$(( $(date +%s) - $(date -d "${LAST:-1970-01-01T00:00:00Z}" +%s) ))
           echo "last deploy ${LAST:-never}, ${AGE} s ago"
           if [ "$FORCE" = "true" ] || [ "$AGE" -ge 10800 ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; fi
-  # GPS fix quality on Gdansk's buses and trams (docs/validation/transit-gnss.md). A separate job, so a fault here cannot
+  # Signs of lost GPS on buses and trams in Gdansk and Gdynia (docs/validation/transit-gnss.md). A separate job, so a fault here cannot
   # stop the ship capture. The window file holds counts only and goes to the PRIVATE repo metacog-osint/tic-archive
   # (tools/tic_archive.py, lane transit). A feed that does not answer still makes a window, which reads as no data. A
   # missing token or a failed put turns the run red.
@@ -89,9 +89,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install "h3>=4"
-      - name: Read one window
-        run: python tools/transit_gnss.py window --out data/transit
-      - name: Private archive (this run's window, to tic-archive)
+      - name: Read one window in each city
+        run: python tools/transit_gnss.py window --feed gdansk --feed gdynia --out data/transit
+      - name: Private archive (this run's windows, to tic-archive)
+        if: ${{ !cancelled() }}
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
