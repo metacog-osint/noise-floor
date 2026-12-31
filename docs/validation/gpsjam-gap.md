@@ -1,7 +1,7 @@
 # Why Noisefloor reads far above GPSJam in a few places
 
-**Status:** the rules were written on 30 Dec 2026. The first set was scored on 31 Dec 2026, and the combination it chose is recorded at
-the end of this file. The second set has not been read. Results will be added below the rules, whatever they are.
+**Status:** done. The rules were written on 30 Dec 2026, the combination was recorded after the first set was scored, and the results of 31 Dec 2026
+are at the end of this file. No cause explains any of the gaps.
 
 ## The question
 Noisefloor and GPSJam (gpsjam.org) agree on most of the world. In a few places Noisefloor has a much higher share of
@@ -179,3 +179,109 @@ combination is therefore chosen for all five.
   in the Caucasus.
 - Three days of the first set are left out by the control on the calculation: 18 Jan, 18 Apr and 18 Oct 2026. The full table
   for each day was repeated exactly, but this tool's own count differs from it by one bad aircraft in one cell or in two.
+
+## Results (31 Dec 2026)
+**None of the sixteen causes explains the gap in any of the five places.** The cause is still not known. The combination closes about
+half of the gap near Pskov and little of it in the other four places.
+
+### Days and control on the calculation
+- All 30 raw days were read, and none was replaced. The full daily table was repeated exactly on all 30.
+- This tool's own count of the published measure differs from that table on three days of the first set (18 Jan, 18 Apr and 18 Oct
+  2026). The difference is a single bad aircraft in each of two cells on 18 Jan and in one cell on each of the other days. The rules leave those days out, so the first set has 12 days and the second has 15.
+  Why the two counts differ there was not looked into. With the three days put back, every outcome is the same.
+- Every outcome is also the same without 18 Oct 2025.
+- The published measure passes the control in both sets. All 21 control regions used keep a ratio between 0.5 and 2.
+- Both sources had a file for 453 of the 455 days of the daily-file checks. 15 Apr and 6 May 2026 are missing.
+
+### The gaps in the two sets
+| Place | Noisefloor | GPSJam | Ratio (5th to 95th percentile) | Bad aircraft, ratio | All aircraft, ratio |
+|---|---|---|---|---|---|
+| Pskov | 73.8%, 76.5% | 17.3%, 17.6% | 4.27 (3.37 to 5.37), 4.35 (3.73 to 5.00) | 3.52, 3.53 | 0.82, 0.81 |
+| St. Petersburg | 90.2%, 92.1% | 26.9%, 26.1% | 3.35 (3.00 to 3.74), 3.54 (3.02 to 4.24) | 1.83, 2.22 | 0.55, 0.63 |
+| Batumi | 20.1%, 18.8% | 6.4%, 5.3% | 3.12 (2.83 to 3.50), 3.53 (2.92 to 4.46) | 3.12, 3.75 | 1.00, 1.06 |
+| Offshore Turkey | 53.2%, 45.6% | 8.6%, 10.1% | 6.16 (5.22 to 7.55), 4.54 (3.78 to 6.14) | 6.35, 5.01 | 1.03, 1.10 |
+| Caucasus | 19.1%, 17.4% | 6.3%, 6.0% | 3.02 (2.59 to 3.43), 2.90 (2.54 to 3.48) | 2.42, 2.21 | 0.80, 0.76 |
+
+Each cell gives the first set and then the second. The last two columns divide Noisefloor's number by GPSJam's. All five places were judged in both sets.
+
+### Each cause from the raw archive
+The table gives the ratio in the first set and then in the second. A ratio of 0.80 to 1.25 in both would fit the gap. The last column is the number of the
+21 control regions that keep a ratio between 0.5 and 2, where 16 or more passes.
+
+| Count | Pskov | St. Petersburg | Batumi | Offshore Turkey | Caucasus | Control |
+|---|---|---|---|---|---|---|
+| Published | 4.27, 4.35 | 3.35, 3.54 | 3.12, 3.53 | 6.16, 4.54 | 3.02, 2.90 | 21, 21 |
+| A1 | 4.01, 4.02 | 3.30, 3.51 | 2.90, 3.29 | 5.96, 4.37 | 2.82, 2.70 | 20, 21 |
+| A2 | 3.61, 3.41 | 3.26, 3.47 | 2.67, 3.06 | 5.72, 4.21 | 2.60, 2.56 | 20, 21 |
+| A3 | 3.60, 3.32 | 3.24, 3.45 | 2.50, 2.90 | 5.22, 3.93 | 2.46, 2.45 | 19, 21 |
+| A4 | 4.59, 4.63 | 3.60, 3.74 | 3.98, 4.51 | 6.94, 5.34 | 3.86, 3.72 | 20, 21 |
+| A5 | 3.81, 3.52 | 3.37, 3.60 | 2.80, 3.26 | 5.55, 4.30 | 2.75, 2.74 | 21, 21 |
+| B1 | 4.11, 4.14 | 3.17, 3.37 | 2.63, 3.02 | 5.80, 4.20 | 2.56, 2.48 | 20, 20 |
+| C1 | 2.16, 2.41 | 3.31, 3.46 | 3.12, 3.53 | 6.16, 4.54 | 3.02, 2.90 | 21, 21 |
+| C2 | 4.29, 4.37 | 3.39, 3.55 | 3.26, 3.71 | 6.32, 4.68 | 3.17, 3.06 | 20, 21 |
+| C3 | 4.26, 4.36 | 3.16, 3.38 | 3.12, 3.55 | 6.16, 4.55 | 3.02, 2.90 | 21, 21 |
+| C4 | 4.24, 4.32 | 3.31, 3.48 | 3.05, 3.45 | 5.89, 4.35 | 2.91, 2.78 | 21, 21 |
+| C5 | 2.17, 2.42 | 3.11, 3.22 | 3.17, 3.62 | 6.02, 4.47 | 3.01, 2.92 | 21, 20 |
+| D1 | 4.26, 4.35 | 3.34, 3.54 | 2.79, 3.16 | 5.97, 4.36 | 2.75, 2.63 | 21, 21 |
+| D2 | 0.35, 0.40 | 0.74, 0.70 | 0.85, 0.88 | 1.38, 0.93 | 0.90, 0.87 | 4, 3 |
+| E1 | 4.35, 4.43 | 3.41, 3.62 | 3.19, 3.59 | 6.14, 4.54 | 3.10, 2.99 | 20, 21 |
+
+- **D2 fits only these places** near St. Petersburg, near Batumi, offshore Turkey and in the Caucasus. It closes at least half of the gap there, but it fails
+  the control in both sets: only 4 and then 3 of the 21 control regions keep their match. If GPSJam counted this way, the two maps
+  would disagree in most of the control regions.
+- **Every other cause is not supported in all five places**, and so is D2 near Pskov.
+
+### Causes from the daily files
+The two parts run to 31 May 2026 and from 1 Jun 2026.
+
+| Count | Pskov | St. Petersburg | Batumi | Offshore Turkey | Caucasus | Control |
+|---|---|---|---|---|---|---|
+| Published | 5.09, 3.57 | 3.48, 3.34 | 4.42, 2.87 | 4.82, 5.64 | 4.26, 2.40 | 19 of 20, 21 of 21 |
+| F1 | 9.67, 8.93 | 6.62, 8.09 | 4.77, 2.91 | 6.40, 6.96 | 4.61, 2.64 | 12 of 13, 20 of 21 |
+| F2 | 1.88, 1.35 | 2.05, 1.91 | 4.29, 2.71 | 3.83, 4.61 | 4.22, 2.10 | 19 of 19, 21 of 21 |
+
+- **F2 fits part of the gap near Pskov.** In cells with 20 or more aircraft in both maps the ratio is 1.88 and then 1.35. It is not supported in the other four places.
+- **F1 is not supported anywhere.** The gap is as wide or wider in the cells where both maps hear about the same number of aircraft.
+
+### The combination, scored on the second set alone
+| Place | Ratio with A3 and C5 | Part of the gap closed | Outcome, as a combination |
+|---|---|---|---|
+| Pskov | 1.85 | 58% | Fits part of the gap |
+| St. Petersburg | 3.14 | 10% | Not supported |
+| Batumi | 2.88 | 16% | Not supported |
+| Offshore Turkey | 3.81 | 12% | Not supported |
+| Caucasus | 2.38 | 19% | Not supported |
+
+It passes the control, with 19 of 21 regions kept.
+
+### Findings by cause
+- **The threshold makes little difference.** Most aircraft with severe error in these places report NACp 0, the worst value there is, so even the strictest threshold
+  (A3) leaves the ratio at 2.4 or more.
+- **Aircraft that lost position matter near Pskov.** Adding them as good (C1) closes 47% and then 40% of the gap there, just short of the half needed. It
+  changes little in the other four places.
+- **Mixed reports matter little.** Counting an aircraft as bad only when every report is severe (B1) closes 15% of the gap or less.
+- **Altitude, low aircraft, older transponders and unknown accuracy (E1, C3, C2, C4)** close 5% of the gap or less in every place.
+- **Error kept after leaving interference (D1)** closes 10% or less when the distance rule is removed.
+
+### Reported without a mark
+Commonest accuracy values, as a share of Noisefloor's aircraft-cells in the fixed cells, over the 27 days of both sets:
+
+| Place | Aircraft-cells | NACp 0 | NACp 1 to 7 | NACp 8 or more | NIC 0 | Severe below 10,000 ft | 10,000 to 25,000 ft | Above 25,000 ft |
+|---|---|---|---|---|---|---|---|---|
+| Pskov | 4,801 | 59.8% | 15.1% | 25.1% | 63.7% | 11% of 95 | 21% of 264 | 81% of 4,442 |
+| St. Petersburg | 3,382 | 88.6% | 2.2% | 9.2% | 93.3% | 68% of 303 | 69% of 186 | 95% of 2,893 |
+| Batumi | 56,146 | 16.5% | 3.5% | 80.0% | 18.5% | 5% of 1,433 | 6% of 1,288 | 21% of 53,425 |
+| Offshore Turkey | 7,464 | 41.5% | 6.7% | 51.7% | 44.8% | 31% of 13 | 12% of 229 | 50% of 7,222 |
+| Caucasus | 51,659 | 15.8% | 3.0% | 81.1% | 17.8% | 4% of 2,166 | 5% of 1,430 | 21% of 48,063 |
+
+Where Noisefloor reads far below GPSJam, the published ratio is 0.25, 0.19 near Vaasa and 0.42, 0.35 near Tampere. No count tested here
+brings both near 1. A4 comes nearest (0.57, 0.54 near Vaasa and 0.85, 0.80 near Tampere), and it widens the gap in all five places above.
+
+### Looked at afterwards
+This was not in the rules and has no outcome. Since NACp 0 is the commonest value, it was asked whether GPSJam might leave out the
+aircraft that mostly report it, for example by reading 0 as "unknown". The ratio near St. Petersburg would then be 0.69 and 0.74, and near Batumi 0.73 and 0.72. But
+only 1 and then 2 of the 21 control regions would keep their match, so this does not explain the gaps either.
+
+### What is left
+GPSJam reads other networks of receivers (airplanes.live and ADS-B Exchange). Neither source says which receivers heard an aircraft, so the test could not settle whether the two maps hear different
+aircraft in these places. The published measure stays as it is, and the site keeps saying that the cause is not known.
