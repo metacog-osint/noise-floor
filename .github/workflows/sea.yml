@@ -9,6 +9,7 @@ name: sea
 # minutes captured per hour.
 # The transit job reads the bus and tram positions of Gdansk and Gdynia for ten minutes at the same time
 # (tools/transit_gnss.py) and puts each window's counts in a private archive. The site deploy does not wait for it.
+# In the same ten minutes it reads the buses of Cyprus (tools/ground_feeds.py) into the same archive.
 # Secrets (optional; the feed is skipped without them): BARENTSWATCH_CLIENT_ID, BARENTSWATCH_CLIENT_SECRET,
 # AISSTREAM_API_KEY (aisstream.io closes on 31 Dec 2026 UTC).
 on:
@@ -89,8 +90,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install "h3>=4"
-      - name: Read one window in each city
-        run: python tools/transit_gnss.py window --feed gdansk --feed gdynia --out data/transit
+      # Both readings run at the same time. If one fails, the other still finishes and is archived, and the run turns red.
+      - name: Read one window in each city and in Cyprus
+        run: |
+          python tools/transit_gnss.py window --feed gdansk --feed gdynia --out data/transit & cities=$!
+          python tools/ground_feeds.py window cyprus --out data/transit & cyprus=$!
+          bad=0
+          wait "$cities" || bad=1
+          wait "$cyprus" || bad=1
+          exit "$bad"
       - name: Private archive (this run's windows, to tic-archive)
         if: ${{ !cancelled() }}
         timeout-minutes: 10

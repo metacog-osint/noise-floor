@@ -5,9 +5,11 @@ spoofed, many vehicles report the same false place at once, such as the airport 
 vehicles for ten minutes in each hour. It shows where vehicles were when they received false signals. It does not locate
 a transmitter, and it names no cause.
 
-**Tool:** `tools/ground_feeds.py`, with tests on invented records in `tests/test_ground_feeds.py`. It is started by hand.
+**Tool:** `tools/ground_feeds.py`, with tests on invented records in `tests/test_ground_feeds.py`. The `transit`
+job in `.github/workflows/sea.yml` reads one window an hour.
 
-**Files:** results stay private while the rule is tested. Nothing from this record is on the site or in the feed.
+**Files:** the window files go to a private archive while the rule is tested. Nothing from this record is on the
+site or in the feed.
 
 ## Buses in Cyprus
 
