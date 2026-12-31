@@ -1,0 +1,78 @@
+name: ground-vehicles
+# History of the false GPS positions reported by buses in Israel (tools/ground_vehicles.py, docs/validation/ground-vehicles.md):
+#   one zip of day files per month, and one table of every hour -> release ground-vehicles-data
+# Manual only. One month at a time and one request at a time, because the source is run by a volunteer group. About 720
+# files and 10 minutes a month. A month already on the release is skipped, so a stopped run can be started again. The
+# source files hold vehicle numbers: they stay in memory, and only area totals are written.
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "First month (YYYY-MM)"
+        required: true
+        default: "2023-10"
+      end:
+        description: "Last month (YYYY-MM)"
+        required: true
+      force:
+        description: "Remake months already on the release"
+        type: boolean
+        default: false
+permissions:
+  contents: write    # create the release and upload its files
+concurrency:
+  group: ground-vehicles
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      months: ${{ steps.m.outputs.months }}
+    steps:
+      - id: m
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os
+          n = lambda s: int(s[:4]) * 12 + int(s[5:7]) - 1
+          print("months=" + json.dumps([f"{k // 12}-{k % 12 + 1:02d}" for k in range(n(os.environ["START"]), n(os.environ["END"]) + 1)]))
+          PY
+  month:
+    needs: plan
+    name: ${{ matrix.month }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true         # a source that has stopped answering is not asked again by the next month
+      max-parallel: 1
+      matrix:
+        month: ${{ fromJSON(needs.plan.outputs.months) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MONTH: ${{ matrix.month }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: python tools/ground_vehicles.py month "$MONTH" --out data/ground_vehicles --upload $FORCE
+  hours:
+    needs: month
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/ground_vehicles.py hours --out data/ground_vehicles --upload
