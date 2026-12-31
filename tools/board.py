@@ -364,6 +364,15 @@ def standing_section(release, site, days, places):
     return standing.build(site, [d["day"] for d in days], cache, row=lambda r, f: region_row(places, r, f))
 
 
+def standing_spoofing_section(release, site, places):
+    """Standing spoofing (tools/standing_spoof.py): regions where aircraft are spoofed day after day, which read "near" against
+    their own median. Replayed over every published spoofing day; also writes site/data/standing-spoofing.json."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import standing_spoof
+    files = sorted(glob.glob(os.path.join(release, "*.spoof.json"))) if release else []
+    return standing_spoof.build(site, files, row=lambda r, f: region_row(places, r, f))
+
+
 COVER_NAMED = 6            # countries named in the coverage line; the rest are counted (all are in the lists)
 COVER_DAYS = 30            # map days read for "nearest to interference"
 COVER_CITY_RANK = 1        # places.json rank (Natural Earth scale rank) of the big cities named when not covered
@@ -1215,6 +1224,7 @@ def build(release, site, now=None, skipped=None):
         load(os.path.join(site, "data", "spoof", "history.json"))
     made = made if isinstance(made, dict) and all(k in made for k in ("new", "targets", "regions")) else None
     section("spoofing", spoofing, release, places, made)
+    section("standing_spoofing", standing_spoofing_section, release, site, places)
     section("cygnss", cygnss, release, places)
     section("sentinel6", sentinel6, release, places)
     section("smap", smap, release, places)

@@ -105,6 +105,24 @@
 <p>Two of the 12 held-out days had been seen while version 0.5 was designed. Version 0.6.2, in use since the 14 Dec 2026 data day, drops some false alarms and leftover episodes. Reports: <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing.md">the first tests</a>, <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing-v06.md">0.6</a>, <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing-v061.md">0.6.1</a> and <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/spoofing-light-plan.md">0.6.2</a>.</p>
 </div>
 </details>
+<details class="check" id="standing-spoofing">
+<summary class="check-row"><span class="check-name">The list of standing spoofing</span><span>426 days, 30 Oct 2025 to 30 Dec 2026</span><span>All six checks passed. No area in the quiet regions was listed on any day.</span><span><span class="chip st-validated">Pass</span></span></summary>
+<div class="check-body">
+<p>The Today page lists areas where aircraft are spoofed day after day. The rule for that list was tested on every day it can judge, in two parts of 213 days each. Each part had to pass by itself.</p>
+<div class="tw"><table class="check-table">
+  <thead><tr><th>Check, <a href="#rules-times">set in advance</a></th><th>Result, first and second part</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><td>No area is listed in the six quiet regions used to test the detector</td><td>None in either part</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Spoofing goes on: a listed area has it on 5 or more of the next 7 days (80% or more of the time)</td><td>91% and 96%</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>Areas do not come and go: a new listing lasts 14 days or longer (75% or more)</td><td>87% and 88%</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>The list adds something: the comparison with the area's own past reads near or below usual (50% or more)</td><td>84% and 88%</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>It finds the Gulf, Myanmar and the United Arab Emirates, where the usual level had risen</td><td>All three on 30 Dec 2026</td><td><span class="chip st-validated">Pass</span></td></tr>
+    <tr><td>It stays short: 1 to 25 areas a day (95% of days or more)</td><td>100% and 100%. The most was 23</td><td><span class="chip st-validated">Pass</span></td></tr>
+  </tbody>
+</table></div>
+<p>No independent source says on which days an area was really spoofed, so these checks do not prove each listing. The 1% mark matters: a mark of 0.5% or 2% would have failed. <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/standing-spoofing.md">Full report</a></p>
+</div>
+</details>
 <details class="check" id="egnos">
 <summary class="check-row"><span class="check-name">Correction-service outages (SBAS)</span><span>Outage of the EGNOS aviation service, 13 to 17 Oct 2025</span><span>The start and the end were found to within an hour.</span><span><span class="chip st-validated">Pass</span></span></summary>
 <div class="check-body">
@@ -429,7 +447,7 @@
 
 <h2 id="rules-times">When the rules of each check reached GitHub</h2>
 <p>A check is called "set in advance" when its rules and pass marks were written down before its data was read. The table gives the time GitHub received the rules and the time it received the result, from <a href="https://github.com/metacog-osint/noise-floor/activity">GitHub's own log of pushes</a> to this project. All times are UTC, in 2026.</p>
-<p>For 25 checks the rules arrived first, in some cases only minutes before the result. For eight checks the rules and the result arrived together, so only the project's own records say that the rules came first. The log shows when the rules were sent. It does not show what had been looked at by then.</p>
+<p>For 26 checks the rules arrived first, in some cases only minutes before the result. For eight checks the rules and the result arrived together, so only the project's own records say that the rules came first. The log shows when the rules were sent. It does not show what had been looked at by then.</p>
 <div class="tw"><table class="check-table">
   <thead><tr><th>Check</th><th>Rules received</th><th>Result received</th></tr></thead>
   <tbody>
@@ -458,6 +476,7 @@
     <tr><td>Swarm, version tested on 56 days</td><td>Rules 24 Dec, 16:27</td><td>Result 24 Dec, 17:28</td></tr>
     <tr><td><a href="#reading-age">Which accuracy reading counts</a>, ten days</td><td>Rules 24 Dec, 16:42</td><td>Result 24 Dec, 17:38</td></tr>
     <tr><td><a href="#agreement-areas">Places where Noisefloor reads far above GPSJam</a></td><td>Rules 31 Dec, 05:10</td><td>Result 31 Dec, 08:21</td></tr>
+    <tr><td><a href="#standing-spoofing">The list of standing spoofing</a></td><td>Rules 31 Dec, 15:28</td><td>Result 31 Dec, 15:41</td></tr>
     <tr><td>Sentinel-1, quiet control and three published radar sites</td><td>Rules and result together, 24 Oct, 05:03</td><td>No separate record of the rules</td></tr>
     <tr><td>Ground reference stations</td><td>Rules and result together, 24 Oct, 06:13</td><td>No separate record of the rules</td></tr>
     <tr><td>CYGNSS, 21 held-out days</td><td>Rules and result together, 24 Oct, 07:49</td><td>No separate record of the rules</td></tr>

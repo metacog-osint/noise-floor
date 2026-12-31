@@ -60,6 +60,33 @@ def test_marks():
     assert m["M2"]["of"] == 44 + 29 + 36 and m["M2"]["share"] == round((44 + 29 + 16) / 109, 3), m["M2"]
 
 
+def test_build():
+    """The section and the file, from made-up <day>.spoof.json files; the board's names are added by row()."""
+    import json
+    import tempfile
+    a, b = h3.latlng_to_cell(25.0, 54.0, 2), h3.latlng_to_cell(18.0, 96.0, 2)
+    with tempfile.TemporaryDirectory() as tmp:
+        os.makedirs(os.path.join(tmp, "data"))
+        files = []
+        for i, d in enumerate(DS[:35]):
+            files.append(os.path.join(tmp, f"{d}.spoof.json"))
+            json.dump({"day": d, "share2": [[a, 500, 10], [b, 40 if i == 34 else 200, 0 if i == 33 else 20]]},
+                      open(files[-1], "w", encoding="utf-8"))
+        sec = S.build(tmp, files, row=lambda r, f: {"region": r, "label": "x", **f})
+        assert [r["region"] for r in sec["rows"]] == [b, a] and sec["count"] == 2 and sec["day"] == DS[34], sec
+        r = sec["rows"][0]
+        assert (r["share30_pct"], r["days_spoofed"], r["window_days"]) == (10.0, 29, 30) and r["label"] == "x", r
+        assert r["series"][-3:] == [10.0, 0.0, None], r["series"][-3:]
+        out = json.load(open(os.path.join(tmp, "data", "standing-spoofing.json"), encoding="utf-8"))
+        assert out["version"] == "standing-spoofing/1" and sorted(out["days"]) == DS[29:35]
+        assert out["days"][DS[34]][a] == [2.0, 10, DS[29]], out["days"][DS[34]]
+        try:
+            S.build(tmp, files[:29])
+            raise AssertionError("29 days must not be judged")
+        except ValueError:
+            pass
+
+
 def test_decision():
     ok = {k: {"pass": True} for k in ("M1", "M2", "M3", "M4", "M6")}
     none, no = {**ok, "M3": {"pass": None}}, {**ok, "M3": {"pass": False}}

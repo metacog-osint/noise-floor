@@ -199,6 +199,30 @@
           "<td>" + esc(since) + "</td><td>" + spark(r.series || []) + "</td></tr>";
       }).join(""));
     }
+    // standing spoofing (tools/standing_spoof.py): areas where aircraft are spoofed day after day, against fixed marks
+    var ss = b.standing_spoofing;
+    if (ss && ss.rows && ss.rows.length) {
+      $("ss").hidden = false;
+      set("ss-day", ", " + esc(dayShort(ss.day)));
+      $("ss-link").href = "/map#day=" + ss.day + "&m=spf";
+      var ssName = function (r) { return '<a href="' + mapHref(ss.day, r.lat, r.lon, 5).replace("&m=jam", "&m=spf") + '">' + esc(cap(r.label || r.near || "Unnamed area")) + "</a>"; };
+      var SS_ROWS = 8, rest = ss.rows.slice(SS_ROWS);      // the highest shares in the table, the others in a fold
+      if (rest.length) {
+        $("ss-more").hidden = false;
+        set("ss-more-n", n(rest.length) + " more area" + (rest.length > 1 ? "s" : "") + " with standing spoofing");
+        set("ss-rest", rest.map(function (r) {
+          return "<li>" + ssName(r) + ": " + pct(r.share30_pct) + ", spoofed on " + n(r.days_spoofed) + " of " + n(r.window_days || 30) + " days, listed since " +
+            esc(dayShort(r.listed_since) + " " + r.listed_since.slice(0, 4) + (r.since_first_read ? " or earlier" : "")) + "</li>";
+        }).join(""));
+      }
+      set("ss-body", ss.rows.slice(0, SS_ROWS).map(function (r) {
+        var since = dayShort(r.listed_since) + " " + r.listed_since.slice(0, 4) + (r.since_first_read ? " or earlier" : "");
+        return "<tr><td>" + ssName(r) + "<small>" + n(r.spoofed_day) + " of " + n(Math.round(r.aircraft_hours_day)) + " aircraft-hours a day</small></td>" +
+          '<td class="num">' + n(r.days_spoofed) + " of " + n(r.window_days || 30) + "</td>" +
+          '<td class="num"><span class="val">' + bar(r.share30_pct) + "<span>" + pct(r.share30_pct) + "</span></span></td>" +
+          "<td>" + esc(since) + "</td><td>" + spark(r.series || []) + "</td></tr>";
+      }).join(""));
+    }
     var te = b.top_events;
     if (te) {
       set("ev-day", ", " + esc(dayShort(te.day)));

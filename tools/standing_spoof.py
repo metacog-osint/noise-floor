@@ -6,6 +6,11 @@
 Each region (an H3 res-2 cell about 300 km across) is otherwise compared with its own 30-day median, so a region with
 spoofing every day reads "near its usual level". This compares the regions with fixed marks instead. The rule and the
 marks it was tested on are in docs/validation/standing-spoofing.md. FOLDER holds the published <day>.spoof.json files.
+build() is the board's `standing_spoofing` section (tools/board.py, at deploy) and SITE/data/standing-spoofing.json
+(contract standing-spoofing/1):
+  regions   the regions listed on the newest day: place names, the medians of the window, the days with any spoofing and the
+            daily shares of the window (`series`, %, null on days under DAY_MIN_AH aircraft-hours)
+  days      every judged day's list: {day: {region: [median share %, median spoofed aircraft-hours a day, listed since]}}
 Standard library, plus h3 for the regions' centres.
 """
 import argparse
@@ -22,6 +27,10 @@ DAY_MIN_AH = 50                      # aircraft-hours before a day's share count
 SPOOFED_IN, SHARE_IN = 5, 1.0        # median spoofed aircraft-hours a day; median daily share, %
 STAY = 0.8                           # stays listed until a median is below this part of its mark
 SPLIT = "2026-06-01"                 # part 2 of the test starts here
+RULE = (f"standing spoofing = an H3 res-2 region whose medians over the {WINDOW} published days to the day are {SPOOFED_IN} or more "
+        f"spoofed aircraft-hours a day, a spoofed share of {SHARE_IN:g}% or more and {DAY_MIN_AH} or more aircraft-hours a day, with "
+        f"{MIN_DAYS} or more days of {DAY_MIN_AH} or more; it stays listed until a median is below {100 * STAY:g}% of its mark; "
+        "spoofed = in an active episode, counted where the aircraft really were")
 UAE = (22.5, 26.5, 51.0, 56.5)
 NEXT_DAYS, NEXT_MIN, M2_PASS = 7, 5, 0.8
 RUN_DAYS, RUN_MIN, M3_PASS = 14, 4, 0.75
@@ -62,6 +71,30 @@ def replay(sdays, share_in=SHARE_IN):
                 now[r]["since_first_read"] = now[r]["listed_since"] == ds[WINDOW - 1]
         out[ds[i]] = on = now
     return out
+
+
+def build(site, files, row=None):
+    """The board's section, and SITE/data/standing-spoofing.json, from the <day>.spoof.json files. `row(region, facts)` adds
+    the board's place names (board.region_row)."""
+    import spoof_site
+    sdays = spoof_site.share_days(files)
+    hist = replay(sdays)
+    if not hist:
+        raise ValueError(f"only {len(sdays)} spoofing days; the rule needs {WINDOW}")
+    ds, day = sorted(sdays), max(hist)
+    rows = []
+    for r, f in sorted(hist[day].items(), key=lambda kv: (-kv[1]["share30_pct"], kv[0])):
+        v = [sdays[d].get(r, (0, 0)) for d in ds[-WINDOW:]]
+        f = dict(f, days_spoofed=sum(1 for _, k in v if k), window_days=len(v),
+                 series=[round(100 * k / a, 2) if a >= DAY_MIN_AH else None for a, k in v])
+        rows.append(row(r, f) if row else dict(region=r, **f))
+    head = {"day": day, "first_day": ds[0], "first_judged": min(hist), "rule": RULE}
+    out = {"version": "standing-spoofing/1", **head, "licence": "ODbL 1.0, derived from adsb.lol", "regions": rows,
+           "days": {d: {r: [f["share30_pct"], f["spoofed_day"], f["listed_since"]] for r, f in sorted(v.items())}
+                    for d, v in hist.items()}}
+    with open(os.path.join(site, "data", "standing-spoofing.json"), "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(out, fh, separators=(",", ":"), ensure_ascii=False)
+    return {**head, "count": len(rows), "rows": rows}
 
 
 def runs(hist):
