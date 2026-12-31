@@ -2,6 +2,7 @@
  "version": "nf-catalog/1",
  "note": "One entry per published dataset. tools/catalog.py turns this file into site/data/catalog.json at every site update; docs/catalog.md says how to add a row.",
  "licences": {
+  "hasadna": "No licence stated by the publishers. Derived from the Israel Ministry of Transport real-time bus feed archived by Hasadna; use with the credit line",
   "odbl": "ODbL 1.0, derived from adsb.lol",
   "nisar": "Derived from NASA-ISRO NISAR (ASF DAAC), NASA open data, CC0; the aircraft cross-check counts are ODbL 1.0 (from adsb.lol)",
   "cosmic2": "CC BY 4.0. Derived from UCAR CDAAC COSMIC-2 data",
@@ -35,6 +36,7 @@
   "nf": "ODbL 1.0"
  },
  "credits": {
+  "hasadna": "Bus positions: Israel Ministry of Transport real-time feed (SIRI), archived by Hasadna, the Public Knowledge Workshop (open-bus-data.hasadna.org.il). Area totals calculated by Noisefloor.",
   "adsb": "Contains data derived from adsb.lol (ODbL 1.0), processed by Noisefloor (noisefloor.theintelligence.company).",
   "nisar": "NASA-ISRO NISAR data via ASF DAAC, processed by Noisefloor.",
   "cosmic2": "COSMIC-2 data: UCAR COSMIC Program (CDAAC); processed by Noisefloor.",
@@ -549,6 +551,70 @@
     {"name": "default_version", "type": "string", "unit": null, "what": "published detector"},
     {"name": "default", "type": "object", "unit": null, "what": "its counts"},
     {"name": "variants", "type": "list", "unit": null, "what": "each variant's settings and what it gained and lost"}
+   ]
+  },
+  {
+   "id": "ground-vehicles",
+   "title": "False GPS positions of buses in Israel, day files by month",
+   "group": "spoofing",
+   "release": "ground-vehicles-data",
+   "file": "{month}.ground-vehicles.zip",
+   "format": "zip",
+   "status": "live",
+   "meaning": "Per UTC hour, the buses in Israel that reported a false position shared with at least four others, and the areas they were in, from October 2023.",
+   "cannot_see": "One file an hour is read, so short spoofing is missed. Few buses run at night and on Saturdays. A false place near real routes, and jamming, are not shown.",
+   "cadence": "as issued",
+   "licence": "hasadna",
+   "credit": "hasadna",
+   "sources": ["hasadna-siri"],
+   "doc": "docs/validation/ground-vehicles.md",
+   "no_freshness": "made by hand, a month at a time",
+   "fields": [
+    {"name": "day", "type": "date", "unit": null, "what": "UTC day"},
+    {"name": "rule", "type": "string", "unit": null, "what": "version of the rule"},
+    {"name": "hours_spoofed", "type": "integer", "unit": null, "what": "hours with a false point that five or more buses were reporting then"},
+    {"name": "hours_not_seen", "type": "integer", "unit": null, "what": "hours read with no such point"},
+    {"name": "hours_no_data", "type": "integer", "unit": null, "what": "hours that could not be read or had too few buses"},
+    {"name": "cell_fields", "type": "list", "unit": null, "what": "names of the values in a row of hours[].cells"},
+    {"name": "hours", "type": "list", "unit": null, "what": "24 objects, one per UTC hour"},
+    {"name": "hours[].hour", "type": "string", "unit": null, "what": "start of the hour, UTC"},
+    {"name": "hours[].state", "type": "string", "unit": null, "what": "spoofed, not_seen or no_data"},
+    {"name": "hours[].reason", "type": "string", "unit": null, "what": "why there is no data, or null"},
+    {"name": "hours[].buses", "type": "integer", "unit": null, "what": "buses read"},
+    {"name": "hours[].false_points", "type": "list", "unit": null, "what": "places shared by 5 or more buses of 2 or more operators: place, lat, lon, buses, live_buses, operators, live"},
+    {"name": "hours[].cells", "type": "list", "unit": null, "what": "rows for H3 res-4 cells with 20 or more buses, by the bus's next stop"}
+   ]
+  },
+  {
+   "id": "ground-vehicles-hours",
+   "title": "False GPS positions of buses in Israel, one row per hour",
+   "group": "spoofing",
+   "release": "ground-vehicles-data",
+   "file": "ground-vehicles-hours.csv",
+   "format": "csv",
+   "status": "live",
+   "meaning": "Every UTC hour from October 2023 with its state and the number of buses at each false point.",
+   "cannot_see": "One file an hour is read, so short spoofing is missed. Few buses run at night and on Saturdays. A false place near real routes, and jamming, are not shown.",
+   "cadence": "as issued",
+   "licence": "hasadna",
+   "credit": "hasadna",
+   "sources": ["hasadna-siri"],
+   "doc": "docs/validation/ground-vehicles.md",
+   "no_freshness": "made by hand, a month at a time",
+   "fields": [
+    {"name": "hour_utc", "type": "string", "unit": null, "what": "start of the hour, UTC"},
+    {"name": "state", "type": "string", "unit": null, "what": "spoofed, not_seen or no_data"},
+    {"name": "reason", "type": "string", "unit": null, "what": "why there is no data, or empty"},
+    {"name": "buses", "type": "integer", "unit": null, "what": "buses read"},
+    {"name": "amman_buses", "type": "integer", "unit": null, "what": "buses at the Amman false point"},
+    {"name": "amman_live", "type": "integer", "unit": null, "what": "those with a report 5 minutes old or less"},
+    {"name": "beirut_buses", "type": "integer", "unit": null, "what": "the same for Beirut"},
+    {"name": "beirut_live", "type": "integer", "unit": null, "what": "the same for Beirut, live"},
+    {"name": "cairo_buses", "type": "integer", "unit": null, "what": "the same for Cairo"},
+    {"name": "cairo_live", "type": "integer", "unit": null, "what": "the same for Cairo, live"},
+    {"name": "other_buses", "type": "integer", "unit": null, "what": "the same for any other false point"},
+    {"name": "other_live", "type": "integer", "unit": null, "what": "the same for any other false point, live"},
+    {"name": "cells_spoofed", "type": "integer", "unit": null, "what": "H3 res-4 cells graded spoofed"}
    ]
   },
   {
