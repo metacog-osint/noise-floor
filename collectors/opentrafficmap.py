@@ -12,13 +12,17 @@ Each run
   2. downloads at most --max-days of them, newest first, one request at a time. A broken download resumes where it
      stopped, on this run or the next. A file counts as held only when its size matches the catalogue.
   3. makes the product (tools/otm_cars.py) for up to --max-days held days that lack one.
-It stops starting work after --max-minutes. Running it again does only what is missing.
+  4. deletes a car capture KEEP_DAYS (7) days after it was downloaded and reduced, whichever is later. Only when the
+     product reads back in full and agrees with its summary, the download is recorded, and the catalogue read in this
+     run still lists the day at the size held. Otherwise the file stays and the run says why. Other types stay.
+It stops starting work after --max-minutes. Running it again does only what is missing; a day whose capture was deleted
+is not fetched again unless asked for with --day and --refetch.
 
-Raw files are never deleted. If the catalogue later lists another size for a held file, the run says so and keeps the
-file it has.
+If the catalogue lists another size for a held file, the run says so and keeps the file it has.
 
 Outputs, under data/otm/ (gitignored)
-  raw/<day>/<type>.pcap.gz, raw/index.jsonl (source, size, SHA-256, time fetched)     about 0.4-0.9 GB a day for cars
+  raw/<day>/<type>.pcap.gz     about 0.4-0.9 GB a day for cars
+  raw/index.jsonl, raw/deleted.jsonl     each download and each deletion: source, size, SHA-256, time. Kept for good
   daily/<day>.otm-cars.parquet and .json     the product: no vehicle identifiers
   us/<day>.otm-cars-us.parquet and .json     the same for messages positioned in or near the United States
   state.json (the start day)
@@ -27,9 +31,11 @@ A run with a failure exits 1 and writes data/logs/OTM_FAILED.txt, which the next
   python collectors/opentrafficmap.py [--types cam_car] [--max-days 3] [--max-minutes 60]
   python collectors/opentrafficmap.py --since 2026-12-01      start day, remembered
   python collectors/opentrafficmap.py --day 2026-12-29        this day only; the start day stays
+  python collectors/opentrafficmap.py --day 2026-12-29 --refetch     fetch a deleted day again
   python collectors/opentrafficmap.py --dry-run               what a run would fetch
 """
 import argparse
+import calendar
 import hashlib
 import json
 import os
@@ -52,6 +58,7 @@ TYPE = re.compile(r"[a-z][a-z0-9_-]{0,39}")
 PRODUCT_TYPE = "cam_car"
 CHUNK = 1 << 20
 TRIES, TIMEOUT = 5, 60
+KEEP_DAYS = 7
 KEEP_FREE = 50 * 10 ** 9                 # never fill the drive: other collectors write to it
 
 
@@ -88,10 +95,59 @@ def raw_path(data, day, kind):
     return os.path.join(data, "raw", day, f"{kind}.pcap.gz")
 
 
-def to_fetch(catalog, data, types, since):
-    """[(day, type, bytes)] listed from `since` on and not held, newest day first."""
+def records(data, name):
+    """The rows of raw/index.jsonl or raw/deleted.jsonl, oldest first."""
+    path = os.path.join(data, "raw", name)
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def to_fetch(catalog, data, types, since, refetch=False):
+    """[(day, type, bytes)] listed from `since` on and neither held nor deleted after use, newest day first."""
+    gone = set() if refetch else {(r["day"], r["type"]) for r in records(data, "deleted.jsonl")}
     return [(day, t, catalog[day][t]) for day in sorted(catalog, reverse=True) if day >= since
-            for t in types if t in catalog[day] and not os.path.exists(raw_path(data, day, t))]
+            for t in types if t in catalog[day] and (day, t) not in gone and not os.path.exists(raw_path(data, day, t))]
+
+
+def why_keep(data, day, catalog, now):
+    """"" when the day's car capture may be deleted at Unix time `now`; else the reason to keep it (None: too young)."""
+    path, daily = raw_path(data, day, PRODUCT_TYPE), os.path.join(data, "daily")
+    size, made = os.path.getsize(path), json.loads(_read(OC.paths(daily, day)[1]) or "{}").get("made_at")
+    if not made:
+        return None                                       # not reduced yet
+    ready = max(calendar.timegm(time.strptime(made, "%Y-%m-%dT%H:%M:%SZ")), os.path.getmtime(path))
+    if now - ready < KEEP_DAYS * 86400:
+        return None
+    listed = catalog.get(day, {}).get(PRODUCT_TYPE)
+    if listed != size:
+        return f"the catalogue lists {listed} bytes, {size} held" if listed else "the catalogue no longer lists it"
+    if not any((r["day"], r["type"], r["bytes"]) == (day, PRODUCT_TYPE, size) for r in records(data, "index.jsonl")):
+        return "its download is not recorded"
+    return OC.complete(daily, day)
+
+
+def delete_old(data, catalog, now):
+    """Delete the car captures that why_keep clears, each recorded first."""
+    raw = os.path.join(data, "raw")
+    for day in sorted(d for d in os.listdir(raw) if DAY.fullmatch(d)) if os.path.isdir(raw) else []:
+        path = raw_path(data, day, PRODUCT_TYPE)
+        if not os.path.exists(path):
+            continue
+        why = why_keep(data, day, catalog, now)
+        if why:
+            log(f"note: {day} {PRODUCT_TYPE} is past {KEEP_DAYS} days and stays: {why}")
+        if why != "":
+            continue
+        entry = [r for r in records(data, "index.jsonl") if (r["day"], r["type"]) == (day, PRODUCT_TYPE)][-1]
+        with open(os.path.join(raw, "deleted.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({**entry, "deleted_at": f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}",
+                                "product": OC.VERSION}) + "\n")
+        os.remove(path)
+        if not os.listdir(os.path.dirname(path)):
+            os.rmdir(os.path.dirname(path))
+        log(f"{day} {PRODUCT_TYPE}: capture deleted, its table is complete")
 
 
 def changed(catalog, data, types):
@@ -204,7 +260,8 @@ def to_build(data):
             if os.path.exists(raw_path(data, d, PRODUCT_TYPE)) and not OC.done(os.path.join(data, "daily"), d)]
 
 
-def run(data, types, since=None, day=None, max_days=3, max_minutes=60, dry_run=False, opener=request, base=BASE):
+def run(data, types, since=None, day=None, max_days=3, max_minutes=60, dry_run=False, refetch=False,
+        now=None, opener=request, base=BASE):
     """One run; returns the list of problems."""
     deadline = time.monotonic() + max_minutes * 60
     problems = []
@@ -219,7 +276,7 @@ def run(data, types, since=None, day=None, max_days=3, max_minutes=60, dry_run=F
     todo = []
     if catalog:
         if day:
-            todo = [x for x in to_fetch(catalog, data, types, day) if x[0] == day]
+            todo = [x for x in to_fetch(catalog, data, types, day, refetch) if x[0] == day]
         elif dry_run:
             state = os.path.join(data, "state.json")
             floor = since or (json.loads(_read(state))["since"] if os.path.exists(state) else max(catalog))
@@ -264,6 +321,8 @@ def run(data, types, since=None, day=None, max_days=3, max_minutes=60, dry_run=F
         log(f"{d}: {s['decoded']} of {s['packets']} packets decoded, {s['distinct']} distinct messages, {s['rows']} rows "
             f"({s['cells']} cells, {s['hours']} hours), {s['n_30m']} at 30 m or worse, {s['snaps']} snaps, "
             f"{time.monotonic() - t0:.0f} s")
+    if catalog:                                           # never on a run that couldn't read what the source holds
+        delete_old(data, catalog, time.time() if now is None else now)
     return problems
 
 
@@ -279,16 +338,19 @@ def main(argv=None):
     ap.add_argument("--types", default=PRODUCT_TYPE, help="comma-separated message types (default cam_car)")
     ap.add_argument("--since", type=day_arg, help="collect from this day on, and remember it")
     ap.add_argument("--day", type=day_arg, help="this day only")
+    ap.add_argument("--refetch", action="store_true", help="with --day: fetch it again after its capture was deleted")
     ap.add_argument("--max-days", type=int, default=3)
     ap.add_argument("--max-minutes", type=float, default=60)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--data", default=os.path.join(ROOT, "data", "otm"))
     a = ap.parse_args(argv)
+    if a.refetch and not a.day:
+        ap.error("--refetch needs --day")
     types = [t for t in a.types.split(",") if t]
     if not types or not all(TYPE.fullmatch(t) for t in types):
         ap.error("--types: names as the catalogue gives them, comma-separated")
     print(f"=== opentrafficmap {datetime.now(timezone.utc):%Y-%m-%dT%H:%MZ}", flush=True)
-    problems = run(a.data, types, a.since, a.day, a.max_days, a.max_minutes, a.dry_run)
+    problems = run(a.data, types, a.since, a.day, a.max_days, a.max_minutes, a.dry_run, a.refetch)
     for p in problems:
         log(f"FAILED {p}")
     if not a.dry_run:

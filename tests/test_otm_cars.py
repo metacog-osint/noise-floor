@@ -27,7 +27,7 @@ def day(packets, name="cam_car.pcap.gz", **kw):
 
 def rows_of(packets):
     a, info = OC.decode_file(day(packets)[0])
-    return OC.reduce_day(a, "2026-12-29") + (info,)
+    return OC.reduce_day(a, "2026-12-29")[:2] + (info,)
 
 
 def fails(fn, *words):
@@ -160,7 +160,55 @@ def test_product_files_hold_no_identifiers():
     values = {str(v) for r in t.to_pylist() for v in r.values()} | {open(meta, encoding="utf-8").read()}
     for name in (str(A), f"{A:x}", f"{A:012x}", str(K.station_id(A))):
         assert not any(name in v for v in values), name
-    assert sorted(os.listdir(out)) == ["2026-12-29.otm-cars.json", "2026-12-29.otm-cars.parquet"]
+    assert sorted(os.listdir(out)) == ["2026-12-29.otm-cars-extract.parquet", "2026-12-29.otm-cars.json",
+                                       "2026-12-29.otm-cars.parquet"]
+
+
+def test_the_extract_keeps_poor_messages_and_snaps_without_identifiers():
+    import pyarrow.parquet as pq
+    p = [(T0 + i, K.cam_frame(m, T0 + i, LAT + (0.045 if m == A and i == 5 else 0), LON, 3100 if m == B else 100))
+         for i in range(10) for m in (B, A)]
+    path, out = day(p)
+    s = OC.build(path, "2026-12-29", out)
+    table = OC.extract_path(OC.paths(out, "2026-12-29")[0])
+    t = pq.read_table(table)
+    assert tuple(t.schema.names) == OC.EXTRACT_COLUMNS and t.num_rows == s["extract_rows"] == 12
+    rows = t.to_pylist()
+    snaps = [r for r in rows if r["kind"] == "snap"]
+    assert len(snaps) == 2 and snaps[0]["seconds"] == 1.0 and 5000 < snaps[0]["metres"] < 5020, snaps
+    assert (snaps[0]["lat"], snaps[0]["to_lat"]) == (47.07, 47.115)
+    poor = [r for r in rows if r["kind"] == "poor"]
+    assert {r["ellipse_m"] for r in poor} == {31.0} and poor[0]["to_lat"] is None
+    assert [r["time_utc"] for r in rows] == sorted(r["time_utc"] for r in rows), "row order must not group one car"
+    raw = open(table, "rb").read()
+    for m in (A, B):
+        assert m.to_bytes(6, "big") not in raw and m.to_bytes(6, "little") not in raw
+
+
+def test_a_product_that_does_not_read_back_is_not_complete():
+    import json
+    p = [(T0 + i, K.cam_frame(A, T0 + i, LAT, LON, 3100)) for i in range(5)]
+    p += [(T0, K.cam_frame(B, T0, 40.76, -111.89, 4095))]
+    path, out = day(p)
+    d = "2026-12-29"
+    table, meta = OC.paths(out, d)
+    assert OC.complete(out, d)                                  # nothing there
+    OC.build(path, d, out)
+    assert OC.complete(out, d) == ""
+    for victim in (table, OC.extract_path(table), OC.us_paths(out, d)[0]):
+        keep = open(victim, "rb").read()
+        with open(victim, "wb") as f:
+            f.write(keep[:len(keep) // 2])
+        assert OC.complete(out, d), victim
+        os.remove(victim)
+        assert OC.complete(out, d), victim
+        with open(victim, "wb") as f:
+            f.write(keep)
+    s = json.load(open(meta, encoding="utf-8"))
+    for change in ({"messages": s["messages"] + 1}, {"version": "otm-cars-0"}, {"day": "2026-12-28"}, {"extract_rows": 4}):
+        with open(meta, "w", encoding="utf-8") as f:
+            json.dump({**s, **change}, f)
+        assert OC.complete(out, d), change
 
 
 def test_us_messages_are_set_apart_and_test_units_dropped():

@@ -101,7 +101,7 @@ def run(s, data, **kw):
 
 def held(data, sub="raw"):
     p = os.path.join(data, sub)
-    return sorted(f[:10] for f in os.listdir(p) if f[:2] == "20" and not f.endswith(".json")) if os.path.isdir(p) else []
+    return sorted({f[:10] for f in os.listdir(p) if f[:2] == "20" and not f.endswith(".json")}) if os.path.isdir(p) else []
 
 
 def test_first_run_takes_the_newest_day_and_a_second_run_nothing():
@@ -181,6 +181,69 @@ def test_one_bad_day_does_not_stop_the_others():
         problems, _ = run(s, data, since="2026-12-28")
         assert len(problems) == 1 and "2026-12-29 product" in problems[0], problems
         assert held(data) == ["2026-12-28", "2026-12-29"] and held(data, "daily") == ["2026-12-28"]
+
+
+def later(days):
+    return time.time() + days * 86400
+
+
+def test_a_capture_goes_after_seven_days_and_is_not_fetched_again():
+    with setup() as (s, data):
+        cap = O.raw_path(data, "2026-12-29", "cam_car")
+        run(s, data)
+        run(s, data, now=later(6.9))
+        assert os.path.exists(cap)
+        problems, out = run(s, data, now=later(7.1))
+        assert problems == [] and "capture deleted" in out and not os.path.exists(cap)
+        assert held(data) == [] and held(data, "daily") == ["2026-12-29"]
+        gone, got = O.records(data, "deleted.jsonl"), O.records(data, "index.jsonl")
+        assert len(gone) == 1 and gone[0]["sha256"] == got[0]["sha256"] and gone[0]["product"] == O.OC.VERSION
+        run(s, data, now=later(8))
+        run(s, data, day="2026-12-29", now=later(8))
+        assert len(s.exports()) == 1
+        run(s, data, day="2026-12-29", refetch=True)               # back, and young again
+        assert len(s.exports()) == 2 and os.path.exists(cap)
+        run(s, data, now=later(6.9))
+        assert os.path.exists(cap)
+
+
+def test_what_stops_a_deletion():
+    def damaged(s, data):
+        p = O.OC.paths(os.path.join(data, "daily"), "2026-12-29")[0]
+        with open(p, "r+b") as f:
+            f.truncate(os.path.getsize(p) // 2)
+
+    def no_extract(s, data):
+        os.remove(O.OC.extract_path(O.OC.paths(os.path.join(data, "daily"), "2026-12-29")[0]))
+
+    def not_recorded(s, data):
+        os.remove(os.path.join(data, "raw", "index.jsonl"))
+
+    def changed(s, data):
+        s.files["/export/2026-12-29/cam_car.pcap.gz"] += b"more"
+
+    def unlisted(s, data):
+        del s.files["/export/2026-12-29/cam_car.pcap.gz"]
+
+    def source_down(s, data):
+        s.catalog = lambda: {"days": []}
+
+    for spoil in (damaged, no_extract, not_recorded, changed, unlisted, source_down):
+        with setup() as (s, data):
+            run(s, data)
+            spoil(s, data)
+            _, out = run(s, data, now=later(30))
+            assert os.path.exists(O.raw_path(data, "2026-12-29", "cam_car")), spoil.__name__
+            assert "deleted" not in out and (spoil is source_down or "stays: " in out), (spoil.__name__, out)
+    with setup() as (s, data):                                     # a dry run, and a type with no product
+        run(s, data)
+        other = O.raw_path(data, "2026-12-29", "cam_bus")
+        with open(other, "wb") as f:
+            f.write(b"x")
+        run(s, data, dry_run=True, now=later(30))
+        assert os.path.exists(O.raw_path(data, "2026-12-29", "cam_car"))
+        run(s, data, now=later(30))
+        assert os.path.exists(other) and not os.path.exists(O.raw_path(data, "2026-12-29", "cam_car"))
 
 
 def test_catalogue_entries_that_are_not_well_formed_are_left_out():

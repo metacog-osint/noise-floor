@@ -24,6 +24,10 @@ Columns of <day>.otm-cars.parquet, one row per (h3, hour_utc):
   pairs, snaps, snap_pseudonyms   consecutive messages of one pseudonym, and those where the position moved more than
                  SNAP_M at more than SNAP_MPS. Timed on the message's own clock: the capture clock stalls for seconds
                  at a time. A snap counts in the cell and hour of the message before it.
+<day>.otm-cars-extract.parquet keeps what a new measure would most likely need once the capture is gone: each distinct
+message at 30 m or worse (kind `poor`) and each snap (kind `snap`, with where it went, how far and in how long). Times are
+whole seconds, positions are rounded to 0.001 degree (about 100 m), there is no identifier, and rows are in time and place
+order so that their order doesn't group one car's messages.
 <day>.otm-cars.json holds the day's counts, settings and credit line. It is written last, so it marks the day as done.
 
 Messages positioned in or near the United States go to a table of their own, ../us/<day>.otm-cars-us.parquet and .json,
@@ -48,7 +52,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-VERSION = "otm-cars-2"
+VERSION = "otm-cars-3"
 CREDIT = "OpenTrafficMap (https://opentrafficmap.org)"
 LICENCE = "none stated (checked 2026-12-31)"
 SOURCE_ZONE = ZoneInfo("Europe/Vienna")
@@ -208,7 +212,8 @@ def in_us(lat, lon):
 
 
 def reduce_day(a, day):
-    """The product's rows (list of dicts, sorted by hour then cell) and the day's counts, from a DTYPE table."""
+    """The product's rows (list of dicts, sorted by hour then cell), the day's counts and the extract's rows, from a
+    DTYPE table."""
     ok = (np.abs(a["lat"].astype(np.int64)) <= 900000000) & (np.abs(a["lon"].astype(np.int64)) <= 1800000000)
     start, end = day_bounds(day)
     inside = (a["ts"] >= start) & (a["ts"] < end)
@@ -271,11 +276,21 @@ def reduce_day(a, day):
             "n_out_of_range": int(n_oor[i]), "share_out_of_range": round(int(n_oor[i]) / k, 6) if k else None,
             "pseudonyms_30m": int(pseud_30m[i]), "pairs": int(pairs[i]), "snaps": int(snaps[i]),
             "snap_pseudonyms": int(snap_pseud[i])})
-    counts.update(messages=int(messages.sum()), distinct=int(distinct.sum()), pseudonyms=len(np.unique(mac)),
+    sec, cm = (a["ts"][o] // 1).astype(np.int64), [None if v == UNAVAILABLE else v / 100 for v in smaj.tolist()]
+    at = lambda i: (round(float(la[i]), 3), round(float(lo[i]), 3))
+    blank = dict.fromkeys(EXTRACT_COLUMNS)
+    extract = [{**blank, "kind": "poor", "time_utc": int(sec[i]), "lat": at(i)[0], "lon": at(i)[1], "ellipse_m": cm[i]}
+               for i in np.flatnonzero(bad).tolist()]
+    extract += [{**blank, "kind": "snap", "time_utc": int(sec[i]), "lat": at(i)[0], "lon": at(i)[1], "ellipse_m": cm[i],
+                 "to_lat": at(i + 1)[0], "to_lon": at(i + 1)[1], "to_ellipse_m": cm[i + 1],
+                 "seconds": round(float(dt[i]), 3), "metres": round(float(dist[i]))}
+                for i in np.flatnonzero(snap).tolist()]
+    extract.sort(key=lambda r: (r["time_utc"], r["lat"], r["lon"], r["kind"], r["ellipse_m"] or 0))
+    counts.update(extract_rows=len(extract), messages=int(messages.sum()), distinct=int(distinct.sum()), pseudonyms=len(np.unique(mac)),
                   with_ellipse=int(with_ellipse.sum()), n_30m=int(n_30m.sum()), n_out_of_range=int(n_oor.sum()),
                   pairs=int(pairs.sum()), snaps=int(snaps.sum()),
                   cells=len(np.unique(groups["cell"])), hours=len(np.unique(groups["hour"])), rows=n)
-    return rows, counts
+    return rows, counts, extract
 
 
 def schema(us=False):
@@ -287,6 +302,19 @@ def schema(us=False):
     kinds = {"h3": pa.string(), "hour_utc": pa.timestamp("s", tz="UTC")}
     fields = [(c, pa.int64() if c in ints else kinds.get(c, pa.float64())) for c in order]
     return pa.schema(fields + ([("us", pa.bool_())] if us else []))
+
+
+EXTRACT_COLUMNS = ("kind", "time_utc", "lat", "lon", "ellipse_m", "to_lat", "to_lon", "to_ellipse_m", "seconds", "metres")
+
+
+def extract_schema():
+    import pyarrow as pa
+    kinds = {"kind": pa.string(), "time_utc": pa.timestamp("s", tz="UTC")}
+    return pa.schema([(c, kinds.get(c, pa.float64())) for c in EXTRACT_COLUMNS])
+
+
+def extract_path(table):
+    return table[:-len(".parquet")] + "-extract.parquet"
 
 
 def paths(out_dir, day):
@@ -308,6 +336,32 @@ def done(out_dir, day):
         return False
 
 
+def complete(out_dir, day):
+    """"" when the day's product can be read back in full and agrees with its own summary, else what is wrong."""
+    import pyarrow.parquet as pq
+    table, meta = paths(out_dir, day)
+    try:
+        with open(meta, encoding="utf-8") as f:
+            s = json.load(f)
+        if s.get("version") != VERSION or s.get("day") != day:
+            return "the table is from another version or day"
+        t = pq.read_table(table)
+        if t.num_rows != s["rows"] or not t.num_rows or sum(t["messages"].to_pylist()) != s["messages"]:
+            return "the table disagrees with its summary"
+        if pq.read_table(extract_path(table)).num_rows != s["extract_rows"]:
+            return "the extract disagrees with its summary"
+        if s["set_apart_us"]:
+            us_table, us_meta = us_paths(out_dir, day)
+            with open(us_meta, encoding="utf-8") as f:
+                us = json.load(f)
+            if (pq.read_table(us_table).num_rows != us["rows"]
+                    or us["messages"] + us["no_position"] + us["outside_day"] != s["set_apart_us"]):
+                return "the table set apart disagrees with its summary"
+    except (OSError, ValueError, KeyError) as ex:         # pyarrow's errors are ValueErrors or OSErrors
+        return f"{ex.__class__.__name__}: {ex}"
+    return ""
+
+
 def build(src, day, out_dir):
     """Decode one capture and write its product; returns the day's summary. CaptureError if the file isn't readable."""
     a, info = decode_file(src)
@@ -317,33 +371,35 @@ def build(src, day, out_dir):
         raise CaptureError(f"only {info['decoded']} of {info['packets']} packets decoded: {info['skipped']}")
     lat, lon = a["lat"] / 1e7, a["lon"] / 1e7
     test, us = (np.abs(lat) < TEST_DEG) & (np.abs(lon) < TEST_DEG), in_us(lat, lon)
-    rows, counts = reduce_day(a[~test & ~us], day)
+    rows, counts, extract = reduce_day(a[~test & ~us], day)
     if not rows:
         raise CaptureError(f"no message with a position falls on {day}")
     head = {"day": day, "version": VERSION, "private": True, "source": "opentrafficmap", "credit": CREDIT,
             "licence": LICENCE, "type": "cam_car", "h3_res": RES, "degraded_m": DEGRADED_CM / 100, "snap_m": SNAP_M,
             "snap_mps": SNAP_MPS}
-    us_rows, us_counts = reduce_day(a[us], day)
-    for p in us_paths(out_dir, day):                      # an earlier build's, if this one has none
+    us_rows, us_counts, us_extract = reduce_day(a[us], day)
+    for p in (*us_paths(out_dir, day), extract_path(us_paths(out_dir, day)[0])):                      # an earlier build's, if this one has none
         if os.path.exists(p):
             os.remove(p)
     if us_rows:
-        write(us_paths(out_dir, day), [{**r, "us": True} for r in us_rows], {**head, "us": True, **us_counts}, schema(us=True))
+        write(us_paths(out_dir, day), [{**r, "us": True} for r in us_rows], {**head, "us": True, **us_counts},
+              schema(us=True), us_extract)
     summary = {**head, "us": False, "set_apart_us": int(us.sum()), "test_position": int(test.sum()),
                "first_hour": f"{rows[0]['hour_utc']:%Y-%m-%dT%H:%MZ}", "last_hour": f"{rows[-1]['hour_utc']:%Y-%m-%dT%H:%MZ}",
                **info, **counts, "made_at": f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"}
-    write(paths(out_dir, day), rows, summary, schema())
+    write(paths(out_dir, day), rows, summary, schema(), extract)
     return summary
 
 
-def write(files, rows, summary, columns):
-    """The table, then its summary."""
+def write(files, rows, summary, columns, extract):
+    """The extract and the table, then their summary."""
     import pyarrow as pa
     import pyarrow.parquet as pq
     table, meta = files
     os.makedirs(os.path.dirname(os.path.abspath(table)), exist_ok=True)
-    pq.write_table(pa.Table.from_pylist(rows, schema=columns), table + ".tmp", compression="zstd")
-    os.replace(table + ".tmp", table)
+    for path, data, cols in ((extract_path(table), extract, extract_schema()), (table, rows, columns)):
+        pq.write_table(pa.Table.from_pylist(data, schema=cols), path + ".tmp", compression="zstd")
+        os.replace(path + ".tmp", path)
     with open(meta + ".tmp", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1)
     os.replace(meta + ".tmp", meta)
