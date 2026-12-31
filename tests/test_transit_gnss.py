@@ -262,7 +262,7 @@ def test_records():
 def test_nothing_private_is_written_or_printed():
     f = Feed(lambda k, t: OSError("ID-SECRET") if k == 1 else fleet(t=t, change=lambda i, v: no_fix(i, v) if i < 9 else None))
     real, out = T.run_window, io.StringIO()
-    T.run_window = lambda polls: real(polls, get=f.get, clock=f.clock, sleep=f.sleep)
+    T.run_window = lambda polls, feed: real(polls, get=f.get, clock=f.clock, sleep=f.sleep, feed=feed)
     try:
         with tempfile.TemporaryDirectory() as d, redirect_stdout(out):
             assert T.main(["window", "--out", d]) == 0
@@ -276,6 +276,118 @@ def test_nothing_private_is_written_or_printed():
     assert "SECRET" not in text and "SECRET" not in out.getvalue()
     assert "share" not in out.getvalue() and "15.0" not in out.getvalue()     # no readings in a public log
     assert "54.3" not in text                                                 # no positions
+
+
+
+# ---------- Gdynia ----------
+GDYNIA = [(54.50, 18.53), (54.55, 18.50), (54.47, 18.55), (54.52, 18.44), (54.42, 18.57)]
+
+
+def gdynia_body(k, t, n=50, still=5, change=None, stamp=None):
+    """n vehicles that move between reads, except the first `still`, which keep their coordinates."""
+    out = []
+    for i in range(n):
+        la, lo = GDYNIA[i % 5]
+        la += i * 0.0001 + (0 if i < still else k * 0.0003)
+        v = {"trip": {"trip_id": f"TRIP-SECRET-{i}", "route_id": f"ROUTE-SECRET-{i % 9}"},
+             "position": {"latitude": la, "longitude": lo, "bearing": 0.0, "speed": 0.0},
+             "timestamp": str(int(stamp or t - 45)), "vehicle": {"id": f"ID-SECRET-{i}", "label": "LABEL-SECRET"}}
+        if change:
+            change(i, v)
+        out.append({"id": f"ENTITY-SECRET-{i}", "vehicle": v})
+    return json.dumps({"header": {"timestamp": str(int(stamp or t - 45))}, "entity": out}).encode()
+
+
+def gdynia(**k):
+    f = Feed(lambda j, t: gdynia_body(j, t, **{x: (y(j) if callable(y) and x == "still" else y) for x, y in k.items()}))
+    return T.run_window(10, get=f.get, clock=f.clock, sleep=f.sleep, feed="gdynia")
+
+
+def test_gdynia_quiet_window():
+    w = gdynia()
+    assert (w["source"], w["reads_good"], w["vehicles"], w["still_share_pct"]) == ("transit:gdynia", 10, 50, 10)
+    assert w["low_share_pct"] is None and w["quality_totals"] is None and w["share_by_read"] == []
+    assert len(w["still_by_read"]) == 9 and w["gone_vehicles"] == 0
+    assert T.judge(w, 10)[0] == "normal" and T.judge(w, None)[0] == "no_data"
+
+
+def test_gdynia_many_positions_stop():
+    w = gdynia(still=20)
+    assert w["still_share_pct"] == 40 and w["still_areas"] >= 3
+    assert T.judge(w, 15)[0] == "degraded" and T.judge(w, 15.1)[0] == "normal"
+    w = gdynia(n=20, still=9)                                                 # 45%, but only nine vehicles
+    assert T.judge(w, 10)[0] == "normal"
+
+
+def test_gdynia_one_place_is_not_enough():
+    def together(i, v):
+        if i < 20:
+            v["position"].update(latitude=54.50 + i * 1e-5, longitude=18.53)
+    w = gdynia(still=20, change=together)
+    assert w["still_share_pct"] == 40 and w["still_areas"] == 1 and T.judge(w, 10)[0] == "normal"
+
+
+def test_gdynia_file_that_stops_changing():
+    assert T.judge(gdynia(still=50), 10) == ("no_data", "the file stopped changing")
+    w = gdynia(stamp=START - 45)
+    assert w["reads_good"] < 6 and T.judge(w, 10)[0] == "no_data"
+
+
+def test_gdynia_false_place_and_damaged_rows():
+    def away(i, v):
+        if i < 3:
+            v["position"].update(latitude=54.89 + i * 0.001, longitude=20.59)
+    assert T.judge(gdynia(change=away), None)[0] == "spoofed"
+
+    def zero(i, v):
+        if i < 20:
+            v["position"].update(latitude=0, longitude=0)
+    w = gdynia(change=zero)
+    assert w["damaged_positions"] == 20 and w["still_share_pct"] == 0             # zeros are not still positions
+
+    def broken(i, v):
+        if i < 30:
+            v["vehicle"] = None
+    assert gdynia(change=broken)["failures"] == {"fields changed": 10}
+
+
+def test_vehicles_that_vanish():
+    f = Feed(lambda k, t: gdynia_body(k, t, n=50 - 3 * k))
+    w = T.run_window(10, get=f.get, clock=f.clock, sleep=f.sleep, feed="gdynia")
+    assert w["gone_vehicles"] == 3
+
+
+def test_each_city_has_its_own_normal_value():
+    def g(day, share):
+        return {**day_window(day, 0), "low_share_pct": None, "low_vehicles": None, "source": "transit:gdynia", "still_share_pct": share,
+                "still_vehicles": 30, "still_areas": 5}
+    past = [day_window(d, 0.4) for d in range(10)] + [g(d, 10 + d) for d in range(10)]
+    assert T.normal_for(g(10, 60), past) == 14.5 and T.normal_for(day_window(10, 9), past) == 0.4
+    rows = T.records(past + [g(10, 60), day_window(10, 0.4)])
+    last = {r["source"]: r for r in rows if r["time"].startswith("2026-01-11")}
+    assert last["transit:gdynia"]["state"] == "degraded" and last["transit:gdansk"]["state"] == "normal"
+    assert last["transit:gdynia"]["measure"] == "share_position_unchanged_pct"
+
+
+def test_two_cities_in_one_run():
+    """Both files are written with no identifier, and an error in one city prints its kind only."""
+    real, out = T.run_window, io.StringIO()
+
+    def run(polls, feed):
+        if feed == "gdansk" and bad:
+            raise KeyError("ID-SECRET-1")
+        f = Feed(lambda k, t: gdynia_body(k, t) if feed == "gdynia" else fleet(t=t))
+        return real(polls, get=f.get, clock=f.clock, sleep=f.sleep, feed=feed)
+    T.run_window = run
+    try:
+        for bad, code, count in ((False, 0, 2), (True, 1, 1)):
+            with tempfile.TemporaryDirectory() as d, redirect_stdout(out):
+                assert T.main(["window", "--feed", "gdansk", "--feed", "gdynia", "--out", d]) == code
+                assert len(os.listdir(d)) == count
+                assert "SECRET" not in "".join(open(os.path.join(d, n), encoding="utf-8").read() for n in os.listdir(d))
+    finally:
+        T.run_window = real
+    assert "SECRET" not in out.getvalue() and "gdansk: window failed (KeyError)" in out.getvalue()
 
 
 if __name__ == "__main__":
