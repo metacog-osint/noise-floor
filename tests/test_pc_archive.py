@@ -33,6 +33,9 @@ def make_tree(root):
         "data/vessels/sanctioned.json": "[]",
         "data/sentinel_gnss/e1.csv": "a,b",
         "data/otm/daily/2026-12-29.otm-cars.json": "{}",
+        "data/otm/receivers/2026-12-31.otm-receivers.json": "{}",
+        "data/otm/live/keys/2026-12-31.key": "key",
+        "data/otm/us/2026-12-31.otm-receivers-us.json": "{}",
         "data/otm/raw/2026-12-29/cam_car.pcap.gz": "capture",
         "private/sentinel/area/trend.json": "{}",
         "private/watch/maritime.json": "{}",
@@ -76,9 +79,10 @@ def test_all_lanes_archived_caches_left_out():
         coll = latest_paths(store, "collectors")
         for want in ("raw-bluesky/2026-11-19.json", "watch/alerts.jsonl", "navwarn/archive.jsonl",
                      "ais/aisstream/2026-11-19.parquet", "sentinel-private/area/trend.json",
-                     "watch-config/maritime.json", "otm-daily/2026-12-29.otm-cars.json"):
+                     "watch-config/maritime.json", "otm-daily/2026-12-29.otm-cars.json",
+                     "otm-receivers/2026-12-31.otm-receivers.json"):
             assert want in coll, want
-        assert not any("pcap" in p for p in coll), coll            # the captures stay on the PC
+        assert not any("pcap" in p or p.endswith(".key") or "-us." in p for p in coll), coll       # these stay on the PC
         baltico = latest_paths(store, "baltico")
         assert sorted(baltico) == ["baltico/2026-11-19.html.gz", "baltico/2026-11-19.json"], baltico
         sensors = latest_paths(store, "sensors")
