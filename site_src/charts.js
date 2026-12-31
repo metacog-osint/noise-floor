@@ -117,7 +117,7 @@
         dots[j].setAttribute("cx", X(i)); dots[j].setAttribute("cy", Y(Math.min(v, ymax))); dots[j].setAttribute("visibility", "visible");
         return { color: s.color, value: (Math.round(v * 10) / 10) + (o.unit || ""), label: s.name };
       });
-      tip.show(X(i), Math.min.apply(null, o.series.map(function (s) { var v = s.values[i]; return v === null || v === undefined ? m.t + ih : Y(Math.min(v, ymax)); })), o.xTitle(i), rows);
+      tip.show(X(i), Math.min.apply(null, o.series.map(function (s) { var v = s.values[i]; return v === null || v === undefined ? m.t + ih : Y(Math.min(v, ymax)); })), o.xTitle(i), rows.concat(o.xRows ? o.xRows(i) : []));
     }
     hit.addEventListener("pointermove", function (e) {
       var r = svg.getBoundingClientRect(); at(Math.round((e.clientX - r.left - m.l) / iw * (n - 1)));
@@ -375,7 +375,8 @@
         xTitle: function (i) {
           return dayLabel(days[i], true) + " · " + (r.aircraft_hexes[i] || 0).toLocaleString() + " aircraft" +
             (low.pct[i] !== undefined ? " (" + low.pct[i] + "% of usual: low coverage)" : "");
-        }
+        },
+        xRows: function (i) { return ungraded(r.unknown[i], r.aircraft_hexes[i]); }
       });
     });
     var thead = document.createElement("thead"), hr = document.createElement("tr");
@@ -400,6 +401,13 @@
     swxPanels(days, ticks);
   }
 
+  // aircraft heard in the same cells whose accuracy is not known; the share leaves them out (tools/board.py unknown_share)
+  function ungraded(unknown, graded) {
+    if (!unknown) return [];
+    var heard = unknown + (graded || 0);
+    return [{ value: unknown.toLocaleString(), label: "more with unknown accuracy" + (heard >= 50 ? " (" + (100 * unknown / heard).toFixed(1) + "%)" : "") }];
+  }
+
   // ---------- the days shown: every day, or the newest N (the "Days shown" control). Low-coverage days are judged on
   // the whole series first, so a short range keeps the marks its days have in the long one
   function trendView() {
@@ -408,7 +416,7 @@
     Object.keys(TREND.regions).forEach(function (name) {
       var r = TREND.regions[name], low = lowCoverage(r.aircraft_hexes), idx = [], pct = {};
       low.idx.forEach(function (i) { if (i >= from) { idx.push(i - from); pct[i - from] = low.pct[i]; } });
-      regions[name] = { box: r.box, share: r.share.slice(from), aircraft_hexes: r.aircraft_hexes.slice(from), low: { idx: idx, pct: pct } };
+      regions[name] = { box: r.box, share: r.share.slice(from), aircraft_hexes: r.aircraft_hexes.slice(from), unknown: (r.unknown || []).slice(from), low: { idx: idx, pct: pct } };
     });
     return { days: TREND.days.slice(from), regions: regions };
   }
