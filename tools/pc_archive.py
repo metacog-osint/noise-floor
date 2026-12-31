@@ -15,8 +15,8 @@ Rule (18 Nov 2026): no program loses data. These kinds of Noisefloor data exist 
               the OpenTrafficMap area-and-hour tables (no vehicle identifiers).
               Left out: raw ESA ISM (its own store, the nf-ism Worker's R2 bucket), the downloaded Sentinel
               navigation products in data/sentinel_gnss/raw/<year>/ (Copernicus open data, re-fetchable) and the
-              OpenTrafficMap captures in data/otm/raw (0.4-0.9 GB a day; they hold vehicle messages, and the
-              source keeps every day since 18 Apr 2026).
+              OpenTrafficMap captures in data/otm/raw (0.4-0.9 GB a day, kept for 7 days; they hold vehicle
+              messages, and the source lists every day since 18 Apr 2026).
   baltico     daily copies of the Swedish Maritime Administration's Baltic warnings page and its parsed warnings
               (tools/notice_capture.py). The page states no terms, so new copies stay out of the public data repo.
   sensors     DWD radar (not re-fetchable), the spoofing cache, the Sentinel-6 and COSMIC-2 working grids, and the

@@ -110,20 +110,22 @@ This collects the daily captures of car messages that [OpenTrafficMap](https://o
 - **Each run** reads the catalogue once, downloads the missing days (newest first, at most `--max-days`, one request at a time) and reduces them. A broken download resumes. A file is held only when its size matches the catalogue. A second run does only what is missing.
 - **Start day:** the first run takes the newest day and remembers it, and later runs fill every gap since then. `--since YYYY-MM-DD` moves the start back to collect older days, 3 days a run unless `--max-days` says otherwise.
 - **Limits:** no new work starts after `--max-minutes` (60), and a download stops there and resumes on the next run. The collector keeps 50 GB free on the drive.
-- **Raw files are never deleted.** If the source lists another size for a held file, the log says so and the held file stays.
+- **Captures are deleted after 7 days**, counted from the download or the reduction, whichever is later. That happens only when the table reads back in full and agrees with its summary, the download is recorded, and the catalogue still lists the day at the same size. Otherwise the file stays and the log says why. `--day YYYY-MM-DD --refetch` fetches a deleted day again.
 - **Run:** `python collectors/opentrafficmap.py --dry-run`, then without the flag. `--day` takes one day.
 
 **Outputs** (under `data/otm/`, gitignored):
 
 | Path | What |
 |---|---|
-| `raw/<day>/cam_car.pcap.gz`, `raw/index.jsonl` | The captures as downloaded, with size, SHA-256 and fetch time |
+| `raw/<day>/cam_car.pcap.gz` | The captures as downloaded, for 7 days |
+| `raw/index.jsonl`, `raw/deleted.jsonl` | Each download and each deletion, with source, size, SHA-256 and time |
 | `daily/<day>.otm-cars.parquet` | One row per H3 cell (resolution 4) and UTC hour: messages, distinct pseudonyms, median ellipse, share at 30 m or worse, share out of range, position snaps. No vehicle identifiers |
+| `daily/<day>.otm-cars-extract.parquet` | Each message at 30 m or worse and each position snap, to the second and about 100 m, with no identifiers |
 | `daily/<day>.otm-cars.json` | The day's counts, settings and credit line, written last |
 | `us/<day>.otm-cars-us.parquet`, `.json` | Messages positioned in or near the United States, labelled `us` and left out of `daily/`. Not copied to the archive |
 | `state.json` | The start day |
 
-`tools/pc_archive.py` copies `daily/` to the private archive; the captures stay on this PC. A failed run exits 1 and writes `data/logs/OTM_FAILED.txt`.
+`tools/pc_archive.py` copies `daily/` to the private archive; the captures are not copied. A failed run exits 1 and writes `data/logs/OTM_FAILED.txt`.
 
 **Tests:** `tests/test_otm_cars.py` and `tests/test_opentrafficmap.py`, on made-up messages (`tests/fixtures/otm_packets.py`) and a web server on the test machine.
 
