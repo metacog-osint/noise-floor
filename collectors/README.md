@@ -129,6 +129,26 @@ This collects the daily captures of car messages that [OpenTrafficMap](https://o
 
 **Tests:** `tests/test_otm_cars.py` and `tests/test_opentrafficmap.py`, on made-up messages (`tests/fixtures/otm_packets.py`) and a web server on the test machine.
 
+## OpenTrafficMap receivers (`otm_receivers.py`): private
+
+The daily captures don't say which receiver heard a message. The live map's feed does, so this script connects to it for a few seconds, takes one snapshot (about 8 MB) and closes. Each snapshot lists every sender with the receivers that heard it and when each heard it last. A moving sender stays listed for 15 minutes, so a visit every 14 minutes sees nearly every pair. The feed is undocumented and states no terms, so **everything stays private**.
+
+- **Run:** `python collectors/otm_receivers.py` makes one visit and then reduces any UTC day that is over. `run_otm_receivers.cmd` does the same for a scheduled task and logs to `data/logs/otm_receivers.log`.
+- **Sender addresses** are written only as hashes under a random key for that day. The key and the visit files are deleted once the day's tables read back in full.
+- **Failures:** one failed visit is only logged. After 3 hours without a good one, the run exits 1 and writes `data/logs/OTM_RECEIVERS_FAILED.txt`.
+
+**Outputs** (under `data/otm/`, gitignored):
+
+| Path | What |
+|---|---|
+| `receivers/<day>.otm-receivers.parquet` | One row per receiver, H3 cell (resolution 4), UTC hour and kind of sender: how many sender addresses it heard |
+| `receivers/<day>.otm-nodes.parquet` | The map's list of nodes: name, position where the owner shows it, visits in which it was online. Owners' comments are left out |
+| `receivers/<day>.otm-receivers.json` | The day's counts, visits in each hour and credit line, written last |
+| `us/<day>.otm-receivers-us.parquet`, `.json` | Every row of a receiver that heard a position in or near the United States, labelled `us`. Not copied to the archive |
+| `live/` | Working files |
+
+`tools/pc_archive.py` copies `receivers/` to the private archive. **Tests:** `tests/test_otm_receivers.py`, on made-up snapshots and a WebSocket server on the test machine.
+
 ## Daily schedule (Windows)
 
 `run_daily.cmd` runs the collectors and the watch pollers and appends to `data/logs/collectors.log`. The OpenTrafficMap step logs to `data/logs/otm_daily.log`. It is registered as the Windows scheduled task **"noise-floor daily collectors"**:
