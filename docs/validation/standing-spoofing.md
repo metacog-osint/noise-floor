@@ -1,6 +1,6 @@
 # A standing list for spoofing
 
-**Status:** rule and marks only, written 31 Dec 2026. The rule has not been run on any day. Results will be added below the rules, whatever they are.
+**Status:** done, 31 Dec 2026. The rule and marks were written first, and the rule passed every mark. The results are at the end of this file.
 
 ## The question
 Noisefloor compares spoofing in each region with that region's own last 30 days. When spoofing goes on for months, the usual level
@@ -74,3 +74,73 @@ changed rule would need new marks and days that this test has not read.
 - The three known cases in M5 come from the same data, so M5 only checks that the rule does what it was written for.
 
 Run it with `python tools/standing_spoof.py test FOLDER --report FILE`, where the folder holds the `<day>.spoof.json` files of the `pnt-data-YYYY-MM` releases.
+
+## Results (31 Dec 2026)
+**The rule passed every mark in both parts.** The list is published from 31 Dec 2026.
+
+| Mark | Pass | Part 1, 30 Oct 2025 to 31 May 2026 | Part 2, 1 Jun to 30 Dec 2026 |
+|---|---|---|---|
+| M1. Regions listed in the control boxes | None | None | None |
+| M2. Listed region-days with spoofing on 5 or more of the next 7 days | 80% | 91.4% of 3,257 | 95.9% of 2,861 |
+| M3. Listings that lasted 14 judged days or longer | 75% | 87.1% of 31 | 88.5% of 26 |
+| M4. Listed region-days that read "near" or "below" usual | 50% | 84.2% of 3,257 | 87.7% of 2,991 |
+| M5. The Gulf, Myanmar and the United Arab Emirates are found | All three | Not part of this mark | All three |
+| M6. Days with 1 to 25 regions listed | 95% | 100.0% of 213 | 100.0% of 213 |
+
+The list had 10 to 23 regions a day in part 1 (median 15) and 10 to 21 in part 2 (median 14).
+
+### The share mark matters
+The 1% mark was fixed before the test. The two other values were run only to show how much depends on it, and neither would have passed:
+- At 0.5%, the list has more than 25 regions on 11.3% of the days in part 2, so M6 fails.
+- At 2%, no region of the United Arab Emirates is listed on 30 Dec 2026, so M5 fails. M3 also fails in part 2 (73.3%).
+
+### Regions listed on 30 Dec 2026
+The figures are medians over 30 days.
+
+| Region | Spoofed aircraft-hours a day | All aircraft-hours a day | Spoofed share | Listed since |
+|---|---|---|---|---|
+| Tver (Russia) | 95.5 | 337 | 27.9% | 2025-10-30 or earlier |
+| Andaman Sea (170 km S of Yangon, Myanmar) | 22 | 307.5 | 6.9% | 2026-11-01 |
+| Lahore (Pakistan) | 12.5 | 432 | 4.1% | 2026-10-26 |
+| Andaman Sea (310 km SW of Bangkok, Thailand) | 8.5 | 258 | 3.2% | 2026-10-20 |
+| Iran (180 km W of Bandar-e-Abbas) | 21 | 701.5 | 3.0% | 2026-11-16 |
+| Riga (Latvia) | 9 | 332 | 2.8% | 2026-03-17 |
+| Tallinn (Estonia) | 15 | 681 | 2.1% | 2025-10-30 or earlier |
+| Gulf of Oman (160 km E of Dubai, United Arab Emirates) | 47 | 2,505.5 | 2.0% | 2026-11-28 |
+| Tampere (Finland) | 6 | 337 | 1.9% | 2026-12-02 |
+| Abu Dhabi (United Arab Emirates) | 41 | 2,245 | 1.8% | 2026-11-17 |
+| Kaliningrad (Russia) | 5 | 276 | 1.7% | 2025-10-30 or earlier |
+| Saudi Arabia (300 km S of Abu Dhabi, United Arab Emirates) | 5.5 | 280.5 | 1.7% | 2026-12-09 |
+| Chiang Mai (Thailand) | 7.5 | 457.5 | 1.6% | 2026-11-26 |
+| Doha (Qatar) | 34 | 2,284 | 1.6% | 2026-12-02 |
+| Iași (Romania) | 5.5 | 419.5 | 1.4% | 2026-12-21 |
+| Thailand (160 km NW of Bangkok) | 34.5 | 2,493.5 | 1.3% | 2026-11-24 |
+| Hungary (250 km E of Budapest) | 19.5 | 1,358 | 1.3% | 2026-10-19 |
+| Oman (270 km SW of Muscat) | 10.5 | 976 | 1.2% | 2026-12-09 |
+
+### Regions outside the detector's boxes of known spoofing
+17 regions with their centre outside those boxes were listed on at least one day. The table gives each centre and the number of judged days. Many lie close to a box. The regions in
+eastern Hungary and north-eastern Romania are farther from one, and both were first listed in October 2026.
+
+| Centre | Days listed |
+|---|---|
+| 53.1°N, 21.0°E | 380 |
+| 15.0°N, 99.8°E | 205 |
+| 12.5°N, 98.0°E | 171 |
+| 33.9°N, 38.0°E | 164 |
+| 30.6°N, 77.5°E | 141 |
+| 33.0°N, 75.5°E | 139 |
+| 21.9°N, 53.5°E | 127 |
+| 60.7°N, 31.3°E | 85 |
+| 61.4°N, 26.5°E | 83 |
+| 55.8°N, 40.7°E | 76 |
+| 47.9°N, 22.4°E | 73 |
+| 46.8°N, 26.5°E | 63 |
+| 22.5°N, 56.3°E | 58 |
+| 50.5°N, 21.7°E | 50 |
+| 36.8°N, 31.4°E | 26 |
+| 23.1°N, 59.1°E | 25 |
+| 51.4°N, 17.4°E | 16 |
+
+### Looked at afterwards
+This was not in the rules. Five spoofed aircraft-hours a day could come from one aircraft with faulty equipment, so the number of aircraft was checked. The detector counts an episode as active only when another aircraft was spoofed in the same region within an hour, so one aircraft alone cannot put a region on the list. The published files give only a lower bound for the number of aircraft in a region on a day. In December 2026 its median was 1 near Kaliningrad and Tampere and 1.5 near Riga, so few aircraft may be behind those three listings.
