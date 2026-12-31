@@ -29,7 +29,7 @@ Rule 0.1 (docs/validation/rtgms.md). A station is one device, so a flagged stati
   3. A flagged day is `network_wide` when at least half of the stations with a value for that measure are flagged the same
      day, and at least 5 are. That is a fault or an effect across the country, and it is not local interference.
   4. Any other flagged day is `degraded`. Its reason is `neighbour_agrees` when another station within 150 km is flagged
-     on either measure the same day, not counting `network_wide` flags, and `alone` otherwise.
+     on either measure the same day, and `alone` otherwise. A `network_wide` flag there gives no support.
   5. Any other day with a value is `normal`, which says only that this station's measure stayed near its usual level.
 
 One request at a time, with a pause between requests. A failed request is tried once more and then counted as missing.
