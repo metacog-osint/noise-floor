@@ -20,6 +20,7 @@ file it has.
 Outputs, under data/otm/ (gitignored)
   raw/<day>/<type>.pcap.gz, raw/index.jsonl (source, size, SHA-256, time fetched)     about 0.4-0.9 GB a day for cars
   daily/<day>.otm-cars.parquet and .json     the product: no vehicle identifiers
+  us/<day>.otm-cars-us.parquet and .json     the same for messages positioned in or near the United States
   state.json (the start day)
 A run with a failure exits 1 and writes data/logs/OTM_FAILED.txt, which the next good run removes.
 

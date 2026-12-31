@@ -24,7 +24,12 @@ Columns of <day>.otm-cars.parquet, one row per (h3, hour_utc):
   pairs, snaps, snap_pseudonyms   consecutive messages of one pseudonym, and those where the position moved more than
                  SNAP_M at more than SNAP_MPS. Timed on the message's own clock: the capture clock stalls for seconds
                  at a time. A snap counts in the cell and hour of the message before it.
-<day>.otm-cars.json holds the day's counts and settings. It is written last, so it marks the day as done.
+<day>.otm-cars.json holds the day's counts, settings and credit line. It is written last, so it marks the day as done.
+
+Messages positioned in or near the United States go to a table of their own, ../us/<day>.otm-cars-us.parquet and .json,
+with `us` true in every row, and are left out of the main table. The test is a set of boxes that also take in parts of
+Canada, Mexico and the sea, so it errs towards setting a message apart. Messages within TEST_DEG of 0, 0 come from test
+units and are dropped and counted (`test_position`).
 
 A source day runs on Europe/Vienna time, so it starts at 22:00 or 23:00 UTC the day before. A file runs a little past
 the end of its day; those messages are left out and counted (`outside_day`), so each UTC hour is in one day's product
@@ -43,11 +48,21 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-VERSION = "otm-cars-1"
+VERSION = "otm-cars-2"
+CREDIT = "OpenTrafficMap (https://opentrafficmap.org)"
+LICENCE = "none stated (checked 2026-12-31)"
 SOURCE_ZONE = ZoneInfo("Europe/Vienna")
 RES = 4                                  # the aircraft map's cell size
 DEGRADED_CM, OUT_OF_RANGE, UNAVAILABLE = 3000, 4094, 4095
 SNAP_M, SNAP_MPS, SNAP_MIN_S, SNAP_MAX_S = 300.0, 90.0, 0.05, 30.0
+TEST_DEG = 0.1
+US_BOXES = [                             # south, north, west, east
+    (24.0, 49.5, -125.5, -66.5),         # the 48 states
+    (51.0, 72.0, -180.0, -129.5), (51.0, 54.0, 172.0, 180.0),      # Alaska, and the Aleutians past 180
+    (18.5, 29.0, -179.0, -154.0),        # Hawaii
+    (17.5, 18.8, -68.0, -64.3),          # Puerto Rico and the US Virgin Islands
+    (13.0, 21.0, 144.0, 147.0),          # Guam and the Northern Marianas
+    (-15.0, -10.5, -171.5, -168.0)]      # American Samoa
 MIN_DECODED = 0.9                        # a file that decodes worse than this has changed format: fail, don't publish
 MAX_PACKET = 65535
 LINKTYPE_80211 = 105
@@ -184,6 +199,14 @@ def day_bounds(day):
     return tuple(datetime(x.year, x.month, x.day, tzinfo=SOURCE_ZONE).timestamp() for x in (d, d + timedelta(days=1)))
 
 
+def in_us(lat, lon):
+    """True for each point (degrees) inside one of US_BOXES."""
+    out = np.zeros(len(lat), bool)
+    for s, n, w, e in US_BOXES:
+        out |= (lat >= s) & (lat <= n) & (lon >= w) & (lon <= e)
+    return out
+
+
 def reduce_day(a, day):
     """The product's rows (list of dicts, sorted by hour then cell) and the day's counts, from a DTYPE table."""
     ok = (np.abs(a["lat"].astype(np.int64)) <= 900000000) & (np.abs(a["lon"].astype(np.int64)) <= 1800000000)
@@ -255,18 +278,24 @@ def reduce_day(a, day):
     return rows, counts
 
 
-def schema():
+def schema(us=False):
     import pyarrow as pa
     ints = {"messages", "distinct", "pseudonyms", "with_ellipse", "n_30m", "n_out_of_range", "pseudonyms_30m",
             "pairs", "snaps", "snap_pseudonyms"}
     order = ["h3", "hour_utc", "messages", "distinct", "pseudonyms", "with_ellipse", "median_ellipse_m", "n_30m",
              "share_30m", "n_out_of_range", "share_out_of_range", "pseudonyms_30m", "pairs", "snaps", "snap_pseudonyms"]
     kinds = {"h3": pa.string(), "hour_utc": pa.timestamp("s", tz="UTC")}
-    return pa.schema([(c, pa.int64() if c in ints else kinds.get(c, pa.float64())) for c in order])
+    fields = [(c, pa.int64() if c in ints else kinds.get(c, pa.float64())) for c in order]
+    return pa.schema(fields + ([("us", pa.bool_())] if us else []))
 
 
 def paths(out_dir, day):
     return (os.path.join(out_dir, f"{day}.otm-cars.parquet"), os.path.join(out_dir, f"{day}.otm-cars.json"))
+
+
+def us_paths(out_dir, day):
+    base = os.path.join(os.path.dirname(os.path.abspath(out_dir)), "us", f"{day}.otm-cars-us")
+    return base + ".parquet", base + ".json"
 
 
 def done(out_dir, day):
@@ -281,28 +310,43 @@ def done(out_dir, day):
 
 def build(src, day, out_dir):
     """Decode one capture and write its product; returns the day's summary. CaptureError if the file isn't readable."""
-    import pyarrow as pa
-    import pyarrow.parquet as pq
     a, info = decode_file(src)
     if not info["packets"]:
         raise CaptureError("no packets")
     if info["decoded"] < MIN_DECODED * info["packets"]:
         raise CaptureError(f"only {info['decoded']} of {info['packets']} packets decoded: {info['skipped']}")
-    rows, counts = reduce_day(a, day)
+    lat, lon = a["lat"] / 1e7, a["lon"] / 1e7
+    test, us = (np.abs(lat) < TEST_DEG) & (np.abs(lon) < TEST_DEG), in_us(lat, lon)
+    rows, counts = reduce_day(a[~test & ~us], day)
     if not rows:
         raise CaptureError(f"no message with a position falls on {day}")
-    summary = {"day": day, "version": VERSION, "private": True, "source": "opentrafficmap", "type": "cam_car",
-               "h3_res": RES, "degraded_m": DEGRADED_CM / 100, "snap_m": SNAP_M, "snap_mps": SNAP_MPS,
+    head = {"day": day, "version": VERSION, "private": True, "source": "opentrafficmap", "credit": CREDIT,
+            "licence": LICENCE, "type": "cam_car", "h3_res": RES, "degraded_m": DEGRADED_CM / 100, "snap_m": SNAP_M,
+            "snap_mps": SNAP_MPS}
+    us_rows, us_counts = reduce_day(a[us], day)
+    for p in us_paths(out_dir, day):                      # an earlier build's, if this one has none
+        if os.path.exists(p):
+            os.remove(p)
+    if us_rows:
+        write(us_paths(out_dir, day), [{**r, "us": True} for r in us_rows], {**head, "us": True, **us_counts}, schema(us=True))
+    summary = {**head, "us": False, "set_apart_us": int(us.sum()), "test_position": int(test.sum()),
                "first_hour": f"{rows[0]['hour_utc']:%Y-%m-%dT%H:%MZ}", "last_hour": f"{rows[-1]['hour_utc']:%Y-%m-%dT%H:%MZ}",
                **info, **counts, "made_at": f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"}
-    os.makedirs(out_dir, exist_ok=True)
-    table, meta = paths(out_dir, day)
-    pq.write_table(pa.Table.from_pylist(rows, schema=schema()), table + ".tmp", compression="zstd")
+    write(paths(out_dir, day), rows, summary, schema())
+    return summary
+
+
+def write(files, rows, summary, columns):
+    """The table, then its summary."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    table, meta = files
+    os.makedirs(os.path.dirname(os.path.abspath(table)), exist_ok=True)
+    pq.write_table(pa.Table.from_pylist(rows, schema=columns), table + ".tmp", compression="zstd")
     os.replace(table + ".tmp", table)
     with open(meta + ".tmp", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1)
     os.replace(meta + ".tmp", meta)
-    return summary
 
 
 def main(argv=None):
