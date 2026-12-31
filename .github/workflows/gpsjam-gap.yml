@@ -1,0 +1,113 @@
+name: gpsjam-gap
+# The test of why Noisefloor reads far above GPSJam in a few places (docs/validation/gpsjam-gap.md). Manual only.
+# Nothing is uploaded to the data releases. The day files hold Noisefloor's counts by cell, with no aircraft addresses, and are
+# made without reading GPSJam. The reports hold pooled shares and ratios, never GPSJam's cell values.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "check: one day outside both sets, not scored. first, second: a set of 15 days. daily: the checks from daily files"
+        type: choice
+        options: [check, first, second, daily]
+        required: true
+      counts:
+        description: "Empty for every single cause, 'pairs' for every pair, or a list such as A3+C1"
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: gpsjam-gap
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: ${{ inputs.what != 'daily' }}
+    runs-on: ubuntu-latest
+    outputs:
+      days: ${{ steps.d.outputs.days }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: d
+        env:
+          WHAT: ${{ inputs.what }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          day = {"first": "-18", "second": "-26"}.get(os.environ["WHAT"])
+          months = [f"2025-{m}" for m in (10, 11, 12)] + [f"2026-{m:02d}" for m in range(1, 13)]
+          print("days=" + json.dumps([m + day for m in months] if day else ["2026-12-21"]))
+          PY
+  day:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        day: ${{ fromJSON(needs.plan.outputs.days) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Every way of counting (no upload to the data releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAY: ${{ matrix.day }}
+          COUNTS: ${{ inputs.counts }}
+        run: |
+          case "$COUNTS" in
+            "") python tools/gpsjam_gap.py day "$DAY" ;;
+            pairs) python tools/gpsjam_gap.py day "$DAY" --pairs ;;
+            *) python tools/gpsjam_gap.py day "$DAY" --counts "$COUNTS" ;;
+          esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: gap-${{ matrix.day }}
+          path: data/gpsjam_gap/days/${{ matrix.day }}.json
+          retention-days: 90
+  score:
+    needs: day
+    if: ${{ inputs.what == 'first' || inputs.what == 'second' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: gap-*
+          merge-multiple: true
+          path: data/gpsjam_gap/days
+      - env:
+          WHAT: ${{ inputs.what }}
+        run: python tools/gpsjam_gap.py score "$WHAT" --report report.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: gap-report
+          path: report.json
+          retention-days: 90
+  daily:
+    if: ${{ inputs.what == 'daily' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/gpsjam_gap.py daily --report report.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: gap-daily
+          path: report.json
+          retention-days: 90
