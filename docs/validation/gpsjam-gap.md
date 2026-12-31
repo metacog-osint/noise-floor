@@ -80,6 +80,17 @@ half-of-reports rule and the removal of faulty avionics.
 | F1 | Which aircraft are heard | Only cells where Noisefloor's aircraft count is 0.8 to 1.25 times GPSJam's are kept |
 | F2 | Few aircraft in a cell | Only cells with 20 or more aircraft in both maps are kept |
 
+How the counts are made, where the table leaves room for doubt:
+- Positions of every kind are sampled at most once in 30 seconds, as in the published measure.
+- Aircraft and reports added by C2 and C3 that carry an accuracy value go through the same tests for faulty avionics and for errors kept after
+  leaving interference as all others. An aircraft that gives no version at all is treated as an older transponder.
+- Aircraft added as good (C1, C4 and C5) are added to the number of aircraft only. They play no part in those tests, and an
+  aircraft already left out for faulty avionics stays out.
+- B1 and D2 change only the last step, the count for the cell and day.
+- For D2 an aircraft can visit a cell more than once. The severe reports of a visit that began that way do not count, and the
+  half-of-reports rule is applied to what is left.
+- An MLAT aircraft in C1 is at 1,000 ft or above and has no other kind of position in the cell. With E1, all positions must be at 10,000 ft or above.
+
 A1 to E1 need the raw archive. F1 and F2 need only the daily files. They change the set of cells, so GPSJam's share is
 taken over the same smaller set.
 
@@ -130,14 +141,15 @@ outcome comes from the second set alone and is labelled as a combination.
 - Each set's result without 18 Oct 2025.
 
 ## Order of work
-1. This file reaches GitHub in its own commit and pull request before any of the 30 raw days is read and before any new
-   comparison is calculated.
-2. The tool is written and tried only on made-up traces.
+1. This file, the tool (`tools/gpsjam_gap.py`) and its tests reach GitHub before any of the 30 raw days is read and before any new
+   comparison is calculated. Until then the tool is run only on made-up traces.
+2. The tool is tried on one raw day outside both sets, 21 Dec 2026, to see that it repeats the published table. GPSJam's file is not
+   read for that day.
 3. The first set and the daily-file checks are scored. The combination, if one is needed, is recorded and pushed.
-4. The second set is scored.
+4. The second set is read and scored.
 5. The results go into this file and `agreement.md`, and the times go into the table on the Validation page.
 
-The raw days run in a manual GitHub Actions workflow. Its files hold counts only, with no aircraft addresses. GPSJam's cell values
+The raw days run in a manual GitHub Actions workflow, `gpsjam-gap`. Its files hold counts only, with no aircraft addresses. GPSJam's cell values
 are not published. Only statistics about the comparison are.
 
 ## What will not change
