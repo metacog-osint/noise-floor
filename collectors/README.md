@@ -119,7 +119,8 @@ This collects the daily captures of car messages that [OpenTrafficMap](https://o
 |---|---|
 | `raw/<day>/cam_car.pcap.gz`, `raw/index.jsonl` | The captures as downloaded, with size, SHA-256 and fetch time |
 | `daily/<day>.otm-cars.parquet` | One row per H3 cell (resolution 4) and UTC hour: messages, distinct pseudonyms, median ellipse, share at 30 m or worse, share out of range, position snaps. No vehicle identifiers |
-| `daily/<day>.otm-cars.json` | The day's counts and settings, written last |
+| `daily/<day>.otm-cars.json` | The day's counts, settings and credit line, written last |
+| `us/<day>.otm-cars-us.parquet`, `.json` | Messages positioned in or near the United States, labelled `us` and left out of `daily/`. Not copied to the archive |
 | `state.json` | The start day |
 
 `tools/pc_archive.py` copies `daily/` to the private archive; the captures stay on this PC. A failed run exits 1 and writes `data/logs/OTM_FAILED.txt`.

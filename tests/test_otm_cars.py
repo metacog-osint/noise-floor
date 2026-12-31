@@ -163,6 +163,28 @@ def test_product_files_hold_no_identifiers():
     assert sorted(os.listdir(out)) == ["2026-12-29.otm-cars.json", "2026-12-29.otm-cars.parquet"]
 
 
+def test_us_messages_are_set_apart_and_test_units_dropped():
+    import json
+    import pyarrow.parquet as pq
+    p = [(T0 + i, K.cam_frame(A, T0 + i, LAT, LON, 100)) for i in range(5)]
+    p += [(T0 + i, K.cam_frame(B, T0 + i, 40.76, -111.89, 4095)) for i in range(3)]        # Salt Lake City
+    p += [(T0, K.cam_frame(C, T0, 0.0, 0.0, 100))]
+    path, out = day(p)
+    s = OC.build(path, "2026-12-29", out)
+    assert (s["messages"], s["set_apart_us"], s["test_position"], s["rows"]) == (5, 3, 1, 1), s
+    assert "opentrafficmap.org" in s["credit"]
+    table, meta = OC.us_paths(out, "2026-12-29")
+    assert os.path.dirname(table) != out and [r["us"] for r in pq.read_table(table).to_pylist()] == [True]
+    assert json.load(open(meta, encoding="utf-8"))["us"] is True
+    main_cells = {r["h3"] for r in pq.read_table(OC.paths(out, "2026-12-29")[0]).to_pylist()}
+    assert not main_cells & {r["h3"] for r in pq.read_table(table).to_pylist()}
+    places = {(21.3, -157.86): 1, (61.2, -149.9): 1, (18.4, -66.1): 1, (13.47, 144.75): 1, (25.76, -80.19): 1,
+              (47.07, 15.44): 0, (54.69, 25.28): 0, (51.5, -0.12): 0, (35.68, 139.7): 0}
+    got = OC.in_us(*map(OC.np.array, zip(*places)))
+    assert got.tolist() == [bool(v) for v in places.values()], got
+    assert not os.path.exists(OC.us_paths(day(p[:5])[1], "2026-12-29")[0])
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
