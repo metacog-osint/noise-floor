@@ -11,9 +11,12 @@ Rule (18 Nov 2026): no program loses data. These kinds of Noisefloor data exist 
               (about 40 GB, re-derived from the NISAR archive).
   collectors  the collectors' raw replies and outputs: raw Bluesky, RSS and watch-poller replies, community and
               watch digests and alerts.jsonl, the NGA navigational-warnings archive, private AIS records and
-              vessel tables, Sentinel receiver tables and private area products, the private watch config.
-              Left out: raw ESA ISM (its own store, the nf-ism Worker's R2 bucket) and the downloaded Sentinel
-              navigation products in data/sentinel_gnss/raw/<year>/ (Copernicus open data, re-fetchable).
+              vessel tables, Sentinel receiver tables and private area products, the private watch config, and
+              the OpenTrafficMap area-and-hour tables (no vehicle identifiers).
+              Left out: raw ESA ISM (its own store, the nf-ism Worker's R2 bucket), the downloaded Sentinel
+              navigation products in data/sentinel_gnss/raw/<year>/ (Copernicus open data, re-fetchable) and the
+              OpenTrafficMap captures in data/otm/raw (0.4-0.9 GB a day, kept for 7 days; they hold vehicle
+              messages, and the source lists every day since 18 Apr 2026).
   baltico     daily copies of the Swedish Maritime Administration's Baltic warnings page and its parsed warnings
               (tools/notice_capture.py). The page states no terms, so new copies stay out of the public data repo.
   sensors     DWD radar (not re-fetchable), the spoofing cache, the Sentinel-6 and COSMIC-2 working grids, and the
@@ -63,7 +66,8 @@ LANES = {
                     ("vessels", "data/vessels"),
                     ("sentinel-gnss", "data/sentinel_gnss"),
                     ("sentinel-private", "private/sentinel"),
-                    ("watch-config", "private/watch")],
+                    ("watch-config", "private/watch"),
+                    ("otm-daily", "data/otm/daily")],
                    ["*.tmp", "*.partial", "*.lock",
                     # Copernicus Sentinel navigation products as downloaded (12.8 GB on 19 Nov 2026), open data
                     # kept in the Copernicus archive; the derived tables and raw/index.jsonl are kept.
@@ -93,6 +97,7 @@ OPTIONAL = {
     "data/spoof_cache": "a local working copy; the caches themselves live in a private release",
     "data/cache/dwd_sonde/raw": "raw radiosonde files kept from December 2026; no daily tool writes them",
     "data/cache/dwd_sonde/raw18": "raw radiosonde files kept from December 2026; no daily tool writes them",
+    "data/otm/daily": "made by collectors/opentrafficmap.py once it has collected a day",
     "data/s1rfi/global/daily": "tools/s1_daily.py writes no day file until 21 of its 28 window days are held",
 }
 

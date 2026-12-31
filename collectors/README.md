@@ -103,6 +103,32 @@ The "noise-floor aisstream AIS" task also streams [Open Waters AIS](https://open
 - **Outputs:** `data/ais/openwaters/`, laid out as for aisstream, plus the columns `origin` and `license`. Pleasure craft are dropped the same way.
 - **Tests:** `tests/test_openwaters_stream.py`.
 
+## OpenTrafficMap car messages (`opentrafficmap.py`): private
+
+This collects the daily captures of car messages that [OpenTrafficMap](https://opentrafficmap.org/) publishes at `data.opentrafficmap.org`, and reduces each day to a table by area and hour (`tools/otm_cars.py`). Cars broadcast their position with a confidence ellipse, so the table shows where cars report a poor position. The source states no licence or terms (registry row `opentrafficmap`), so **everything stays private**: nothing is uploaded to a public release or shown on the site.
+
+- **Each run** reads the catalogue once, downloads the missing days (newest first, at most `--max-days`, one request at a time) and reduces them. A broken download resumes. A file is held only when its size matches the catalogue. A second run does only what is missing.
+- **Start day:** the first run takes the newest day and remembers it, and later runs fill every gap since then. `--since YYYY-MM-DD` moves the start back to collect older days, 3 days a run unless `--max-days` says otherwise.
+- **Limits:** no new work starts after `--max-minutes` (60), and a download stops there and resumes on the next run. The collector keeps 50 GB free on the drive.
+- **Captures are deleted after 7 days**, counted from the download or the reduction, whichever is later. That happens only when the table reads back in full and agrees with its summary, the download is recorded, and the catalogue still lists the day at the same size. Otherwise the file stays and the log says why. `--day YYYY-MM-DD --refetch` fetches a deleted day again.
+- **Run:** `python collectors/opentrafficmap.py --dry-run`, then without the flag. `--day` takes one day.
+
+**Outputs** (under `data/otm/`, gitignored):
+
+| Path | What |
+|---|---|
+| `raw/<day>/cam_car.pcap.gz` | The captures as downloaded, for 7 days |
+| `raw/index.jsonl`, `raw/deleted.jsonl` | Each download and each deletion, with source, size, SHA-256 and time |
+| `daily/<day>.otm-cars.parquet` | One row per H3 cell (resolution 4) and UTC hour: messages, distinct pseudonyms, median ellipse, share at 30 m or worse, share out of range, position snaps. No vehicle identifiers |
+| `daily/<day>.otm-cars-extract.parquet` | Each message at 30 m or worse and each position snap, to the second and about 100 m, with no identifiers |
+| `daily/<day>.otm-cars.json` | The day's counts, settings and credit line, written last |
+| `us/<day>.otm-cars-us.parquet`, `.json` | Messages positioned in or near the United States, labelled `us` and left out of `daily/`. Not copied to the archive |
+| `state.json` | The start day |
+
+`tools/pc_archive.py` copies `daily/` to the private archive; the captures are not copied. A failed run exits 1 and writes `data/logs/OTM_FAILED.txt`.
+
+**Tests:** `tests/test_otm_cars.py` and `tests/test_opentrafficmap.py`, on made-up messages (`tests/fixtures/otm_packets.py`) and a web server on the test machine.
+
 ## Daily schedule (Windows)
 
 `run_daily.cmd` runs the collectors and the watch pollers and appends to `data/logs/collectors.log`. It is registered as the Windows scheduled task **"noise-floor daily collectors"**:
