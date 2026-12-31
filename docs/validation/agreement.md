@@ -353,6 +353,22 @@ A region has spoofing on a day when one of its cells has two or more spoofed fli
 
 Stanford's data is not ground truth. It covers one month here, and its aircraft data comes from a different receiver network.
 
+## Places where Noisefloor reads far above GPSJam (separate test, 31 Dec 2026)
+
+Near Pskov, St. Petersburg and Batumi, over the southern Black Sea and over the Caucasus, Noisefloor's severe share is
+about 2 to 6 times GPSJam's in the same cells. Sixteen other ways of counting aircraft were tested there, with the rules
+written first (`gpsjam-gap.md`). They covered the accuracy threshold, aircraft with mixed reports, the kinds of aircraft
+left out, error that lasts after an aircraft leaves interference, altitude, and which cells are compared. Fourteen were
+tested on two sets of 15 days from the raw archive, less three days that the control on the calculation left out. The
+other two were tested on the daily files.
+
+- **No cause explains the gap in any of the five places.** The cause is still not known.
+- One count closed at least half of the gap in four places, by ignoring error that began before an aircraft entered a
+  cell. It broke the match in 17 and 18 of the 21 control regions, so GPSJam is unlikely to count that way.
+- Near Pskov, part of the gap closes in cells with 20 or more aircraft in both maps. Part of it also closes when only the
+  worst accuracy value counts as severe and the aircraft Noisefloor leaves out are added.
+- The published measure is unchanged.
+
 ## Limits
 
 - **GPSJam is not ground truth.** It is another map built from ADS-B, from different aggregators (airplanes.live and
