@@ -1,0 +1,208 @@
+{
+ "about": "Dated press and company reports of GPS interference felt on the ground, kept as test dates for ground-level sources. They are reports and never measurements by Noisefloor. No tool that grades events reads this file, and a report never raises a grade. Each source page was read on the `checked` date and the summary is Noisefloor's wording of what the page says. `event_from` and `event_to` bound when the effect was felt, as closely as the page allows, and `date_basis` says how. tools/ground_reports.py reads this file.",
+ "reports": [
+  {
+   "id": "2024-04-04-israel-gett-wolt",
+   "published": "2024-04-04",
+   "event_from": "2024-04-01",
+   "event_to": "2024-04-04",
+   "date_basis": "The page is dated 4 April 2024 and describes the errors as current. The first day is not given, so the range starts three days earlier.",
+   "countries": [
+    "IL"
+   ],
+   "place": "central Israel",
+   "point": [
+    32.09,
+    34.88
+   ],
+   "effect": "false position",
+   "what": "Drivers in central Israel reported that navigation apps and the Gett taxi app placed them in Beirut, and the Wolt delivery platform placed couriers in the Sinai Peninsula.",
+   "sources": [
+    {
+     "publisher": "JNS (from Israel Hayom)",
+     "url": "https://jns.org/gps-jamming-wreaks-havoc-for-israelis-using-location-apps"
+    }
+   ],
+   "kind": "report",
+   "checked": "2026-12-31"
+  },
+  {
+   "id": "2024-05-19-israel-couriers",
+   "published": "2024-05-19",
+   "event_from": "2024-04-14",
+   "event_to": "2024-05-19",
+   "date_basis": "The page is dated 19 May 2024. It says the disruption reached the Tel Aviv area after the Iranian attack, which was on 14 April 2024, and that couriers could not receive new orders on one day, which it does not name.",
+   "countries": [
+    "IL"
+   ],
+   "place": "Tel Aviv area (Gush Dan), Israel",
+   "point": [
+    32.07,
+    34.79
+   ],
+   "effect": "unspecified",
+   "what": "GPS disruption reached the Tel Aviv area, and Wolt and Ten Bis couriers there could not receive new orders on one day. Public transport ticket apps were changed so that passengers could still validate.",
+   "sources": [
+    {
+     "publisher": "ICE",
+     "url": "https://www.ice.co.il/auto/news/article/1013127"
+    }
+   ],
+   "kind": "report",
+   "checked": "2026-12-31"
+  },
+  {
+   "id": "2024-10-11-lebanon-phones",
+   "published": "2024-10-11",
+   "event_from": "2024-10-06",
+   "event_to": "2024-10-11",
+   "date_basis": "The page is dated 11 October 2024 and describes one case 'earlier this week' and interviews 'over the past days'. The range starts on the Sunday of that week.",
+   "countries": [
+    "LB"
+   ],
+   "place": "Beirut, Lebanon",
+   "point": [
+    33.89,
+    35.5
+   ],
+   "effect": "false position",
+   "what": "More than two dozen people in Lebanon told the reporter that their phones placed them in Jordan. Earlier cases had placed phones at Beirut's airport.",
+   "sources": [
+    {
+     "publisher": "Breaking Defense",
+     "url": "https://breakingdefense.com/2024/10/gps-shows-some-lebanese-citizens-in-jordan-likely-result-of-combat-related-spoofing-experts/"
+    }
+   ],
+   "kind": "report",
+   "checked": "2026-12-31"
+  },
+  {
+   "id": "2025-06-06-tachographs",
+   "published": "2025-06-10",
+   "event_from": "2025-06-06",
+   "event_to": "2025-06-06",
+   "date_basis": "The page is dated Tuesday 10 June 2025 and quotes a tachograph firm: 'Just last Friday, many drivers reported that their tachographs had lost position tracking'. That Friday was 6 June 2025.",
+   "countries": [
+    "PL",
+    "LT",
+    "LV",
+    "EE",
+    "SE",
+    "NO",
+    "FI",
+    "DK"
+   ],
+   "place": "northern and central Poland, the Baltic states and Scandinavia",
+   "point": null,
+   "effect": "loss of position",
+   "what": "Truck drivers reported that smart tachographs lost position tracking. The firm quoted named northern and central Poland, the Baltic states and Scandinavia as the worst affected, and gave no counts.",
+   "sources": [
+    {
+     "publisher": "trans.info (quoting Euro-Tach)",
+     "url": "https://trans.info/en/tachograph-chaos-411971"
+    }
+   ],
+   "kind": "report",
+   "checked": "2026-12-31"
+  },
+  {
+   "id": "2025-06-13-nkom-sor-varanger",
+   "published": "2025-06-13",
+   "event_from": "2025-06-09",
+   "event_to": "2025-06-13",
+   "date_basis": "The regulator's page is dated Friday 13 June 2025 and says the measurement was made 'this week'.",
+   "countries": [
+    "NO"
+   ],
+   "place": "eastern Sør-Varanger, Norway",
+   "point": [
+    69.73,
+    30.05
+   ],
+   "effect": "false position",
+   "what": "Norway's communications regulator measured GPS spoofing from a helicopter down to a height of 150 m over the eastern part of Sør-Varanger, called it sporadic, and asked people using GPS in cars, phones and watches there to take extra care.",
+   "sources": [
+    {
+     "publisher": "Nkom (Norwegian Communications Authority)",
+     "url": "https://nkom.no/aktuelt/har-avdekket-nye-alvorlige-gps-forstyrrelser-i-ost-finnmark"
+    }
+   ],
+   "kind": "report",
+   "checked": "2026-12-31"
+  },
+  {
+   "id": "2025-07-31-estonia-land",
+   "published": "2025-07-31",
+   "event_from": null,
+   "event_to": "2025-07-31",
+   "date_basis": "The page is dated 31 July 2025 and describes a standing situation, with no start date.",
+   "countries": [
+    "EE"
+   ],
+   "place": "Estonia",
+   "point": null,
+   "effect": "unspecified",
+   "what": "Estonian officials said the disruption had a significant impact on airspace and the Gulf of Finland but not on land. The page also lists tractors among the things affected.",
+   "sources": [
+    {
+     "publisher": "ERR News",
+     "url": "https://news.err.ee/1609759581/damage-from-russia-s-gps-jamming-amounts-to-over-500-000-estonia-says"
+    }
+   ],
+   "kind": "report",
+   "checked": "2026-12-31"
+  },
+  {
+   "id": "2026-10-15-bolt-ukraine",
+   "published": "2026-10-15",
+   "event_from": null,
+   "event_to": "2026-10-15",
+   "date_basis": "Both pages are dated 15 October 2026 and describe a standing problem, with no start date.",
+   "countries": [
+    "UA"
+   ],
+   "place": "Ukraine",
+   "point": null,
+   "effect": "unspecified",
+   "what": "Bolt added a way for drivers in Ukraine to set their position on the map by hand during GPS outages. The company said inaccurate GPS was one of the most common problems for services there that use location.",
+   "sources": [
+    {
+     "publisher": "Mezha",
+     "url": "https://mezha.ua/news/bolt-drivers-location-manually-316216/"
+    },
+    {
+     "publisher": "dev.ua",
+     "url": "https://dev.ua/news/bolt-onovyv-zastosunok-dlia-vodiiv-v-ukraini-1792067227"
+    }
+   ],
+   "kind": "report",
+   "checked": "2026-12-31"
+  },
+  {
+   "id": "2026-12-22-uklon-ukraine",
+   "published": "2026-12-22",
+   "event_from": null,
+   "event_to": "2026-12-22",
+   "date_basis": "The launch was on 22 December 2026 and the pages describe a standing problem, with no start date.",
+   "countries": [
+    "UA"
+   ],
+   "place": "Ukraine",
+   "point": null,
+   "effect": "unspecified",
+   "what": "Uklon launched navigation for its drivers in Ukraine that uses the phone's sensors when GPS fails. About 40 drivers tested it on more than 1,700 orders. The company gave no failure rate.",
+   "sources": [
+    {
+     "publisher": "Interfax-Ukraine",
+     "url": "https://interfax.com.ua/news/telecom/1256324.html"
+    },
+    {
+     "publisher": "DOU",
+     "url": "https://dou.ua/lenta/news/uklon-navigator-without-gps/"
+    }
+   ],
+   "kind": "report",
+   "checked": "2026-12-31"
+  }
+ ]
+}
