@@ -50,6 +50,15 @@ ok(near(r.a.share, 25) && r.a.cls === "quiet", "fewer aircraft: sums against sum
 r = W.rollup("miss", [30, 50, 70, 90], [{ p: "a", e: { share: 100, usual: 20, n: 0, bad: 0 } }]);
 ok(r.a.share === 100 && r.a.cls === 3, "no aircraft at all", r.a);
 
+// ---- aircraft with unknown accuracy: counted beside the sum, from the same smaller cells, and never in the share
+const plain = W.rollup("jam", B, [{ p: "a", e: cell(50, 6) }, { p: "a", e: cell(4, 4) }]).a;
+r = W.rollup("jam", B, [{ p: "a", e: cell(50, 6), u: 1200 }, { p: "a", e: cell(4, 4), u: 9 }]);
+ok(r.a.unknown === 1200 && r.a.share === plain.share && r.a.n === plain.n, "unknown accuracy kept out of the share", r.a);
+const has = (m, o) => W.lines(m, o).filter((x) => x[0] === "Accuracy unknown");
+ok(has("jam", r.a).length === 1 && has("jam", r.a)[0][1] === "1,200 more heard, not in the counts here", "unknown accuracy row", W.lines("jam", r.a));
+ok(!has("acc", r.a).length && !has("jam", plain).length, "no row for the 10 m measure, or with none");
+ok(!W.unknownRow("jam", undefined).length && !W.unknownRow("jam", null).length, "no row from a file made before the count");
+
 // ---- the words
 const words = JSON.stringify(W.lines("jam", roll([["a", 5, 5], ["a", 95, 0]]).a)) + JSON.stringify(W.lines("jam", roll([["b", 4, 4]]).b)) + W.NOTE;
 ok(/4\.0%/.test(words) && /80\.0%/.test(words) && /low coverage/.test(words), "tooltip values", words);

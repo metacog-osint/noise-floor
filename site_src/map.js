@@ -77,7 +77,7 @@
   function wideCells() {                                // kept until the day, the measure or the live/raw choice changes
     if (wideMade && wideMade.from === cellList && wideMade.measure === state.measure && wideMade.raw === state.raw) return wideMade;
     var by = wide.rollup(state.measure, MEASURES[state.measure].breaks,
-                         cellList.map(function (cl) { return { p: cl.p3 || (cl.p3 = h3.cellToParent(cl.h, 3)), e: evaluate(cl.d) }; }));
+                         cellList.map(function (cl) { return { p: cl.p3 || (cl.p3 = h3.cellToParent(cl.h, 3)), e: evaluate(cl.d), u: state.iunk < 0 ? 0 : cl.d[state.iunk] }; }));
     var list = [];
     Object.keys(by).forEach(function (p) { var sh = shapeOf(p); if (!sh.wrap) list.push({ h: p, s: sh, e: by[p] }); });
     return wideMade = { from: cellList, measure: state.measure, raw: state.raw, by: by, list: list };
@@ -991,6 +991,7 @@
       lines.push(["Aircraft", d[1]]);
       lines.push(["Worse than 93 m", (state.raw ? d[3] : d[2]) + (state.raw ? "" : " (live)")]);
       if (!state.raw && d[3] !== d[2]) lines.push(["Incl. earlier exposure", d[3]]);
+      if (wide) lines = lines.concat(wide.unknownRow(state.measure, state.iunk < 0 ? 0 : d[state.iunk]));
     } else {
       lines.push(["10 m-capable aircraft", d[4]]);
       lines.push(["Worse than 10 m", d[5]]);
@@ -2424,6 +2425,7 @@
         state.cls[r] = (c5[r] || 0) < NC_MIN ? "not_covered" : cov[r] < THIN_MIN ? "thin" : "covered";
       });
       state.cal = (j.coverage && j.coverage.calibration) || {};     // calibration flags, from the day file (site_days.py)
+      state.iunk = (j.cols || []).indexOf("unknown");                // aircraft heard with no recent accuracy reading
       state.iu = (j.cols || []).indexOf("usual");
       document.getElementById("mp-chg-wrap").classList.toggle("off", state.iu < 0);
       document.querySelector('input[name="measure"][value="chg"]').disabled = state.iu < 0;
