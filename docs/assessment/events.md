@@ -646,7 +646,7 @@ A full build takes about 4 minutes on this PC.
 ## Daily build (from 26 Oct 2026)
 
 The v1.1 rules run every day, unchanged, as `python tools/events.py daily --upload` in the collectors task
-(`collectors/run_daily.cmd`), after the CYGNSS step and the EASA capture. For each day after 25 Oct 2026 that the site
+(`collectors/run_daily.cmd`), after the CYGNSS step and the EASA capture. For each day after 25 Dec 2026 that the site
 lists, it reads the site's events file, the per-hex table from the `pnt-data-YYYY-MM` release (the level check), the FAA
 test list from `declared-data`, Kp from GFZ, the archived scintillation nowcast and EASA tables in the public data
 repository, and any CYGNSS grid kept for the day. It builds the days not yet in the register and the newest 10 again
@@ -654,24 +654,38 @@ repository, and any CYGNSS grid kept for the day. It builds the days not yet in 
 copies that file over the site's when it has the same version and a later last day, and renders the Trends page's
 tables from it again (`tools/events_site.py`).
 
-The published months join two builds:
+The published months join two builds, and both follow the same rules:
 
-- **1 Oct 2025 – 25 Oct 2026:** the full build of 27 Oct 2026, kept as it was published
-  (`registry/events/monthly-to-2026-10-25.json`). That register is not kept.
-- **From 26 Oct 2026:** the daily build. The monthly file's `parts` lists both. October 2026 adds the two.
+- **1 Oct 2025 to 25 Dec 2026:** one full build of 31 Dec 2026 (UTC), kept as published
+  (`registry/events/monthly-to-2026-12-25.json`). It read the aircraft files that were calculated again under the
+  60-second rule (`docs/validation/reading-age.md`), and a CYGNSS grid for every one of its 450 days. The grids for
+  1 Oct 2025 to 24 Nov 2026 were downloaded and made again for this build, because the PC keeps only about the last
+  month of them. 6 May 2026 is not in the counts, because the source archive has no data for it.
+- **From 26 Dec 2026:** the daily build. The monthly file's `parts` lists both builds. December 2026 adds the two.
 
-What differs in the daily build's inputs:
+`cygnss_days` counts the days with a CYGNSS grid in each month. A grid arrives about 6 days late. Until then the day has
+no "Multiple sources" events and fewer events in all, so the newest month reads low.
 
-- **The two official Baltic notices' circles were redrawn** on 17 Dec 2026 from the description in
-  `docs/research/2026-10-26-official-gnss-notices.md` (fourteen 70 km circles; five 50 km circles). The first build's
-  copy wasn't kept. The notices and the FIR stand-in outlines are now tracked files (`registry/events/notices.json`,
-  `registry/events/fir_approx.json`), so a lost data folder can't take them again.
-- **CYGNSS grids exist only for days whose grid is still kept** (about the last three weeks; when the daily build
-  began on 17 Dec 2026, 26 Oct – 24 Nov had none).
-  `cygnss_days` counts them per month. A day without a grid has no "Multiple sources" events and far fewer events in
-  all, because raised CYGNSS cells were most of the first build's observations. Months from November 2026 aren't
-  comparable with earlier months on those counts.
-- **EASA tables:** the daily copies since 26 Oct 2026 add weeks the first build didn't have.
+Check on the grids: 437 days have a published daily CYGNSS summary, and 434 of the new grids have the same raised cells
+as that summary. The other three have more raised cells than were published: 17 Oct 2026 (2,219 against 2,201), 20 Oct
+2026 (2,041 against 1,934) and 2 Nov 2026 (2,394 against 2,245). The likely cause is that some spacecraft files for those
+days arrived after the summary was made.
+
+### What the full build of 31 Dec 2026 changed
+
+The earlier counts came from a full build of 27 Oct 2026 for days to 25 Oct 2026
+(`registry/events/monthly-to-2026-10-25.json`, superseded) and from the daily build after that. Over all months the total
+went from 178,661 to 188,794 events.
+
+| Month | Events before | Events now | Multiple sources before | Multiple sources now | Main reason |
+|---|---|---|---|---|---|
+| Oct 2025 | 11,943 | 12,419 | 512 | 579 | 9 to 13 Oct had no event lists before |
+| Dec 2025 | 12,633 | 12,952 | 655 | 696 | 31 Dec was published later and is now counted |
+| Oct 2026 | 10,319 | 13,624 | 508 | 808 | 26 to 31 Oct had no CYGNSS grids before |
+| Nov 2026 | 5,988 | 12,550 | 165 | 883 | 24 of the 30 days had no CYGNSS grid before |
+| The other 11 months | 137,778 | 137,249 | 7,790 | 7,756 | the 60-second rule |
+
+In each of those other 11 months the number of events changed by less than 1.5%.
 
 ## Reproduce
 
@@ -682,7 +696,8 @@ python tools/cygnss_rfi.py grid <day>        # optional: CYGNSS grids (data/cygn
 python tools/events.py build --all           # or --days 2026-03-01..2026-03-31
 python tools/events.py stats
 python tools/events.py publish               # monthly counts by grade -> site/data/events-monthly.json
-python tools/events.py daily [--upload]      # the daily step: new days after the first build, release events-data
+python tools/events.py publish --until 2026-12-25 --out registry/events/monthly-to-2026-12-25.json   # a base file
+python tools/events.py daily [--upload]      # the daily step: new days after the base file, release events-data
 python tools/events.py show --day 2026-05-10 --full
 python tools/events.py show --event EV-...
 python tests/test_events.py

@@ -319,17 +319,16 @@ def sonde_sites_fills(top=30):
 
 
 def events_builds(d):
-    """One sentence on how the counts were built: the first full build, then the daily build (events.py daily)."""
+    """How the counts were built: one full build, then the daily build (events.py daily)."""
     parts = d.get("parts") or []
     if len(parts) < 2:
         return ""
-    later = [m for m in d["months"] if m["month"] >= parts[1]["first_day"][:7]]
-    new_days = sum(m["days"] for m in later if m.get("cygnss_days") is not None)
-    cyg = sum(m["cygnss_days"] for m in later if m.get("cygnss_days") is not None)
-    return (f' Counts to {_day(parts[0]["last_day"])} come from the first full build; from {_day(parts[1]["first_day"])} a '
-            f'daily build adds each new day. CYGNSS grids were kept for {cyg} of the {new_days} days in the months '
-            f'since then whose CYGNSS days were recorded; a day without one has no "Multiple sources" events, so those '
-            f'months read lower in that column.')
+    known = [m for m in d["months"] if m.get("cygnss_days") is not None]
+    days, cyg = sum(m["days"] for m in known), sum(m["cygnss_days"] for m in known)
+    return (f' Counts to {_day(parts[0]["last_day"])} come from one full build, made on {_day(parts[0]["built_utc"][:10])} '
+            f'from the recalculated aircraft files. A daily build adds each day after that. A CYGNSS grid is in the counts '
+            f'for {cyg:,} of the {days:,} days. It arrives about six days late, and a day without one has no "Multiple '
+            f'sources" events, so the newest month can read low in that column.')
 
 
 def events_fills():

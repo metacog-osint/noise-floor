@@ -618,6 +618,10 @@ def test_publish_monthly():
         assert d["version"] == E.VERSION and [m["month"] for m in d["months"]] == ["2026-03", "2026-04"]
         m = d["months"][0]
         assert m["days"] == 1 and m["events"] == 1 and m["effect_verdict"]["open"] == 1 and m["signal_type"]["EFFECT"] == 1
+        with contextlib.redirect_stdout(io.StringIO()):
+            E.cmd_publish(argparse.Namespace(out=out + "2", until=DAY))                  # a base file stops at a day
+        b = json.load(open(out + "2", encoding="utf-8"))
+        assert b["last_day"] == DAY and [m["month"] for m in b["months"]] == ["2026-03"]
         text = json.dumps(d)
         assert '"lat"' not in text and C0 not in text and "OB-" not in text and "EV-" not in text   # aggregates only
         assert any("European Space Agency" in x for x in d["sources"])
@@ -657,6 +661,27 @@ def test_merge_months():
     assert oct_["effect_verdict"]["open"] == 60 and oct_["cygnss_days"] is None     # first build didn't record it
     assert out[2]["cygnss_days"] == 5 and out[0]["cygnss_days"] is None
     assert base[1]["days"] == 25                                                    # the base is not changed
+
+
+def test_events_builds_text():
+    """The page says which days come from the full build and for how many days a CYGNSS grid is in the counts."""
+    import build_site as B
+    d = {"months": [_month("2026-11", 30, 70, cyg=30), _month("2026-12", 29, 60, cyg=25)],
+         "parts": [{"first_day": "2026-11-01", "last_day": "2026-12-25", "built_utc": "2026-12-30T23:00Z"},
+                   {"first_day": "2026-12-26", "last_day": "2026-12-29", "built_utc": "2026-12-30T23:30Z"}]}
+    text = B.events_builds(d)
+    assert "Counts to 25 Dec 2026 come from one full build, made on 30 Dec 2026" in text
+    assert "for 55 of the 59 days" in text
+    assert B.events_builds({"months": d["months"]}) == ""          # one build only: nothing to explain
+
+
+def test_base_file_matches_the_code():
+    """The full build's file has the version the code grades with, and says how many days had a CYGNSS grid."""
+    import json as _j
+    with open(E.BASE_FILE, encoding="utf-8") as f:
+        base = _j.load(f)
+    assert base["version"] == E.VERSION and base["last_day"] in E.BASE_FILE
+    assert all(0 <= m["cygnss_days"] <= m["days"] for m in base["months"])
 
 
 def test_events_site_newer():

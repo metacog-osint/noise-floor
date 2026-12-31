@@ -76,8 +76,9 @@ DAILY_DIRS = [os.path.join(DATA, "pnt", "daily"), os.path.join(DATA, "pnt", "yea
 FAA_FILE = os.path.join(DATA, "declared", "faa_gps_tests.json")
 NOTICES_FILE = os.path.join(ROOT, "registry", "events", "notices.json")      # tracked: the 26 Oct copy in data/ was lost
 FIR_FILE = os.path.join(ROOT, "registry", "events", "fir_approx.json")       # tracked output of tools/fir_approx.py
-BASE_FILE = os.path.join(ROOT, "registry", "events", "monthly-to-2026-10-25.json")   # the first build's published months
+BASE_FILE = os.path.join(ROOT, "registry", "events", "monthly-to-2026-12-25.json")   # the full build's published months
 DAILY_OUT = os.path.join(DATA, "events", "events-monthly.json")
+LAST = "9999-12-31"
 RELEASE_TAG = "events-data"
 REPO = "metacog-osint/noise-floor"
 REBUILD_DAYS = 10         # the daily step rebuilds the newest days this far back (CYGNSS grids come about 6 days late)
@@ -1592,17 +1593,18 @@ PUBLIC_SOURCES = [
 ]
 
 
-def monthly(db, after=""):
+def monthly(db, after="", until=LAST):
     """Counts by UTC month: all events by signal type; EFFECT events by support, verdict and attribution. Only days after
-    `after` (ISO day) count. cygnss_days: days with a CYGNSS grid (the "multiple sources" pairing needs one)."""
-    days = dict(db.execute(f"SELECT substr(day,1,7), COUNT(*) FROM day_inputs WHERE day > ? GROUP BY 1", (after,)))
-    cyg = dict(db.execute(f"SELECT substr(day,1,7), COUNT(*) FROM day_inputs WHERE day > ? AND cygnss_src IS NOT NULL "
-                          "GROUP BY 1", (after,)))
+    `after` and up to `until` (ISO days) count. cygnss_days: days with a CYGNSS grid (the "multiple sources" pairing needs one)."""
+    days = dict(db.execute(f"SELECT substr(day,1,7), COUNT(*) FROM day_inputs WHERE day > ? AND day <= ? GROUP BY 1",
+                           (after, until)))
+    cyg = dict(db.execute(f"SELECT substr(day,1,7), COUNT(*) FROM day_inputs WHERE day > ? AND day <= ? "
+                          "AND cygnss_src IS NOT NULL GROUP BY 1", (after, until)))
     out = []
     for m in sorted(days):
         def cnt(field, effect_only):
-            return dict(db.execute(f"SELECT {field}, COUNT(*) FROM events WHERE substr(day,1,7)=? AND day > ?"
-                                   + (" AND signal_type='EFFECT'" if effect_only else "") + f" GROUP BY {field}", (m, after)))
+            return dict(db.execute(f"SELECT {field}, COUNT(*) FROM events WHERE substr(day,1,7)=? AND day > ? AND day <= ?"
+                                   + (" AND signal_type='EFFECT'" if effect_only else "") + f" GROUP BY {field}", (m, after, until)))
         sig, sup, ver, att = cnt("signal_type", False), cnt("support", True), cnt("verdict", True), cnt("attribution_status", True)
         out.append({"month": m, "days": days[m], "cygnss_days": cyg.get(m, 0), "events": sum(sig.values()),
                     "signal_type": {x: sig.get(x, 0) for x in SIGNAL}, "effect_support": {x: sup.get(x, 0) for x in SUPPORT},
@@ -1636,20 +1638,22 @@ NOTE = ("Aggregate counts only. Grades describe the strength of evidence; they n
         "weekly table listing spoofing in the FIR, covering a time-resolved effect (rule D1). EASA tables exist "
         "for only some weeks, so monthly deliberate_suspected counts follow which weeks have a table, not how "
         "much spoofing there was. The rules are frozen but not yet validated.")
-NOTE_PARTS = (" Days to {base_last} are the first build's counts (built {base_built}); later days come from the daily "
-              "build, with the official notices' circles redrawn on 17 Dec 2026 and CYGNSS only on days whose grid is "
-              "kept (cygnss_days, null where not recorded). Days without a CYGNSS grid have no 'Multiple sources' events.")
+NOTE_PARTS = (" Days to {base_last} were counted in one full build (built {base_built}); later days come from the daily "
+              "build. Both use aircraft files in which an accuracy reading older than 60 seconds does not count. "
+              "cygnss_days counts the days with a CYGNSS grid: a grid arrives about 6 days late, and a day without one has "
+              "no 'Multiple sources' events.")
 
 
-def published(db, base=None):
+def published(db, base=None, until=LAST):
     """The public monthly file: from the register alone, or (base) the earlier file's months plus the register's days
-    after its last day."""
+    after its last day. No day after `until` counts."""
     meta = dict(db.execute("SELECT key, value FROM meta"))
     if meta.get("version") != VERSION:
         sys.exit(f"register built by {meta.get('version')}, not {VERSION}: run `build --all` first")
     after = base["last_day"] if base else ""
-    first, last = db.execute("SELECT MIN(day), MAX(day) FROM day_inputs WHERE day > ?", (after,)).fetchone()
-    months = monthly(db, after)
+    first, last = db.execute("SELECT MIN(day), MAX(day) FROM day_inputs WHERE day > ? AND day <= ?",
+                             (after, until)).fetchone()
+    months = monthly(db, after, until)
     out = {"version": VERSION, "register_built_utc": meta.get("built_at"), "first_day": first, "last_day": last,
            "unit": "events per UTC month", "licence": "ODbL 1.0 (derived from the adsb.lol archive); attribution below",
            "method": "https://github.com/metacog-osint/noise-floor/blob/main/docs/assessment/events.md",
@@ -1683,7 +1687,7 @@ def cmd_publish(a):
     if getattr(a, "base", None):
         with open(a.base, encoding="utf-8") as f:
             base = json.load(f)
-    out = published(connect(), base)
+    out = published(connect(), base, getattr(a, "until", None) or LAST)
     write_json(a.out, out)
     print(f"wrote {a.out}: {len(out['months'])} months, {out['first_day']} to {out['last_day']}")
 
@@ -1834,6 +1838,7 @@ def main():
     p = sub.add_parser("publish")
     p.add_argument("--out", default=MONTHLY_OUT)
     p.add_argument("--base", help="an earlier published file whose months stand for its days")
+    p.add_argument("--until", help="count no day after this one (to write a new base file)")
     dl = sub.add_parser("daily")
     dl.add_argument("--upload", action="store_true", help=f"put the file in release {RELEASE_TAG}")
     dl.add_argument("--rebuild", type=int, default=REBUILD_DAYS, help="newest days to build again")
