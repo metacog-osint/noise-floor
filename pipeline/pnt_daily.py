@@ -84,6 +84,9 @@ from multiprocessing import Pool
 
 import h3, orjson
 
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import adsblol_archive as AR  # noqa: E402
+
 READING = "near"        # the reading rule of the published tables: carried or near (see above)
 VERSIONS = {"carried": "1.4", "near": "1.6"}    # 1.5 is --heavy-apart
 METHOD_VERSION = VERSIONS[READING]
@@ -136,15 +139,11 @@ class Chain(io.RawIOBase):
 
 
 def day_parts(raw_dir, day):
-    """Prefer split parts (.tar.aa, .tar.ab ...) when present: some whole .tar files on disk are truncated copies."""
-    stem = f"v{day.replace('-', '.')}-planes-readsb-prod-0.tar"
-    parts = sorted(p for p in os.listdir(raw_dir) if p.startswith(stem + "."))
-    if parts:
-        return [os.path.join(raw_dir, p) for p in parts]
-    whole = os.path.join(raw_dir, stem)
-    if os.path.exists(whole):
-        return [whole]
-    raise FileNotFoundError(f"no {stem}[.aa ...] in {raw_dir}")
+    """The day's archive files in a folder (tools/adsblol_archive.py local_parts: split parts before a whole .tar)."""
+    parts = AR.local_parts(raw_dir, day)
+    if not parts:
+        raise FileNotFoundError(f"no {AR.tag(day)}.tar[.aa ...] in {raw_dir}")
+    return parts
 
 
 def check_input_read(chain, parts):

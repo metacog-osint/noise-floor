@@ -74,8 +74,8 @@ def release_assets(repo, tag):
 
 def archive_parts(day):
     """Download URLs of the day's archive parts in order, or [] when adsb.lol has not posted it."""
-    repo, parts = AR.parts(day, release_assets)
-    return [f"https://github.com/{repo}/releases/download/{AR.tag(day)}/{n}" for n in sorted(parts)]
+    repo, tag, parts = AR.parts(day, release_assets)
+    return [f"https://github.com/{repo}/releases/download/{tag}/{n}" for n in sorted(parts)]
 
 
 REMAKE_DAYS = 3     # a published day this recent is remade when it was short or adsb.lol has since added parts
@@ -154,7 +154,7 @@ def run(days, force=False, no_upload=False, out=None, today=None):
                 log(f"{day}: adsb.lol archive not posted"); missing.append(day); continue
             log(f"{day}: {len(parts)} archive parts")
             doc = milair.run_day(day, [milair.url_opener(u) for u in parts],
-                                 {"archive": AR.tag(day), "parts": len(parts)})
+                                 {"archive": parts[0].split("/")[-2], "parts": len(parts)})
         except Exception as e:          # a dropped download: log it, carry on, fail the run at the end
             log(f"{day}: failed: {type(e).__name__}: {str(e)[:200]}"); failed.append(day); continue
         path = os.path.join(out, name)
