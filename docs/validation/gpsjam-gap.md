@@ -1,6 +1,7 @@
 # Why Noisefloor reads far above GPSJam in a few places
 
-**Status:** rules only, written 30 Dec 2026. Nothing has been run. Results will be added below the rules, whatever they are.
+**Status:** the rules were written on 30 Dec 2026. The first set was scored on 31 Dec 2026, and the combination it chose is recorded at
+the end of this file. The second set has not been read. Results will be added below the rules, whatever they are.
 
 ## The question
 Noisefloor and GPSJam (gpsjam.org) agree on most of the world. In a few places Noisefloor has a much higher share of
@@ -166,3 +167,15 @@ are not published. Only statistics about the comparison are.
 - The two maps hear aircraft through different receivers. A gap that comes from which aircraft are heard may show up only as
   "not supported" for every cause here.
 - The cells are pooled over whole days, so a cause that acts for an hour or two may be hidden.
+
+## The combination, recorded before the second set was read (31 Dec 2026)
+No single cause fits the gap in any of the five places in the first set, so no place can be explained by a single cause. The
+combination is therefore chosen for all five.
+
+- **The combination is A3 with C5.** Severe means NACp 0, and every aircraft that the published measure leaves out is added.
+- Of the 70 pairs, it is the one that passes the control in the first set and has the smallest mean |ln(ratio)| over the
+  five places (1.02). It keeps 20 of the 21 control regions used.
+- Its ratios in the first set are 1.83 near Pskov, 3.02 near St. Petersburg, 2.49 near Batumi, 5.06 offshore Turkey and 2.36
+  in the Caucasus.
+- Three days of the first set are left out by the control on the calculation: 18 Jan, 18 Apr and 18 Oct 2026. The full table
+  for each day was repeated exactly, but this tool's own count differs from it by one bad aircraft in one cell or in two.
