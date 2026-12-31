@@ -26,6 +26,7 @@ site/data/board.json
 site/data/catalog.json
 site/data/catalog.schema.json
 site/data/standing.json
+site/data/standing-spoofing.json
 site/data/feed.geojson
 site/data/today-map.svg
 site/data/today-map-dark.svg

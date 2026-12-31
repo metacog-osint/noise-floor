@@ -75,6 +75,22 @@
       <p class="small">An area about 300 km across is listed when the median share of aircraft with severe GPS error (worse than 93 m) over its last 30 days of data is 10% or more, from 50 or more aircraft-cells a day; it stays listed until that median drops below 8%. The data begin on 1 Oct 2025, so a date of 30 Oct 2025 means that day or earlier. Under each area: how many aircraft-cells a day the share rests on. <a href="/methods#standing">How it works</a> · <a href="/data/standing.json">Data (ODbL)</a></p>
     </section>
 
+    <section class="panel" aria-labelledby="ss-h" id="ss" hidden>
+      <div class="panel-head">
+        <h2 id="ss-h">Standing spoofing<span id="ss-day"></span></h2>
+        <a class="more" id="ss-link" href="/map">On the map →</a>
+      </div>
+      <p class="sub">Areas where aircraft are shown false GPS positions day after day. Against their own last 30 days they can read “near usual”, so they are listed here against fixed marks. Each is about 300 km across, and it is where the aircraft were. The place they were shown can be far away.</p>
+      <div class="wa-wrap">
+        <table class="wa sd">
+          <thead><tr><th scope="col">Area</th><th scope="col" class="num">Days spoofed</th><th scope="col" class="num">30-day median</th><th scope="col">Listed since</th><th scope="col">Last 30 days</th></tr></thead>
+          <tbody id="ss-body"></tbody>
+        </table>
+      </div>
+      <details class="small" id="ss-more" hidden><summary id="ss-more-n">More areas</summary><ul id="ss-rest"></ul></details>
+      <p class="small">An area is listed when, at the median of its last 30 days of data, at least 5 aircraft-hours a day and at least 1% of all aircraft-hours there were spoofed. The median column is the spoofed share of all aircraft-hours. The figures under each area are medians for one day. A date of 30 Oct 2025 means that day or earlier. A listing does not say that spoofing rose or where a transmitter is. <a href="/methods#standing-spoofing">How it works</a> · <a href="/data/standing-spoofing.json">Data (ODbL)</a></p>
+    </section>
+
     <section class="panel" aria-labelledby="ev-h">
       <div class="panel-head">
         <h2 id="ev-h">Strongest events<span id="ev-day"></span></h2>

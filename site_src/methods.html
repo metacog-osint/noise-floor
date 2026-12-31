@@ -131,6 +131,18 @@
 <p><strong>Limits.</strong> A false track that starts without a jump is missed. About a quarter of the episodes in the first test could not be placed. Iraq has no receivers in this data, and Iran almost none. <a href="/validation#spoofing">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/docs/validation/spoofing.md">Full method</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/spoof_day.py">Code</a></p>
 </div>
 </details>
+<details class="check" id="standing-spoofing">
+<summary class="check-row check-two"><span class="check-name">Standing spoofing</span><span>Areas where aircraft are spoofed day after day, which a comparison with their own past would hide.</span></summary>
+<div class="check-body">
+<p>When spoofing goes on for months, an area's usual level catches up with it, and the area reads "near its usual level". This separate list names those areas.</p>
+<ul>
+  <li><strong>Listed when</strong> three medians over the last 30 days of data reach their marks: 5 or more spoofed aircraft-hours a day, a spoofed share of 1% or more, and 50 or more aircraft-hours a day. At least 20 days must have 50 or more aircraft-hours.</li>
+  <li><strong>Taken off when</strong> one of the medians drops below 80% of its mark.</li>
+  <li><strong>Start date.</strong> The rule is replayed over every day since 1 Oct 2025. The first day it can judge is 30 Oct 2025, so a listing that reaches that day reads "30 Oct 2025 or earlier".</li>
+</ul>
+<p>Only active episodes count, so at least two aircraft must have been spoofed in the same area within an hour. An area with little traffic can't be listed. A listing does not say that spoofing rose. Every day's list is in <a href="/data/standing-spoofing.json"><code>/data/standing-spoofing.json</code></a> (ODbL, derived from adsb.lol). <a href="/validation#standing-spoofing">Test results</a> · <a href="https://github.com/metacog-osint/noise-floor/blob/main/tools/standing_spoof.py">Code</a></p>
+</div>
+</details>
 <details class="check" id="event-grades">
 <summary class="check-row check-two"><span class="check-name">Graded events</span><span>How observations of one place and time are joined and graded.</span></summary>
 <div class="check-body">
