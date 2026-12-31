@@ -130,6 +130,34 @@ def test_failure_is_flagged_after_three_hours():
         assert R.run(td, now=T0 + 5 * 3600, get=down) == []
 
 
+def test_main_logs_and_flags():
+    with tempfile.TemporaryDirectory() as td:
+        data, logs = os.path.join(td, "otm"), os.path.join(td, "logs")
+        text = lambda name: open(os.path.join(logs, name), encoding="utf-8").read()  # noqa: E731
+        real, R.run = R.run, lambda *a, **k: 1 / 0
+        try:
+            assert R.main(["--data", data]) == 1
+            assert "ZeroDivisionError" in text("otm_receivers.log") and "ZeroDivisionError" in text("OTM_RECEIVERS_FAILED.txt")
+            R.run = lambda *a, **k: []
+            with open(os.path.join(logs, "otm_receivers.log"), "a"):          # another run holds the log
+                assert R.main(["--data", data]) == 0
+        finally:
+            R.run, R.LOG = real, None
+        assert text("otm_receivers.log").count(" start") == 2 and not os.path.exists(os.path.join(logs, "OTM_RECEIVERS_FAILED.txt"))
+
+
+def test_stuck_run_ends_itself():
+    import subprocess
+    with tempfile.TemporaryDirectory() as td:
+        code = ("import sys, time; sys.path.insert(0, sys.argv[1]); import otm_receivers as R; R.GIVE_UP_S = 1; "
+                "R.run = lambda *a, **k: time.sleep(60); R.main(['--data', sys.argv[2]])")
+        p = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "collectors"), os.path.join(td, "otm")],
+                           capture_output=True, timeout=300)
+        assert p.returncode != 0
+        with open(os.path.join(td, "logs", "otm_receivers_stuck.txt"), encoding="utf-8") as f:
+            assert "Timeout" in f.read()
+
+
 def test_visit_over_a_socket():
     from websockets.sync.server import serve
     asked = []
