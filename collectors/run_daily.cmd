@@ -44,6 +44,9 @@ rem the CYGNSS step (grids). About a minute a day.
 rem Sentinel navigation files we hold: still in the Copernicus catalogue? Does its work once a month; an alert goes
 rem to data\logs\SENTINEL_CATALOG_ALERT.txt. No account.
 .venv\Scripts\python.exe tools\sentinel_catalog_check.py >> data\logs\sentinel_catalog.log 2>&1
+rem OpenTrafficMap car messages: the days not yet held -> data\otm (private: captures and an area-and-hour table).
+rem About 6 minutes a day; starts nothing after 60 minutes. A failure writes data\logs\OTM_FAILED.txt.
+.venv\Scripts\python.exe collectors\opentrafficmap.py >> data\logs\otm_daily.log 2>&1
 rem Private archive (metacog-osint/tic-archive, release assets): today's NISAR state, which holds the detections
 rem the public gate never publishes, the D:-only collector data and the Baltic copies. Last, so nothing waits on it; a failure
 rem writes data\logs\ARCHIVE_FAILED.txt and makes this task's Last Run Result non-zero. Uses this PC's gh login.
