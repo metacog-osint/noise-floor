@@ -131,7 +131,7 @@ This collects the daily captures of car messages that [OpenTrafficMap](https://o
 
 ## Daily schedule (Windows)
 
-`run_daily.cmd` runs the collectors and the watch pollers and appends to `data/logs/collectors.log`. It is registered as the Windows scheduled task **"noise-floor daily collectors"**:
+`run_daily.cmd` runs the collectors and the watch pollers and appends to `data/logs/collectors.log`. The OpenTrafficMap step logs to `data/logs/otm_daily.log`. It is registered as the Windows scheduled task **"noise-floor daily collectors"**:
 
 - runs daily at 06:30 local time
 - catches up after the PC was off

@@ -41,6 +41,9 @@ rem Graded events: builds the new days into data\events\register.sqlite (private
 rem release events-data, which the deploy reads for the Validation page. After the notice capture (EASA tables) and
 rem the CYGNSS step (grids). About a minute a day.
 .venv\Scripts\python.exe tools\events.py daily --upload >> data\logs\events_daily.log 2>&1
+rem OpenTrafficMap car messages: the days not yet held -> data\otm (private: captures and an area-and-hour table).
+rem About 6 minutes a day; starts nothing after 60 minutes. A failure writes data\logs\OTM_FAILED.txt.
+.venv\Scripts\python.exe collectors\opentrafficmap.py >> data\logs\otm_daily.log 2>&1
 rem Sentinel navigation files we hold: still in the Copernicus catalogue? Does its work once a month; an alert goes
 rem to data\logs\SENTINEL_CATALOG_ALERT.txt. No account.
 .venv\Scripts\python.exe tools\sentinel_catalog_check.py >> data\logs\sentinel_catalog.log 2>&1
