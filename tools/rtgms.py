@@ -6,6 +6,7 @@
   python tools/rtgms.py alarms --out DIR --start 2025-06-01        # per-minute spectrum alarm levels, a station-day at a time
   python tools/rtgms.py detail --out DIR --site BRWO --date 2026-01-27   # one station-day of receiver detail
   python tools/rtgms.py records --data DIR --out FILE              # every station-day graded by the rule
+  python tools/rtgms.py update --out DIR                           # the daily step: newest days, then every grade
 
 RTGMS (rtgms.pl) is run with Poland's Head Office of Geodesy and Cartography (GUGiK) and the National Institute of
 Telecommunications. It has 37 fixed stations. Each station page gives:
@@ -19,6 +20,8 @@ Days on which the clocks change are stored like any other and are marked, becaus
 
 `daily` keeps each answer as received under raw/. `alarms` stores each band's minutes as runs of one level, which loses
 nothing. A station-day already stored is not asked for again, except the last three days, which may still be filling.
+`update` reads the station table, the year's share of expected observations and the alarm days of the last two weeks
+that are not yet stored, and writes DIR/records.jsonl again. That is about 110 requests on an ordinary day.
 
 Rule 0.1 (docs/validation/rtgms.md). A station is one device, so a flagged station-day is a lead and never an event.
   1. Spectrum: the measure is the minutes of a local day at level 2 in any band. Fewer than 720 minutes with a level make
@@ -61,7 +64,7 @@ BANDS = ("L1", "L2", "L5", "E6")
 DETAIL = ("sat-num", "dop", "enu")
 FIRST_YEAR = 2025
 PAUSE_S, RETRY_S, STOP_AFTER = 3.0, 20, 20
-REFRESH_DAYS, SAVE_EVERY = 3, 30
+REFRESH_DAYS, SAVE_EVERY, CATCH_UP_DAYS = 3, 30, 14
 MIN_MINUTES, ALARM_MINUTES = 720, 10
 NORMAL_DAYS, NORMAL_MIN, DROP_POINTS = 28, 10, 5.0
 WIDE_SHARE, WIDE_MIN, NEAR_KM = 0.5, 5, 150.0
@@ -183,11 +186,11 @@ def stations(out):
 
 # ---- daily receiver measures
 
-def read_daily(rd, out, sites, years):
+def read_daily(rd, out, sites, years, measures=MEASURES):
     got = 0
     for site in sites:
         for year in years:
-            for m in MEASURES:
+            for m in measures:
                 a = rd.get(f"/api/medium/{m}", site=site, mode="year", year=year)
                 if a is None or "dates" not in a:
                     continue
@@ -385,6 +388,18 @@ def records(sts, table, alarms):
     return out
 
 
+def update(rd, out, today=None):
+    """The daily step. Returns (receiver answers stored, alarm station-days stored, records written)."""
+    today = today or local_today()
+    sts = read_stations(rd, out)["stations"]
+    first = today - timedelta(days=CATCH_UP_DAYS)
+    n = read_daily(rd, out, [s["site"] for s in sts], sorted({first.year, today.year}), measures=("obs-ratio",))
+    a = read_alarms(rd, out, [s["site"] for s in sts if s["spectrum"]], first, today, today)
+    recs = records(sts, daily_table(out), load_alarms(out))
+    write(os.path.join(out, "records.jsonl"), "".join(dump(x) for x in recs))
+    return n, a, len(recs)
+
+
 def load_alarms(out):
     return {os.path.basename(p)[:-6]: alarm_days(out, os.path.basename(p)[:-6])
             for p in sorted(glob.glob(os.path.join(out, "alarms", "*.jsonl")))}
@@ -393,7 +408,7 @@ def load_alarms(out):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("stations", "daily", "alarms", "detail"):
+    for name in ("stations", "daily", "alarms", "detail", "update"):
         p = sub.add_parser(name)
         p.add_argument("--out", required=True)
         p.add_argument("--pause", type=float, default=PAUSE_S)
@@ -424,6 +439,9 @@ def main(argv=None):
             sites = o.site or [s["site"] for s in stations(o.out)]
             years = o.year or list(range(FIRST_YEAR, local_today().year + 1))
             print(f"{read_daily(rd, o.out, sites, years)} answers stored")
+        elif o.cmd == "update":
+            n, a, r = update(rd, o.out)
+            print(f"{n} receiver answers and {a} alarm station-days stored; {r} records")
         elif o.cmd == "alarms":
             sites = o.site or [s["site"] for s in stations(o.out) if s["spectrum"]]
             end = date.fromisoformat(o.end) if o.end else local_today()

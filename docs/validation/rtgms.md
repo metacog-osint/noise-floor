@@ -6,7 +6,9 @@ This record keeps two daily measures for each station: the minutes at the servic
 of expected observations that the receiver recorded. A station is one device, so a flagged day is a lead and never an
 event.
 
-**Tool:** `tools/rtgms.py`, with tests on invented answers in `tests/test_rtgms.py`. It is started by hand.
+**Tool:** `tools/rtgms.py`, with tests on invented answers in `tests/test_rtgms.py`. Its `update` command is the daily
+step, run from `collectors/run_daily.cmd`: it reads the station table, the year's receiver share and the newest alarm
+days, and grades every station-day again. The other commands are started by hand.
 
 **Source:** `rtgms-pl` in `registry/sources.csv`. The daily receiver measures begin on 27 September 2025 and the
 spectrum alarm levels on 20 March 2025. The service gives days and minutes in Polish local time. The tool stores them
