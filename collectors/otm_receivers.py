@@ -36,6 +36,7 @@ Reading the table
   python collectors/otm_receivers.py --reduce     no visit
 """
 import argparse
+import faulthandler
 import gzip
 import hashlib
 import io
@@ -44,6 +45,7 @@ import os
 import re
 import sys
 import time
+import traceback
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
@@ -61,6 +63,7 @@ VISIT_S = 90
 MAX_BYTES = 400_000_000                  # one snapshot unpacked was 119 MB on 31 Dec 2026
 LOOK_BACK = 3 * 3600
 READY_S = 1800
+GIVE_UP_S = 20 * 60                      # a run still going then ends itself: a stopped scheduled task leaves it behind
 QUIET_S = 3 * 3600                       # no good visit for this long is a failure worth a flag
 NAME = 300
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -70,8 +73,15 @@ class FeedError(Exception):
     pass
 
 
+LOG = None                               # main() sets it. Opened for each line, so one slow run never locks out the next
+
+
 def log(msg):
-    print(f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ} {msg}", flush=True)
+    line = f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ} {msg}"
+    print(line, flush=True)
+    if LOG:
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
 
 
 def day_of(t):
@@ -110,7 +120,7 @@ def visit(url=URL, limit=VISIT_S):
     """({sender: record}, [node record], bytes received) from one connection."""
     from websockets.sync.client import connect
     end, points, nodes, size = time.monotonic() + limit, None, None, 0
-    with connect(url, max_size=MAX_BYTES, open_timeout=30, close_timeout=5, user_agent_header=UA) as ws:
+    with connect(url, max_size=MAX_BYTES, open_timeout=60, close_timeout=5, user_agent_header=UA) as ws:
         ws.send(json.dumps({"type": "subscribe-tiles", "generation": 1, "tiles": [TILE]}))
         while points is None or nodes is None:
             left = end - time.monotonic()
@@ -356,12 +366,22 @@ def main(argv=None):
     ap.add_argument("--reduce", action="store_true", help="make no visit; only reduce days that are over")
     ap.add_argument("--data", default=os.path.join(ROOT, "data", "otm"))
     a = ap.parse_args(argv)
-    problems = run(a.data, reduce_only=a.reduce)
-    flag = os.path.join(os.path.dirname(os.path.abspath(a.data)), "logs", "OTM_RECEIVERS_FAILED.txt")
+    global LOG
+    logs = os.path.join(os.path.dirname(os.path.abspath(a.data)), "logs")
+    os.makedirs(logs, exist_ok=True)
+    LOG, flag = os.path.join(logs, "otm_receivers.log"), os.path.join(logs, "OTM_RECEIVERS_FAILED.txt")
+    log("start")
+    with open(os.path.join(logs, "otm_receivers_stuck.txt"), "a", encoding="utf-8") as stuck:
+        faulthandler.dump_traceback_later(GIVE_UP_S, exit=True, file=stuck)
+        try:
+            problems = run(a.data, reduce_only=a.reduce)
+        except Exception:
+            problems = [traceback.format_exc()]
+        finally:
+            faulthandler.cancel_dump_traceback_later()
     for p in problems:
         log(f"FAILED {p}")
     if problems:
-        os.makedirs(os.path.dirname(flag), exist_ok=True)
         with open(flag, "w", encoding="utf-8") as f:
             f.write("\n".join(problems) + "\n")
     elif os.path.exists(flag):

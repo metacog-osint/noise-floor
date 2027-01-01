@@ -133,7 +133,7 @@ This collects the daily captures of car messages that [OpenTrafficMap](https://o
 
 The daily captures don't say which receiver heard a message. The live map's feed does, so this script connects to it for a few seconds, takes one snapshot (about 8 MB) and closes. Each snapshot lists every sender with the receivers that heard it and when each heard it last. A moving sender stays listed for 15 minutes, so a visit every 14 minutes sees nearly every pair. The feed is undocumented and states no terms, so **everything stays private**.
 
-- **Run:** `python collectors/otm_receivers.py` makes one visit and then reduces any UTC day that is over. `run_otm_receivers.cmd` does the same for a scheduled task and logs to `data/logs/otm_receivers.log`.
+- **Run:** `python collectors/otm_receivers.py` makes one visit and then reduces any UTC day that is over. `run_otm_receivers.cmd` does the same for a scheduled task. Runs log to `data/logs/otm_receivers.log`. A run that takes 20 minutes ends itself and leaves a trace in `data/logs/otm_receivers_stuck.txt`.
 - **Sender addresses** are written only as hashes under a random key for that day. The key and the visit files are deleted once the day's tables read back in full.
 - **Failures:** one failed visit is only logged. After 3 hours without a good one, the run exits 1 and writes `data/logs/OTM_RECEIVERS_FAILED.txt`.
 
