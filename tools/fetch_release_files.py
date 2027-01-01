@@ -27,6 +27,8 @@ TAGS = ("pnt-data-", "declared-data", "cygnss-data", "nisar-data", "s6-data", "s
         "swx-data-", "swx-advisories-", "milair-data-", "sea-data-", "swx-notices-", "events-data",
         "igra-data")   # daily outputs; announced GPS tests; CYGNSS daily
                                                                      # summaries; NISAR repeat-site snapshots
+PNT_FROM = "pnt-data-2025-10"   # the site's first month of aircraft data. Earlier releases are left out while they are being
+                                # filled, so no page shows a history with months missing; move it back when they are complete
 NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
 RETRY_WAIT = 5      # seconds; times the attempt number between tries of one download or listing page
 PER_PAGE = 20       # releases per listing reply; each carries all its assets, so 100 made a reply of about 23 MB
@@ -118,6 +120,11 @@ def second_look(failed, want, manifest, out, repo, token):
     return sorted(still)
 
 
+def on_site(tag):
+    """False for a release of aircraft data from before the site's first month."""
+    return not (tag.startswith("pnt-data-") and tag < PNT_FROM)
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -131,7 +138,8 @@ def main():
         with open(mpath, encoding="utf-8") as f:
             manifest = json.load(f)
     want = {}
-    releases = list(api_pages(f"https://api.github.com/repos/{repo}/releases?per_page={PER_PAGE}", token))
+    releases = [rel for rel in api_pages(f"https://api.github.com/repos/{repo}/releases?per_page={PER_PAGE}", token)
+                if on_site(rel["tag_name"])]
     rels = [rel["id"] for rel in releases if rel["tag_name"].startswith(TAGS)]
     # every file of every release with its size and times, for the data catalog (tools/catalog.py); the listing of
     # releases already carries them, so this costs no request

@@ -184,6 +184,22 @@ def main():
         del w.listing[OLD]
         m = run(w, out)
         assert list(m) == [DAY] and not os.path.exists(os.path.join(out, OLD)) and read(out, DAY) == b"one"
+
+    # 7. Aircraft data from before the site's first month stays off the site: not listed, not fetched. Others are untouched.
+    assert [F.on_site(t) for t in ("pnt-data-2025-01", "pnt-data-2025-09", F.PNT_FROM, "pnt-data-2026-12", "swx-data-2025-01")] \
+        == [False, False, True, True, True]
+    with tempfile.TemporaryDirectory() as out:
+        w = World()
+        w.listing, w.bodies, pages = {DAY: (3, "2026-12-11T13:01:00Z")}, {DAY: b"one"}, w.api_pages
+
+        def with_early(url, token):
+            if url.endswith(f"/releases?per_page={F.PER_PAGE}"):
+                yield {"tag_name": "pnt-data-2025-01", "id": 8}
+            yield from pages(url, token)
+        w.api_pages = with_early
+        assert list(run(w, out)) == [DAY]                       # a listing of release 8 would fail World's own check
+        with open(os.path.join(out, "release-listing.json"), encoding="utf-8") as f:
+            assert list(json.load(f)) == ["sea-data-2026-12"]
     print("test_fetch_release_files: ok")
 
 

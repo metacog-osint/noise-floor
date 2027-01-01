@@ -1,10 +1,14 @@
 name: backfill
 # Backfill the daily GNSS outputs over a date range, in two phases:
 #   1. process: one job per calendar month, two at a time. Each day is downloaded from adsb.lol,
-#      processed and published to release pnt-data-YYYY-MM without the analyses (pipeline/daily_job.py
-#      --skip-analysis). Days already published are skipped, so a failed or cancelled run can simply be rerun.
+#      processed and published to release pnt-data-YYYY-MM, with its spoofing files and without the analyses
+#      (pipeline/daily_job.py --skip-analysis --spoofing). Days already published are skipped, so a failed or
+#      cancelled run can simply be rerun.
 #   2. analyse: the analyses in date order, so each day's baselines include the days before it (two jobs, one
 #      after the other, to stay inside the 6-hour job limit). The 20 validated days keep their published results.
+#      analyse_to is the last day done: later days keep their published analyses. Empty, it is yesterday.
+#      The day ranges come from pipeline/backfill_plan.py.
+# The daily job shares this workflow's lock and waits for it, so a long span is best run a month at a time, in date order.
 # Then the site is redeployed. Uploads are throttled to stay under GitHub's content-creation limits.
 # spoofing_only: redo only the spoofing files (<day>.spoof.json, <day>.spoof-targets.json) of published days, after
 # tools/spoof_day.py or tools/spoof_summary.py changes. The detector reads raw traces, so this downloads each day's
@@ -20,6 +24,10 @@ on:
         description: "Last day to process (YYYY-MM-DD)"
         required: true
         default: "2026-10-06"
+      analyse_to:
+        description: "Last day to analyse again (YYYY-MM-DD, from the last day to process on). Empty = yesterday"
+        required: false
+        default: ""
       skip_process:
         description: "Only rerun the analysis phase"
         type: boolean
@@ -42,28 +50,16 @@ jobs:
       analyse_a: ${{ steps.p.outputs.analyse_a }}
       analyse_b: ${{ steps.p.outputs.analyse_b }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - id: p
         env:
           START: ${{ inputs.start }}
           END: ${{ inputs.end }}
+          ANALYSE_TO: ${{ inputs.analyse_to }}
         run: |
-          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
-          import json, os
-          from datetime import date, datetime, timedelta, timezone
-          a, b = date.fromisoformat(os.environ["START"]), date.fromisoformat(os.environ["END"])
-          chunks, d = [], a
-          while d <= b:
-              nxt = (d.replace(day=1) + timedelta(days=32)).replace(day=1)
-              chunks.append({"name": d.strftime("%Y-%m"), "days": f"{d}:{min(b, nxt - timedelta(days=1))}"})
-              d = nxt
-          # the analyses run from the start to yesterday, so the daily days get the longer baselines too
-          last = datetime.now(timezone.utc).date() - timedelta(days=1)
-          mid = a + (last - a) / 2
-          print("chunks=" + json.dumps(chunks))
-          print(f"analyse_a={a}:{mid}")
-          print(f"analyse_b={mid + timedelta(days=1)}:{last}")
-          EOF
-          cat "$GITHUB_OUTPUT"
+          python3 pipeline/backfill_plan.py "$START" "$END" "$ANALYSE_TO" > plan.txt
+          cat plan.txt
+          cat plan.txt >> "$GITHUB_OUTPUT"
   process:
     needs: plan
     name: process ${{ matrix.chunk.name }}
@@ -86,7 +82,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DAYS: ${{ matrix.chunk.days }}
-        run: python pipeline/daily_job.py "$DAYS" --skip-analysis
+        run: python pipeline/daily_job.py "$DAYS" --skip-analysis --spoofing
       - name: Redo the spoofing files, ${{ matrix.chunk.days }}
         if: ${{ inputs.spoofing_only == true }}
         env:
@@ -112,7 +108,7 @@ jobs:
         run: python pipeline/daily_job.py "$DAYS" --reanalyse --min-seconds 30
   analyse-b:
     needs: [plan, analyse-a]
-    if: ${{ !cancelled() && inputs.spoofing_only != true }}
+    if: ${{ !cancelled() && inputs.spoofing_only != true && needs.plan.outputs.analyse_b != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
