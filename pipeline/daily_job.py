@@ -2,8 +2,8 @@
 """daily_job.py — Phase 2 daily run: process new adsb.lol days and publish the outputs.
 
 For each day (default: the last LOOKBACK UTC days that adsb.lol has published and this repo hasn't):
-  1. download the day's archive release (adsblol/globe_history_<YYYY>, tag v<YYYY.MM.DD>-planes-readsb-prod-0; 31 Dec is
-     posted in the next year's repository, tools/adsblol_archive.py)
+  1. download the day's archive release (adsblol/globe_history_<YYYY>, tag v<YYYY.MM.DD>-planes-readsb-prod-0; the days
+     posted under another tag or in the next year's repository are in tools/adsblol_archive.py)
   2. pnt_daily: per-hex outputs in data/pnt/daily
   3. fetch earlier days' outputs (up to 30 days back) from this repo's releases, for the baselines
   4. pnt_analysis: SBAS flags, anomalies and bursts in data/pnt/analysis
@@ -109,12 +109,12 @@ def download(repo, tag, name, folder, size=None):
 
 
 def download_raw(day):
-    repo, parts = AR.parts(day, assets)
+    repo, tag, parts = AR.parts(day, assets)
     if not parts:
         return None
     raw = os.path.join(WORK, day)
     for n, size in sorted(parts.items()):
-        download(repo, AR.tag(day), n, raw, size)
+        download(repo, tag, n, raw, size)
     return raw
 
 

@@ -57,6 +57,8 @@ import zlib
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 
+import adsblol_archive
+
 try:
     import orjson
     _loads = orjson.loads
@@ -231,9 +233,7 @@ class Chain(io.RawIOBase):
 
 
 def local_parts(folder, day):
-    tag = f"v{day.replace('-', '.')}-planes-readsb-prod-0"
-    names = sorted(n for n in os.listdir(folder) if n.startswith(tag + ".tar"))
-    return [os.path.join(folder, n) for n in names]
+    return adsblol_archive.local_parts(folder, day)
 
 
 def url_opener(url):
