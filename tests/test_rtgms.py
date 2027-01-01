@@ -218,6 +218,24 @@ def test_command_line():
         assert len(lines) == 3 and {x["state"] for x in lines} == {"normal", "no_data"}
 
 
+def test_update_reads_the_newest_days_and_grades_again():
+    with tempfile.TemporaryDirectory() as d:
+        svc, today = Service(), date(2026, 3, 20)
+        n, a, r = R.update(reader(svc), d, today)
+        medium = [u for u in svc.asked if "/api/medium/" in u]
+        assert n == 10 and len(medium) == 10 and all("obs-ratio" in u and "year=2026" in u for u in medium)
+        assert a == 2 * (R.CATCH_UP_DAYS + 1) == sum("/api/low/anritsu" in u for u in svc.asked), "two monitors"
+        with open(os.path.join(d, "records.jsonl"), encoding="utf-8") as f:
+            assert r == len(f.readlines()) > 0
+        k = len(svc.asked)
+        assert R.update(reader(svc), d, today)[1] == 2 * R.REFRESH_DAYS
+        assert len(svc.asked) - k == 3 + 10 + 2 * R.REFRESH_DAYS, "a second run asks only for what may have changed"
+        svc = Service()
+        R.update(reader(svc), d, date(2027, 1, 3))
+        years = {u.split("year=")[1] for u in svc.asked if "/api/medium/" in u}
+        assert years == {"2026", "2027"}, "early in January the old year is read as well"
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

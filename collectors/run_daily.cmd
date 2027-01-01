@@ -44,6 +44,10 @@ rem the CYGNSS step (grids). About a minute a day.
 rem OpenTrafficMap car messages: the days not yet held -> data\otm (private: captures and an area-and-hour table).
 rem About 6 minutes a day; starts nothing after 60 minutes. A failure writes data\logs\OTM_FAILED.txt.
 .venv\Scripts\python.exe collectors\opentrafficmap.py >> data\logs\otm_daily.log 2>&1
+rem Polish RTGMS monitoring stations: the station table, the year's daily receiver share and the newest spectrum
+rem alarm days -> data\ground\rtgms (private), then every station-day graded again. About 110 requests, one at a
+rem time, which takes about six minutes. Nothing is uploaded.
+.venv\Scripts\python.exe tools\rtgms.py update --out data\ground\rtgms >> data\logs\rtgms_daily.log 2>&1
 rem Sentinel navigation files we hold: still in the Copernicus catalogue? Does its work once a month; an alert goes
 rem to data\logs\SENTINEL_CATALOG_ALERT.txt. No account.
 .venv\Scripts\python.exe tools\sentinel_catalog_check.py >> data\logs\sentinel_catalog.log 2>&1
