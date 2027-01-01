@@ -1,0 +1,53 @@
+name: station-seconds
+# One-second GPS signal strengths at 40 NOAA CORS stations (tools/station_seconds_job.py, method in
+# tools/station_seconds.py). It reads each station's daily file, keeps the signal strengths, scores the day against the
+# 16 days before it and stores everything in the PRIVATE repo metacog-osint/noise-floor-archive, with the token
+# STATION_ARCHIVE_TOKEN (contents: write on that repo only). The logs here are public, so the script prints only days
+# and run times. For the same reason this workflow makes no artifact, cache or job summary.
+# Run it from Actions -> station-seconds -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days: YYYY-MM-DD or START:END, space-separated. Empty = the last 25 days (UTC)."
+        default: ""
+      mode:
+        description: "What to do"
+        type: choice
+        options: [both, collect, score]
+        default: both
+      remake:
+        description: "Score the days again"
+        type: boolean
+        default: false
+      search:
+        description: "Search for repeat events (auto = once a week)"
+        type: choice
+        options: [auto, "yes", "no"]
+        default: auto
+permissions:
+  contents: read
+concurrency:
+  group: station-seconds
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with: { python-version: "3.12" }
+      - run: pip install numpy scipy
+      - name: Read, score and store
+        env:
+          GH_TOKEN: ${{ secrets.STATION_ARCHIVE_TOKEN }}
+          DAYS: ${{ inputs.days }}
+          MODE: ${{ inputs.mode || 'both' }}
+          SEARCH: ${{ inputs.search || 'auto' }}
+          REMAKE: ${{ inputs.remake && '--remake' || '' }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::secret STATION_ARCHIVE_TOKEN is not set, so nothing was read"; exit 1
+          fi
+          python tools/station_seconds_job.py $DAYS --mode "$MODE" --search "$SEARCH" $REMAKE --max-minutes 320
