@@ -75,8 +75,8 @@ LEAP_MS = 5000                           # TimestampIts counts the leap seconds 
 SNAP_HEADER = bytes.fromhex("aaaa030000008947")          # LLC/SNAP, EtherType GeoNetworking
 
 DTYPE = np.dtype([("ts", "<f8"), ("mac", "<u8"), ("gn_tst", "<u4"), ("gdt", "<u2"), ("station_type", "u1"),
-                  ("lat", "<i4"), ("lon", "<i4"), ("smaj", "<u2")])
-REC = struct.Struct("<dQIHBiiH")
+                  ("lat", "<i4"), ("lon", "<i8"), ("smaj", "<u2")])
+REC = struct.Struct("<dQIHBiqH")              # lon: the 32-bit field can hold more than any longitude
 assert REC.size == DTYPE.itemsize
 
 

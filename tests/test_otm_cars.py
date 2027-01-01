@@ -58,6 +58,13 @@ def test_other_packets_are_skipped_and_counted():
     assert info["skipped"] == {"not the CAM port": 1, "no GeoNetworking header": 1, "short": 1}, info
 
 
+def test_an_impossible_longitude_drops_one_message_not_the_day():
+    rows, counts, info = rows_of([(T0, K.cam_frame(A, T0, LAT, LON, 100)),
+                                  (T0, K.cam_frame(B, T0, LAT, 240.0, 100))])      # past a signed 32-bit number
+    assert info["decoded"] == 2 and counts["no_position"] == 1 and counts["messages"] == 1, (info, counts)
+    assert len(rows) == 1 and rows[0]["pseudonyms"] == 1
+
+
 def test_damaged_files_are_refused():
     good = [(T0 + i, K.cam_frame(A, T0 + i, LAT, LON, 100)) for i in range(50)]
     path, out = day(good)

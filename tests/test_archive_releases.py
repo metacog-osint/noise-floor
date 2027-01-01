@@ -150,7 +150,7 @@ class TestRoundTrip(unittest.TestCase):
                 want_second = tree(dest)
                 self.assertEqual(run_archive(argv, run, store, SECOND), 0, lane)
                 (tag,) = [p.name for p in store.iterdir()]
-                self.assertEqual(tag, f"noisefloor-{lane}-2026-12")
+                self.assertRegex(tag, rf"^noisefloor-{lane}-\d{{4}}-\d{{2}}$")       # the month the test runs in
                 snaps = sorted(n.name for n in (store / tag).iterdir() if n.name.endswith(".files.json"))
                 self.assertEqual(len(snaps), 2)
                 for snap, want in zip(snaps, (want_first, want_second)):
