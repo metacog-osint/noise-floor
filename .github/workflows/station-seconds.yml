@@ -4,8 +4,12 @@ name: station-seconds
 # 16 days before it and stores everything in the PRIVATE repo metacog-osint/noise-floor-archive, with the token
 # STATION_ARCHIVE_TOKEN (contents: write on that repo only). The logs here are public, so the script prints only days
 # and run times. For the same reason this workflow makes no artifact, cache or job summary.
-# Run it from Actions -> station-seconds -> Run workflow.
+# It runs once a day. Most of a day's files are on NOAA's server within 15 hours of the end of that day, and a late or
+# missing file is tried again on the next runs until the day is 25 days old. The daily run collects days up to LAST_DAY;
+# after that it only finishes late files, and then it has nothing left to do. Runs by hand are not limited by LAST_DAY.
 on:
+  schedule:
+    - cron: "35 15 * * *"
   workflow_dispatch:
     inputs:
       days:
@@ -43,6 +47,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.STATION_ARCHIVE_TOKEN }}
           DAYS: ${{ inputs.days }}
+          LAST_DAY: "2027-01-28"
           MODE: ${{ inputs.mode || 'both' }}
           SEARCH: ${{ inputs.search || 'auto' }}
           REMAKE: ${{ inputs.remake && '--remake' || '' }}
@@ -50,4 +55,4 @@ jobs:
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::secret STATION_ARCHIVE_TOKEN is not set, so nothing was read"; exit 1
           fi
-          python tools/station_seconds_job.py $DAYS --mode "$MODE" --search "$SEARCH" $REMAKE --max-minutes 320
+          python tools/station_seconds_job.py $DAYS --mode "$MODE" --search "$SEARCH" $REMAKE --last-day "$LAST_DAY" --max-minutes 320
